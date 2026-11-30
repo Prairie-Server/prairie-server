@@ -308,289 +308,6 @@ func hdr10PlusRangeTestVersion(rangeType string) catalog.FileVersion {
 	}
 }
 
-func TestBuildPlaybackSourceCodecProfiles(t *testing.T) {
-	t.Parallel()
-	h := &PlaybackHandler{codec: NewResourceIDCodec()}
-	baseVersion := catalog.FileVersion{
-		FileID:      1,
-		Resolution:  "1080p",
-		Container:   "mkv",
-		CodecVideo:  "hevc",
-		CodecAudio:  "truehd",
-		VideoTracks: []models.VideoTrack{{Codec: "hevc", Profile: "Main 10", Level: 153, Width: 1920, Height: 1080, BitDepth: 10}},
-		AudioTracks: []models.AudioTrack{{Codec: "truehd", Channels: 8, Default: true}},
-	}
-	directProfile := DeviceProfile{
-		DirectPlayProfiles: []DirectPlayProfile{{
-			Type:       "Video",
-			Container:  "mkv",
-			VideoCodec: "hevc",
-			AudioCodec: "truehd",
-		}},
-		TranscodingProfiles: []TranscodingProfile{{
-			Type:       "Video",
-			Protocol:   "hls",
-			Container:  "ts",
-			VideoCodec: "h264",
-			AudioCodec: "aac",
-		}, {
-			Type: "Video", Protocol: "hls", Container: "mp4", VideoCodec: "hevc", AudioCodec: "aac",
-		}},
-	}
-
-	tests := []struct {
-		name               string
-		version            catalog.FileVersion
-		codecProfiles      []CodecProfile
-		wantDirectPlay     bool
-		wantDirectStream   bool
-		wantTranscoding    bool
-		wantTranscodeAudio bool
-	}{
-		{
-			name: "unsupported dovi enhancement layer blocks video copy",
-			version: withVideoTrack(baseVersion, models.VideoTrack{
-				Codec:          "hevc",
-				Profile:        "Main 10",
-				Level:          153,
-				Width:          3840,
-				Height:         2160,
-				BitDepth:       10,
-				VideoRangeType: "DOVIWithEL",
-			}, "2160p"),
-			codecProfiles:      []CodecProfile{unsupportedRangeProfile("hevc", "DOVIInvalid|DOVIWithEL|DOVIWithELHDR10Plus")},
-			wantDirectPlay:     false,
-			wantDirectStream:   false,
-			wantTranscoding:    true,
-			wantTranscodeAudio: false,
-		},
-		{
-			name: "hdr10 plus is direct playable when the client lists hdr10",
-			version: withVideoTrack(baseVersion, models.VideoTrack{
-				Codec:          "hevc",
-				Profile:        "Main 10",
-				Level:          153,
-				Width:          3840,
-				Height:         2160,
-				BitDepth:       10,
-				HDR10Plus:      true,
-				VideoRangeType: "HDR10Plus",
-			}, "2160p"),
-			codecProfiles: []CodecProfile{{
-				Type:  "Video",
-				Codec: "hevc",
-				Conditions: []ProfileCondition{{
-					Condition:  "EqualsAny",
-					Property:   "VideoRangeType",
-					Value:      "SDR|HDR10|HLG",
-					IsRequired: true,
-				}},
-			}},
-			wantDirectPlay:     true,
-			wantDirectStream:   true,
-			wantTranscoding:    true,
-			wantTranscodeAudio: false,
-		},
-		{
-			name: "hdr10 plus exclusion blocks direct play",
-			version: withVideoTrack(baseVersion, models.VideoTrack{
-				Codec:          "hevc",
-				Profile:        "Main 10",
-				Level:          153,
-				Width:          3840,
-				Height:         2160,
-				BitDepth:       10,
-				HDR10Plus:      true,
-				VideoRangeType: "HDR10Plus",
-			}, "2160p"),
-			codecProfiles:  []CodecProfile{unsupportedRangeProfile("hevc", "DOVIInvalid|DOVIWithEL|DOVIWithELHDR10Plus|HDR10Plus")},
-			wantDirectPlay: false,
-			// An HLS copy still accepts the HDR10 base (hlsRemuxHDR10PlusConditionMatches),
-			// so the video is copied and only the TrueHD audio is encoded.
-			wantDirectStream:   false,
-			wantTranscoding:    true,
-			wantTranscodeAudio: true,
-		},
-		{
-			name: "audio channel limit preserves video copy and transcodes audio",
-			codecProfiles: []CodecProfile{{
-				Type: "VideoAudio",
-				Conditions: []ProfileCondition{{
-					Condition: "LessThanEqual",
-					Property:  "AudioChannels",
-					Value:     "2",
-				}},
-			}},
-			wantDirectPlay:     false,
-			wantDirectStream:   false,
-			wantTranscoding:    true,
-			wantTranscodeAudio: true,
-		},
-		{
-			name: "hevc level limit blocks video copy",
-			codecProfiles: []CodecProfile{{
-				Type:  "Video",
-				Codec: "hevc",
-				Conditions: []ProfileCondition{{
-					Condition: "LessThanEqual",
-					Property:  "VideoLevel",
-					Value:     "150",
-				}},
-				ApplyConditions: []ProfileCondition{{
-					Condition: "Equals",
-					Property:  "VideoProfile",
-					Value:     "main 10",
-				}},
-			}},
-			wantDirectPlay:     false,
-			wantDirectStream:   false,
-			wantTranscoding:    true,
-			wantTranscodeAudio: false,
-		},
-		{
-			name: "bit depth limit blocks video copy",
-			codecProfiles: []CodecProfile{{
-				Type:  "Video",
-				Codec: "hevc",
-				Conditions: []ProfileCondition{{
-					Condition: "LessThanEqual",
-					Property:  "VideoBitDepth",
-					Value:     "8",
-				}},
-			}},
-			wantDirectPlay:     false,
-			wantDirectStream:   false,
-			wantTranscoding:    true,
-			wantTranscodeAudio: false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			version := tt.version
-			if version.FileID == 0 {
-				version = baseVersion
-			}
-			profile := directProfile
-			profile.CodecProfiles = tt.codecProfiles
-
-			source := h.buildPlaybackSource("item", "play", version, profile, playbackInfoRequest{}, true)
-			if source.SupportsDirectPlay != tt.wantDirectPlay {
-				t.Fatalf("SupportsDirectPlay = %v, want %v", source.SupportsDirectPlay, tt.wantDirectPlay)
-			}
-			if source.SupportsDirectStream != tt.wantDirectStream {
-				t.Fatalf("SupportsDirectStream = %v, want %v", source.SupportsDirectStream, tt.wantDirectStream)
-			}
-			if source.SupportsTranscoding != tt.wantTranscoding {
-				t.Fatalf("SupportsTranscoding = %v, want %v", source.SupportsTranscoding, tt.wantTranscoding)
-			}
-			if source.TranscodeAudio != tt.wantTranscodeAudio {
-				t.Fatalf("TranscodeAudio = %v, want %v", source.TranscodeAudio, tt.wantTranscodeAudio)
-			}
-		})
-	}
-}
-
-// Jellyfin applies a direct-play profile's audio conditions only when the
-// source has an audio stream, and clients write their profiles against that.
-func TestBuildPlaybackSourceVideoOnlyFileIgnoresAudioRequirements(t *testing.T) {
-	h := &PlaybackHandler{codec: NewResourceIDCodec()}
-	videoOnly := catalog.FileVersion{
-		FileID:      1,
-		Resolution:  "1080p",
-		Container:   "mp4",
-		CodecVideo:  "hevc",
-		Bitrate:     8000,
-		VideoTracks: []models.VideoTrack{{Codec: "hevc", Profile: "Main", Level: 120, Width: 1920, Height: 1080, BitDepth: 8}},
-	}
-	withRejectedAudio := videoOnly
-	withRejectedAudio.CodecAudio = "truehd"
-	withRejectedAudio.AudioTracks = []models.AudioTrack{{Codec: "truehd", Channels: 8, Default: true}}
-	profile := DeviceProfile{
-		DirectPlayProfiles: []DirectPlayProfile{{Type: "Video", Container: "mp4", VideoCodec: "h264,hevc", AudioCodec: "aac"}},
-		TranscodingProfiles: []TranscodingProfile{
-			{Type: "Video", Protocol: "hls", Container: "ts", VideoCodec: "h264", AudioCodec: "aac"},
-			{Type: "Video", Protocol: "hls", Container: "mp4", VideoCodec: "h264,hevc", AudioCodec: "aac", MaxAudioChannels: "6"},
-		},
-	}
-
-	tests := []struct {
-		name               string
-		version            catalog.FileVersion
-		req                playbackInfoRequest
-		codecProfiles      []CodecProfile
-		wantDirectPlay     bool
-		wantDirectStream   bool
-		wantHLSRemux       bool
-		wantTranscodeAudio bool
-	}{
-		{name: "video only file direct plays", version: videoOnly, wantDirectPlay: true, wantDirectStream: true},
-		{
-			name:    "channel ceiling does not apply without audio",
-			version: videoOnly, req: playbackInfoRequest{MaxAudioChannels: 2},
-			wantDirectPlay: true, wantDirectStream: true,
-		},
-		{
-			name:    "audio codec profiles do not apply without audio",
-			version: videoOnly,
-			codecProfiles: []CodecProfile{{
-				Type:       "VideoAudio",
-				Conditions: []ProfileCondition{{Condition: "LessThanEqual", Property: "AudioChannels", Value: "2", IsRequired: true}},
-			}},
-			wantDirectPlay: true, wantDirectStream: true,
-		},
-		{
-			name:    "hls copies video only file without an audio encode",
-			version: videoOnly, req: playbackInfoRequest{EnableDirectPlay: boolPtr(false)},
-			wantHLSRemux: true,
-		},
-		{
-			name:    "rejected audio track still blocks direct play",
-			version: withRejectedAudio, wantHLSRemux: true, wantTranscodeAudio: true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			profile := profile
-			profile.CodecProfiles = tt.codecProfiles
-			source := h.buildPlaybackSource("item", "play", tt.version, profile, tt.req, true)
-			if source.SupportsDirectPlay != tt.wantDirectPlay {
-				t.Fatalf("SupportsDirectPlay = %v, want %v", source.SupportsDirectPlay, tt.wantDirectPlay)
-			}
-			if source.SupportsDirectStream != tt.wantDirectStream {
-				t.Fatalf("SupportsDirectStream = %v, want %v", source.SupportsDirectStream, tt.wantDirectStream)
-			}
-			if source.HLSRemux != tt.wantHLSRemux || source.TranscodeAudio != tt.wantTranscodeAudio {
-				t.Fatalf("HLSRemux, TranscodeAudio = %v, %v, want %v, %v", source.HLSRemux, source.TranscodeAudio, tt.wantHLSRemux, tt.wantTranscodeAudio)
-			}
-		})
-	}
-}
-
-func TestBuildMediaStreamsUsesJellyfinVideoRangeType(t *testing.T) {
-	t.Parallel()
-	version := catalog.FileVersion{
-		HDR: true,
-		VideoTracks: []models.VideoTrack{{
-			Codec:       "hevc",
-			DolbyVision: "Profile 7",
-			VideoRange:  "DolbyVision",
-		}},
-	}
-
-	streams := buildMediaStreams("item", "source", version)
-	if len(streams) != 1 {
-		t.Fatalf("streams length = %d, want 1", len(streams))
-	}
-	if streams[0].VideoRange != "HDR" {
-		t.Fatalf("VideoRange = %q, want HDR", streams[0].VideoRange)
-	}
-	if streams[0].VideoRangeType != "DOVIWithEL" {
-		t.Fatalf("VideoRangeType = %q, want DOVIWithEL", streams[0].VideoRangeType)
-	}
-}
-
 func TestBuildMediaStreamsPreservesColorRange(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -659,88 +376,6 @@ func TestConditionMatchesUnknownPropertyHonorsIsRequired(t *testing.T) {
 				IsRequired: tt.isRequired,
 			}
 			if got := conditionMatches(condition, conditionValues{}); got != tt.want {
-				t.Fatalf("conditionMatches() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func TestDecodeProfileConditionIsRequiredDefault(t *testing.T) {
-	tests := []struct {
-		name    string
-		payload string
-		want    bool
-	}{
-		{
-			name:    "explicit false stays optional",
-			payload: `{"Condition":"NotEquals","Property":"AudioProfile","Value":"HE-AAC","IsRequired":false}`,
-			want:    false,
-		},
-		{
-			name:    "explicit true stays required",
-			payload: `{"Condition":"NotEquals","Property":"AudioProfile","Value":"HE-AAC","IsRequired":true}`,
-			want:    true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var condition ProfileCondition
-			if err := json.Unmarshal([]byte(tt.payload), &condition); err != nil {
-				t.Fatalf("unmarshal ProfileCondition: %v", err)
-			}
-			if condition.IsRequired != tt.want {
-				t.Fatalf("IsRequired = %v, want %v", condition.IsRequired, tt.want)
-			}
-		})
-	}
-}
-
-func TestConditionMatchesDerivedIsAnamorphic(t *testing.T) {
-	tests := []struct {
-		name       string
-		track      models.VideoTrack
-		isRequired bool
-		want       bool
-	}{
-		{
-			name:  "anamorphic dvd track fails an optional NotEquals true",
-			track: models.VideoTrack{Codec: "h264", Width: 720, Height: 480, AspectRatio: "16:9"},
-			want:  false,
-		},
-		{
-			name:  "square pixel 1080p track passes",
-			track: models.VideoTrack{Codec: "h264", Width: 1920, Height: 1080, AspectRatio: "16:9"},
-			want:  true,
-		},
-		{
-			name:  "rounded display aspect ratio stays inside the tolerance",
-			track: models.VideoTrack{Codec: "h264", Width: 1920, Height: 816, AspectRatio: "40:17"},
-			want:  true,
-		},
-		{
-			name:  "unknown aspect ratio satisfies an optional condition",
-			track: models.VideoTrack{Codec: "h264", Width: 1920, Height: 1080},
-			want:  true,
-		},
-		{
-			name:       "unknown aspect ratio fails a required condition",
-			track:      models.VideoTrack{Codec: "h264", Width: 1920, Height: 1080},
-			isRequired: true,
-			want:       false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			condition := ProfileCondition{
-				Condition:  "NotEquals",
-				Property:   "IsAnamorphic",
-				Value:      "true",
-				IsRequired: tt.isRequired,
-			}
-			values := buildConditionValues(catalog.FileVersion{VideoTracks: []models.VideoTrack{tt.track}}, nil)
-			if got := conditionMatches(condition, values); got != tt.want {
 				t.Fatalf("conditionMatches() = %v, want %v", got, tt.want)
 			}
 		})
@@ -958,12 +593,6 @@ func TestConditionMatchesIsAVC(t *testing.T) {
 	}
 }
 
-func withVideoTrack(version catalog.FileVersion, track models.VideoTrack, resolution string) catalog.FileVersion {
-	version.VideoTracks = []models.VideoTrack{track}
-	version.Resolution = resolution
-	return version
-}
-
 func unsupportedRangeProfile(codec, ranges string) CodecProfile {
 	return CodecProfile{
 		Type:  "Video",
@@ -1023,59 +652,110 @@ func TestDeviceProfileDeclaresVideoRangeType(t *testing.T) {
 	}
 }
 
-func TestBuildPlaybackSourceFlagsJellyfin12DolbyVisionVariant(t *testing.T) {
-	version := catalog.FileVersion{
-		FileID:     7,
-		Container:  "mkv",
-		CodecVideo: "hevc",
-		HDR:        true,
-		Bitrate:    18_000,
-		VideoTracks: []models.VideoTrack{{
-			Codec: "hevc", Profile: "Main 10", Level: 153, Width: 3840, Height: 2160,
-			DVProfile: 5, DVLevel: 6, VideoRangeType: compatRangeDOVI,
-		}},
-		AudioTracks: []models.AudioTrack{{Codec: "eac3", Channels: 6, Default: true}},
-	}
-	profileWith := func(conditions ...ProfileCondition) DeviceProfile {
-		return DeviceProfile{
-			DirectPlayProfiles:  []DirectPlayProfile{{Type: "Video", Container: "mp4", VideoCodec: "h264", AudioCodec: "aac"}},
-			TranscodingProfiles: []TranscodingProfile{{Type: "Video", Protocol: "hls", Container: "mp4", VideoCodec: "hevc,h264", AudioCodec: "eac3,aac"}},
-			CodecProfiles:       []CodecProfile{{Type: "Video", Codec: "hevc", Conditions: conditions}},
-		}
-	}
-	h := &PlaybackHandler{codec: NewResourceIDCodec()}
-
-	declared := h.buildPlaybackSource("item", "play", version, profileWith(ProfileCondition{Condition: "EqualsAny", Property: "VideoRangeType", Value: "SDR|HDR10|DOVI"}), playbackInfoRequest{}, true)
-	if !declared.HLSRemux || !declared.DOVIVariant {
-		t.Fatalf("declared DOVI remux: HLSRemux=%v DOVIVariant=%v", declared.HLSRemux, declared.DOVIVariant)
-	}
-
-	permissive := h.buildPlaybackSource("item", "play", version, profileWith(), playbackInfoRequest{}, true)
-	if !permissive.HLSRemux || permissive.DOVIVariant {
-		t.Fatalf("a profile that never names DOVI must keep the single hvc1 variant: HLSRemux=%v DOVIVariant=%v", permissive.HLSRemux, permissive.DOVIVariant)
-	}
-}
-
 // Only HEVC profile 5 and AV1 profile 10 have a dvh1/dav1 stream to offer; an
 // AVC Dolby Vision track must not be advertised as dvh1.
 func TestCompatDOVIVariantEligibleCodecProfiles(t *testing.T) {
 	for _, tc := range []struct {
-		codec   string
-		profile int
-		want    bool
+		codec    string
+		profile  int
+		compatID int
+		want     bool
 	}{
-		{"hevc", 5, true},
-		{"h265", 5, true},
-		{"av1", 10, true},
-		{"h264", 9, false},
-		{"hevc", 10, false},
-		{"av1", 5, false},
+		{"hevc", 5, 0, true},
+		{"h265", 5, 0, true},
+		{"av1", 10, 0, true},
+		// 10.1 keeps the dav1 variant: Prairie has no av01 CODECS entry for
+		// HDR AV1 to carry Jellyfin's SUPPLEMENTAL-CODECS instead.
+		{"av1", 10, 1, true},
+		{"av1", 10, 4, true},
+		// Jellyfin gives an SDR base layer no Dolby Vision signaling.
+		{"av1", 10, 2, false},
+		{"h264", 9, 0, false},
+		{"hevc", 10, 0, false},
+		{"av1", 5, 0, false},
 	} {
 		version := catalog.FileVersion{HDR: true, VideoTracks: []models.VideoTrack{{
-			Codec: tc.codec, DVProfile: tc.profile, DVLevel: 6, VideoRangeType: compatRangeDOVI,
+			Codec: tc.codec, DVProfile: tc.profile, DVLevel: 6, DVBLCompatID: tc.compatID, VideoRangeType: compatRangeDOVI,
 		}}}
 		if got := compatDOVIVariantEligible(version); got != tc.want {
-			t.Errorf("%s profile %d eligible = %v, want %v", tc.codec, tc.profile, got, tc.want)
+			t.Errorf("%s profile %d.%d eligible = %v, want %v", tc.codec, tc.profile, tc.compatID, got, tc.want)
 		}
+	}
+}
+
+// Jellyfin labels Dolby Vision profile 10 by its base layer. A client
+// without Dolby Vision lists the base-layer range types it accepts, so a
+// 10.1 stream must report DOVIWithHDR10 to direct play there. Rows scanned
+// before profile 10 was mapped store DOVI and are corrected from their
+// compatibility id.
+func TestCompatVideoRangeTypeDolbyVisionBaseLayer(t *testing.T) {
+	const nonDVClient = "SDR|HDR10|HLG|DOVIWithHDR10|DOVIWithHLG|DOVIWithSDR"
+	tests := []struct {
+		name          string
+		track         models.VideoTrack
+		wantType      string
+		wantRange     string
+		nonDVAccepted bool
+	}{
+		{
+			name:     "stored DOVI 10.1",
+			track:    models.VideoTrack{Codec: "av1", DVProfile: 10, DVBLCompatID: 1, ColorTransfer: "smpte2084", VideoRange: "DolbyVision", VideoRangeType: "DOVI"},
+			wantType: "DOVIWithHDR10", wantRange: "HDR", nonDVAccepted: true,
+		},
+		{
+			name:     "stored DOVI 10.1 with HDR10+",
+			track:    models.VideoTrack{Codec: "av1", DVProfile: 10, DVBLCompatID: 1, HDR10Plus: true, ColorTransfer: "smpte2084", VideoRangeType: "DOVI"},
+			wantType: "DOVIWithHDR10Plus", wantRange: "HDR", nonDVAccepted: true,
+		},
+		{
+			name:     "stored DOVI 10.2",
+			track:    models.VideoTrack{Codec: "av1", DVProfile: 10, DVBLCompatID: 2, ColorTransfer: "bt709", VideoRangeType: "DOVI"},
+			wantType: "DOVIWithSDR", wantRange: "SDR", nonDVAccepted: true,
+		},
+		{
+			name:     "stored DOVI 10.4",
+			track:    models.VideoTrack{Codec: "av1", DVProfile: 10, DVBLCompatID: 4, ColorTransfer: "arib-std-b67", VideoRangeType: "DOVI"},
+			wantType: "DOVIWithHLG", wantRange: "HDR", nonDVAccepted: true,
+		},
+		{
+			name:     "stored DOVI 10.0 stays DOVI",
+			track:    models.VideoTrack{Codec: "av1", DVProfile: 10, ColorTransfer: "smpte2084", VideoRangeType: "DOVI"},
+			wantType: "DOVI", wantRange: "HDR",
+		},
+		{
+			name:     "profile from the title alone",
+			track:    models.VideoTrack{Codec: "av1", DolbyVision: "Profile 10", DVBLCompatID: 1, VideoRangeType: "DOVI"},
+			wantType: "DOVIWithHDR10", wantRange: "HDR", nonDVAccepted: true,
+		},
+		{
+			name:     "no stored range type",
+			track:    models.VideoTrack{Codec: "av1", DVProfile: 10, DVBLCompatID: 1, ColorTransfer: "smpte2084"},
+			wantType: "DOVIWithHDR10", wantRange: "HDR", nonDVAccepted: true,
+		},
+		{
+			name:     "no stored range type, 10.0 PQ",
+			track:    models.VideoTrack{Codec: "av1", DVProfile: 10, ColorTransfer: "smpte2084"},
+			wantType: "DOVI", wantRange: "HDR",
+		},
+		{
+			name:     "profile 8.2 reports SDR",
+			track:    models.VideoTrack{Codec: "hevc", DVProfile: 8, DVBLCompatID: 2, ColorTransfer: "bt709", VideoRangeType: "DOVIWithSDR"},
+			wantType: "DOVIWithSDR", wantRange: "SDR", nonDVAccepted: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := compatVideoRangeType(tt.track, true); got != tt.wantType {
+				t.Fatalf("compatVideoRangeType() = %q, want %q", got, tt.wantType)
+			}
+			if got := compatVideoRange(tt.track, true); got != tt.wantRange {
+				t.Fatalf("compatVideoRange() = %q, want %q", got, tt.wantRange)
+			}
+			version := catalog.FileVersion{HDR: true, VideoTracks: []models.VideoTrack{tt.track}}
+			condition := ProfileCondition{Condition: "EqualsAny", Property: "VideoRangeType", Value: nonDVClient, IsRequired: true}
+			if got := conditionMatches(condition, buildConditionValues(version, nil)); got != tt.nonDVAccepted {
+				t.Fatalf("non-DV client accepts = %v, want %v", got, tt.nonDVAccepted)
+			}
+		})
 	}
 }

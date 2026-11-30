@@ -1384,6 +1384,7 @@ func browseItemColumns(alias string) string {
 		"metadata_s3_path", "metadata_etag", "season_count",
 		"studios", "networks", "countries", "keywords", filterFieldOriginalLanguage, "release_date::text", "first_air_date", "last_air_date",
 		"show_status",
+		episodeLabelsColumn,
 		"matched_at", "episode_metadata_incomplete", "episode_metadata_last_checked_at", "status", "created_at", "updated_at",
 		advisoryAgeColumn, advisorySourceColumn,
 	}
@@ -1476,6 +1477,7 @@ func browseGroupByColumns(alias string) string {
 		"metadata_s3_path", "metadata_etag", "season_count",
 		"studios", "networks", "countries", "keywords", filterFieldOriginalLanguage, "release_date::text", "first_air_date", "last_air_date",
 		"show_status",
+		episodeLabelsColumn,
 		"matched_at", "episode_metadata_incomplete", "episode_metadata_last_checked_at", "status", "created_at", "updated_at",
 		advisoryAgeColumn, advisorySourceColumn,
 	}
@@ -1548,6 +1550,7 @@ func scanBrowseItems(rows pgx.Rows) ([]*models.MediaItem, error) {
 			&item.FirstAirDate,
 			&item.LastAirDate,
 			&item.ShowStatus,
+			&item.EpisodeLabels,
 			&item.MatchedAt,
 			&item.EpisodeMetadataIncomplete,
 			&item.EpisodeMetadataLastCheckedAt,
@@ -1608,7 +1611,8 @@ func buildOrderByPlan(sort, order string, snapshot *time.Time, argIdx int, singl
 			return fmt.Sprintf("ORDER BY mi.release_date %s%s, mi.content_id ASC", direction, nullsClause), nil
 		}
 		return fmt.Sprintf(
-			"ORDER BY COALESCE(mi.release_date::text, NULLIF(BTRIM(mi.first_air_date), '')) %s%s, mi.content_id ASC",
+			"ORDER BY %s %s%s, mi.content_id ASC",
+			premiereDateKeyExpr,
 			direction,
 			nullsClause,
 		), nil
@@ -1716,7 +1720,7 @@ const sortTitleKeyExpr = "LOWER(COALESCE(NULLIF(BTRIM(mi.sort_title), ''), mi.ti
 
 // premiereDateKeyExpr is the release_date order key; first_air_date is text, so
 // both sides compare as ISO dates.
-const premiereDateKeyExpr = "COALESCE(mi.release_date::text, NULLIF(BTRIM(mi.first_air_date), ''))"
+var premiereDateKeyExpr = ReleaseDateSortSQL("mi")
 
 func appendCompatBrowsePredicates(filters BrowseFilters, conditions *[]string, args *[]any, argIdx *int) {
 	add := func(sql string, value any) {

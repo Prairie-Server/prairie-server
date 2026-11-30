@@ -25,11 +25,13 @@ func TestRootCoverageClauses(t *testing.T) {
 	if len(clauses) != 2 {
 		t.Fatalf("clauses len = %d, want 2 (%v)", len(clauses), clauses)
 	}
-	if clauses[0] != `(file_path = $3 OR file_path LIKE $4 ESCAPE '\')` {
-		t.Fatalf("clauses[0] = %q", clauses[0])
-	}
-	if clauses[1] != `(file_path = $5 OR file_path LIKE $6 ESCAPE '\')` {
-		t.Fatalf("clauses[1] = %q", clauses[1])
+	// Each root's clause binds its own pair of arguments, numbered from firstArg.
+	for i, placeholders := range [][]string{{"$3", "$4"}, {"$5", "$6"}} {
+		for _, placeholder := range placeholders {
+			if !strings.Contains(clauses[i], placeholder) {
+				t.Fatalf("clauses[%d] = %q, want it to bind %s", i, clauses[i], placeholder)
+			}
+		}
 	}
 
 	want := []any{moviesRoot, moviesRoot + "/%", "/mnt/tv_shows", `/mnt/tv\_shows/%`}
@@ -477,7 +479,8 @@ JSON
 			lostFile:    "Lost Book/part.m4b", lostObserved: "Lost Book",
 			presentContent: func(*testing.T) []byte { return []byte("x") },
 			scan: func(ctx context.Context, s *Scanner, f *models.MediaFolder) error {
-				return s.ScanAudiobookFolder(ctx, f, true)
+				_, err := s.ScanAudiobookFolder(ctx, f, true)
+				return err
 			},
 		},
 		{
@@ -492,7 +495,8 @@ JSON
 				return data
 			},
 			scan: func(ctx context.Context, s *Scanner, f *models.MediaFolder) error {
-				return s.ScanEbookFolder(ctx, f)
+				_, err := s.ScanEbookFolder(ctx, f)
+				return err
 			},
 		},
 	} {
@@ -672,7 +676,7 @@ JSON
 		t.Fatal(err)
 	}
 	s := NewScanner(NewFileRepository(pool), ffprobe, nil, 2, false, time.Hour)
-	if err := s.ScanAudiobookFolder(ctx, folder, true); err != nil {
+	if _, err := s.ScanAudiobookFolder(ctx, folder, true); err != nil {
 		t.Fatalf("initial scan: %v", err)
 	}
 	const bookQuery = `

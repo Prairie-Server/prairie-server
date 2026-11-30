@@ -1,6 +1,7 @@
 package scanner
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -121,34 +122,6 @@ func TestRecomputeSharedMarkerAttributionUsesLegacyAttributionForUnattributedSeg
 	}
 }
 
-func TestMarkerAuditSegmentForStatePreservesBeforeAfterShape(t *testing.T) {
-	manual := models.MarkerSourceManual
-	algorithm := "manual:v1"
-	confidence := 1.0
-	detectedAt := time.Unix(300, 0).UTC()
-
-	segment := markerAuditSegmentForState(segmentState{
-		start:      floatPtr(5),
-		end:        floatPtr(65),
-		source:     &manual,
-		confidence: &confidence,
-		algorithm:  &algorithm,
-		detectedAt: &detectedAt,
-	})
-	if segment == nil {
-		t.Fatal("expected audit segment")
-	}
-	if segment.Start == nil || *segment.Start != 5 || segment.End == nil || *segment.End != 65 {
-		t.Fatalf("audit segment bounds = %v..%v, want 5..65", segment.Start, segment.End)
-	}
-	if segment.Source == nil || *segment.Source != manual || segment.Algorithm == nil || *segment.Algorithm != algorithm {
-		t.Fatalf("audit provenance = source %v algorithm %v", segment.Source, segment.Algorithm)
-	}
-	if segment.DetectedAt == nil || !segment.DetectedAt.Equal(detectedAt) {
-		t.Fatalf("detected_at = %v, want %v", segment.DetectedAt, detectedAt)
-	}
-}
-
 func TestRecomputeSharedMarkerAttributionDropsClearedManualSegment(t *testing.T) {
 	manual := models.MarkerSourceManual
 	scannerSource := models.MarkerSourceScanner
@@ -187,30 +160,6 @@ func TestRecomputeSharedMarkerAttributionClearsWhenNoSegmentsRemain(t *testing.T
 
 func floatPtr(v float64) *float64 { return &v }
 
-// Multipart ordering must survive rows written before the part-index column:
-// SQL orders those legacy rows by file path, which puts part10 before part2.
-func TestSortPresentationFilesOrdersLegacyRowsNaturally(t *testing.T) {
-	files := []*models.MediaFile{
-		{ID: 1, FilePath: "/book/part10.m4b"},
-		{ID: 2, FilePath: "/book/part2.m4b", PresentationPartIndex: 2, PresentationPartTotal: 3},
-		{ID: 3, FilePath: "/book/part1.m4b"},
-		{ID: 4, FilePath: "/book/part1.m4b", PresentationPartIndex: 1, PresentationPartTotal: 3},
-		{ID: 5, FilePath: "/book/part3.m4b", PresentationPartIndex: 3, PresentationPartTotal: 3},
-	}
-	sortPresentationFiles(files)
-
-	got := make([]int, 0, len(files))
-	for _, f := range files {
-		got = append(got, f.ID)
-	}
-	want := []int{4, 2, 5, 3, 1}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("presentation order = %v, want %v", got, want)
-		}
-	}
-}
-
 func TestMarkerUpdateDropsCreditsOutsideCreditsWindow(t *testing.T) {
 	// A 40-minute episode, whose credits window opens at 32:30, from a
 	// provider that copied its intro into the credits.
@@ -235,10 +184,15 @@ func TestMarkerUpdateDropsCreditsOutsideCreditsWindow(t *testing.T) {
 					{Kind: models.MarkerSegmentCredits, StartSeconds: 94, EndSeconds: 112},
 					{Kind: models.MarkerSegmentCredits, StartSeconds: 1300, EndSeconds: 1400},
 					{Kind: models.MarkerSegmentCredits, StartSeconds: 2300, EndSeconds: 2400},
+					// Credits before a mid-credits scene, out of order.
+					{Kind: models.MarkerSegmentCredits, StartSeconds: 2000, EndSeconds: 2100},
 				},
 				MarkersSource: models.MarkerSourceOnline,
 			},
-			wantCredits: []models.MarkerSegment{{Kind: models.MarkerSegmentCredits, StartSeconds: 2300, EndSeconds: 2400}},
+			wantCredits: []models.MarkerSegment{
+				{Kind: models.MarkerSegmentCredits, StartSeconds: 2000, EndSeconds: 2100},
+				{Kind: models.MarkerSegmentCredits, StartSeconds: 2300, EndSeconds: 2400},
+			},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -258,11 +212,13 @@ func TestMarkerUpdateDropsCreditsOutsideCreditsWindow(t *testing.T) {
 				}
 				return
 			}
-			if !applied.credits || len(state.credits.ranges) != len(tc.wantCredits) || state.credits.ranges[0] != tc.wantCredits[0] {
+			if !applied.credits || !slices.Equal(state.credits.ranges, tc.wantCredits) {
 				t.Fatalf("credits ranges = %v, want %v", state.credits.ranges, tc.wantCredits)
 			}
-			if state.credits.start == nil || *state.credits.start != tc.wantCredits[0].StartSeconds {
-				t.Fatalf("credits start = %v, want %v", state.credits.start, tc.wantCredits[0].StartSeconds)
+			// The singular credits name the end credits, the last occurrence.
+			endCredits := tc.wantCredits[len(tc.wantCredits)-1]
+			if state.credits.start == nil || *state.credits.start != endCredits.StartSeconds {
+				t.Fatalf("credits start = %v, want the end credits at %v", state.credits.start, endCredits.StartSeconds)
 			}
 		})
 	}

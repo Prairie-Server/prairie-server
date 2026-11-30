@@ -43,7 +43,9 @@ func (f *fakeAdminTasks) StartTask(key string) (taskmanager.TaskInfo, error) {
 	info.State = taskmanager.TaskStateRunning
 	return info, nil
 }
-func (f *fakeAdminTasks) CancelTask(string) error { return nil }
+func (f *fakeAdminTasks) CancelTask(key string) (taskmanager.TaskInfo, error) {
+	return f.GetTaskInfo(key), nil
+}
 func (f *fakeAdminTasks) GetSchedule(context.Context, string) (taskmanager.Schedule, error) {
 	f.reads++
 	return f.schedule, nil
@@ -376,6 +378,29 @@ func TestAdminTaskGuardAndLocalAcknowledgment(t *testing.T) {
 		t.Fatalf("false job acceptance: %d %s", started.Code, started.Body)
 	}
 }
+
+// An unsaved schedule reports the task's defaults at revision zero; when those
+// defaults change, an editor's earlier tag must stop matching.
+func TestAdminTaskUnsavedScheduleTagFollowsDefaults(t *testing.T) {
+	f := newFakeAdminTasks()
+	f.schedule = taskmanager.Schedule{Triggers: []taskmanager.TriggerConfig{{Type: taskmanager.TriggerTypeStartup}}}
+	h := adminTasksTestHandler(t, f)
+	base := Prefix + "/admin/tasks/fixture/triggers"
+	tag := do(t, h, "GET", base, "", bearer(adminToken)).Header().Get("ETag")
+	f.schedule.Triggers = []taskmanager.TriggerConfig{{Type: taskmanager.TriggerTypeDaily, TimeOfDay: "03:00"}}
+	stale := do(t, h, "PUT", base, `{"triggers":[{"type":"startup"}]}`, with(bearer(adminToken), "If-Match", tag))
+	requireProblem(t, stale, TypePreconditionFailed)
+	if f.writes != 0 {
+		t.Fatalf("stale tag saved over changed defaults: %+v", f)
+	}
+	current := do(t, h, "GET", base, "", bearer(adminToken)).Header().Get("ETag")
+	if current == tag || stale.Header().Get("ETag") != current {
+		t.Fatalf("tags: old %s, current %s, 412 %s", tag, current, stale.Header().Get("ETag"))
+	}
+	if saved := do(t, h, "PUT", base, `{"triggers":[]}`, with(bearer(adminToken), "If-Match", current)); saved.Code != 200 || f.expected != 0 {
+		t.Fatalf("first save: %d %s expected=%d", saved.Code, saved.Body, f.expected)
+	}
+}
 func TestAdminTaskAuthorizationAndValidation(t *testing.T) {
 	f := newFakeAdminTasks()
 	h := adminTasksTestHandler(t, f)
@@ -537,5 +562,25 @@ func TestTaskExecutionErrorMessage(t *testing.T) {
 				t.Fatalf("ErrorMessage = %q, want %q", got.ErrorMessage, tc.want)
 			}
 		})
+	}
+}
+
+// An import queued from an export job reports that job's ID, so a client can
+// name the source in its own language instead of showing source_label.
+func TestCatalogImportJobReportsSourceExportJob(t *testing.T) {
+	payload, err := json.Marshal(adminjob.CatalogImportRequest{SourceBucket: "b", SourceKey: "k", SourceLabel: "Export job 42", SourceExportJobID: "42"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	job := &models.AdminJob{ID: "import", JobType: adminjob.JobTypeCatalogImport, Status: adminjob.StatusCompleted, RequestedAt: fixedTime(), RequestPayload: payload}
+	deps, _ := libraryDeps(t)
+	deps.AdminTaskJobs = &fakeStorageTransitionJobs{job: job}
+	h := newTestHandler(t, deps)
+
+	var body AdminTaskJob
+	response := do(t, h, http.MethodGet, Prefix+"/admin/jobs/import", "", bearer(adminToken))
+	decodeJSON(t, response.Body, &body)
+	if response.Code != http.StatusOK || body.SourceExportJobID != "42" || body.SourceLabel != "Export job 42" {
+		t.Fatalf("import from export job: %d %s", response.Code, response.Body)
 	}
 }

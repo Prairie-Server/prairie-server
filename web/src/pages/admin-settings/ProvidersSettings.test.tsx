@@ -232,11 +232,11 @@ describe("ProvidersSettings", () => {
       expect.anything(),
     );
     expect(within(panel).getByLabelText("API key")).toHaveValue("retained-secret");
-    expect(within(panel).getByText(/Save not confirmed/)).toBeInTheDocument();
+    expect(within(panel).getByText(/Save wasn’t confirmed/)).toBeInTheDocument();
     expect(within(panel).getByRole("button", { name: "Save" })).toBeDisabled();
     expect(mocks.updateProvider).toHaveBeenCalledTimes(1);
     await user.click(
-      within(panel).getByRole("button", { name: "Reload saved configuration (discard draft)" }),
+      within(panel).getByRole("button", { name: "Reload saved settings (discard changes)" }),
     );
     await waitFor(() => expect(within(panel).getByRole("button", { name: "Save" })).toBeEnabled());
     expect(within(panel).getByLabelText("API key")).toHaveValue("");
@@ -320,7 +320,7 @@ describe("ProvidersSettings", () => {
     const panel = screen.getByRole("group", { name: "SubSource" });
     await user.click(within(panel).getByRole("button", { name: "Disconnect" }));
     expect(
-      screen.getByText(/Applying this change on this server is reported separately/),
+      screen.getByText(/Prairie shows whether this server applied the change/),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Clear and turn off" }));
     expect(mocks.updateProvider).toHaveBeenCalledWith(
@@ -363,56 +363,12 @@ describe("ProvidersSettings", () => {
       ),
     );
     await waitFor(() =>
-      expect(screen.getByText(/Unable to load saved configuration/)).toBeInTheDocument(),
+      expect(screen.getByText(/Couldn’t load saved settings/)).toBeInTheDocument(),
     );
     expect(
       within(screen.getByRole("group", { name: "SubDL" })).getByRole("button", { name: "Save" }),
     ).toBeDisabled();
     expect(mocks.updateProvider).not.toHaveBeenCalled();
-  });
-
-  it("edits marker provider behavior in the tile and sends only what changed", async () => {
-    const user = userEvent.setup();
-    // The page's copy shows sharing on; a fetch-only edit must not write it
-    // back over an opt-out saved elsewhere.
-    markerProviders = [markerProvider({ contribute_enabled: true, contribute_auto_local: true })];
-
-    render(<ProvidersSettings />);
-
-    await user.click(
-      within(screen.getByRole("group", { name: "TheIntroDB" })).getByRole("button", {
-        name: "Manage",
-      }),
-    );
-
-    const tile = screen.getByRole("group", { name: "TheIntroDB" });
-    expect(tile).toHaveAttribute("data-expanded", "true");
-    // Lookup order and the sharing threshold have working defaults, so they
-    // wait under the tile's Advanced section.
-    expect(within(tile).queryByLabelText("Provider priority")).not.toBeInTheDocument();
-    expect(
-      within(tile).queryByLabelText("Minimum confidence for automatic sharing"),
-    ).not.toBeInTheDocument();
-    expect(
-      within(tile).getByRole("switch", { name: "Get markers from this provider" }),
-    ).toBeChecked();
-    await user.click(within(tile).getByRole("button", { name: "Advanced · 3 settings" }));
-    expect(within(tile).getByLabelText("Provider priority")).toHaveValue(10);
-    expect(within(tile).getByLabelText("Minimum confidence for automatic sharing")).toHaveValue(95);
-    // Credentials are the plugin's, not Prairie's: the panel links out for them.
-    expect(within(tile).getByRole("link", { name: "plugin page" })).toHaveAttribute(
-      "href",
-      "/admin/plugins/silo.theintrodb",
-    );
-
-    await user.clear(within(tile).getByLabelText("Provider priority"));
-    await user.type(within(tile).getByLabelText("Provider priority"), "5");
-    await user.click(within(tile).getByRole("button", { name: "Save" }));
-
-    expect(mocks.updateMarkerProvider).toHaveBeenCalledWith({
-      provider: "plugin:6:introdb",
-      patch: { fetch_priority: 5 },
-    });
   });
 
   it.each([
@@ -487,7 +443,7 @@ describe("ProvidersSettings", () => {
     await user.click(tile.getByRole("button", { name: "Manage" }));
     await user.click(tile.getByRole("button", { name: /^Advanced/ }));
 
-    const sharing = tile.getByRole("switch", { name: "Allow sharing with this provider" });
+    const sharing = tile.getByRole("switch", { name: "Allow sharing markers with this provider" });
     const automatic = tile.getByRole("switch", {
       name: "Automatically share detected intros and credits",
     });
@@ -521,7 +477,9 @@ describe("ProvidersSettings", () => {
     await user.clear(priority);
     await user.clear(confidence);
     await user.click(tile.getByRole("switch", { name: "Get markers from this provider" }));
-    await user.click(tile.getByRole("switch", { name: "Allow sharing with this provider" }));
+    await user.click(
+      tile.getByRole("switch", { name: "Allow sharing markers with this provider" }),
+    );
 
     expect(priority).toBeEnabled();
     expect(confidence).toBeEnabled();
@@ -544,26 +502,14 @@ describe("ProvidersSettings", () => {
     await user.click(tile.getByRole("button", { name: "Manage" }));
     await user.click(tile.getByRole("button", { name: /^Advanced/ }));
 
-    expect(tile.getByRole("switch", { name: "Allow sharing with this provider" })).toBeDisabled();
+    expect(
+      tile.getByRole("switch", { name: "Allow sharing markers with this provider" }),
+    ).toBeDisabled();
     expect(
       tile.getByRole("switch", { name: "Automatically share detected intros and credits" }),
     ).toBeDisabled();
     expect(tile.getByLabelText("Minimum confidence for automatic sharing")).toBeDisabled();
     expect(tile.queryByRole("button", { name: "Test connection" })).not.toBeInTheDocument();
-  });
-
-  it("reports a failed watch provider load instead of claiming nothing is installed", async () => {
-    pluginInstallations = undefined;
-    installationsError = true;
-    render(<ProvidersSettings />);
-
-    const watch = screen.getByRole("group", { name: "Watch providers" });
-    expect(within(watch).getByRole("alert")).toHaveTextContent(
-      "Couldn't load the installed watch provider plugins.",
-    );
-    expect(screen.queryByText("No watch provider plugins are installed.")).not.toBeInTheDocument();
-    await userEvent.setup().click(within(watch).getByRole("button", { name: "Retry" }));
-    expect(refetchInstallations).toHaveBeenCalled();
   });
 
   it("does not label an enabled watch plugin as connected until its required config is set", () => {

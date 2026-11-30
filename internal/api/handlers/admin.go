@@ -35,8 +35,10 @@ import (
 	"github.com/prairie-server/prairie-server/internal/markers"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/notifications"
+	"github.com/prairie-server/prairie-server/internal/plugins"
 	"github.com/prairie-server/prairie-server/internal/policy"
 	"github.com/prairie-server/prairie-server/internal/s3client"
+	"github.com/prairie-server/prairie-server/internal/serversettings"
 	"github.com/prairie-server/prairie-server/internal/settingscontract"
 	"github.com/prairie-server/prairie-server/internal/settingsmigrate"
 	subtitleai "github.com/prairie-server/prairie-server/internal/subtitles/ai"
@@ -156,6 +158,10 @@ type ImpersonationService interface {
 // AdminHandler handles admin-only HTTP endpoints for user management,
 // session listing, unmatched files, and system stats.
 type AdminHandler struct {
+	// BaseContext is the server's lifetime context for background work the
+	// handler starts, such as a Jellyfin Web install. Nil means
+	// context.Background().
+	BaseContext        context.Context //nolint:containedctx // The handler starts background work that must stop with the server, not with the request.
 	ChatGPT            *chatgpt.Service
 	userRepo           UserRepository
 	pool               *pgxpool.Pool
@@ -173,6 +179,7 @@ type AdminHandler struct {
 	TopActivitySource            AdminTopActivitySource
 	TimeseriesSource             AdminTimeseriesSource
 	DownloadsStatsSource         AdminDownloadsStatsSource
+	InsightsSource               AdminInsightsSource
 	RedisClient                  *redis.Client // health reporting only; nil means this deployment runs without Redis
 	Config                       *config.Config
 	ArtworkBackend               string          // resolved artwork backend for the settings status; empty when unopened
@@ -188,11 +195,14 @@ type AdminHandler struct {
 	AccessGroups                 AccessGroupValidator
 	BootstrapSensitiveConfigured map[string]bool
 	BootstrapSensitiveValues     map[string]string
-	RedisBootstrapAvailable      bool
-	OnUserSessionsRevoked        func(ctx context.Context, userID int)
-	OnServerSettingUpdated       func(ctx context.Context, key, value string)
-	RestartStatus                *ServerRestartStatusTracker
-	CatalogSearchStatus          catalog.CatalogSearchStatusProvider
+	// BootstrapEnvVars names the environment variable that sets each key in
+	// BootstrapSensitiveConfigured, for the admin UI to show.
+	BootstrapEnvVars        map[string]string
+	RedisBootstrapAvailable bool
+	OnUserSessionsRevoked   func(ctx context.Context, userID int)
+	OnServerSettingUpdated  func(ctx context.Context, key, value string)
+	RestartStatus           *ServerRestartStatusTracker
+	CatalogSearchStatus     catalog.CatalogSearchStatusProvider
 	// BeforeServerSettingCommit runs inside the settings transaction for each
 	// setting whose effective value changes. An error rolls the save back. tx
 	// is nil when the settings store has no transactional update.
@@ -210,6 +220,9 @@ type AdminHandler struct {
 	// RecWorker is told when an account update changes its profiles' access
 	// scope, so their recommendations are rebuilt. Optional.
 	RecWorker AccountsScopeNotifier
+	// DirectRevoker, when set, withdraws the direct-connection entry of a login
+	// session that an administrator ends on its own.
+	DirectRevoker DirectRevoker
 	// ProfileAvatars resolves the avatar on admin profile listings the way
 	// the profile endpoints do. Nil leaves uploaded avatars without a URL.
 	ProfileAvatars interface {
@@ -341,7 +354,7 @@ func toAdminUserResponse(u *models.User, group *access.GroupPolicy) AdminUserVie
 		DownloadTranscodeAllowed:   clonePtr(u.DownloadTranscodeAllowed),
 		RequestsAllowed:            clonePtr(u.RequestsAllowed),
 		AccessGroupID:              clonePtr(u.AccessGroupID),
-		PasswordLogin:              u.LocalPasswordLoginEnabled && u.PasswordHash != "",
+		PasswordLogin:              u.HasLocalPassword(),
 		PasswordChangeRequired:     u.PasswordChangeRequired,
 		IsOwner:                    u.IsOwner,
 		BreakGlass:                 u.BreakGlass,
@@ -572,31 +585,32 @@ func (h *AdminHandler) sweepWatchlistTitles(ctx context.Context, userID int) {
 	}
 }
 
-func (h *AdminHandler) loadPlaybackSessions(ctx context.Context, r *http.Request) ([]playbackSessionRow, error) {
-	loader, err := resolvePlaybackSessionsLoader(h.SessionsLoader, h.pool, h.storeProv, h.DetailSvc)
-	if err != nil {
-		return nil, err
-	}
-	return loader.Load(ctx, PlaybackSessionsQuery{})
-}
-
 // updateMayRequireSessionRevocation is updateRequiresSessionRevocation without
-// the current account to compare against: any credential or enabled change
-// might sign the user out.
+// the current account to compare against: any credential or enabled change,
+// or a role set to admin, might sign the user out.
 func updateMayRequireSessionRevocation(input models.UpdateUserInput) bool {
 	return input.Password != nil ||
-		input.Enabled != nil
+		input.Enabled != nil ||
+		(input.Role != nil && *input.Role == roleAdmin)
 }
 
 // updateRequiresSessionRevocation reports whether an account update signs the
-// user out everywhere: a new password or an enabled change.
+// user out everywhere: a new password, an enabled change, or a promotion to
+// admin.
+//
+// A promotion signs the account out because a session may have been opened by
+// someone the operator never meant to make an administrator: on a public demo,
+// every visitor holds a session on the shared account, and on any server a
+// session opened before the promotion was authorized for an ordinary account.
+// Every session starts again under the new role, as provider role mapping and
+// owner recovery already do.
 //
 // Policy changes (permissions, playback-quality override, access group) do
 // not; they bump access_policy_revision, every request resolves the current
-// policy, and connected realtime sockets tell their clients to refresh. A role
-// change does not either: RequireAuth refuses access tokens minted under the
-// old role with token_refresh_required, and a refresh issues the new role.
-// The impersonation sessions a demoted admin started end in the same
+// policy, and connected realtime sockets tell their clients to refresh.
+// A demotion does not either: RequireAuth refuses access tokens minted under
+// the old role with token_refresh_required, and a refresh issues the lower
+// role. The impersonation sessions a demoted admin started end in the same
 // transaction (auth.UserRepository.MutateAdminAccount).
 func updateRequiresSessionRevocation(current *models.User, input models.UpdateUserInput) bool {
 	if input.Password != nil {
@@ -606,6 +620,9 @@ func updateRequiresSessionRevocation(current *models.User, input models.UpdateUs
 		return updateMayRequireSessionRevocation(input)
 	}
 	if input.Enabled != nil && *input.Enabled != current.Enabled {
+		return true
+	}
+	if input.Role != nil && *input.Role == roleAdmin && current.Role != roleAdmin {
 		return true
 	}
 	return false
@@ -748,8 +765,8 @@ type UpdateItemMetadataRequest struct {
 
 // sensitiveSettingKeys is the audited allowlist of secret-bearing settings
 // keys, shared with the at-rest encryption decorator so redaction and
-// encryption can never drift apart. See catalog.SensitiveSettingKeys.
-var sensitiveSettingKeys = catalog.SensitiveSettingKeys
+// encryption can never drift apart. See serversettings.SensitiveSettingKeys.
+var sensitiveSettingKeys = serversettings.SensitiveSettingKeys
 
 // machineManagedSettingKeys contains durable internal state that shares the
 // server_settings store but is not part of the administrator settings API.
@@ -759,6 +776,7 @@ var machineManagedSettingKeys = map[string]bool{
 	"auth.jwt_secret":                           true,
 	"audiobooks.abs.jwt_secret":                 true,
 	chatgpt.CredentialsKey:                      true,
+	plugins.ProvisionRestoreHoldKey:             true,
 	config.AIProvidersSettingKey:                true,
 	config.ArtworkStorageReconcileCheckpointKey: true,
 	config.ArtworkStorageSweepCheckpointKey:     true,
@@ -805,6 +823,18 @@ var errArtworkStorageLocked = &APIError{
 	Message: "recorded storage locations cannot be changed directly; use a managed storage transition",
 }
 
+// checkArtworkLocalPath refuses a local artwork root that startup could not
+// open (a file, a symbolic link, or a path inside a file). Startup exits on
+// such a root before the admin UI can fix it. The check runs on the node that
+// takes the save and creates nothing. field names the rejected request member.
+func checkArtworkLocalPath(path, field string) error {
+	if err := blobstore.CheckLocalRoot(path); err != nil {
+		slog.Warn("refused unusable artwork.local_path", "error", err)
+		return fieldError(field, artworkLocalPathKey+" must be a folder Prairie can open, not a file, a symbolic link, or a path inside a file")
+	}
+	return nil
+}
+
 // artworkIdentityInputs names the effective settings that decide where public
 // artwork and private operational objects live. The S3 keys are canonical; the
 // effective map already applies the legacy operational aliases. A private
@@ -843,34 +873,74 @@ func artworkIdentityInputs(effective map[string]string) (backend string, inputs 
 }
 
 // rejectArtworkIdentityChange refuses a write that would move artwork storage
-// after it has been recorded: a backend other than the recorded one, or a
-// different value for any setting that backend's identity is built from.
-// Writes that leave the location as it is, including re-saving the same
-// values or adding a bucket an explicit local backend ignores, are allowed so
-// a settings form that includes the keys can still submit.
-func rejectArtworkIdentityChange(recorded string, before, after map[string]string) error {
-	recordedBackend, _, _ := strings.Cut(strings.TrimSpace(recorded), "|")
-	_, beforeInputs := artworkIdentityInputs(before)
+// after it has been recorded. A write that leaves the location settings as they
+// are saves, including re-saving the same values or adding a bucket an explicit
+// local backend ignores, so a settings form that includes the keys can still
+// submit. That holds even when the saved settings already name another
+// location: one saved before the first write recorded the running store, while
+// a restart was pending. A write that changes them must name the recorded
+// location, which is how such a pending change is put back. The assets and
+// private locations are judged separately against their own recorded rows.
+func rejectArtworkIdentityChange(recordedAssets, recordedPrivate string, before, after map[string]string) error {
+	beforeBackend, beforeInputs := artworkIdentityInputs(before)
 	afterBackend, afterInputs := artworkIdentityInputs(after)
-	if recordedBackend == "" {
-		// Only the private bucket is recorded. The assets location can still
-		// be chosen until the first artwork write.
-		for key, value := range beforeInputs {
-			if strings.HasPrefix(key, "s3.private_") && afterInputs[key] != value {
-				return errArtworkStorageLocked
-			}
+	privateUnchanged := true
+	assetsUnchanged := afterBackend == beforeBackend
+	for key, value := range beforeInputs {
+		if afterInputs[key] == value {
+			continue
 		}
-		return nil
+		if strings.HasPrefix(key, "s3.private_") {
+			privateUnchanged = false
+		} else {
+			assetsUnchanged = false
+		}
 	}
-	if afterBackend != recordedBackend {
+	// Startup accepts only these exact forms: it rewrites a legacy assets row
+	// before serving, and binds the private row by exact match.
+	if !privateUnchanged && (privateIdentity(afterInputs) != recordedPrivate ||
+		ambiguousS3Location(afterInputs[s3PrivateEndpointKey], afterInputs[s3PrivateBucketKey])) {
 		return errArtworkStorageLocked
 	}
-	for key, value := range beforeInputs {
-		if afterInputs[key] != value {
-			return errArtworkStorageLocked
-		}
+	// Without a recorded assets row only the private bucket is locked; the
+	// assets location can still be chosen until the first artwork write.
+	if strings.TrimSpace(recordedAssets) == "" || assetsUnchanged {
+		return nil
+	}
+	if afterBackend == blobstore.BackendS3 && ambiguousS3Location(afterInputs[s3PublicEndpointKey], afterInputs[s3PublicBucketKey]) {
+		return errArtworkStorageLocked
+	}
+	if identity := assetsIdentity(afterBackend, afterInputs); identity != recordedAssets && !blobstore.SameLocalRoot(recordedAssets, identity) {
+		return errArtworkStorageLocked
 	}
 	return nil
+}
+
+// ambiguousS3Location reports whether an S3 endpoint or bucket contains the
+// "|" that separates identity parts. Only then can another location spell the
+// same identity, such as bucket "a|b" with prefix "c" for bucket "a" with
+// prefix "b|c", so a changed location with one never counts as the recorded
+// one.
+func ambiguousS3Location(endpoint, bucket string) bool {
+	return strings.Contains(endpoint, "|") || strings.Contains(bucket, "|")
+}
+
+// assetsIdentity is the identity the assets store would report for the
+// normalized inputs artworkIdentityInputs returns.
+func assetsIdentity(backend string, inputs map[string]string) string {
+	if backend == blobstore.BackendS3 {
+		return blobstore.S3Identity(inputs[s3PublicEndpointKey], inputs[s3PublicBucketKey], inputs[s3PublicKeyPrefixKey])
+	}
+	return blobstore.BackendLocal + "|" + inputs[artworkLocalPathKey]
+}
+
+// privateIdentity is the identity startup records for the private bucket the
+// inputs name: empty without one, as storage.operational_identity is.
+func privateIdentity(inputs map[string]string) string {
+	if inputs[s3PrivateBucketKey] == "" {
+		return ""
+	}
+	return blobstore.S3Identity(inputs[s3PrivateEndpointKey], inputs[s3PrivateBucketKey], inputs[s3PrivateKeyPrefixKey])
 }
 
 func redactAdminSettings(values map[string]string) {
@@ -1291,8 +1361,9 @@ var adminSettingDependencyGroups = [][]string{
 	{"matcher.enable_tv_series_root_queue", "matcher.enable_tv_series_group_queue"},
 	{"ai.max_concurrent_jobs", "subtitle_ai.max_concurrent_jobs"},
 	{"ai.chat_model", "subtitle_ai.chat_model", "ai.reasoning_effort"}, //nolint:goconst // Keep the complete setting dependency explicit.
-	// A provider binding is checked against the registry it names.
-	append([]string{config.AIProvidersSettingKey}, config.AIProviderBindingKeys()...),
+	// A provider binding is checked against the registry it names, and the
+	// text binding against the auth mode that can leave it idle.
+	append([]string{config.AIProvidersSettingKey, config.AIAuthModeSettingKey}, config.AIProviderBindingKeys()...),
 	{
 		diagnostics.KeyMaxBundleBytes,
 		diagnostics.KeyMaxUncompressedBytes,
@@ -1443,10 +1514,20 @@ func redisDBRow(active map[string]string, value string) string {
 // exception: REDIS_URL keeps a server up whose saved number it cannot start
 // with, and the clear is how that number is removed.
 func (h *AdminHandler) environmentRefusesSave(key, value string) bool {
-	if !h.BootstrapSensitiveConfigured[key] {
+	if _, set := h.EnvironmentSetting(key); !set {
 		return false
 	}
 	return key != config.RedisDBSettingKey || strings.TrimSpace(value) != ""
+}
+
+// EnvironmentSetting is the value the process environment supplies for key;
+// set is false when it supplies none. A save of such a key is refused
+// (environmentRefusesSave), and a selective restore keeps it.
+func (h *AdminHandler) EnvironmentSetting(key string) (value string, set bool) {
+	if !h.BootstrapSensitiveConfigured[key] {
+		return "", false
+	}
+	return h.BootstrapSensitiveValues[key], true
 }
 
 func shouldPersistAdminSetting(stored map[string]string, key, normalized string, effectiveChanged bool) bool {
@@ -1460,22 +1541,39 @@ func shouldPersistAdminSetting(stored map[string]string, key, normalized string,
 	return normalized != "" && effectiveChanged
 }
 
-// checkLocalLoginSetting refuses turning local password sign-in off while no
-// break-glass admin could still sign in with a password. It runs inside the
-// settings mutation, which holds the settings lock that break-glass changes
-// also take.
+// checkLocalLoginSetting refuses a save that would leave local password
+// sign-in off with no break-glass admin or no sign-in provider people can
+// use (auth.CheckLocalLoginSettingChange). It runs inside the settings
+// mutation, which holds the settings lock that break-glass and sign-in
+// provider changes also take.
 func (h *AdminHandler) checkLocalLoginSetting(ctx context.Context, tx pgx.Tx, before, after map[string]string) error {
-	key := config.AuthLocalPasswordLoginSettingKey
-	if before[key] == after[key] {
+	local, url := config.AuthLocalPasswordLoginSettingKey, config.ServerPublicURLSettingKey
+	if before[local] == after[local] && before[url] == after[url] {
 		return nil
 	}
+	was := auth.LocalLoginSettings{LocalPasswordLogin: before[local], PublicURL: before[url]}
+	will := auth.LocalLoginSettings{LocalPasswordLogin: after[local], PublicURL: after[url]}
 	if tx != nil {
-		return breakGlassError(auth.CheckLocalLoginSettingChange(ctx, tx, before[key], after[key]))
+		return localLoginSettingError(auth.CheckLocalLoginSettingChange(ctx, tx, was, will), was)
 	}
 	if h.pool == nil {
 		return ErrAdminSettingsUnavailable
 	}
-	return breakGlassError(auth.CheckLocalLoginSettingChange(ctx, h.pool, before[key], after[key]))
+	return localLoginSettingError(auth.CheckLocalLoginSettingChange(ctx, h.pool, was, will), was)
+}
+
+// localLoginSettingError answers a refused change. was is what the save
+// changes from: a save turning password sign-in off is told to turn a
+// provider on, and one that would take the provider's public URL away while
+// passwords are already off is told to turn passwords back on first.
+func localLoginSettingError(err error, was auth.LocalLoginSettings) error {
+	if !errors.Is(err, auth.ErrSignInProviderRequired) {
+		return breakGlassError(err)
+	}
+	if on, parseErr := strconv.ParseBool(strings.TrimSpace(was.LocalPasswordLogin)); parseErr == nil && !on {
+		return apiError(http.StatusConflict, "sign_in_provider_required", "Password sign-in is off, and an OpenID Connect provider needs server.public_url to sign anyone in. Turn password sign-in back on first. Break-glass administrators can sign in with a password either way")
+	}
+	return apiError(http.StatusConflict, "sign_in_provider_required", "Turn on a sign-in provider that can sign people in before turning local password sign-in off; an OpenID Connect provider also needs server.public_url")
 }
 
 // errBackupKeyNotConfirmed refuses switching backups to S3 before the admin
@@ -1594,6 +1692,11 @@ func (h *AdminHandler) updateAdminSettings(ctx context.Context, tx pgx.Tx, value
 		if err != nil {
 			return fail(&APIError{Status: http.StatusBadRequest, Code: code, Message: err.Error()})
 		}
+		if key == artworkLocalPathKey {
+			if err := checkArtworkLocalPath(value, "values."+key); err != nil {
+				return fail(err)
+			}
+		}
 		normalized[key] = value
 	}
 	checkedRedis, err := h.checkRedisSave(ctx, normalized)
@@ -1635,7 +1738,7 @@ func (h *AdminHandler) updateAdminSettings(ctx context.Context, tx pgx.Tx, value
 				}
 			}
 			if artworkStorageLocked(stored) {
-				if err := rejectArtworkIdentityChange(stored[blobstore.IdentitySettingKey], h.effectiveAdminSettings(stored), h.effectiveAdminSettings(prospective)); err != nil {
+				if err := rejectArtworkIdentityChange(stored[blobstore.IdentitySettingKey], stored[blobstore.OperationalIdentitySettingKey], h.effectiveAdminSettings(stored), h.effectiveAdminSettings(prospective)); err != nil {
 					preconditionErr = err
 					return nil, err
 				}
@@ -1774,6 +1877,11 @@ func (h *AdminHandler) UpdateAdminSetting(ctx context.Context, key, value string
 		return AdminSettingUpdateResult{}, &APIError{Status: http.StatusBadRequest, Code: "bad_request", Message: err.Error()}
 	} else {
 		req.Value = normalized
+	}
+	if key == artworkLocalPathKey {
+		if err := checkArtworkLocalPath(req.Value, "value"); err != nil {
+			return AdminSettingUpdateResult{}, err
+		}
 	}
 
 	switch key {
@@ -2002,7 +2110,7 @@ func (h *AdminHandler) UpdateAdminSetting(ctx context.Context, key, value string
 				}
 			}
 			if artworkStorageLocked(stored) {
-				if err := rejectArtworkIdentityChange(stored[blobstore.IdentitySettingKey], h.effectiveAdminSettings(stored), h.effectiveAdminSettings(prospective)); err != nil {
+				if err := rejectArtworkIdentityChange(stored[blobstore.IdentitySettingKey], stored[blobstore.OperationalIdentitySettingKey], h.effectiveAdminSettings(stored), h.effectiveAdminSettings(prospective)); err != nil {
 					preconditionErr = err
 					return nil, err
 				}

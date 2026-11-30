@@ -394,6 +394,7 @@ type PlaybackVariantPart struct {
 type CatalogItemDetail struct {
 	Themes *ThemeSongSet `json:"themes,omitempty"`
 	CatalogItem
+	EpisodeOrder                    *SeriesEpisodeOrder                  `json:"episode_order,omitempty" doc:"The episode order an admin chose for this series; absent while it follows its library"`
 	PlaySeasonNumber                *int                                 `json:"play_season_number,omitempty" doc:"The season of play_content_id when it is an episode, so a client can open that season without fetching the episode; absent otherwise"`
 	SortTitle                       string                               `json:"sort_title,omitempty"`
 	OriginalTitle                   string                               `json:"original_title,omitempty"`
@@ -417,7 +418,7 @@ type CatalogItemDetail struct {
 	AirDate                         *string                              `json:"air_date,omitempty" format:"date" doc:"Calendar date, YYYY-MM-DD"`
 	IsSpecials                      bool                                 `json:"is_specials,omitempty"`
 	UserData                        *WatchRollup                         `json:"user_data,omitempty"`
-	UserRating                      *int                                 `json:"user_rating,omitempty"`
+	UserRating                      *int                                 `json:"user_rating,omitempty" minimum:"1" maximum:"10" doc:"The profile's rating, 1 to 10, which clients show as five stars with half stars; absent when unrated"`
 	CommunityRating                 *CatalogCommunityRating              `json:"community_rating,omitempty" doc:"Mean of every profile's 1-5 star rating for this item. Absent when fewer than 3 ratings exist, so a small server does not reveal individual ratings."`
 	Versions                        []FileVersion                        `json:"versions" doc:"Empty, never null"`
 	PlaybackVariants                []PlaybackVariant                    `json:"playback_variants,omitempty"`
@@ -634,6 +635,7 @@ func registerCatalogItems(reg *Registry) {
 	registerCatalogSearchCapabilities(reg)
 	registerCatalogLetters(reg)
 	registerCatalogBoxSets(reg)
+	registerCatalogItemCollections(reg)
 	registerThemeSongs(reg)
 	cursors := NewCursors(reg.deps.CursorSecret)
 	// Browsing, audiobook groups and the query form answer 501
@@ -740,6 +742,29 @@ func (reg *Registry) itemViewerOnDevice(ctx context.Context, deviceID string, ar
 	filter.ImageSize = art.Size
 	filter.ImageWidths = art.Widths
 	return handlers.ItemViewer{Access: filter, ProfileID: profileID, IncludeCardAvailability: cardAvailabilityWanted(ctx)}, nil
+}
+
+// readWithLibraryFallback runs read with the request's library_id and, when
+// that read finds nothing, once more as if no library_id were sent. library_id
+// picks how a title is presented, not whether the viewer may open it: a server
+// collection holds titles from several libraries, and a client browsing it
+// sends the library it opened it from. The second read keeps every access rule
+// of the first, so a title the viewer may not open stays not found.
+func readWithLibraryFallback[T any](filter catalogpkg.AccessFilter, read func(catalogpkg.AccessFilter) (T, error)) (T, error) {
+	out, err := read(filter)
+	if err == nil || filter.PresentationLibraryID == nil || serviceProblem(err).Status != http.StatusNotFound {
+		return out, err
+	}
+	return read(filter.WithoutPresentationLibrary())
+}
+
+// readViewerWithLibraryFallback is readWithLibraryFallback for a read that
+// takes the viewer.
+func readViewerWithLibraryFallback[T any](viewer handlers.ItemViewer, read func(handlers.ItemViewer) (T, error)) (T, error) {
+	return readWithLibraryFallback(viewer.Access, func(filter catalogpkg.AccessFilter) (T, error) {
+		viewer.Access = filter
+		return read(viewer)
+	})
 }
 
 // versionsScopedToLibrary reads catalog.scope_versions_to_library. A read
@@ -1225,7 +1250,10 @@ func (reg *Registry) getCatalogItem(ctx context.Context, in *CatalogItemDeviceIn
 	if p != nil {
 		return nil, p
 	}
-	detail, err := svc.ItemDetail(ctx, viewer, in.ID)
+	detail, err := readViewerWithLibraryFallback(viewer, func(v handlers.ItemViewer) (*catalogpkg.ItemDetail, error) {
+		viewer = v
+		return svc.ItemDetail(ctx, v, in.ID)
+	})
 	if err != nil {
 		return nil, serviceProblem(err)
 	}
@@ -1268,7 +1296,9 @@ func (reg *Registry) listCatalogItemVersions(ctx context.Context, in *CatalogIte
 	if p != nil {
 		return nil, p
 	}
-	versions, err := svc.ItemVersions(ctx, viewer, in.ID)
+	versions, err := readViewerWithLibraryFallback(viewer, func(v handlers.ItemViewer) ([]catalogpkg.FileVersion, error) {
+		return svc.ItemVersions(ctx, v, in.ID)
+	})
 	if err != nil {
 		return nil, serviceProblem(err)
 	}
@@ -1305,7 +1335,9 @@ func (reg *Registry) listCatalogItemEpisodes(ctx context.Context, in *CatalogIte
 	if p != nil {
 		return nil, p
 	}
-	episodes, err := svc.ItemEpisodes(ctx, viewer, in.ID)
+	episodes, err := readViewerWithLibraryFallback(viewer, func(v handlers.ItemViewer) ([]handlers.EpisodeView, error) {
+		return svc.ItemEpisodes(ctx, v, in.ID)
+	})
 	if err != nil {
 		return nil, serviceProblem(err)
 	}
@@ -1321,7 +1353,9 @@ func (reg *Registry) listSeriesSeasons(ctx context.Context, in *CatalogSeasonsIn
 	if p != nil {
 		return nil, p
 	}
-	seasons, err := svc.SeriesSeasons(ctx, viewer, in.ID, in.IncludeArtwork)
+	seasons, err := readViewerWithLibraryFallback(viewer, func(v handlers.ItemViewer) ([]handlers.SeasonView, error) {
+		return svc.SeriesSeasons(ctx, v, in.ID, in.IncludeArtwork)
+	})
 	if err != nil {
 		return nil, serviceProblem(err)
 	}
@@ -1341,7 +1375,9 @@ func (reg *Registry) getSeriesSeason(ctx context.Context, in *CatalogSeasonInput
 	if p != nil {
 		return nil, p
 	}
-	season, err := svc.SeriesSeason(ctx, viewer, in.ID, in.Number)
+	season, err := readViewerWithLibraryFallback(viewer, func(v handlers.ItemViewer) (handlers.SeasonView, error) {
+		return svc.SeriesSeason(ctx, v, in.ID, in.Number)
+	})
 	if err != nil {
 		return nil, serviceProblem(err)
 	}
@@ -1357,7 +1393,9 @@ func (reg *Registry) listSeasonEpisodes(ctx context.Context, in *CatalogSeasonIn
 	if p != nil {
 		return nil, p
 	}
-	episodes, err := svc.SeasonEpisodes(ctx, viewer, in.ID, in.Number)
+	episodes, err := readViewerWithLibraryFallback(viewer, func(v handlers.ItemViewer) ([]handlers.EpisodeView, error) {
+		return svc.SeasonEpisodes(ctx, v, in.ID, in.Number)
+	})
 	if err != nil {
 		return nil, serviceProblem(err)
 	}
@@ -1432,7 +1470,7 @@ func catalogItemCardOf(d *catalogpkg.ItemDetail) CatalogItem {
 		SeriesID: d.SeriesID, SeriesTitle: d.SeriesTitle, SeasonNumber: d.SeasonNumber, EpisodeNumber: d.EpisodeNumber,
 		Year: d.Year, Runtime: d.Runtime, Genres: NonNil(d.Genres), Keywords: []string{}, Studios: d.Studios, Networks: d.Networks,
 		ContentRating: d.ContentRating, AdvisoryAge: d.AdvisoryAge, AdvisorySource: d.AdvisorySource,
-		ShowStatus: d.ShowStatus,
+		ShowStatus: d.ShowStatus, EpisodeLabels: d.EpisodeLabels, AirDate: detailCardAirDate(d),
 		RatingIMDB: d.RatingIMDB, RatingTMDB: d.RatingTMDB, RatingRTCritic: d.RatingRTCritic, RatingRTAudience: d.RatingRTAudience,
 		Overview: d.Overview, ReleaseDate: calendarDatePtr(d.ReleaseDate), LastAirDate: calendarDatePtr(d.LastAirDate),
 		PosterURL: d.PosterURL, PosterThumbhash: d.PosterThumbhash, BackdropURL: d.BackdropURL, BackdropThumbhash: d.BackdropThumbhash, LogoURL: d.LogoURL,
@@ -1496,6 +1534,12 @@ func catalogItemDetailOf(d *catalogpkg.ItemDetail, sel ratingsources.Selection) 
 	if d.HasEffectiveShowForcedSubtitles {
 		out.EffectiveShowForcedSubtitles = &d.EffectiveShowForcedSubtitles
 	}
+	if o := d.EpisodeOrder; o != nil {
+		out.EpisodeOrder = &SeriesEpisodeOrder{
+			Provider: o.Provider, OrderID: o.OrderID, OrderName: o.OrderName, Layout: o.Layout,
+			FileOrder: o.FileOrder, CustomArrangement: o.CustomArrangement,
+		}
+	}
 	return out
 }
 
@@ -1536,4 +1580,24 @@ func catalogCommunityRatingOf(r *catalogpkg.CommunityRating) *CatalogCommunityRa
 		return nil
 	}
 	return &CatalogCommunityRating{Average: r.Average, Count: r.Count}
+}
+
+// detailCardAirDate is an episode's air date on a card built from its detail,
+// sent only for a date-labeled series, as on section cards.
+func detailCardAirDate(d *catalogpkg.ItemDetail) *string {
+	if d.EpisodeLabels == "" || d.Type != "episode" || d.AirDate == nil {
+		return nil
+	}
+	return datePtr(calendarDate(*d.AirDate))
+}
+
+// SeriesEpisodeOrder names the episode order a series shows, so a client can
+// label it ("TVDB DVD Order · Absolute").
+type SeriesEpisodeOrder struct {
+	Provider          string `json:"provider" doc:"tvdb or tmdb; empty follows the library's provider" example:"tvdb"`
+	OrderID           string `json:"order_id" doc:"The provider's order; empty is its default" example:"dvd"`
+	OrderName         string `json:"order_name" doc:"The order's name as the provider gave it; empty for the default order" example:"DVD Order"`
+	Layout            string `json:"layout" doc:"seasons, absolute or custom; treat an unknown value as seasons" example:"seasons"`
+	FileOrder         string `json:"file_order" doc:"tvdb or tmdb when the files are named in that provider's default order rather than the series provider's; order when they are named in the chosen order_id itself; empty otherwise. Treat an unknown value as empty" example:""`
+	CustomArrangement bool   `json:"custom_arrangement" doc:"Arranged seasons place an episode elsewhere than the provider's default order does; false for seasons that were only renamed or described" example:"false"`
 }

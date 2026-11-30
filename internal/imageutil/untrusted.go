@@ -1,3 +1,5 @@
+//go:build !prairie_node
+
 package imageutil
 
 /*

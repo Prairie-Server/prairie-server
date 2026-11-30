@@ -1,7 +1,10 @@
 package proxy
 
 import (
+	"bytes"
+	"context"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -135,10 +138,6 @@ func (w *failingCompletionResponseWriter) Write(p []byte) (int, error) {
 	return n, io.ErrClosedPipe
 }
 
-// TestTranscodeProxyFailsPromptlyOnHungNode covers proxy egress for issue
-// #2296: a transcode node that stops answering without closing its connections
-// gets a 502 within the liveness bound instead of holding the request until the
-// player gives up, so the player replans onto another node.
 func TestTranscodeProxyFailsPromptlyOnHungNode(t *testing.T) {
 	release := make(chan struct{})
 	node := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
@@ -161,5 +160,46 @@ func TestTranscodeProxyFailsPromptlyOnHungNode(t *testing.T) {
 	}
 	if took := time.Since(started); took > 10*time.Second {
 		t.Fatalf("proxy answered after %v, want under 10s", took)
+	}
+}
+
+// A player that seeks drops the segment request it had in flight; the proxy
+// still answers 502 but does not log a server failure.
+func TestTranscodeProxyDoesNotLogAnAbandonedSegment(t *testing.T) {
+	arrived := make(chan struct{})
+	node := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		close(arrived)
+		<-r.Context().Done()
+	}))
+	defer node.Close()
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	server := newCompletionTestProxy(transcodeproxy.NodeClient())
+	claims := &streamtoken.Claims{SessionID: "public", TranscodeNode: node.URL}
+	ctx, cancel := context.WithCancel(t.Context())
+	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/stream/transcode/token/segment/seg_00007.ts", nil)
+	defer cancel()
+	go func() {
+		select {
+		case <-arrived:
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
+	rr := httptest.NewRecorder()
+	server.proxyToTranscodeNode(rr, req, claims, "/transcode/remote/segment/seg_00007.ts", "")
+	select {
+	case <-arrived:
+	default:
+		t.Fatal("the relay never reached the node, so nothing was abandoned")
+	}
+	if rr.Code != http.StatusBadGateway {
+		t.Fatalf("status = %d, want 502", rr.Code)
+	}
+	if strings.Contains(logs.String(), "level=ERROR") {
+		t.Fatalf("an abandoned segment request was logged as a failure: %q", logs.String())
 	}
 }

@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/mediaartifact"
 	"github.com/prairie-server/prairie-server/internal/playback"
+	"github.com/prairie-server/prairie-server/internal/serversettings"
 	"github.com/prairie-server/prairie-server/internal/subtitles"
 	"github.com/prairie-server/prairie-server/internal/subtitles/subsync"
 )
@@ -19,7 +19,7 @@ func newSubtitleSyncService(
 	deps *Dependencies,
 	manager *subtitles.Manager,
 	repo *subtitles.PgRepository,
-	settings catalog.SettingsStore,
+	settings serversettings.SettingsStore,
 	notifier *playback.SubtitleReadyNotifier,
 ) *subsync.Service {
 	node, _ := os.Hostname()

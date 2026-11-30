@@ -49,8 +49,10 @@ GET /Localization/Cultures	non-media
 GET /MediaSegments/{id}	non-media
 GET /Movies/Recommendations	non-media
 GET /Movies/{id}/Similar	non-media
+GET /Packages	non-media
 GET /Persons	non-media
 GET /Playback/BitrateTest	media	transfer	viewer_egress	false	true
+GET /Plugins	non-media
 POST /QuickConnect/Authorize	non-media
 GET /QuickConnect/Connect	non-media
 GET /QuickConnect/Enabled	non-media
@@ -128,6 +130,7 @@ GET /Videos/{id}/Trickplay/{width}/{index}.jpg	non-media
 GET /Videos/{id}/audio-v2/hls/{playlistId}/stream.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/audio-v2/hls/{playlistId}/{segmentId}.{segmentContainer}	media	playback	viewer_egress	true	true
 GET /Videos/{id}/audio-v2/master.m3u8	media	manifest	viewer_egress	true	true
+HEAD /Videos/{id}/audio-v2/master.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/audio-v2/stream	media	playback	viewer_egress	true	true
 HEAD /Videos/{id}/audio-v2/stream	media	playback	viewer_egress	true	true
 GET /Videos/{id}/audio-v2/stream.{container}	media	playback	viewer_egress	true	true
@@ -135,18 +138,23 @@ HEAD /Videos/{id}/audio-v2/stream.{container}	media	playback	viewer_egress	true	
 GET /Videos/{id}/hevc-v1/hls/{playlistId}/stream.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/hevc-v1/hls/{playlistId}/{segmentId}.{segmentContainer}	media	playback	viewer_egress	true	true
 GET /Videos/{id}/hevc-v1/master.m3u8	media	manifest	viewer_egress	true	true
+HEAD /Videos/{id}/hevc-v1/master.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/hls/{playlistId}/stream.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/hls/{playlistId}/{segmentId}.{segmentContainer}	media	playback	viewer_egress	true	true
 GET /Videos/{id}/master.m3u8	media	manifest	viewer_egress	true	true
+HEAD /Videos/{id}/master.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/remux-dv-v1/hls/{playlistId}/stream.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/remux-dv-v1/hls/{playlistId}/{segmentId}.{segmentContainer}	media	playback	viewer_egress	true	true
 GET /Videos/{id}/remux-dv-v1/master.m3u8	media	manifest	viewer_egress	true	true
+HEAD /Videos/{id}/remux-dv-v1/master.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/remux-ts-v1/hls/{playlistId}/stream.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/remux-ts-v1/hls/{playlistId}/{segmentId}.{segmentContainer}	media	playback	viewer_egress	true	true
 GET /Videos/{id}/remux-ts-v1/master.m3u8	media	manifest	viewer_egress	true	true
+HEAD /Videos/{id}/remux-ts-v1/master.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/remux-v1/hls/{playlistId}/stream.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/remux-v1/hls/{playlistId}/{segmentId}.{segmentContainer}	media	playback	viewer_egress	true	true
 GET /Videos/{id}/remux-v1/master.m3u8	media	manifest	viewer_egress	true	true
+HEAD /Videos/{id}/remux-v1/master.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/stream	media	playback	viewer_egress	true	true
 HEAD /Videos/{id}/stream	media	playback	viewer_egress	true	true
 GET /Videos/{id}/stream.{container}	media	playback	viewer_egress	true	true
@@ -219,8 +227,10 @@ GET /Localization/Cultures	non-media
 GET /MediaSegments/{id}	non-media
 GET /Movies/Recommendations	non-media
 GET /Movies/{id}/Similar	non-media
+GET /Packages	non-media
 GET /Persons	non-media
 GET /Playback/BitrateTest	media	transfer	viewer_egress	false	true
+GET /Plugins	non-media
 POST /QuickConnect/Authorize	non-media
 GET /QuickConnect/Connect	non-media
 GET /QuickConnect/Enabled	non-media
@@ -298,6 +308,7 @@ GET /Videos/{id}/Trickplay/{width}/{index}.jpg	non-media
 GET /Videos/{id}/audio-v2/hls/{playlistId}/stream.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/audio-v2/hls/{playlistId}/{segmentId}.{segmentContainer}	media	playback	viewer_egress	true	true
 GET /Videos/{id}/audio-v2/master.m3u8	media	manifest	viewer_egress	true	true
+HEAD /Videos/{id}/audio-v2/master.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/audio-v2/stream	media	playback	viewer_egress	true	true
 HEAD /Videos/{id}/audio-v2/stream	media	playback	viewer_egress	true	true
 GET /Videos/{id}/audio-v2/stream.{container}	media	playback	viewer_egress	true	true
@@ -305,18 +316,23 @@ HEAD /Videos/{id}/audio-v2/stream.{container}	media	playback	viewer_egress	true	
 GET /Videos/{id}/hevc-v1/hls/{playlistId}/stream.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/hevc-v1/hls/{playlistId}/{segmentId}.{segmentContainer}	media	playback	viewer_egress	true	true
 GET /Videos/{id}/hevc-v1/master.m3u8	media	manifest	viewer_egress	true	true
+HEAD /Videos/{id}/hevc-v1/master.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/hls/{playlistId}/stream.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/hls/{playlistId}/{segmentId}.{segmentContainer}	media	playback	viewer_egress	true	true
 GET /Videos/{id}/master.m3u8	media	manifest	viewer_egress	true	true
+HEAD /Videos/{id}/master.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/remux-dv-v1/hls/{playlistId}/stream.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/remux-dv-v1/hls/{playlistId}/{segmentId}.{segmentContainer}	media	playback	viewer_egress	true	true
 GET /Videos/{id}/remux-dv-v1/master.m3u8	media	manifest	viewer_egress	true	true
+HEAD /Videos/{id}/remux-dv-v1/master.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/remux-ts-v1/hls/{playlistId}/stream.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/remux-ts-v1/hls/{playlistId}/{segmentId}.{segmentContainer}	media	playback	viewer_egress	true	true
 GET /Videos/{id}/remux-ts-v1/master.m3u8	media	manifest	viewer_egress	true	true
+HEAD /Videos/{id}/remux-ts-v1/master.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/remux-v1/hls/{playlistId}/stream.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/remux-v1/hls/{playlistId}/{segmentId}.{segmentContainer}	media	playback	viewer_egress	true	true
 GET /Videos/{id}/remux-v1/master.m3u8	media	manifest	viewer_egress	true	true
+HEAD /Videos/{id}/remux-v1/master.m3u8	media	manifest	viewer_egress	true	true
 GET /Videos/{id}/stream	media	playback	viewer_egress	true	true
 HEAD /Videos/{id}/stream	media	playback	viewer_egress	true	true
 GET /Videos/{id}/stream.{container}	media	playback	viewer_egress	true	true

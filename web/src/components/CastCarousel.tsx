@@ -239,9 +239,13 @@ export function PersonCard({
         )}
       </div>
       <div className="px-0.5">
-        <div className="bidi-text text-foreground truncate text-sm font-medium">{name}</div>
+        <div dir="auto" className="bidi-text text-foreground truncate text-sm font-medium">
+          {name}
+        </div>
         {subtitle ? (
-          <div className="bidi-text text-muted-foreground truncate text-xs">{subtitle}</div>
+          <div dir="auto" className="bidi-text text-muted-foreground truncate text-xs">
+            {subtitle}
+          </div>
         ) : null}
       </div>
     </>

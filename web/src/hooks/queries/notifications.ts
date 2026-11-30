@@ -17,6 +17,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { captureProfileRequestContext, StaleApiRequestContextError } from "@/api/client";
+import { v2ErrorText } from "@/api/v2/request";
 import {
   captureNotificationAuthority,
   notificationScope,
@@ -51,6 +52,7 @@ import type {
 import { notificationKeys } from "./keys";
 import { toast } from "sonner";
 import { codeNumber, t } from "@/i18n";
+import { isIssueNotification, issueNoticeBody, issueNoticeSubject } from "@/lib/issueText";
 
 const NOTIFICATIONS_PAGE_SIZE = 25;
 
@@ -331,9 +333,7 @@ export function useUpdateEmailNotificationPreferences() {
     },
     onError: (error) => {
       if (error instanceof StaleApiRequestContextError) return;
-      toast.error(
-        error instanceof Error ? error.message : t("web.notifications.queries.saveEmailFailed"),
-      );
+      toast.error(v2ErrorText(error, t("web.notifications.queries.saveEmailFailed")));
     },
   });
 }
@@ -449,9 +449,7 @@ export function useClearEmailNotificationAddress() {
         return;
       }
       if (error instanceof StaleApiRequestContextError) return;
-      toast.error(
-        error instanceof Error ? error.message : t("web.notifications.queries.removeAddressFailed"),
-      );
+      toast.error(v2ErrorText(error, t("web.notifications.queries.removeAddressFailed")));
     },
   });
   // Pending mutations can receive new observer options after a rerender.
@@ -492,9 +490,7 @@ export function useUpdateDiscordNotificationPreferences() {
     },
     onError: (error) => {
       if (error instanceof StaleApiRequestContextError) return;
-      toast.error(
-        error instanceof Error ? error.message : t("web.notifications.queries.saveDiscordFailed"),
-      );
+      toast.error(v2ErrorText(error, t("web.notifications.queries.saveDiscordFailed")));
     },
   });
 }
@@ -711,6 +707,14 @@ export function notificationToast(
         : t("web.notifications.toast.requestArrived"),
     };
   }
+  if (notification.type === "watchlist.available") {
+    return {
+      title: notification.series_title
+        ? t("web.notifications.toast.seriesAvailable", { series: notification.series_title })
+        : t("web.notifications.inbox.watchlistTitleAvailable"),
+      description: t("web.notifications.toast.watchlistArrived"),
+    };
+  }
   if (notification.type === "request.approved" || notification.type === "request.declined") {
     const approved = notification.type === "request.approved";
     const title = notification.reason_flags?.title;
@@ -728,6 +732,25 @@ export function notificationToast(
               : "web.notifications.inbox.requestDeclined",
           ),
       description: approved ? undefined : notification.reason_flags?.reason,
+    };
+  }
+  if (isIssueNotification(notification.type)) {
+    const subject = issueNoticeSubject(notification.reason_flags);
+    return {
+      title: subject ?? t("web.issues.notice.untitled"),
+      description: issueNoticeBody(notification.type, notification.reason_flags.note),
+    };
+  }
+  if (notification.type === "webhook.auto_disabled") {
+    return {
+      title: t("web.notifications.inbox.webhookStopped"),
+      description: t("web.notifications.inbox.fixInSettings"),
+    };
+  }
+  if (notification.type === "plugin_destination.auto_disabled") {
+    return {
+      title: t("web.notifications.inbox.destinationStopped"),
+      description: t("web.notifications.inbox.fixInSettings"),
     };
   }
   return null;

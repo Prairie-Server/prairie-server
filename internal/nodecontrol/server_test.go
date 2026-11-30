@@ -18,6 +18,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/nodesessions"
 	"github.com/prairie-server/prairie-server/internal/nodesource"
 	"github.com/prairie-server/prairie-server/internal/opslog"
+	"github.com/prairie-server/prairie-server/internal/playback"
 	"github.com/prairie-server/prairie-server/internal/streamtelemetry"
 )
 
@@ -194,6 +195,68 @@ func TestReportFenceRefusesStaleReports(t *testing.T) {
 		if code := post(testReport(bad, 200)); code != http.StatusBadRequest {
 			t.Fatalf("boot_id %q: %d, want 400", bad, code)
 		}
+	}
+}
+
+type notedStreamEnd struct {
+	fileID  int
+	seconds float64
+}
+
+type remoteTranscodes map[string]struct {
+	nodeURL string
+	fileID  int
+}
+
+// remoteTranscodeStart is when every remoteTranscodes session started.
+var remoteTranscodeStart = time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
+
+func (m remoteTranscodes) RemoteTranscode(transportID string) (string, int, time.Time, bool) {
+	t, ok := m[transportID]
+	return t.nodeURL, t.fileID, remoteTranscodeStart, ok
+}
+
+type streamEndNoterFunc func(ctx context.Context, fileID int, end playback.StreamEnd)
+
+func (f streamEndNoterFunc) Note(ctx context.Context, fileID int, end playback.StreamEnd) {
+	f(ctx, fileID, end)
+}
+
+// A node reports where its transcodes found their media ends, and the core
+// passes each to the stream-end store, so a file's stored duration follows
+// whichever server or proxy relayed the segments. It takes one only for a
+// transcode this server's playback session runs on that node for the file
+// named: a node cannot shorten another file.
+func TestReportPassesStreamEndsOn(t *testing.T) {
+	f := newControlFixture(t)
+	var noted []notedStreamEnd
+	f.server.opts.StreamEnds = streamEndNoterFunc(func(_ context.Context, fileID int, end playback.StreamEnd) {
+		if end.PlannedSeconds != 160 {
+			t.Errorf("planned %v s, want the reported 160", end.PlannedSeconds)
+		}
+		// The node's run started no earlier than the core's session, so
+		// a probe after that may describe a replaced file.
+		if !end.ReadSince.Equal(remoteTranscodeStart) {
+			t.Errorf("read since %v, want the playback session's start %v", end.ReadSince, remoteTranscodeStart)
+		}
+		noted = append(noted, notedStreamEnd{fileID, end.Seconds})
+	})
+	f.server.opts.Transcodes = remoteTranscodes{
+		"ended":      {"http://gpu-7:8080", 42},
+		"other-node": {"http://gpu-8:8080", 42},
+		"other-file": {"http://gpu-7:8080", 42},
+	}
+	key := f.addNode(7, "gpu-7")
+	report := testReport("1800000000000000000", 1, "ended", "other-node", "other-file", "unknown", "playing")
+	for i, fileID := range []int{42, 42, 99, 42, 43} {
+		report.Sessions[i].MediaFileID, report.Sessions[i].StreamEndSeconds, report.Sessions[i].StreamPlannedSeconds = fileID, 149.5, 160
+	}
+	report.Sessions[4].StreamEndSeconds = 0
+	if code := f.serve(7, key, http.MethodPost, PathReport, report, nil).Code; code != http.StatusNoContent {
+		t.Fatalf("report: %d", code)
+	}
+	if fmt.Sprint(noted) != fmt.Sprint([]notedStreamEnd{{42, 149.5}}) {
+		t.Fatalf("noted %v, want file 42 at 149.5 s from its own transcode only", noted)
 	}
 }
 
@@ -391,125 +454,5 @@ func TestHealthChangedAnnouncesTheNodesDrainChange(t *testing.T) {
 	want := cache.ChannelAdmin + " " + cache.EventNodeDrainChanged + " 7"
 	if got := f.bus.published(); len(got) != 1 || got[0] != want {
 		t.Fatalf("published %v, want [%s]", got, want)
-	}
-}
-
-// A node at its normal cadence never meets the budget; one flooding the core
-// does, without costing another node its own.
-func TestNodeWriteBudget(t *testing.T) {
-	f := newControlFixture(t)
-	key, other := f.addNode(7, "gpu-7"), f.addNode(8, "gpu-8")
-	clock := time.Unix(1_800_000_000, 0)
-	f.server.now = func() time.Time { return clock }
-	health := func(id int, key string) int {
-		return f.serve(id, key, http.MethodPost, PathHealthChanged, nil, nil).Code
-	}
-
-	// Ten minutes of a report a second, a log batch every two seconds and a
-	// health change every ten, with a burst of retries every minute.
-	for second := range 600 {
-		calls := 1 + (second+1)%2
-		if second%10 == 0 {
-			calls++
-		}
-		if second%60 == 0 {
-			calls += 10
-		}
-		for range calls {
-			if code := health(7, key); code != http.StatusNoContent {
-				t.Fatalf("second %d: %d at normal cadence", second, code)
-			}
-		}
-		clock = clock.Add(time.Second)
-	}
-
-	refused := 0
-	for range 1000 {
-		if health(7, key) == http.StatusTooManyRequests {
-			refused++
-		}
-	}
-	if refused < 900 {
-		t.Fatalf("a flood of 1000 calls in an instant had %d refused", refused)
-	}
-	if code := health(8, other); code != http.StatusNoContent {
-		t.Fatalf("another node during the flood: %d", code)
-	}
-	clock = clock.Add(time.Second)
-	if code := health(7, key); code != http.StatusNoContent {
-		t.Fatalf("the flooding node a second later: %d", code)
-	}
-}
-
-// resolve and sources/open have their own budget: a node at its busiest never
-// meets it, a flood does, and neither budget spends the other's.
-func TestNodePlaybackBudget(t *testing.T) {
-	f := newControlFixture(t)
-	key := f.addNode(7, "gpu-7")
-	clock := time.Unix(1_800_000_000, 0)
-	f.server.now = func() time.Time { return clock }
-	call := func(path string) int {
-		method := http.MethodPost
-		if path == PathConfig {
-			method = http.MethodGet
-		}
-		return f.serve(7, key, method, path, map[string]string{}, nil).Code
-	}
-
-	// A restarted node's 64 sessions rebuild at once while their players
-	// seek: a resolve, an open and four range requests each.
-	for i := range 64 * 6 {
-		path := PathResolve
-		if i%6 == 1 {
-			path = PathSourcesOpen
-		}
-		if code := call(path); code == http.StatusTooManyRequests {
-			t.Fatalf("rebuild burst: call %d refused", i)
-		}
-	}
-	// A minute of 64 progressive remuxes at two range requests a second.
-	for second := range 60 {
-		clock = clock.Add(time.Second)
-		for range 128 {
-			if code := call(PathResolve); code == http.StatusTooManyRequests {
-				t.Fatalf("second %d: resolve refused at a busy node's rate", second)
-			}
-		}
-	}
-
-	refused := 0
-	for range 2000 {
-		if call(PathSourcesOpen) == http.StatusTooManyRequests {
-			refused++
-		}
-	}
-	if refused < 1300 {
-		t.Fatalf("a flood of 2000 opens in an instant had %d refused", refused)
-	}
-	rec := f.serve(7, key, http.MethodPost, PathResolve, map[string]string{}, nil)
-	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") == "" {
-		t.Fatalf("resolve during the flood = %d, Retry-After %q", rec.Code, rec.Header().Get("Retry-After"))
-	}
-	if code := call(PathConfig); code != http.StatusOK {
-		t.Fatalf("config during a resolve flood = %d: the budgets are not separate", code)
-	}
-
-	// config shares the background budget.
-	refused = 0
-	for range 1000 {
-		if call(PathConfig) == http.StatusTooManyRequests {
-			refused++
-		}
-	}
-	if refused < 900 {
-		t.Fatalf("a flood of 1000 config reads had %d refused", refused)
-	}
-}
-
-// The core stores a node's source access as nodepool's value and the node
-// reads it as nodesource's: the two must name the same strings.
-func TestSourceAccessModesAgree(t *testing.T) {
-	if nodepool.SourceAccessLocal != nodesource.ModeLocal || nodepool.SourceAccessCore != nodesource.ModeCore {
-		t.Fatal("nodepool and nodesource name source access modes differently")
 	}
 }

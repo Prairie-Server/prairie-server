@@ -12,6 +12,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/hooks/queries/account", () => ({
   useAccountPasswordCapability: () => mocks.useCapability(),
   useChangeAccountPassword: () => mocks.useChangePassword(),
+  usePasswordPolicy: () => ({
+    minimum_length: 8,
+    maximum_bytes: 72,
+    require_uppercase: false,
+    require_special: false,
+  }),
 }));
 
 // The Sign-in section has its own tests (AccountSignInSection.test.tsx).
@@ -21,6 +27,7 @@ vi.mock("sonner", () => ({
   toast: { success: (...args: unknown[]) => mocks.toastSuccess(...args) },
 }));
 
+import { v2Problem } from "@/api/v2/problems.test-support";
 import AccountSettings from "./AccountSettings";
 
 class MockResizeObserver implements ResizeObserver {
@@ -101,6 +108,42 @@ describe("AccountSettings", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("New passwords do not match.");
     expect(mocks.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's refusal, and its own message when the server never answered", async () => {
+    const user = userEvent.setup();
+    render(<AccountSettings />);
+    const submit = async () => {
+      const fill = async (label: string, value: string) => {
+        await user.clear(screen.getByLabelText(label));
+        await user.type(screen.getByLabelText(label), value);
+      };
+      await fill("Current password", "old password");
+      await fill("New password", "new password");
+      await fill("Confirm new password", "new password");
+      await user.click(screen.getByRole("button", { name: "Change password" }));
+    };
+
+    // As the server answers a refusal: the summary, then the member's detail.
+    const refused = v2Problem(
+      422,
+      "validation_failed",
+      "The request did not pass validation; see errors.",
+    );
+    refused.problem.errors = [
+      {
+        location: "body.new_password",
+        code: "invalid",
+        detail: "Include at least one capital letter.",
+      },
+    ];
+    mocks.mutateAsync.mockRejectedValueOnce(refused);
+    await submit();
+    expect(screen.getByRole("alert")).toHaveTextContent("Include at least one capital letter.");
+
+    mocks.mutateAsync.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await submit();
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to change password.");
   });
 
   it("does not render the form when the server denies the capability", () => {

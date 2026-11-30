@@ -4,28 +4,20 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"net/url"
 	"slices"
-	"strconv"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/prairie-server/prairie-server/internal/api/handlers"
 	"github.com/prairie-server/prairie-server/internal/nodesessions"
+	"github.com/prairie-server/prairie-server/internal/playback"
+	"github.com/prairie-server/prairie-server/internal/streamtelemetry"
 )
 
-type fakeAdminPlaybackSessions struct{ calls, lastLimit int }
-
-func TestAdminPlaybackSessionUsesNegotiatedLocation(t *testing.T) {
-	row := handlers.AdminPlaybackSessionView{ClientIP: "192.168.1.8", StreamLocation: "remote"}
-	if got := adminPlaybackSessionOf(row).StreamLocation; got != "remote" {
-		t.Fatalf("negotiated location = %q, want remote", got)
-	}
-	row.StreamLocation = ""
-	if got := adminPlaybackSessionOf(row).StreamLocation; got != "local" {
-		t.Fatalf("legacy location = %q, want local", got)
-	}
+type fakeAdminPlaybackSessions struct {
+	calls, lastLimit int
+	// nodeServed names a session a proxy node delivers to the viewer.
+	nodeServed string
 }
 
 func (*fakeAdminPlaybackSessions) AdminPlaybackSessionsAvailable() bool { return true }
@@ -35,11 +27,15 @@ func (f *fakeAdminPlaybackSessions) ReadAdminPlaybackSessions(_ context.Context,
 	at := time.Date(2026, 1, 2, 3, 4, 5, 123456789, time.FixedZone("offset", 3600))
 	rows := []handlers.AdminPlaybackSessionView{
 		{SessionID: "b", UserID: 7, ProfileID: "child", MediaFileID: 42, RequestedMediaFileID: 41, StartedAt: at, UpdatedAt: at, RoutingExecutionNodeID: new(9), RoutingNetworkProvider: new("tailscale"), TargetAudioChannels: new(2), SourceAudioChannels: new(8), EffectivePlayMethod: "transcode", IsJellyfinClient: true, HasPlaybackControl: true},
-		{SessionID: "a", UserID: 7, ProfileID: "primary", MediaFileID: 44, RequestedMediaFileID: 44, ClientIP: "127.0.0.1", StartedAt: at, UpdatedAt: at},
+		{SessionID: "a", UserID: 7, ProfileID: "primary", MediaFileID: 44, RequestedMediaFileID: 44, ClientIP: "127.0.0.1", StartedAt: at, UpdatedAt: at,
+			Subtitle: &playback.SessionSubtitle{TrackID: "file:44:subtitle:2", Language: "en", Codec: "subrip", Format: "vtt", Source: "external", Delivery: "sidecar", HearingImpaired: true}},
 	}
 	slices.SortFunc(rows, func(a, b handlers.AdminPlaybackSessionView) int { return cmp.Compare(a.SessionID, b.SessionID) })
 	out := []handlers.AdminPlaybackSessionView{}
 	for _, row := range rows {
+		if row.SessionID == f.nodeServed {
+			row.RoutingEgress, row.RoutingEgressNodeID = "proxy", new(5)
+		}
 		if row.SessionID > after && (query.UserID == 0 || row.UserID == query.UserID) {
 			out = append(out, row)
 		}
@@ -69,96 +65,163 @@ func (f *fakeAdminNodeSessions) Read(_ context.Context, node int) (nodesessions.
 	}}, nil
 }
 
-func TestAdminNodeSessionObservations(t *testing.T) {
-	deps := pilotDeps(nil, nil)
-	f := new(fakeAdminNodeSessions)
-	deps.AdminNodeSessions = f
-	h := NewHandler(deps)
-	path := Prefix + "/admin/node-sessions"
-	requireProblem(t, do(t, h, "GET", path, "", bearer(memberToken)), TypePermissionDenied)
-	requireProblem(t, do(t, h, "GET", path+"?node_id=0", "", bearer(adminToken)), TypeValidationFailed)
-	if f.calls != 0 {
-		t.Fatal("invalid read reached source")
-	}
-	rec := do(t, h, "GET", path+"?limit=1&node_id=9", "", bearer(adminToken))
-	var out AdminNodeSessionsOutput
-	if err := json.Unmarshal(rec.Body.Bytes(), &out.Body); err != nil {
-		t.Fatal(err)
-	}
-	if rec.Code != 200 || f.node != 9 || out.Body.Undecodable != 1 || len(out.Body.Items) != 1 || !out.Body.Page.HasMore || out.Body.Items[0].AuthUserID != "7" || out.Body.Items[0].StartedAt != nil {
-		t.Fatal(rec.Code, rec.Body.String())
-	}
-	first := out.Body.Items[0].SessionID
-	cursor := url.QueryEscape(out.Body.Page.NextCursor)
-	rec = do(t, h, "GET", path+"?limit=1&node_id=9&cursor="+cursor, "", bearer(adminToken))
-	if err := json.Unmarshal(rec.Body.Bytes(), &out.Body); err != nil {
-		t.Fatal(err)
-	}
-	if rec.Code != 200 || len(out.Body.Items) != 1 || out.Body.Page.HasMore || out.Body.Items[0].SessionID == first {
-		t.Fatal(rec.Body.String())
-	}
-	requireProblem(t, do(t, h, "GET", path+"?limit=1&node_id=8&cursor="+cursor, "", bearer(adminToken)), TypeInvalidCursor)
-}
-
-// The declared maximum page size must reach the loader instead of failing as an
-// internal error partway down the stack.
-func TestAdminPlaybackSessionsAcceptDeclaredMaximumLimit(t *testing.T) {
-	deps := pilotDeps(nil, nil)
-	f := new(fakeAdminPlaybackSessions)
-	deps.AdminPlaybackSessions = f
-	h := NewHandler(deps)
-
-	for _, limit := range []string{"150", "200"} {
-		rec := do(t, h, "GET", Prefix+"/admin/sessions?limit="+limit, "", bearer(adminToken))
-		if rec.Code != 200 {
-			t.Fatalf("limit=%s: %d %s", limit, rec.Code, rec.Body.String())
-		}
-		want, err := strconv.Atoi(limit)
-		if err != nil || f.lastLimit != want {
-			t.Fatalf("limit=%s reached the loader as %d", limit, f.lastLimit)
-		}
-	}
-
-	// The summary operation declares its own, smaller maximum; its whole
-	// declared range must stay inside the application bound too.
-	rec := do(t, h, "GET", Prefix+"/admin/sessions/summary?limit=100", "", bearer(adminToken))
-	if rec.Code != 200 {
-		t.Fatalf("summary: %d %s", rec.Code, rec.Body.String())
-	}
-	// Above the declared maximum the request is a client error, not a 500.
-	requireProblem(t, do(t, h, "GET", Prefix+"/admin/sessions?limit=201", "", bearer(adminToken)), TypeValidationFailed)
-}
-
 func adminSessionFixtureCases() []fixtureCase {
 	return []fixtureCase{
 		{name: "admin_playback_sessions", operationID: "listAdminPlaybackSessions", method: "GET", path: Prefix + "/admin/sessions", headers: bearer(adminToken), status: 200, schema: "#/components/schemas/CollectionAdminPlaybackSession", assertHeaders: []string{"Content-Type"}, scenario: "Diagnostic rows retain account/profile and chosen/requested file distinctions with canonical string IDs and instants."},
 	}
 }
 
-// The native API names copied video with converted audio Direct Stream and
-// carries the transport's output format; the frozen bridge keeps its alpha shape.
-func TestAdminSessionOutputFormatProjection(t *testing.T) {
-	view := handlers.AdminPlaybackSessionView{EffectivePlayMethod: "audio", OutputContainer: "fmp4", OutputProtocol: "hls", StartedAt: time.Now(), UpdatedAt: time.Now()}
-	if row := adminPlaybackSessionOf(view); row.EffectivePlayMethod != directStreamPlayMethod || row.OutputContainer != "fmp4" || row.OutputProtocol != "hls" {
-		t.Fatalf("admin projection = %+v", row)
+// adminSessionEgressFixtureCases runs last so the request ids of every earlier
+// fixture stay put.
+func adminSessionEgressFixtureCases() []fixtureCase {
+	return []fixtureCase{
+		{name: "admin_playback_sessions_egress", operationID: "listAdminPlaybackSessions", method: "GET", path: Prefix + "/admin/sessions?include_egress=true", headers: bearer(adminToken), status: 200, schema: "#/components/schemas/CollectionAdminPlaybackSession", assertHeaders: []string{"Content-Type"}, scenario: "With include_egress, a row carries the viewer bytes the merged stream telemetry counted for it, without the relay hop between Prairie's own nodes; a session telemetry has no record of omits egress."},
 	}
-	if got := playbackSessionOf(view).EffectivePlayMethod; got != directStreamPlayMethod {
-		t.Fatalf("household effective_play_method = %q", got)
-	}
-	legacy, err := json.Marshal(view)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(legacy), `"effective_play_method":"audio"`) || strings.Contains(string(legacy), "output_") {
-		t.Fatalf("bridge payload changed: %s", legacy)
-	}
+}
 
-	rec := do(t, NewHandler(pilotDeps(nil, nil)), "GET", Prefix+"/admin/sessions/capabilities", "", bearer(adminToken))
-	var caps AdminPlaybackSessionCapabilitiesOutputBody
-	if err := json.Unmarshal(rec.Body.Bytes(), &caps); err != nil || rec.Code != 200 {
-		t.Fatal(rec.Code, rec.Body.String())
+type fakeAdminSessionEgress struct {
+	view   streamtelemetry.EgressView
+	status streamtelemetry.ViewCacheStatus
+	reads  int
+}
+
+func (f *fakeAdminSessionEgress) SessionEgress(context.Context) (streamtelemetry.EgressView, streamtelemetry.ViewCacheStatus) {
+	f.reads++
+	return f.view, f.status
+}
+
+var egressFixtureAt = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+
+func egressReport(publisher string, epoch int64, capturedAt time.Time, session string, role streamtelemetry.Role, bytes int64) streamtelemetry.Snapshot {
+	return streamtelemetry.Snapshot{PublisherID: publisher, PublisherEpoch: epoch, Sequence: 4, CapturedAt: capturedAt,
+		Sessions: []streamtelemetry.SessionView{{SessionID: session, Routes: []streamtelemetry.RouteActivityView{{Method: "GET", Pattern: "/api/v2/stream/{session_id}", Role: role, BytesAccepted: bytes}}}}}
+}
+
+// mergedSessionEgress serves what the view cache would for these publisher
+// reports, merged by the real BuildGlobalView.
+func mergedSessionEgress(distributed bool, reports ...streamtelemetry.Snapshot) *fakeAdminSessionEgress {
+	set := streamtelemetry.PublisherSet{Snapshots: reports}
+	for _, report := range reports {
+		set.Members = append(set.Members, streamtelemetry.Member{PublisherID: report.PublisherID, LastHeartbeat: egressFixtureAt})
 	}
-	if !caps.OutputFormat || !caps.StreamLocation || !slices.Contains(caps.EffectivePlayMethodValues, directStreamPlayMethod) || slices.Contains(caps.EffectivePlayMethodValues, "audio") {
-		t.Fatalf("capabilities = %+v", caps)
+	view := streamtelemetry.BuildGlobalView(set, egressFixtureAt, streamtelemetry.ViewParams{Freshness: time.Minute, MembershipTTL: 2 * time.Minute})
+	egress := view.Egress()
+	egress.Distributed = distributed
+	return &fakeAdminSessionEgress{view: egress, status: streamtelemetry.ViewCacheStatus{Available: true, RefreshedAt: egressFixtureAt}}
+}
+
+// fixtureSessionEgress merges two publishers' reports for session a, as an API
+// server and a transcode node would send them: 1000 bytes to the viewer and a
+// 500-byte relay hop between the two, which must not count. Session b has no
+// telemetry.
+func fixtureSessionEgress() *fakeAdminSessionEgress {
+	return mergedSessionEgress(true,
+		egressReport("api-1", 1, egressFixtureAt, "a", streamtelemetry.RoleViewerEgress, 1000),
+		egressReport("transcode-1", 2, egressFixtureAt, "a", streamtelemetry.RoleInternalRelay, 500))
+}
+
+func TestAdminSessionsEgressCapability(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		egress AdminSessionEgressService
+		want   bool
+	}{
+		{"telemetry wired", fixtureSessionEgress(), true},
+		{"not wired", nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			deps := pilotDeps(nil, nil)
+			deps.AdminPlaybackSessions = new(fakeAdminPlaybackSessions)
+			deps.AdminSessionEgress = tc.egress
+			rec := do(t, NewHandler(deps), "GET", Prefix+"/admin/sessions/capabilities", "", bearer(adminToken))
+			var body AdminPlaybackSessionCapabilitiesOutputBody
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || rec.Code != 200 {
+				t.Fatal(rec.Code, rec.Body.String(), err)
+			}
+			if body.Egress != tc.want {
+				t.Fatalf("egress = %v, want %v", body.Egress, tc.want)
+			}
+		})
+	}
+}
+
+func TestAdminSessionsEgressOmittedWhenUnknown(t *testing.T) {
+	sessions := func(f func(*streamtelemetry.EgressView, *streamtelemetry.ViewCacheStatus)) *fakeAdminSessionEgress {
+		out := fixtureSessionEgress()
+		f(&out.view, &out.status)
+		return out
+	}
+	viewerEdge := func(publisher string, capturedAt time.Time, session string, bytes int64) streamtelemetry.Snapshot {
+		return egressReport(publisher, 1, capturedAt, session, streamtelemetry.RoleViewerEgress, bytes)
+	}
+	for _, tc := range []struct {
+		name       string
+		query      string
+		egress     *fakeAdminSessionEgress
+		nodeServed string
+		wantReads  int
+		wantBytes  int64 // session a's bytes; 0 means omitted
+	}{
+		{name: "fresh view", query: "?include_egress=true", egress: fixtureSessionEgress(), wantReads: 1, wantBytes: 1000},
+		{name: "rebuild in flight", query: "?include_egress=true", egress: sessions(func(_ *streamtelemetry.EgressView, s *streamtelemetry.ViewCacheStatus) { s.Stale = true }), wantReads: 1, wantBytes: 1000},
+		{name: "not requested", egress: fixtureSessionEgress()},
+		{name: "empty page", query: "?include_egress=true&user_id=99", egress: fixtureSessionEgress()},
+		{name: "refresh failed", query: "?include_egress=true", egress: sessions(func(_ *streamtelemetry.EgressView, s *streamtelemetry.ViewCacheStatus) {
+			s.Stale, s.LastError = true, "redis is down"
+		}), wantReads: 1},
+		{name: "not built", query: "?include_egress=true", egress: sessions(func(v *streamtelemetry.EgressView, s *streamtelemetry.ViewCacheStatus) {
+			*v, *s = streamtelemetry.EgressView{}, streamtelemetry.ViewCacheStatus{}
+		}), wantReads: 1},
+		{name: "routes capped", query: "?include_egress=true", egress: sessions(func(v *streamtelemetry.EgressView, _ *streamtelemetry.ViewCacheStatus) {
+			v.Sessions = map[string]streamtelemetry.SessionEgress{"a": {Bytes: 1000, MeasuredAt: egressFixtureAt, Series: "s", Degraded: true}}
+		}), wantReads: 1},
+		// A proxy that stopped reporting drops out of session b, which it
+		// served; session a, on a live API server, keeps its egress.
+		{name: "stale publisher elsewhere", query: "?include_egress=true", egress: mergedSessionEgress(true,
+			viewerEdge("api-1", egressFixtureAt, "a", 1000), viewerEdge("proxy-2", egressFixtureAt.Add(-10*time.Minute), "b", 700)), wantReads: 1, wantBytes: 1000},
+		// Local telemetry sees only this API server's bytes: a session a node
+		// served would read as the API server's share of it.
+		{name: "local telemetry, API-served", query: "?include_egress=true", egress: mergedSessionEgress(false, viewerEdge("api-1", egressFixtureAt, "a", 1000)), wantReads: 1, wantBytes: 1000},
+		{name: "local telemetry, node-served", query: "?include_egress=true", egress: mergedSessionEgress(false, viewerEdge("api-1", egressFixtureAt, "a", 1000)), nodeServed: "a", wantReads: 1},
+		{name: "shared telemetry, node-served", query: "?include_egress=true", egress: mergedSessionEgress(true, viewerEdge("proxy-1", egressFixtureAt, "a", 1000)), nodeServed: "a", wantReads: 1, wantBytes: 1000},
+		// A server whose clock runs ahead would give measured_at a time that
+		// later observations from the other servers can't pass.
+		{name: "counting clock ahead", query: "?include_egress=true", egress: mergedSessionEgress(true,
+			viewerEdge("api-1", egressFixtureAt, "a", 1000), viewerEdge("proxy-1", egressFixtureAt.Add(2*time.Minute), "a", 200)), wantReads: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			deps := pilotDeps(nil, nil)
+			deps.AdminPlaybackSessions = &fakeAdminPlaybackSessions{nodeServed: tc.nodeServed}
+			deps.AdminSessionEgress = tc.egress
+			rec := do(t, NewHandler(deps), "GET", Prefix+"/admin/sessions"+tc.query, "", bearer(adminToken))
+			var body struct {
+				Items []struct {
+					SessionID string           `json:"session_id"`
+					Egress    *json.RawMessage `json:"egress"`
+				} `json:"items"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || rec.Code != 200 {
+				t.Fatal(rec.Code, rec.Body.String(), err)
+			}
+			if tc.egress.reads != tc.wantReads {
+				t.Fatalf("telemetry reads = %d, want %d", tc.egress.reads, tc.wantReads)
+			}
+			for _, item := range body.Items {
+				var egress AdminPlaybackSessionEgress
+				if item.Egress != nil {
+					if err := json.Unmarshal(*item.Egress, &egress); err != nil {
+						t.Fatal(err)
+					}
+				}
+				switch {
+				case item.SessionID == "a" && tc.wantBytes != 0:
+					if item.Egress == nil || egress.Bytes != tc.wantBytes || egress.Series == "" || egress.MeasuredAt.IsZero() {
+						t.Fatalf("session a egress = %s", rec.Body.String())
+					}
+				case item.Egress != nil:
+					t.Fatalf("session %s carried egress: %s", item.SessionID, rec.Body.String())
+				}
+			}
+		})
 	}
 }

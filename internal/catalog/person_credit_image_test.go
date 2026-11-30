@@ -75,3 +75,22 @@ func TestPersonCreditPhotoFollowsPhotoWidth(t *testing.T) {
 		t.Errorf("resolver variant = %q, want %q", resolver.variant, imagesize.PluginVariantLarge)
 	}
 }
+
+type recordingCatalogImageResolver struct {
+	path    string
+	variant string
+}
+
+func (r *recordingCatalogImageResolver) ResolveImageURL(_ context.Context, path string, variant string) string {
+	r.path = path
+	r.variant = variant
+	return "resolved://" + path
+}
+
+func (r *recordingCatalogImageResolver) ResolveImageURLs(_ context.Context, paths []string, variant string) map[string]string {
+	out := make(map[string]string, len(paths))
+	for _, path := range paths {
+		out[path] = r.ResolveImageURL(context.Background(), path, variant)
+	}
+	return out
+}

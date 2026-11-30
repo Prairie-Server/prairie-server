@@ -1,110 +1,102 @@
 import { describe, expect, it } from "vitest";
 
-import { keepSavedRedisUrl, stageRedisUrl } from "./redisDraft";
+import { keepSavedRedisUrl, stageRedisDb, stageRedisUrl, type StagedRedisDb } from "./redisDraft";
 
-// A settings form reduced to what the Redis fields use: the saved snapshot and
-// the staged edits over it.
-function draftOver(saved: Record<string, string>) {
+/** A settings form's draft: staged values over a snapshot the test can move. */
+function fakeDraft(persisted: Record<string, string>) {
   const staged = new Map<string, string>();
   return {
+    persisted,
     staged,
-    getValue: (key: string) => staged.get(key) ?? saved[key] ?? "",
-    getPersistedValue: (key: string) => saved[key] ?? "",
-    setValue: (key: string, value: string) => void staged.set(key, value),
-    resetValue: (key: string) => void staged.delete(key),
+    getValue: (key: string) => staged.get(key) ?? persisted[key] ?? "",
+    getPersistedValue: (key: string) => persisted[key] ?? "",
+    setValue: (key: string, value: string, { stage = false }: { stage?: boolean } = {}) => {
+      if (!stage && value === (persisted[key] ?? "")) staged.delete(key);
+      else staged.set(key, value);
+    },
+    resetValue: (key: string) => {
+      staged.delete(key);
+    },
+    isDirty: (key: string) => staged.has(key),
   };
 }
 
-describe("stageRedisUrl", () => {
-  it("stages the number on screen with a new URL", () => {
-    const draft = draftOver({ "redis.db": "3" });
-
-    stageRedisUrl(draft, "redis://cache.example.invalid:6379");
-
-    expect(Object.fromEntries(draft.staged)).toEqual({
-      "redis.url": "redis://cache.example.invalid:6379",
-      "redis.db": "3",
-    });
-  });
-
-  it("leaves a number the admin changed as they set it", () => {
-    for (const edited of ["5", ""]) {
-      const draft = draftOver({ "redis.db": "3" });
-      draft.setValue("redis.db", edited);
-
-      stageRedisUrl(draft, "redis://cache.example.invalid:6379/7");
-
-      expect(draft.staged.get("redis.db")).toBe(edited);
-    }
-  });
-
-  it("stages no number while the field shows none", () => {
-    const draft = draftOver({});
-
-    stageRedisUrl(draft, "redis://cache.example.invalid:6379/7");
-
-    expect(Object.fromEntries(draft.staged)).toEqual({
-      "redis.url": "redis://cache.example.invalid:6379/7",
-    });
-  });
-
-  it("stages the number on screen when Redis is switched off", () => {
-    // The server stores no number without a URL, so the save still removes it.
-    for (const edited of [undefined, "5"]) {
-      const draft = draftOver({ "redis.db": "3" });
-      if (edited !== undefined) draft.setValue("redis.db", edited);
-
-      stageRedisUrl(draft, "");
-
-      expect(Object.fromEntries(draft.staged)).toEqual({
-        "redis.url": "",
-        "redis.db": edited ?? "3",
-      });
-    }
-  });
-
-  it("keeps the number through a URL that is emptied and typed again", () => {
-    const draft = draftOver({ "redis.db": "3" });
-
-    stageRedisUrl(draft, "r");
-    stageRedisUrl(draft, "");
-    stageRedisUrl(draft, "redis://cache.example.invalid:6379/7");
-
-    expect(Object.fromEntries(draft.staged)).toEqual({
-      "redis.url": "redis://cache.example.invalid:6379/7",
-      "redis.db": "3",
-    });
-  });
-
-  it("keeps a typed number through an emptied URL when none is saved", () => {
-    const draft = draftOver({});
-    draft.setValue("redis.db", "4");
-
-    stageRedisUrl(draft, "");
-
-    expect(Object.fromEntries(draft.staged)).toEqual({ "redis.url": "", "redis.db": "4" });
-  });
-});
-
 describe("keepSavedRedisUrl", () => {
-  it("withdraws the number that was staged with the URL", () => {
-    const draft = draftOver({ "redis.db": "3" });
-    stageRedisUrl(draft, "redis://cache.example.invalid:6379");
+  // The settings refresh while the replacement is typed and report another
+  // number: taking the URL back must take back the number it staged (#4834).
+  it("withdraws the number a URL edit staged after the snapshot moved", () => {
+    const draft = fakeDraft({ "redis.url": "redis://saved:6379", "redis.db": "2" });
+    const stagedDb: StagedRedisDb = { current: null };
 
-    keepSavedRedisUrl(draft);
+    stageRedisUrl(draft, "redis://other:6379", stagedDb);
+    expect(draft.staged.get("redis.db")).toBe("2");
+    draft.persisted["redis.db"] = "3";
+    keepSavedRedisUrl(draft, stagedDb);
 
-    expect(draft.staged.size).toBe(0);
+    expect([...draft.staged.keys()]).toEqual([]);
   });
 
-  it("keeps a number the admin changed", () => {
-    for (const edited of ["5", ""]) {
-      const draft = draftOver({ "redis.db": "3" });
-      draft.setValue("redis.db", edited);
-      stageRedisUrl(draft, "redis://cache.example.invalid:6379");
+  it("keeps a number the admin typed before the URL", () => {
+    const draft = fakeDraft({ "redis.url": "redis://saved:6379", "redis.db": "2" });
+    const stagedDb: StagedRedisDb = { current: null };
 
-      keepSavedRedisUrl(draft);
+    draft.setValue("redis.db", "5");
+    stageRedisUrl(draft, "redis://o", stagedDb);
+    stageRedisUrl(draft, "redis://other:6379", stagedDb);
+    keepSavedRedisUrl(draft, stagedDb);
 
-      expect(Object.fromEntries(draft.staged)).toEqual({ "redis.db": edited });
-    }
+    expect([...draft.staged.entries()]).toEqual([["redis.db", "5"]]);
+  });
+
+  it("keeps claiming its number on each keystroke after the snapshot moved", () => {
+    const draft = fakeDraft({ "redis.url": "redis://saved:6379", "redis.db": "2" });
+    const stagedDb: StagedRedisDb = { current: null };
+
+    stageRedisUrl(draft, "redis://o", stagedDb);
+    draft.persisted["redis.db"] = "3";
+    stageRedisUrl(draft, "redis://other:6379", stagedDb);
+    keepSavedRedisUrl(draft, stagedDb);
+
+    expect([...draft.staged.keys()]).toEqual([]);
+  });
+
+  it("keeps a number the admin typed after the URL", () => {
+    const draft = fakeDraft({ "redis.url": "redis://saved:6379", "redis.db": "2" });
+    const stagedDb: StagedRedisDb = { current: null };
+
+    stageRedisUrl(draft, "redis://other:6379", stagedDb);
+    draft.setValue("redis.db", "5");
+    draft.persisted["redis.db"] = "3";
+    keepSavedRedisUrl(draft, stagedDb);
+
+    expect([...draft.staged.entries()]).toEqual([["redis.db", "5"]]);
+  });
+
+  // The admin's number was staged before the URL and the settings then
+  // reported it as saved: it is still theirs (#4834 review).
+  it("keeps a number the admin staged before the URL once it is reported saved", () => {
+    const draft = fakeDraft({ "redis.url": "redis://saved:6379", "redis.db": "2" });
+    const stagedDb: StagedRedisDb = { current: null };
+
+    stageRedisDb(draft, "5", stagedDb);
+    draft.persisted["redis.db"] = "5";
+    stageRedisUrl(draft, "redis://other:6379", stagedDb);
+    draft.persisted["redis.db"] = "3";
+    keepSavedRedisUrl(draft, stagedDb);
+
+    expect([...draft.staged.entries()]).toEqual([["redis.db", "5"]]);
+  });
+
+  it("keeps a number the admin set back to the one the URL claimed", () => {
+    const draft = fakeDraft({ "redis.url": "redis://saved:6379", "redis.db": "2" });
+    const stagedDb: StagedRedisDb = { current: null };
+
+    stageRedisUrl(draft, "redis://other:6379", stagedDb);
+    stageRedisDb(draft, "5", stagedDb);
+    draft.persisted["redis.db"] = "3";
+    stageRedisDb(draft, "2", stagedDb);
+    keepSavedRedisUrl(draft, stagedDb);
+
+    expect([...draft.staged.entries()]).toEqual([["redis.db", "2"]]);
   });
 });

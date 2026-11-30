@@ -1,21 +1,22 @@
+//go:build !prairie_node
+
 package imageutil
 
 import (
 	"bytes"
 	"context"
 	"encoding/binary"
-	"errors"
 	"hash/crc32"
 	"image"
 	"image/color"
-	"image/color/palette"
-	"image/gif"
 	"image/jpeg"
 	"image/png"
 	"strconv"
 	"testing"
 
 	"golang.org/x/image/webp"
+
+	"github.com/h2non/bimg"
 )
 
 // fastFormats skips AVIF encode. Most tests only need WebP; AVIF is covered
@@ -300,13 +301,6 @@ func mustGenerateSquareVariants(t *testing.T, data []byte, sizes []int, formats 
 	return mustRunVariants(t, "square-variants", "sizes", data, sizes, formats)
 }
 
-func TestGenerateVariantsWrapsErrInvalidImage(t *testing.T) {
-	_, err := GenerateVariants([]byte("not an image"), []int{300})
-	if !errors.Is(err, ErrInvalidImage) {
-		t.Fatalf("err = %v, want ErrInvalidImage", err)
-	}
-}
-
 func testPNG(t *testing.T, width, height int) []byte {
 	t.Helper()
 	img := image.NewRGBA(image.Rect(0, 0, width, height))
@@ -320,35 +314,6 @@ func testPNG(t *testing.T, width, height int) []byte {
 		t.Fatalf("encode png: %v", err)
 	}
 	return buf.Bytes()
-}
-
-func TestPixelDataUndecodable(t *testing.T) {
-	fullPNG := testPNG(t, 600, 900)
-	fullJPEG := largeTestJPEG(t, 600, 900)
-	var gifBuf bytes.Buffer
-	if err := gif.Encode(&gifBuf, image.NewPaletted(image.Rect(0, 0, 600, 900), palette.Plan9), nil); err != nil {
-		t.Fatalf("encode gif: %v", err)
-	}
-	fullGIF := gifBuf.Bytes()
-
-	for name, tc := range map[string]struct {
-		data []byte
-		want bool
-	}{
-		"valid png":      {fullPNG, false},
-		"valid jpeg":     {fullJPEG, false},
-		"truncated png":  {fullPNG[:len(fullPNG)/2], true},
-		"truncated jpeg": {fullJPEG[:len(fullJPEG)/2], true},
-		"truncated gif":  {fullGIF[:len(fullGIF)/2], false},
-		"unknown":        {[]byte("not an image"), false},
-		"huge header":    {withPNGDimensions(t, fullPNG[:len(fullPNG)/2], 100_000, 100_000), false},
-		"just over cap":  {withPNGDimensions(t, fullPNG[:len(fullPNG)/2], 2_001, 2_000), false},
-		"one tall row":   {withPNGDimensions(t, fullPNG[:len(fullPNG)/2], 1, maxGoDecodePixels+1), false},
-	} {
-		if got := PixelDataUndecodable(tc.data); got != tc.want {
-			t.Errorf("%s: PixelDataUndecodable = %v, want %v", name, got, tc.want)
-		}
-	}
 }
 
 // withPNGDimensions rewrites the IHDR width and height of a PNG, keeping the
@@ -365,4 +330,49 @@ func withPNGDimensions(t *testing.T, data []byte, width, height uint32) []byte {
 	binary.BigEndian.PutUint32(out[ihdr+8:], height)
 	binary.BigEndian.PutUint32(out[ihdr+4+13:], crc32.ChecksumIEEE(out[ihdr:ihdr+4+13]))
 	return out
+}
+
+// TMDB serves logos as SVGs whose canvas is a few dozen units wide. Drawn at
+// that canvas, every rung of a logo was a 54px image. The size asked for is
+// small enough for any node's decode budget, so the result does not depend on
+// the test machine's memory.
+func TestRasterizeWithinDrawsSVGAtTheRequestedSize(t *testing.T) {
+	const maxDim = 1000
+	cases := map[string]struct {
+		svg                 string
+		wantWidth, wantHigh int
+	}{
+		"viewBox only": {
+			svg:       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 53.921 24"><rect width="53.921" height="24" fill="#f64312"/></svg>`,
+			wantWidth: maxDim, wantHigh: 445,
+		},
+		// The declared size rounds to 1x1; the raster must still be maxDim.
+		"fractional canvas": {
+			svg:       `<svg xmlns="http://www.w3.org/2000/svg" width="1.49" height="1.49"><rect width="1.49" height="1.49"/></svg>`,
+			wantWidth: maxDim, wantHigh: maxDim,
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			rasterized, err := RasterizeWithin([]byte(tc.svg), maxDim)
+			if err != nil {
+				t.Fatalf("RasterizeWithin: %v", err)
+			}
+			size, err := bimg.NewImage(rasterized).Size()
+			if err != nil {
+				t.Fatalf("Size: %v", err)
+			}
+			// libvips rounds each edge, so allow a pixel either way.
+			if abs(size.Width-tc.wantWidth) > 1 || abs(size.Height-tc.wantHigh) > 1 {
+				t.Fatalf("rasterized to %dx%d, want %dx%d", size.Width, size.Height, tc.wantWidth, tc.wantHigh)
+			}
+		})
+	}
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
 }

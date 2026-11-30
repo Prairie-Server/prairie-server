@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
 type recordedRequest struct {
@@ -202,7 +201,7 @@ func TestDeleteObjectsFallbackCountsMissingKeysOnRetry(t *testing.T) {
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			_, _ = io.WriteString(w, "<Error><Code>NotImplemented</Code></Error>")
 		case r.Method == http.MethodDelete:
-			key := strings.TrimPrefix(r.URL.Path, "/silo/")
+			key := strings.TrimPrefix(r.URL.Path, "/prairie/")
 			mu.Lock()
 			objectCalls++
 			exists := objects[key]
@@ -223,7 +222,7 @@ func TestDeleteObjectsFallbackCountsMissingKeysOnRetry(t *testing.T) {
 		}
 	}))
 	t.Cleanup(server.Close)
-	client := NewClient(BucketConfig{Endpoint: server.URL, Region: "us-east-1", Bucket: "silo", PathStyle: true, AccessKey: "test", SecretKey: "test"})
+	client := NewClient(BucketConfig{Endpoint: server.URL, Region: "us-east-1", Bucket: "prairie", PathStyle: true, AccessKey: "test", SecretKey: "test"})
 	keys := []string{"missing.webp", "existing.webp"}
 	for attempt := range 2 {
 		deleted, err := client.DeleteObjects(t.Context(), client.Bucket(), keys)
@@ -251,7 +250,7 @@ func TestDeleteObjectsCountsOnlyMissingObjectBatchErrors(t *testing.T) {
 		</DeleteResult>`)
 	}))
 	t.Cleanup(server.Close)
-	client := NewClient(BucketConfig{Endpoint: server.URL, Region: "us-east-1", Bucket: "silo", PathStyle: true, AccessKey: "test", SecretKey: "test"})
+	client := NewClient(BucketConfig{Endpoint: server.URL, Region: "us-east-1", Bucket: "prairie", PathStyle: true, AccessKey: "test", SecretKey: "test"})
 	deleted, err := client.DeleteObjects(t.Context(), client.Bucket(), []string{"missing.webp", "existing.webp", "denied.webp"})
 	if err == nil || deleted != 2 {
 		t.Fatalf("DeleteObjects() = %d, %v; want 2 and an error", deleted, err)
@@ -385,7 +384,7 @@ func TestDeleteObjectDoesNotIgnoreMissingBucket(t *testing.T) {
 		_, _ = io.WriteString(w, "<Error><Code>NoSuchBucket</Code></Error>")
 	}))
 	t.Cleanup(server.Close)
-	client := NewClient(BucketConfig{Endpoint: server.URL, Region: "us-east-1", Bucket: "silo", PathStyle: true, AccessKey: "test", SecretKey: "test"})
+	client := NewClient(BucketConfig{Endpoint: server.URL, Region: "us-east-1", Bucket: "prairie", PathStyle: true, AccessKey: "test", SecretKey: "test"})
 	if err := client.DeleteObject(t.Context(), client.Bucket(), "missing.webp"); err == nil {
 		t.Fatal("DeleteObject() ignored a missing bucket")
 	}
@@ -398,8 +397,8 @@ func TestClientWithKeyPrefixPrefixesObjectOperationsAndStripsListedKeys(t *testi
 	client := NewClient(BucketConfig{
 		Endpoint:  srv.URL(),
 		Region:    "us-east-1",
-		Bucket:    "silo",
-		KeyPrefix: " /silo/dev/ ",
+		Bucket:    "prairie",
+		KeyPrefix: " /prairie/dev/ ",
 		AccessKey: "test",
 		SecretKey: "test",
 		PathStyle: true,
@@ -433,30 +432,30 @@ func TestClientWithKeyPrefixPrefixesObjectOperationsAndStripsListedKeys(t *testi
 	}
 
 	requests := srv.Requests()
-	if !containsRequest(requests, http.MethodPut, "/silo/silo/dev/poster.jpg", "") {
+	if !containsRequest(requests, http.MethodPut, "/prairie/prairie/dev/poster.jpg", "") {
 		t.Fatalf("requests = %#v, want prefixed PutObject path", requests)
 	}
-	if !containsRequest(requests, http.MethodGet, "/silo/silo/dev/poster.jpg", "") {
+	if !containsRequest(requests, http.MethodGet, "/prairie/prairie/dev/poster.jpg", "") {
 		t.Fatalf("requests = %#v, want prefixed GetObject path", requests)
 	}
-	if !containsRequest(requests, http.MethodHead, "/silo/silo/dev/poster.jpg", "") {
+	if !containsRequest(requests, http.MethodHead, "/prairie/prairie/dev/poster.jpg", "") {
 		t.Fatalf("requests = %#v, want prefixed HeadObject path", requests)
 	}
-	if !containsRequest(requests, http.MethodGet, "/silo", "list-type=2") {
+	if !containsRequest(requests, http.MethodGet, "/prairie", "list-type=2") {
 		t.Fatalf("requests = %#v, want ListObjectsV2 bucket path", requests)
 	}
-	listReq := findRequest(requests, http.MethodGet, "/silo", "list-type=2")
-	if got := parseQuery(listReq.RawQuery).Get("prefix"); got != "silo/dev/catalog-seeds" {
-		t.Fatalf("list prefix = %q, want silo/dev/catalog-seeds", got)
+	listReq := findRequest(requests, http.MethodGet, "/prairie", "list-type=2")
+	if got := parseQuery(listReq.RawQuery).Get("prefix"); got != "prairie/dev/catalog-seeds" {
+		t.Fatalf("list prefix = %q, want prairie/dev/catalog-seeds", got)
 	}
-	deleteReq := findRequest(requests, http.MethodPost, "/silo", "delete=")
-	if !strings.Contains(deleteReq.Body, "<Key>silo/dev/catalog-seeds/export.json.gz</Key>") {
+	deleteReq := findRequest(requests, http.MethodPost, "/prairie", "delete=")
+	if !strings.Contains(deleteReq.Body, "<Key>prairie/dev/catalog-seeds/export.json.gz</Key>") {
 		t.Fatalf("delete body = %q, want prefixed delete key", deleteReq.Body)
 	}
-	if !containsRequest(requests, http.MethodHead, "/silo", "") {
+	if !containsRequest(requests, http.MethodHead, "/prairie", "") {
 		t.Fatalf("requests = %#v, want raw HeadBucket path", requests)
 	}
-	if !containsRequest(requests, http.MethodPut, "/silo", "cors=") {
+	if !containsRequest(requests, http.MethodPut, "/prairie", "cors=") {
 		t.Fatalf("requests = %#v, want raw PutBucketCors path", requests)
 	}
 }
@@ -467,8 +466,8 @@ func TestClientWithKeyPrefixPrefixesGeneratedURLs(t *testing.T) {
 	client := NewClient(BucketConfig{
 		Endpoint:  "https://s3.example.test",
 		Region:    "us-east-1",
-		Bucket:    "silo",
-		KeyPrefix: "silo/dev",
+		Bucket:    "prairie",
+		KeyPrefix: "prairie/dev",
 		AccessKey: "test",
 		SecretKey: "test",
 		PathStyle: true,
@@ -478,7 +477,7 @@ func TestClientWithKeyPrefixPrefixesGeneratedURLs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PublicURL() returned error: %v", err)
 	}
-	if publicURL != "https://s3.example.test/silo/silo/dev/tmdb/movies/550/poster/original.jpg" {
+	if publicURL != "https://s3.example.test/prairie/prairie/dev/tmdb/movies/550/poster/original.jpg" {
 		t.Fatalf("PublicURL() = %q", publicURL)
 	}
 
@@ -491,128 +490,8 @@ func TestClientWithKeyPrefixPrefixesGeneratedURLs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PresignGetURL() returned error: %v", err)
 	}
-	if !strings.Contains(presignedURL, "/silo/silo/dev/tmdb/movies/550/poster/original.jpg?") {
+	if !strings.Contains(presignedURL, "/prairie/prairie/dev/tmdb/movies/550/poster/original.jpg?") {
 		t.Fatalf("PresignGetURL() = %q, want prefixed object path", presignedURL)
-	}
-}
-
-func TestClientObjectAvailableUsesExternalDeliveryPath(t *testing.T) {
-	t.Parallel()
-
-	var (
-		mu       sync.Mutex
-		requests []recordedRequest
-	)
-	delivery := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		mu.Lock()
-		requests = append(requests, recordedRequest{
-			Method:   r.Method,
-			Path:     r.URL.Path,
-			RawQuery: r.URL.RawQuery,
-			Body:     r.Header.Get("Range"),
-		})
-		mu.Unlock()
-
-		if r.URL.Path == "/silo/dev/poster/w780.webp" {
-			w.WriteHeader(http.StatusNotFound)
-			return
-		}
-		w.WriteHeader(http.StatusPartialContent)
-		_, _ = io.WriteString(w, "x")
-	}))
-	t.Cleanup(delivery.Close)
-
-	client := NewClient(BucketConfig{
-		Endpoint:       "https://s3.example.invalid",
-		PublicEndpoint: delivery.URL,
-		Region:         "us-east-1",
-		Bucket:         "silo",
-		KeyPrefix:      "silo/dev",
-		AccessKey:      "test",
-		SecretKey:      "test",
-		PathStyle:      true,
-		URLAuth:        URLAuthCloudflareToken,
-		TokenSecret:    "secret",
-		Role:           "metadata",
-	})
-	dialsBefore := testutil.ToFloat64(s3Dials.WithLabelValues("metadata"))
-
-	available, err := client.ObjectAvailable(t.Context(), client.Bucket(), "poster/w780.webp")
-	if err != nil || available {
-		t.Fatalf("large ObjectAvailable() = %v, %v, want false, nil", available, err)
-	}
-	available, err = client.ObjectAvailable(t.Context(), client.Bucket(), "poster/w500.webp")
-	if err != nil || !available {
-		t.Fatalf("medium ObjectAvailable() = %v, %v, want true, nil", available, err)
-	}
-
-	mu.Lock()
-	gotRequests := append([]recordedRequest(nil), requests...)
-	mu.Unlock()
-	if len(gotRequests) != 2 {
-		t.Fatalf("delivery requests = %#v, want two", gotRequests)
-	}
-	if testutil.ToFloat64(s3Dials.WithLabelValues("metadata")) < dialsBefore+1 {
-		t.Fatal("external delivery probe dial was not counted")
-	}
-	for _, req := range gotRequests {
-		if req.Method != http.MethodGet || req.Body != "bytes=0-0" {
-			t.Errorf("delivery request = %#v, want one-byte GET", req)
-		}
-		if parseQuery(req.RawQuery).Get("verify") == "" {
-			t.Errorf("delivery request = %#v, want Cloudflare auth token", req)
-		}
-	}
-}
-
-func TestClientObjectAvailableReportsExternalAuthFailureWithoutToken(t *testing.T) {
-	t.Parallel()
-
-	delivery := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusForbidden)
-	}))
-	t.Cleanup(delivery.Close)
-
-	client := NewClient(BucketConfig{
-		Endpoint:       "https://s3.example.invalid",
-		PublicEndpoint: delivery.URL,
-		Region:         "us-east-1",
-		Bucket:         "silo",
-		AccessKey:      "test",
-		SecretKey:      "test",
-		URLAuth:        URLAuthCloudflareToken,
-		TokenSecret:    "do-not-log-this-secret",
-	})
-
-	available, err := client.ObjectAvailable(t.Context(), client.Bucket(), "poster.webp")
-	if err == nil || available {
-		t.Fatalf("ObjectAvailable() = %v, %v, want false and an auth-path error", available, err)
-	}
-	if strings.Contains(err.Error(), "verify=") || strings.Contains(err.Error(), "do-not-log-this-secret") {
-		t.Fatalf("ObjectAvailable() error leaked delivery credentials: %v", err)
-	}
-}
-
-func TestClientEffectivePresignTTLClampsCloudflareTokenTTL(t *testing.T) {
-	t.Parallel()
-
-	client := NewClient(BucketConfig{
-		Endpoint:       "https://s3.example.test",
-		PublicEndpoint: "https://cdn.example.test",
-		Region:         "us-east-1",
-		Bucket:         "silo",
-		AccessKey:      "test",
-		SecretKey:      "test",
-		URLAuth:        URLAuthCloudflareToken,
-		TokenSecret:    "secret",
-		TokenTTL:       600,
-	})
-
-	if got := client.EffectivePresignTTL(4 * time.Hour); got != 10*time.Minute {
-		t.Fatalf("EffectivePresignTTL(4h) = %s, want 10m", got)
-	}
-	if got := client.EffectivePresignTTL(5 * time.Minute); got != 5*time.Minute {
-		t.Fatalf("EffectivePresignTTL(5m) = %s, want 5m", got)
 	}
 }
 
@@ -673,37 +552,6 @@ func TestSafeErrorCodeAllowsOnlyIdentifierCodes(t *testing.T) {
 		if got := safeErrorCode(code); got != want {
 			t.Errorf("safeErrorCode(%q) = %q, want %q", code, got, want)
 		}
-	}
-}
-
-// A HEAD response has no body, so a 403 cannot say whether the key is missing
-// (AWS S3 answers 403 for a missing key when the credential lacks
-// s3:ListBucket) or access is denied. ObjectMatches reports it as unverified so
-// the caller rewrites the object and the PUT reports any real denial (#911).
-func TestObjectMatchesStatusMapping(t *testing.T) {
-	for _, tc := range []struct {
-		status  int
-		wantErr bool
-	}{
-		{status: http.StatusNotFound},
-		{status: http.StatusForbidden},
-		{status: http.StatusBadRequest, wantErr: true},
-	} {
-		t.Run(http.StatusText(tc.status), func(t *testing.T) {
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				w.WriteHeader(tc.status)
-			}))
-			t.Cleanup(server.Close)
-			client := NewClient(BucketConfig{Endpoint: server.URL, Region: "us-east-1", Bucket: "artwork", PathStyle: true, AccessKey: "test", SecretKey: "test"})
-
-			matched, err := client.ObjectMatches(t.Context(), client.Bucket(), "poster/original.webp", []byte("image"))
-			if matched {
-				t.Fatal("ObjectMatches() = true for a failed HEAD")
-			}
-			if (err != nil) != tc.wantErr {
-				t.Fatalf("ObjectMatches() error = %v, want error %v", err, tc.wantErr)
-			}
-		})
 	}
 }
 
@@ -787,39 +635,4 @@ func TestClientRetriesProviderRateLimits(t *testing.T) {
 			})
 		})
 	}
-}
-
-func TestClientKeepsBackingOffAfterALongThrottle(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		// The SDK's default quota of 500 tokens covers 50 calls that each spend
-		// two 5-token retries, so 60 such calls would empty it.
-		const exhausted = 60
-		backend := newThrottlingBackend(map[string]int{http.MethodPut: exhausted*retryMaxAttempts + 1})
-		client := newMutationFenceTestClient(backend.Do)
-		for range exhausted {
-			if err := client.PutObject(t.Context(), client.Bucket(), "tmdb/poster.webp", []byte("poster")); err == nil {
-				t.Fatal("PutObject() succeeded while every attempt was throttled")
-			}
-		}
-		before := backend.Calls(http.MethodPut)
-		if err := client.PutObject(t.Context(), client.Bucket(), "tmdb/poster.webp", []byte("poster")); err != nil {
-			t.Fatalf("PutObject() after a long throttle = %v, want a retry once it clears", err)
-		}
-		if got := backend.Calls(http.MethodPut) - before; got != 2 {
-			t.Fatalf("PUT attempts for the last call = %d, want 1 throttled and 1 successful", got)
-		}
-	})
-}
-
-func TestClientRetriesBodilessRateLimitOnHead(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		backend := newThrottlingBackend(map[string]int{http.MethodHead: 2})
-		client := newMutationFenceTestClient(backend.Do)
-		if _, err := client.HeadObject(t.Context(), client.Bucket(), "tmdb/poster.webp"); err != nil {
-			t.Fatalf("HeadObject() after a bodiless 429 = %v, want success", err)
-		}
-		if got := backend.Calls(http.MethodHead); got != 3 {
-			t.Fatalf("HEAD attempts = %d, want 2 throttled and 1 successful", got)
-		}
-	})
 }

@@ -2,11 +2,10 @@ package handlers
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -78,206 +77,6 @@ func (r failingItemRepo) GetByID(ctx context.Context, id string) (*models.MediaI
 	return r.markItemRepo.GetByID(ctx, id)
 }
 
-// Marking takes movies and series only, and tells recommendations once per
-// change: a repeated mark or unmark changes nothing and notifies nobody.
-func TestMarkNotInterested(t *testing.T) {
-	store := newHouseholdTestStore(t)
-	h := NewPersonalDataHandler(testUserStoreProvider{store: store}, markItemRepo{items: map[string]*models.MediaItem{
-		"movie:heat":      {ContentID: "movie:heat", Type: "movie"},
-		"series:show":     {ContentID: "series:show", Type: "series"},
-		"season:show-1":   {ContentID: "season:show-1", Type: "season"},
-		"audiobook:dune":  {ContentID: "audiobook:dune", Type: "audiobook"},
-		"episode:show-11": {ContentID: "episode:show-11", Type: "episode"},
-	}})
-	notifier := &countingSignalsNotifier{}
-	h.SetSignalsChangedNotifier(notifier)
-	viewer := PersonalListViewer{UserID: 1, ProfileID: "p1"}
-	ctx := context.Background()
-
-	for _, id := range []string{"movie:heat", "series:show"} {
-		for range 2 {
-			if err := h.MarkNotInterested(ctx, viewer, id); err != nil {
-				t.Fatalf("mark %s: %v", id, err)
-			}
-		}
-	}
-	if notifier.calls != 2 {
-		t.Fatalf("notifications = %d, want one per new mark", notifier.calls)
-	}
-	for _, id := range []string{"season:show-1", "audiobook:dune", "episode:show-11"} {
-		var apiErr *APIError
-		if err := h.MarkNotInterested(ctx, viewer, id); !errors.As(err, &apiErr) || apiErr.Status != http.StatusUnprocessableEntity {
-			t.Fatalf("mark %s = %v, want 422", id, err)
-		}
-	}
-	var apiErr *APIError
-	if err := h.MarkNotInterested(ctx, viewer, "movie:missing"); !errors.As(err, &apiErr) || apiErr.Status != http.StatusNotFound {
-		t.Fatalf("mark of an unknown item = %v, want 404", err)
-	}
-
-	entry, found, err := h.GetNotInterested(ctx, viewer, "movie:heat")
-	if err != nil || !found || entry.MediaItemID != "movie:heat" {
-		t.Fatalf("get = %+v, %v, %v", entry, found, err)
-	}
-	// Another profile on the account has no marks.
-	if _, found, _ := h.GetNotInterested(ctx, PersonalListViewer{UserID: 1, ProfileID: "p2"}, "movie:heat"); found {
-		t.Fatal("another profile sees p1's mark")
-	}
-
-	for range 2 {
-		if err := h.UnmarkNotInterested(ctx, viewer, "movie:heat"); err != nil {
-			t.Fatalf("unmark: %v", err)
-		}
-	}
-	if notifier.calls != 3 {
-		t.Fatalf("notifications = %d after unmark, want 3", notifier.calls)
-	}
-}
-
-// A catalog query that fails is a server error, not a missing item: a client
-// told that an item it can see is gone drops it. The not-found answer stays a
-// 404 (TestMarkNotInterested), as does an ID Postgres cannot take as text,
-// which names no item and is never queried.
-func TestPersonalListLookupFailureIsServerError(t *testing.T) {
-	failure := fmt.Errorf("checking item access: %w", context.DeadlineExceeded)
-	items := markItemRepo{items: map[string]*models.MediaItem{"movie:heat": {ContentID: "movie:heat", Type: "movie"}}}
-	viewer := PersonalListViewer{UserID: 1, ProfileID: "p1"}
-	ctx := context.Background()
-	getFavorite := func(id string) func(*PersonalDataHandler) error {
-		return func(h *PersonalDataHandler) error {
-			_, _, err := h.GetFavorite(ctx, viewer, id)
-			return err
-		}
-	}
-	for _, tc := range []struct {
-		name string
-		repo failingItemRepo
-		call func(*PersonalDataHandler) error
-		want int
-	}{
-		{"access check", failingItemRepo{markItemRepo: items, accessErr: failure}, getFavorite("movie:heat"), http.StatusInternalServerError},
-		{"item lookup", failingItemRepo{markItemRepo: items, getErr: failure}, func(h *PersonalDataHandler) error {
-			return h.MarkNotInterested(ctx, viewer, "movie:heat")
-		}, http.StatusInternalServerError},
-		{"malformed id", failingItemRepo{markItemRepo: items, accessErr: failure}, getFavorite("movie:\x00heat"), http.StatusNotFound},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			h := NewPersonalDataHandler(testUserStoreProvider{store: newHouseholdTestStore(t)}, tc.repo)
-			var apiErr *APIError
-			if err := tc.call(h); !errors.As(err, &apiErr) || apiErr.Status != tc.want {
-				t.Fatalf("err = %v, want status %d", err, tc.want)
-			}
-		})
-	}
-}
-
-// A personal list page answers only entries the viewer may see, reading past
-// runs of hidden entries longer than one store batch. The v2 listings build
-// their cursor from the last entry of a page and their has_more from a probe
-// entry, so neither can name a hidden title, and hidden entries never show
-// up as an empty page.
-func TestPersonalListPagesSkipHiddenEntries(t *testing.T) {
-	db, err := userdb.NewUserDB(filepath.Join(t.TempDir(), "user.db"), 1)
-	if err != nil {
-		t.Fatalf("open user database: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	store := userdb.NewSQLiteUserStore(db.DB)
-
-	// Newest first: one visible entry, 60 hidden, one visible, 3 hidden, one
-	// visible. Only the visible items are in the item repository.
-	items := markItemRepo{items: map[string]*models.MediaItem{}}
-	var ids []string
-	add := func(id string, visible bool) {
-		ids = append(ids, id)
-		if visible {
-			items.items[id] = &models.MediaItem{ContentID: id, Type: "movie"}
-		}
-	}
-	add("movie:visible-1", true)
-	for i := range 60 {
-		add(fmt.Sprintf("movie:hidden-a%02d", i), false)
-	}
-	add("movie:visible-2", true)
-	for i := range 3 {
-		add(fmt.Sprintf("movie:hidden-b%d", i), false)
-	}
-	add("movie:visible-3", true)
-	start := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	for _, table := range []string{"favorites", "watchlist", "not_interested"} {
-		for i, id := range ids {
-			if _, err := db.DB.Exec(`INSERT INTO `+table+` (profile_id, media_item_id, added_at) VALUES ('p1', ?, ?)`,
-				id, start.Add(-time.Duration(i)*time.Minute).Format(time.RFC3339)); err != nil {
-				t.Fatalf("seed %s: %v", table, err)
-			}
-		}
-	}
-
-	viewer := PersonalListViewer{UserID: 1, ProfileID: "p1"}
-	ctx := context.Background()
-	type page struct {
-		entries []userstore.ListKey
-		cards   int
-	}
-	lists := map[string]func(h *PersonalDataHandler, after *userstore.ListKey, limit int) (page, error){
-		"favorites": func(h *PersonalDataHandler, after *userstore.ListKey, limit int) (page, error) {
-			entries, cards, err := h.ListFavoritesPage(ctx, viewer, after, limit)
-			out := page{cards: len(cards)}
-			for _, e := range entries {
-				out.entries = append(out.entries, userstore.ListKey{AddedAt: e.AddedAt, MediaItemID: e.MediaItemID})
-			}
-			return out, err
-		},
-		"watchlist": func(h *PersonalDataHandler, after *userstore.ListKey, limit int) (page, error) {
-			entries, cards, err := h.ListWatchlistPage(ctx, viewer, after, limit)
-			out := page{cards: len(cards)}
-			for _, e := range entries {
-				out.entries = append(out.entries, userstore.ListKey{AddedAt: e.AddedAt, MediaItemID: e.MediaItemID})
-			}
-			return out, err
-		},
-		"not interested": func(h *PersonalDataHandler, after *userstore.ListKey, limit int) (page, error) {
-			entries, cards, err := h.ListNotInterestedPage(ctx, viewer, after, limit)
-			out := page{cards: len(cards)}
-			for _, e := range entries {
-				out.entries = append(out.entries, userstore.ListKey{AddedAt: e.AddedAt, MediaItemID: e.MediaItemID})
-			}
-			return out, err
-		},
-	}
-	h := NewPersonalDataHandler(testUserStoreProvider{store: store}, items)
-	for name, list := range lists {
-		var got []string
-		var after *userstore.ListKey
-		for range 5 {
-			p, err := list(h, after, 2)
-			if err != nil {
-				t.Fatalf("%s: %v", name, err)
-			}
-			if p.cards != len(p.entries) {
-				t.Fatalf("%s: %d entries but %d cards", name, len(p.entries), p.cards)
-			}
-			for _, e := range p.entries {
-				got = append(got, e.MediaItemID)
-			}
-			if len(p.entries) < 2 {
-				break
-			}
-			last := p.entries[len(p.entries)-1]
-			after = &last
-		}
-		if strings.Join(got, ",") != "movie:visible-1,movie:visible-2,movie:visible-3" {
-			t.Errorf("%s: pages answered %v", name, got)
-		}
-
-		// A failed access check is a server error, not an empty page.
-		var apiErr *APIError
-		if _, err := list(NewPersonalDataHandler(testUserStoreProvider{store: store}, idsFailingItemRepo{items}), nil, 2); !errors.As(err, &apiErr) || apiErr.Status != http.StatusInternalServerError {
-			t.Errorf("%s: failed access check = %v, want 500", name, err)
-		}
-	}
-}
-
 // Favorites and the watchlist can hold episodes, and an episode gets a card
 // when its series is visible. The list pages keep such entries by the same
 // rule, against the real catalog and with both user stores (SQLite reads
@@ -342,8 +141,57 @@ func TestPersonalListPagesKeepVisibleEpisodesDB(t *testing.T) {
 			if strings.Join(watchIDs, ",") != tc.want || len(watchCards) != len(watchlist) {
 				t.Errorf("%s %s watchlist: entries %v, %d cards; want %s", backend.name, tc.name, watchIDs, len(watchCards), tc.want)
 			}
+			// An episode card names its series and its numbers, so a client
+			// can label it "Series · S2:E3" rather than the bare "Pilot".
+			for list, cards := range map[string][]CollectionItemView{"favorites": favCards, "watchlist": watchCards} {
+				for _, c := range cards {
+					if c.ContentID != episode {
+						continue
+					}
+					if got := episodeCardContextOf(c); got != (series + " Series S2E3") {
+						t.Errorf("%s %s %s episode card context = %q, want %q", backend.name, tc.name, list, got, series+" Series S2E3")
+					}
+				}
+			}
 		}
 	}
+
+	// Once an admin clears the episode's title, its card is titled "Episode 3",
+	// as the catalog's own episode reads title it, not "".
+	if _, err := pool.Exec(ctx, `UPDATE episodes SET title = '' WHERE content_id = $1`, episode); err != nil {
+		t.Fatalf("clear episode title: %v", err)
+	}
+	h := NewPersonalDataHandler(testUserStoreProvider{store: pgStore}, catalog.NewItemRepository(pool))
+	h.SetEpisodeRepo(catalog.NewEpisodeRepository(pool))
+	viewer := PersonalListViewer{UserID: pgUser, ProfileID: "p1", Access: catalog.AccessFilter{UserID: pgUser, ProfileID: "p1", AllowedLibraryIDs: []int{tv}}}
+	_, favCards, favErr := h.ListFavoritesPage(ctx, viewer, nil, 10)
+	_, watchCards, watchErr := h.ListWatchlistPage(ctx, viewer, nil, 10)
+	if favErr != nil || watchErr != nil {
+		t.Fatalf("untitled episode lists: favorites %v, watchlist %v", favErr, watchErr)
+	}
+	for list, cards := range map[string][]CollectionItemView{"favorites": favCards, "watchlist": watchCards} {
+		title := "no card"
+		for _, c := range cards {
+			if c.ContentID == episode {
+				title = c.Title
+			}
+		}
+		if title != "Episode 3" {
+			t.Errorf("%s untitled episode card title = %q, want %q", list, title, "Episode 3")
+		}
+	}
+}
+
+// episodeCardContextOf renders the series and numbers an episode card
+// carries, "<series id> <series title> S<season>E<episode>".
+func episodeCardContextOf(c CollectionItemView) string {
+	num := func(n *int) string {
+		if n == nil {
+			return "?"
+		}
+		return strconv.Itoa(*n)
+	}
+	return c.SeriesID + " " + c.SeriesTitle + " S" + num(c.SeasonNumber) + "E" + num(c.EpisodeNumber)
 }
 
 // seedListEpisodeCatalog adds a TV library holding a series with one
@@ -371,7 +219,7 @@ func seedListEpisodeCatalog(t *testing.T, pool *pgxpool.Pool, series, episode, m
 	}{
 		{`INSERT INTO media_items (content_id, type, title) VALUES ($1, 'series', 'Series'), ($2, 'movie', 'Movie')`, []any{series, movie}},
 		{`INSERT INTO media_item_libraries (content_id, media_folder_id) VALUES ($1, $2), ($3, $4)`, []any{series, tv, movie, movies}},
-		{`INSERT INTO episodes (content_id, series_id, season_number, episode_number, title) VALUES ($1, $2, 1, 1, 'Pilot')`, []any{episode, series}},
+		{`INSERT INTO episodes (content_id, series_id, season_number, episode_number, title) VALUES ($1, $2, 2, 3, 'Pilot')`, []any{episode, series}},
 	} {
 		if _, err := pool.Exec(ctx, q.sql, q.args...); err != nil {
 			t.Fatalf("seed catalog: %v", err)

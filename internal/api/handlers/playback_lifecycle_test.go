@@ -28,6 +28,10 @@ func (s *lifecycleTestStore) SetLifecyclePaused(_ context.Context, id string, pa
 	return LifecycleTransition{SessionID: id, Seq: s.seq, At: time.Now(), State: lifecycleState(paused)}, true, nil
 }
 
+func (s *lifecycleTestStore) ConfirmLifecyclePause(_ context.Context, id string, paused bool, _ int64) (LifecycleTransition, bool, error) {
+	return s.SetLifecyclePaused(context.Background(), id, paused)
+}
+
 func (s *lifecycleTestStore) RecordEnd(ctx context.Context, entry AdminPlaybackHistoryEntry, _ string) (LifecycleTransition, bool, error) {
 	s.seq++
 	_ = s.RecordHistory(ctx, entry)
@@ -110,7 +114,7 @@ func TestSweptEndRecordsTheAcceptedPosition(t *testing.T) {
 	f.handler.AdminStore = admin
 	f.handler.fileResolver = testPlaybackFileResolver{file: &models.MediaFile{ID: 100, ContentID: "movie-1", Duration: 3600}}
 	f.handler.endLifecycleFromFacts(context.Background(), nil, f.session.ID, PlaybackEndExpired, time.Now())
-	if len(admin.history) != 1 || admin.history[0].WatchedSeconds != 100 {
+	if len(admin.history) != 1 || admin.history[0].EndPositionSeconds != 100 {
 		t.Fatalf("admin history = %+v, want one row at the accepted 100", admin.history)
 	}
 }

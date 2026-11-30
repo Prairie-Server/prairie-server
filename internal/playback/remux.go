@@ -82,7 +82,7 @@ func ffmpegBinary() string {
 func discoverFFmpegPath(goos string, lookPath func(string) (string, error)) string {
 	candidates := []string{jellyfinFFmpegPath}
 	if goos == darwinGOOS {
-		// Homebrew's regular FFmpeg omits libass and other filters Silo uses.
+		// Homebrew's regular FFmpeg omits libass and other filters Prairie uses.
 		// Prefer the keg-only full build on both Apple Silicon and Intel Macs
 		// when it is installed; PATH remains the final portable fallback.
 		candidates = []string{
@@ -97,6 +97,12 @@ func discoverFFmpegPath(goos string, lookPath func(string) (string, error)) stri
 		}
 	}
 	return ffmpegExecutable
+}
+
+// HomebrewFFmpegFull reports whether path is Homebrew's keg-only ffmpeg-full,
+// the build discovery prefers on a Mac.
+func HomebrewFFmpegFull(path string) bool {
+	return path == homebrewFFmpegFullAppleSilicon || path == homebrewFFmpegFullIntel
 }
 
 // ResolveFFmpegPath returns the ffmpeg binary the playback pipeline executes
@@ -267,8 +273,8 @@ const (
 
 // buildRemuxArgs constructs the ffmpeg argument list for a remux operation.
 // The args perform codec copy (-c copy) into the target container format,
-// using fragmented output for streaming (frag_keyframe+delay_moov) and
-// pipe:1 for stdout output.
+// using fragmented output for streaming (frag_keyframe+delay_moov, plus
+// a 2-second fragment duration for audio-only output) and pipe:1 for stdout output.
 // When transcodeAudio is true, video is copied but audio is transcoded to
 // stereo AAC (handles cases like DTS/TrueHD that browsers cannot decode).
 // dvProfile is the file's Dolby Vision profile (0 = none). Profile 7 remuxes
@@ -566,8 +572,14 @@ func buildRemuxArgsWithLeadingPictureDropV3(filePath, outputFormat string, seekS
 		// with no audio (verified on a QN700B, Tizen 6.5, with the same copied
 		// HEVC + AAC 5.1 stream with and without the flag).
 		"-movflags", "frag_keyframe+delay_moov",
-		"pipe:1",
 	)
+	if audioOnly {
+		// frag_keyframe only cuts at video keyframes, so audio-only output
+		// would be one fragment that FFmpeg writes when the whole book is done.
+		// Cut one every 2 seconds (in microseconds) so the first audio arrives at once.
+		args = append(args, "-frag_duration", "2000000")
+	}
+	args = append(args, "pipe:1")
 
 	return args
 }
@@ -907,7 +919,6 @@ func ServeRemuxWithOptions(w http.ResponseWriter, r *http.Request, filePath, out
 	}
 	setStreamHeaders := func() {
 		w.Header().Set("Content-Type", contentType)
-		w.Header().Set("Transfer-Encoding", "chunked")
 	}
 	// net/http discards a HEAD response's body, so a remux started for one
 	// would run ffmpeg over the whole file for nothing. Answer with the

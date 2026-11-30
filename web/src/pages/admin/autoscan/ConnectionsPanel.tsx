@@ -514,6 +514,7 @@ export default function ConnectionsPanel() {
                     {t("web.admin.autoscan.connections.form.baseURL")}
                   </Label>
                   <Input
+                    dir="ltr"
                     id="conn-url"
                     placeholder={BASE_URL_EXAMPLE}
                     value={dialog.baseUrl}
@@ -569,7 +570,7 @@ export default function ConnectionsPanel() {
               )}
               <span
                 className={
-                  testResult.ok ? "text-green-600 dark:text-green-400" : "text-destructive"
+                  testResult.ok ? "text-green-600 dark:text-green-400" : "text-destructive-label"
                 }
               >
                 {testResult.ok

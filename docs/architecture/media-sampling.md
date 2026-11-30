@@ -62,12 +62,12 @@ it. Rules:
   `thumbnail`. A `Runner.Exec` replacement, which tests set, starts no
   process and records nothing.
 
-Supported today:
+Supported:
 
 | Part | Values |
 |---|---|
 | Sampling mode | `Window` (start and duration; `KeyframesOnly` decodes only video keyframes and needs `Stats`), `Samples` (the keyframe at or before each of a list of times; `Stats` or `Sheets`), `At` (the frame at a time; `Images` only) |
-| Outputs | `Audio.Fingerprint` (raw Chromaprint points), `Audio.Silence` (silencedetect intervals), `Audio.Speech` (speech-band level every 10 ms), `Stats` (per-frame picture statistics), `Images` (JPEG images), `Sheets` (JPEG sprite sheets of the samples) |
+| Outputs | `Audio.Fingerprint` (raw Chromaprint points), `Audio.Silence` (silencedetect intervals, on the source's channels or, with `Stereo`, on its stereo downmix), `Audio.Speech` (speech-band level every 10 ms), `Stats` (per-frame picture statistics), `Images` (JPEG images), `Sheets` (JPEG sprite sheets of the samples) |
 | Attempts | software; hardware (QSV, VAAPI, VideoToolbox) for requests with a video output (`Images`, `Stats`, or `Sheets`), and NVENC's CUDA decoder for `Sheets`; see [Hardware decode](#hardware-decode) |
 
 Audio and `Stats` may share one run: ffmpeg reads the input once and writes
@@ -84,6 +84,11 @@ filter instance is told apart by its position in the chain
 pixels darker than each threshold (`PBlack`), and luma and saturation
 minimum, 10th percentile, average, 90th percentile, and maximum. A frame
 missing any value, such as one cut short when ffmpeg stopped, is dropped.
+`Result.VideoFrames` is ffmpeg's own count of the frames the `Stats` output
+received, from its last `frame=` progress line, and is absent when ffmpeg
+printed none. A caller tells a span with no frame (zero)
+from frames the log parsers could not read (a count with no `Frames`): the
+credits tail pass stores the first as `sparse` and retries the second.
 
 `Samples` reads only the stretches of the file it samples. The runner first
 opens the input on its own (`-t 0` stream copy) and reads the container and
@@ -129,6 +134,16 @@ statistics. Rules:
   cost of reading the whole span. `Sheets` also fall back to that window
   when the HEVC decoder drops listed keyframes as duplicates (see the
   `Sheets` rules below).
+- An MP4/MOV whose first video track has an `stss` (sync sample table) that
+  lists none of its samples is read as that window too. ffmpeg then indexes
+  only the first sample as a keyframe, so every list entry would seek to the
+  start of the file and decode every keyframe up to its sample, and a long
+  file's list times out. The runner reads the box headers and table counts
+  once per run, under the same slots and timeout as the Matroska Cues
+  lookup, before choosing. A missing `stss` (every sample is a sync sample),
+  a non-empty `stps`, a `rap ` sample group, a sample table of at most one
+  sample (as a fragmented file's `moov` holds), or a check that cannot
+  finish or read the file keeps the list, and the next attempt checks again.
 - The VP9 decoder ignores `-skip_frame nokey`, so a VP9 sample decodes every
   frame from its keyframe to the outpoint. The first frame is still the one
   kept, but the cost grows with the keyframe interval.
@@ -261,8 +276,14 @@ before `-i`, so ffmpeg decodes from the previous keyframe up to the time),
 one frame (`-frames:v 1`), and the MJPEG encoder writing to stdout. ffmpeg's
 whole stdout is the image; a run that succeeds without writing one, such as
 a time past the end of the video, fails the attempt as `empty`.
-`ImageOutput.Width` scales the image to an even width, keeping the aspect
-ratio; zero keeps the source size.
+Every image chain ends by applying the stream's sample aspect ratio
+(`scale=if(between(sar\,0.25\,4)\,round(iw*sar)\,iw):ih`), so a frame from
+non-square-pixel video, such as 1440x1080 HDV or a DVD rip, comes out at its
+display width instead of squeezed. A square-pixel source, or one without a
+sample aspect ratio, scales to its own size, which ffmpeg passes through
+unchanged; a ratio outside 1:4 to 4:1 is taken for bad metadata and ignored.
+`ImageOutput.Width` then scales the image to an even width, keeping the
+aspect ratio; zero keeps that display size.
 
 A hardware image attempt downloads VAAPI surfaces as NV12
 (`hwdownload,format=nv12`) before any scaling; see
@@ -295,6 +316,22 @@ refused; every other failure moves on to the next planned attempt. When a
 frame was extracted but encoding or storing its image fails, the chapter
 records `chapter_upload_failed` and backs off on its own; the file is not
 marked failed.
+
+One extracted frame is bounded twice. `-max_pixels` before `-i` stops the
+decoder on a picture over `MaxImagePixels` (100 megapixels), and the runner
+reads at most `MaxImageBytes` (64 MiB) of stdout, failing the attempt with
+`ErrImageTooLarge` past it. ffmpeg compares the width rounded up to its
+stride alignment, so it gets the limit plus a sixteenth. `chapterthumbs`
+also refuses a file before extraction when every video track with known
+dimensions is over the pixel limit. Each of these is reported as
+`decode_invalid_data`. A transcode node's response is read with the same
+byte limit; one over it fails as the node being unavailable, since a node
+with the limit never sends one, and `prefer_transcode_nodes` then extracts
+locally. The pixel limit equals the source budget in `imageutil`, which
+rejects any larger frame afterwards anyway, so a frame at its decoded size
+or wider that yields a thumbnail is not refused. The limit is on the decoded
+size, which decides the decoder's memory, so a larger source whose sample
+aspect ratio narrows it to under the budget is refused.
 
 ## Sheets
 

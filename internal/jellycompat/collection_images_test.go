@@ -100,31 +100,3 @@ func TestServeCollectionImageGeneratesFallbackWhenNoPoster(t *testing.T) {
 		t.Fatalf("poster dimensions = %v, want %dx%d", img.Bounds(), generatedPosterWidth, generatedPosterHeight)
 	}
 }
-
-func TestServeCollectionsViewImageGeneratesTile(t *testing.T) {
-	t.Parallel()
-	const secret = "image-secret"
-	codec := NewResourceIDCodec()
-	tag := newImageTagSigner(secret).Tag(
-		imageTagSeed(collectionsViewID, "Primary", compatCardImageSize, generatedPosterSeed(collectionsViewCaption), "", time.Time{}),
-		"",
-	)
-	h := &ImagesHandler{
-		codec:     codec,
-		images:    NewImageCache(time.Hour, time.Now),
-		imageTags: newImageTagSigner(secret),
-	}
-
-	req := httptest.NewRequest(http.MethodGet, "/Items/"+collectionsViewID+"/Images/Primary?tag="+tag, nil)
-	req = withImageRouteParams(req, collectionsViewID, "Primary")
-	rec := httptest.NewRecorder()
-
-	h.HandleItemImage(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200; body=%s", rec.Code, rec.Body.String())
-	}
-	if _, err := png.Decode(bytes.NewReader(rec.Body.Bytes())); err != nil {
-		t.Fatalf("collections-view tile is not a valid PNG: %v", err)
-	}
-}

@@ -374,7 +374,6 @@ export function buildWatchPageProps({
   // enum whenever the connected server advertises it.
   const introSkipMode: IntroSkipMode = currentProfile?.auto_skip_intro ? "always" : "ask";
   const autoSkipRecap = currentProfile?.auto_skip_recap ?? false;
-  const autoPlayNextPreview = currentProfile?.auto_play_next_preview ?? false;
   // Watched items store position 0, so any nonzero position is a live resume
   // point — including a rewatch in flight (played stays true).
   const initialPosition = request.restart ? 0 : (item.user_data?.position_seconds ?? 0);
@@ -406,6 +405,8 @@ export function buildWatchPageProps({
 
   return {
     contentId: request.contentId,
+    // Only movies and episodes take issue reports from the player; extras don't.
+    reportKind: item.type === "movie" || item.type === "episode" ? item.type : undefined,
     title: item.title,
     year: item.year,
     backdrop: { url: item.backdrop_url, thumbhash: item.backdrop_thumbhash },
@@ -431,7 +432,6 @@ export function buildWatchPageProps({
     recap,
     preview,
     autoSkipRecap,
-    autoPlayNextPreview,
     seriesContext: item.series_id
       ? {
           seriesId: item.series_id,
@@ -439,6 +439,8 @@ export function buildWatchPageProps({
           currentSeason: item.season_number ?? 0,
           currentEpisode: item.episode_number ?? 0,
           episodes: seriesEpisodes ?? [],
+          episodeLabels: item.episode_labels,
+          currentAirDate: item.air_date,
         }
       : undefined,
     resumeHints,

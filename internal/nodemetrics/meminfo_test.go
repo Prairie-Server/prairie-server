@@ -60,23 +60,50 @@ func TestEffectiveMemoryLimitBytesFindsTheBindingAncestor(t *testing.T) {
 	}
 }
 
-// Conflicting memory bounds resolve to the smallest positive one: GOMEMLIMIT
-// can be set looser than the cgroup limit and the cgroup limit can sit above
-// host memory, so no single source can be preferred outright.
-func TestTightestMemoryLimit(t *testing.T) {
-	const gib = int64(1) << 30
-	cases := []struct {
-		limits []int64
-		want   int64
-	}{
-		{limits: []int64{4 * gib, 2 * gib, 8 * gib}, want: 2 * gib}, // smallest wins
-		{limits: []int64{0, 2 * gib, 0}, want: 2 * gib},             // zeros mean "no bound", not zero bytes
-		{limits: []int64{0, 0, 0}, want: 0},                         // nothing detectable
-		{limits: []int64{6 * gib}, want: 6 * gib},
-	}
-	for _, tc := range cases {
-		if got := tightestMemoryLimit(tc.limits...); got != tc.want {
-			t.Errorf("tightestMemoryLimit(%v) = %d, want %d", tc.limits, got, tc.want)
+// The OOM-kill counter comes from this process's own cgroup: the slice above
+// it also counts its siblings' kills, and a namespaced container reads its own
+// cgroup at the mount root.
+func TestCgroupOOMKillsReadsTheProcessCgroup(t *testing.T) {
+	root := t.TempDir()
+	previousRoot := cgroupMountRoot
+	cgroupMountRoot = root
+	t.Cleanup(func() { cgroupMountRoot = previousRoot })
+	write := func(path, body string) {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatalf("create %s: %v", filepath.Dir(path), err)
 		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatalf("write %s: %v", path, err)
+		}
+	}
+	procDir := t.TempDir()
+
+	write(filepath.Join(procDir, "self", "cgroup"), "0::/system.slice/silo.service\n")
+	write(filepath.Join(root, "memory.events"), "oom 7\noom_kill 7\n")
+	write(filepath.Join(root, "system.slice", "memory.events"), "oom 9\noom_kill 9\n")
+	// The process's cgroup exists but has no memory.events (the memory
+	// controller isn't enabled there): no counter, not an ancestor's.
+	if err := os.MkdirAll(filepath.Join(root, "system.slice", "silo.service"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := cgroupOOMKills(procDir); got != nil {
+		t.Fatalf("cgroupOOMKills = %d with no memory.events in the process's cgroup, want nil", *got)
+	}
+	write(filepath.Join(root, "system.slice", "silo.service", "memory.events"), "low 0\nhigh 3\nmax 2\noom 1\noom_kill 2\n")
+	if got := cgroupOOMKills(procDir); got == nil || *got != 2 {
+		t.Fatalf("cgroupOOMKills = %v, want the service's 2", got)
+	}
+
+	// A reported path that doesn't exist under the mount (the mount is the
+	// container's own cgroup) reads the mount root.
+	write(filepath.Join(procDir, "self", "cgroup"), "0::/docker/abc123\n")
+	if got := cgroupOOMKills(procDir); got == nil || *got != 7 {
+		t.Fatalf("cgroupOOMKills = %v, want the mount root's 7", got)
+	}
+
+	write(filepath.Join(procDir, "self", "cgroup"), "0::/\n")
+	write(filepath.Join(root, "memory.events"), "oom 4\noom_kill 4\n")
+	if got := cgroupOOMKills(procDir); got == nil || *got != 4 {
+		t.Fatalf("cgroupOOMKills = %v, want the namespaced root's 4", got)
 	}
 }

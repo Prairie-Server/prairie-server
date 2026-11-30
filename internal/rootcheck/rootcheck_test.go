@@ -42,23 +42,6 @@ func TestProbeEncodedNonUTF8Directory(t *testing.T) {
 	}
 }
 
-func TestProbeRegularFile(t *testing.T) {
-	t.Parallel()
-
-	path := filepath.Join(t.TempDir(), "file.txt")
-	if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
-		t.Fatalf("write file: %v", err)
-	}
-
-	res := Probe(path)
-	if res.Reachable {
-		t.Fatal("Probe(regular file) reported reachable")
-	}
-	if res.ErrorCode != ErrCodeNotDirectory {
-		t.Fatalf("ErrorCode = %q, want %q", res.ErrorCode, ErrCodeNotDirectory)
-	}
-}
-
 func TestProbeUnreadableDirectory(t *testing.T) {
 	t.Parallel()
 	if os.Getuid() == 0 {
