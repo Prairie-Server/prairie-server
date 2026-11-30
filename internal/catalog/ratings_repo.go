@@ -330,7 +330,8 @@ func NewCommunityRating(average float64, count int) *CommunityRating {
 	return &CommunityRating{Average: math.Round(average*10) / 10, Count: count}
 }
 
-// Aggregate returns the mean rating and rating count for an item across all
+// Aggregate returns the mean rating, in stars (scores halved, so 0.5 to 5),
+// and the rating count for an item across all
 // users and profiles.
 //
 // ponytail: no per-viewer access filter. Ratings are only written through
@@ -339,7 +340,7 @@ func NewCommunityRating(average float64, count int) *CommunityRating {
 // viewer's library access here if that ever matters.
 func (r *RatingsRepo) Aggregate(ctx context.Context, mediaItemID string) (average float64, count int, err error) {
 	err = r.pool.QueryRow(ctx, `
-		SELECT COALESCE(AVG(rating), 0)::float8, COUNT(*)
+		SELECT COALESCE(AVG(rating), 0)::float8 / 2, COUNT(*)
 		FROM user_ratings
 		WHERE media_item_id = $1`,
 		mediaItemID,
