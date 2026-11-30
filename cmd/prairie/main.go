@@ -3349,7 +3349,7 @@ func main() {
 			slog.WarnContext(appCtx, "api replica presence unavailable", "component", "directconn", "error", err)
 		}
 	}
-	if apiHost {
+	if apiHost { //nolint:nestif // upstream's block, kept byte-identical so syncs merge cleanly
 		// Direct shutdown drains HTTP/3 before releasing the lease and engine.
 		directConn = directconn.New(context.WithoutCancel(appCtx), directconn.Config{
 			SecretKey: bc.SecretKey, Settings: settingsRepo, Logger: slog.Default(), Tuning: tuningCfg,
