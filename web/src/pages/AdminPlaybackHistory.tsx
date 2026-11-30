@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ChevronLeft, ChevronRight, Flame, History, RefreshCw, RotateCcw, Search, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  History,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  X,
+} from "lucide-react";
 
 import { PageHeader } from "@/components/page/PageHeader";
 import { Button } from "@/components/ui/button";

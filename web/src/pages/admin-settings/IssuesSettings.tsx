@@ -146,7 +146,10 @@ export default function IssuesSettings() {
                   type="select"
                   description={t("web.admin.issues.settings.general.destinationDescription")}
                   options={[
-                    { value: PRAIRIE_ONLY, label: t("web.admin.issues.settings.general.prairieOnly") },
+                    {
+                      value: PRAIRIE_ONLY,
+                      label: t("web.admin.issues.settings.general.prairieOnly"),
+                    },
                     ...connections.map((connection) => ({
                       value: connection.id,
                       label: connection.enabled

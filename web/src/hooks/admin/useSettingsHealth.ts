@@ -65,7 +65,7 @@ export interface SettingsHealthItem {
  * off hooks inside the builder) so the derivation is testable without a query
  * client, and so a missing/failed query is just `undefined` here.
  */
-interface SettingsHealthInput {
+export interface SettingsHealthInput {
   settings?: Record<string, string>;
   sensitiveConfigured?: readonly string[];
   storageAvailable?: boolean;
@@ -356,7 +356,7 @@ function settingsAttentionItems(items: readonly SettingsHealthItem[]): SettingsH
 }
 
 /** The attention items, and whether every input they depend on has arrived. */
-interface SettingsAttentionState {
+export interface SettingsAttentionState {
   items: SettingsHealthItem[];
   /**
    * False while the settings map, branding, or server status is still

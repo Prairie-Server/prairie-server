@@ -71,7 +71,7 @@ function catalogScopeQuery(state: CatalogSearchState): CatalogScopeQuery {
   };
 }
 
-interface CatalogPage extends CatalogResponse {
+export interface CatalogPage extends CatalogResponse {
   next_cursor?: string;
   search_diagnostics?: V2Result<"POST /api/v2/catalog/query">["search_diagnostics"];
   /**

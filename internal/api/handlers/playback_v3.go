@@ -2596,7 +2596,7 @@ func (h *PlaybackHandler) startPlannedPlaybackV3(r *http.Request, userID int, pr
 	}
 	h.setPlanStreamURLsV3(r.Context(), result.Plan, transport, req.ClientFeatures, apimw.LoginSessionID(r.Context()) != "")
 	// Prairie: opt the manifest URL into HLS variable substitution when the client negotiated it.
-	result.Plan.Stream.URL = hlsVariableSubstitutionURLV3(result.Plan.Stream.URL, req.ClientFeatures)
+	result.Plan.Stream.URL = hlsVariableSubstitutionURLV3(transport.url, req.ClientFeatures)
 	attributeTransportV3(r.Context(), result.Plan, &transport, nil)
 	if err := h.attachSubtitleArtifactV3(r.Context(), session.ID, effectiveFile, result.Plan, result.SubtitleTrackIndex, &frozenRecipe, req.ClientFeatures); err != nil {
 		transport.rollback()

@@ -66,7 +66,7 @@ type RequestToAddSectionCommonProps = {
   libraryResultsKnown?: boolean;
 };
 
-type RequestToAddSectionProps = RequestToAddSectionCommonProps &
+export type RequestToAddSectionProps = RequestToAddSectionCommonProps &
   (
     | { variant: "dialog"; combobox?: RequestSuggestionCombobox }
     | {

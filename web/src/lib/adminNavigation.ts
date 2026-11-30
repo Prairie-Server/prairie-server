@@ -32,6 +32,7 @@ import {
   PlayCircle,
   Puzzle,
   Radar,
+  Radio,
   Rows2,
   ScrollText,
   Send,

@@ -113,7 +113,7 @@ export default function LiveTVOnNowRow() {
                 <div className="absolute start-2 end-2 bottom-2">
                   <div className="mb-1 flex items-center gap-1.5">
                     <Badge variant="secondary">Live</Badge>
-                    <span className="text-[11px] font-medium text-white/80 tabular-nums">
+                    <span className="text-[0.6875rem] font-medium text-white/80 tabular-nums">
                       {channelDisplayNumber(channel)}
                     </span>
                   </div>
