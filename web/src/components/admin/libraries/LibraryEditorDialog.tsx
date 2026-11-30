@@ -39,7 +39,8 @@ import { LibraryPosterSection } from "./LibraryPosterSection";
 import { useLibraryForm } from "./useLibraryForm";
 import type { LibraryFormErrors } from "./useLibraryForm";
 
-type SectionId = "general" | "folders" | "metadata" | "advanced";
+export type LibraryEditorSection = "general" | "folders" | "metadata" | "advanced";
+type SectionId = LibraryEditorSection;
 
 const SECTIONS: Array<{
   id: SectionId;
@@ -83,6 +84,7 @@ export interface LibraryEditorDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   library: Library | null;
+  initialSection?: LibraryEditorSection;
   chapterThumbnailsSupported: boolean;
   /** Undefined when the server does not offer seek previews. */
   trickplaySupported?: boolean;
@@ -92,6 +94,7 @@ export function LibraryEditorDialog({
   open,
   onOpenChange,
   library,
+  initialSection = "general",
   chapterThumbnailsSupported,
   trickplaySupported,
 }: LibraryEditorDialogProps) {
@@ -107,8 +110,9 @@ export function LibraryEditorDialog({
         )}
       >
         <LibraryEditorBody
-          key={library?.id ?? "new"}
+          key={`${library?.id ?? "new"}:${initialSection}`}
           library={library}
+          initialSection={initialSection}
           chapterThumbnailsSupported={chapterThumbnailsSupported}
           trickplaySupported={trickplaySupported}
           onClose={() => onOpenChange(false)}
@@ -120,17 +124,19 @@ export function LibraryEditorDialog({
 
 function LibraryEditorBody({
   library,
+  initialSection,
   chapterThumbnailsSupported,
   trickplaySupported,
   onClose,
 }: {
   library: Library | null;
+  initialSection: LibraryEditorSection;
   chapterThumbnailsSupported: boolean;
   trickplaySupported?: boolean;
   onClose: () => void;
 }) {
   const t = useT();
-  const [section, setSection] = useState<SectionId>("general");
+  const [section, setSection] = useState<SectionId>(initialSection);
   const form = useLibraryForm({ library, onClose });
   // Radix needs the orientation as a prop for arrow-key navigation; the layout
   // itself switches at the same breakpoint (Tailwind's sm) through classes.
@@ -224,7 +230,7 @@ function LibraryEditorBody({
                 {errorSections.has(id) ? (
                   <span className="bg-destructive size-1.5 shrink-0 rounded-full sm:ms-auto" />
                 ) : id === "folders" && folderCount > 0 ? (
-                  <span className="text-muted-foreground font-mono text-[10px] tabular-nums sm:ms-auto">
+                  <span className="text-muted-foreground font-mono text-[0.625rem] tabular-nums sm:ms-auto">
                     {folderCount}
                   </span>
                 ) : null}

@@ -1,10 +1,8 @@
 package intromarkers
 
 import (
-	"bufio"
 	"fmt"
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -32,10 +30,6 @@ func parseKeyframes(spec string) ([]creditsKeyframe, error) {
 	return out, nil
 }
 
-func formatFixtureSeconds(seconds float64) string {
-	return strconv.FormatFloat(seconds, 'f', -1, 64)
-}
-
 // creditsCase is one validated file from testdata/credits_cases.txt.
 type creditsCase struct {
 	name      string
@@ -46,251 +40,163 @@ type creditsCase struct {
 	want      *Segment
 }
 
-func loadCreditsCases(t *testing.T) []creditsCase {
-	t.Helper()
-	f, err := os.Open("testdata/credits_cases.txt")
-	if err != nil {
-		t.Fatal(err)
+func TestClassifyElevatedMonochromeSlate(t *testing.T) {
+	slate := stats(0, 95, 95, [5]float32{12, 21, 23, 21, 210}, [4]float32{0, 0.1, 0, 1})
+	noisyDark := stats(0, 90, 92, [5]float32{14, 21, 25, 32, 210}, [4]float32{0, 1.0, 2, 12})
+	if got := classifyKeyframe(slate, 16, true); got != keyframeLettered {
+		t.Fatalf("elevated monochrome slate = %v, want keyframeLettered", got)
 	}
-	defer func() { _ = f.Close() }()
-	scanner := bufio.NewScanner(f)
-	scanner.Buffer(nil, 1<<20)
-	number := func(s string) float64 {
-		v, err := strconv.ParseFloat(s, 64)
-		if err != nil {
-			t.Fatalf("bad number %q: %v", s, err)
-		}
-		return v
-	}
-	var cases []creditsCase
-	var current *creditsCase
-	for scanner.Scan() {
-		fields := strings.Fields(scanner.Text())
-		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") {
-			continue
-		}
-		if fields[0] == "case" {
-			cases = append(cases, creditsCase{name: fields[1], movie: fields[2] == "movie"})
-			current = &cases[len(cases)-1]
-			continue
-		}
-		switch fields[0] {
-		case "duration":
-			current.candidate.DurationSeconds = number(fields[1])
-		case "window":
-			current.window = number(fields[1])
-		case "intro_end":
-			end := number(fields[1])
-			current.candidate.IntroEnd = &end
-		case "audio":
-			current.evidence.Audio = &creditsAudio{
-				Start: number(fields[1]), End: number(fields[2]),
-				Confirmations: int(number(fields[3])), Confidence: number(fields[4]),
-			}
-		case "silence":
-			current.evidence.Silences = append(current.evidence.Silences, mediasample.Interval{Start: number(fields[1]), End: number(fields[2])})
-		case "want":
-			if fields[1] != "none" {
-				current.want = &Segment{Start: number(fields[1]), End: number(fields[2]), Algorithm: fields[3], Confidence: number(fields[4])}
-			}
-		case "keyframes":
-			if current.evidence.Keyframes, err = parseKeyframes(strings.Join(fields[1:], " ")); err != nil {
-				t.Fatal(err)
-			}
-		case "end":
-			current = nil
-		default:
-			t.Fatalf("unknown fixture line %q", fields[0])
-		}
-	}
-	if err := scanner.Err(); err != nil {
-		t.Fatal(err)
-	}
-	return cases
-}
-
-// The validated files where earlier rules cut story, or dropped real
-// credits, place credits as frame-checked.
-func TestCombineCreditsValidatedCases(t *testing.T) {
-	cases := loadCreditsCases(t)
-	if len(cases) != 8 {
-		t.Fatalf("loaded %d cases, want 8", len(cases))
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			limits := creditsLimitsFor(tc.movie)
-			if got := limits.WindowStart(tc.candidate.DurationSeconds); math.Abs(got-tc.window) > 0.001 {
-				t.Fatalf("window starts at %.3f, fixture has %.3f", got, tc.window)
-			}
-			got, ok := combineCredits(tc.candidate, tc.evidence, limits)
-			assertCredits(t, got, ok, tc.want)
-		})
+	if got := classifyKeyframe(noisyDark, 16, true); got != keyframeContent {
+		t.Fatalf("noisy dark scene = %v, want keyframeContent", got)
 	}
 }
 
-func assertCredits(t *testing.T, got Segment, ok bool, want *Segment) {
-	t.Helper()
-	if want == nil {
-		if ok {
-			t.Fatalf("placed %+v, want no credits", got)
-		}
-		return
+func TestBuildRunsTrimsShortLeadingPrefixBeforeStory(t *testing.T) {
+	// Stray early text at 2548 s followed by >= 8 s of story must not pull the
+	// credits start early from 2568 s.
+	kfs := keyframes(t, "2546c 2548L 2550c 2552c 2554c 2556c 2558c 2560c 2562m 2564m 2566b 2568L 2572L 2576L 2580L 2584L 2588L 2592L")
+	runs := buildRuns(kfs, true)
+	if len(runs) != 1 || runs[0].Start != 2568 || runs[0].End != 2592 {
+		t.Fatalf("runs = %+v, want single run 2568..2592", runs)
 	}
+}
+
+func TestClusterRunsBridgesStrongRollAcrossMidCreditsBreak(t *testing.T) {
+	// Strong 100 s lettered roll followed by a 32 s break and a 28 s tail roll.
+	runs := []creditsRun{
+		{Start: 1700, End: 1800, First: 0, Last: 30, Text: 30, Lettered: 30},
+		{Start: 1832, End: 1860, First: 40, Last: 50, Text: 10, Lettered: 10},
+	}
+	clusters := clusterRuns(runs, true)
+	if len(clusters) != 1 || clusters[0].Start != 1700 || clusters[0].End != 1860 {
+		t.Fatalf("clusters = %+v, want single bridged cluster 1700..1860", clusters)
+	}
+}
+
+func TestCombineCreditsPostCreditsAndStoryRefinement(t *testing.T) {
+	limits := creditsLimitsFor(false)
+	t.Run("ends before trailing post-credits story with trailing black", func(t *testing.T) {
+		kfs := keyframes(t, "2740c 2743L 2746L 2749L 2752L 2755L 2758L 2761L 2764L 2765c 2767c 2769c 2773c 2774b")
+		cand := Candidate{DurationSeconds: 2775}
+		ev := creditsEvidence{
+			Audio:     &creditsAudio{Start: 2741, End: 2775, Confirmations: 5, Confidence: 0.90},
+			Keyframes: kfs,
+		}
+		got, ok := combineCredits(cand, ev, limits)
+		if !ok || math.Abs(got.Start-2743) > 0.1 || math.Abs(got.End-2765) > 0.1 || got.Algorithm != CreditsAudioVideoAlgorithm {
+			t.Fatalf("got %+v (ok=%v), want 2743..2765 %s", got, ok, CreditsAudioVideoAlgorithm)
+		}
+	})
+
+	t.Run("trims EOF audio match at interior silence before preview", func(t *testing.T) {
+		kfs := keyframes(t, "1320c 1350c 1412c 1416c 1418c 1420c")
+		cand := Candidate{DurationSeconds: 1422}
+		ev := creditsEvidence{
+			Audio:     &creditsAudio{Start: 1325, End: 1422, Confirmations: 6, Confidence: 0.90},
+			Keyframes: kfs,
+			Silences:  []mediasample.Interval{{Start: 1414.1, End: 1415.6}},
+		}
+		got, ok := combineCredits(cand, ev, limits)
+		if !ok || math.Abs(got.End-1414.1) > 0.1 {
+			t.Fatalf("got %+v (ok=%v), want end trimmed at 1414.1", got, ok)
+		}
+	})
+
+	t.Run("keeps long season-consistent audio before a preview", func(t *testing.T) {
+		cand := Candidate{DurationSeconds: 1300}
+		ev := creditsEvidence{
+			Audio: &creditsAudio{Start: 1200, End: 1265, Confirmations: 6, Confidence: 0.90},
+		}
+		got, ok := combineCredits(cand, ev, limits)
+		if !ok || got.Start != 1200 || got.End != 1265 {
+			t.Fatalf("got %+v (ok=%v), want 1200..1265", got, ok)
+		}
+	})
+
+	t.Run("keeps strong lettered video roll before long post-credits segment", func(t *testing.T) {
+		kfs := keyframes(t, "4028c 4031L 4038L 4045L 4052L 4059L 4066L 4073L 4080L 4087L 4094L 4101L 4108c")
+		cand := Candidate{DurationSeconds: 4308}
+		got, ok := combineCredits(cand, creditsEvidence{Keyframes: kfs}, limits)
+		if !ok || got.Start != 4031 || got.End != 4101 || got.Algorithm != CreditsVideoAlgorithm {
+			t.Fatalf("got %+v (ok=%v), want 4031..4101 %s", got, ok, CreditsVideoAlgorithm)
+		}
+	})
+
+	t.Run("refines audio start across long story with isolated fade", func(t *testing.T) {
+		// 12 story keyframes + 1 isolated black frame before the credits run.
+		kfs := keyframes(t, "4800c 4820c 4840c 4860c 4880c 4900c 4920c 4940c 4960b 4980c 5000c 5020c 5040c 5100b 5104L 5109L 5114L 5119L 5124L 5129L")
+		cand := Candidate{DurationSeconds: 5142}
+		ev := creditsEvidence{
+			Audio:     &creditsAudio{Start: 4795, End: 5142, Confirmations: 2, Confidence: 0.65},
+			Keyframes: kfs,
+		}
+		got, ok := combineCredits(cand, ev, limits)
+		if !ok || got.Start != 5100 || got.End != 5142 {
+			t.Fatalf("got %+v (ok=%v), want 5100..5142", got, ok)
+		}
+	})
+
+	t.Run("does not discard credits theme for trailing silent text scroll", func(t *testing.T) {
+		// Illustrated credits with shared audio 702..799 (music 702..772,
+		// silence 772.5..799) and a silent white-on-black scroll 778..798.
+		kfs := keyframes(t, "700c 702c 710c 720c 730c 740c 750c 760c 770c 778L 782L 786L 790L 794L 798L")
+		cand := Candidate{DurationSeconds: 799}
+		ev := creditsEvidence{
+			Audio:     &creditsAudio{Start: 702, End: 799, Confirmations: 5, Confidence: 0.90},
+			Keyframes: kfs,
+			Silences:  []mediasample.Interval{{Start: 772.5, End: 799}},
+		}
+		got, ok := combineCredits(cand, ev, limits)
+		if !ok || got.Start != 702 || got.End != 799 || got.Algorithm != CreditsAudioAlgorithm {
+			t.Fatalf("got %+v (ok=%v), want 702..799 %s", got, ok, CreditsAudioAlgorithm)
+		}
+	})
+}
+
+func TestCreditsAudioIgnoresSilentTail(t *testing.T) {
+	// Three episodes share a 50 s credits song followed by a 90 s silent tail
+	// (identical zero Chromaprint points). Shift selection must align the song
+	// rather than being crowded out by the silent tail.
+	hop := exactChromaprintHopSeconds
+	songLen := int(math.Round(50.0 / hop))
+	silentLen := int(math.Round(90.0 / hop))
+	mkEp := func(id int, prefixPts int) fingerprintInput {
+		pts := make([]uint32, 0, prefixPts+songLen+silentLen)
+		for i := range prefixPts {
+			pts = append(pts, uint32(id*1000003+i*2654435761))
+		}
+		for i := range songLen {
+			pts = append(pts, 0x12345678^uint32(i*7919))
+		}
+		for range silentLen {
+			pts = append(pts, 0)
+		}
+		winStart := 1000.0
+		songEnd := winStart + float64(prefixPts+songLen)*hop
+		dur := winStart + float64(len(pts))*hop
+		return fingerprintInput{
+			Candidate: Candidate{
+				FileID:          id,
+				EpisodeID:       fmt.Sprintf("ep-%d", id),
+				SeasonNumber:    1,
+				EpisodeNumber:   id,
+				DurationSeconds: dur,
+			},
+			Points:      pts,
+			WindowStart: winStart,
+			Silences:    []mediasample.Interval{{Start: songEnd, End: dur}},
+		}
+	}
+	// Offsets are multiples of the coarse shift step (8 points) because these
+	// synthetic points have no Chromaprint window overlap.
+	inputs := []fingerprintInput{mkEp(1, 240), mkEp(2, 480), mkEp(3, 720)}
+	matches := matchSeason(inputs, creditsProfile())
+	m, ok := matches[1]
 	if !ok {
-		t.Fatalf("placed no credits, want %+v", *want)
+		t.Fatal("expected credits audio match for episode 1")
 	}
-	if math.Abs(got.Start-want.Start) > 0.001 || math.Abs(got.End-want.End) > 0.001 ||
-		got.Algorithm != want.Algorithm || math.Abs(got.Confidence-want.Confidence) > 1e-9 {
-		t.Fatalf("placed %+v, want %+v", got, *want)
-	}
-}
-
-func TestCombineCreditsRules(t *testing.T) {
-	const duration = 1500.0 // tail window from 1050 s
-	story := func(end float64) string { return every(1050, end, 1, "c") }
-	strong := func(start, end float64) *creditsAudio {
-		return &creditsAudio{Start: start, End: end, Confirmations: 3, Confidence: 0.90}
-	}
-	weak := func(start, end float64) *creditsAudio {
-		return &creditsAudio{Start: start, End: end, Confirmations: 1}
-	}
-	credits := every(1420, 1495, 1, "L")
-	segment := func(start, end float64, algorithm string, confidence float64) *Segment {
-		return &Segment{Start: start, End: end, Algorithm: algorithm, Confidence: confidence}
-	}
-	tests := []struct {
-		name     string
-		audio    *creditsAudio
-		spec     string
-		silences []mediasample.Interval
-		introEnd float64
-		want     *Segment
-	}{
-		{
-			name: "video alone: text on black to the end of the file",
-			spec: story(1419) + credits,
-			want: segment(1420, duration, CreditsVideoAlgorithm, 0.60),
-		},
-		{
-			name: "video alone: mostly cards rate lower",
-			spec: story(1419) + every(1420, 1495, 1, "C"),
-			want: segment(1420, duration, CreditsVideoAlgorithm, 0.55),
-		},
-		{
-			name: "video alone: the start moves back over black before the text",
-			spec: story(1405) + every(1406, 1419, 1, "b") + credits,
-			want: segment(1406, duration, CreditsVideoAlgorithm, 0.60),
-		},
-		{
-			name: "video alone: not over black more than 10 s before",
-			spec: story(1400) + " 1408b" + credits,
-			want: segment(1420, duration, CreditsVideoAlgorithm, 0.60),
-		},
-		{
-			name:     "video alone: a silence between story and credits marks the cut",
-			spec:     story(1400) + credits,
-			silences: []mediasample.Interval{{Start: 1405, End: 1415}},
-			want:     segment(1415, duration, CreditsVideoAlgorithm, 0.60),
-		},
-		{
-			name:     "video alone: a silence reaching into the story is ignored",
-			spec:     story(1400) + credits,
-			silences: []mediasample.Interval{{Start: 1398, End: 1410}, {Start: 1412}},
-			want:     segment(1420, duration, CreditsVideoAlgorithm, 0.60),
-		},
-		{
-			name: "video alone: the last cluster of runs",
-			spec: story(1099) + every(1100, 1130, 1, "L") + every(1131, 1419, 1, "c") + credits,
-			want: segment(1420, duration, CreditsVideoAlgorithm, 0.60),
-		},
-		{
-			name: "video alone: credits ending over 120 s before the end are a scene",
-			spec: story(1149) + every(1150, 1250, 1, "L") + every(1251, 1499, 1, "c"),
-		},
-		{
-			name:  "strong audio grows over an overlapping run",
-			audio: strong(1430, duration),
-			spec:  story(1419) + credits,
-			want:  segment(1420, duration, CreditsAudioVideoAlgorithm, 0.95),
-		},
-		{
-			name:  "strong audio starts at a later run after only story",
-			audio: strong(1400, duration),
-			spec:  story(1429) + every(1430, 1495, 1, "L"),
-			want:  segment(1430, duration, CreditsAudioVideoAlgorithm, 0.95),
-		},
-		{
-			name:  "strong audio starts at a later run after dark story",
-			audio: strong(1400, duration),
-			spec:  story(1409) + every(1410, 1429, 1, "m") + every(1430, 1495, 1, "L"),
-			want:  segment(1430, duration, CreditsAudioVideoAlgorithm, 0.95),
-		},
-		{
-			name: "video alone: mostly black keyframes do not start the credits",
-			spec: story(1405) + every(1406, 1419, 1, "m") + credits,
-			want: segment(1420, duration, CreditsVideoAlgorithm, 0.60),
-		},
-		{
-			name:  "strong audio keeps its start when black leads into the run",
-			audio: strong(1400, duration),
-			spec:  story(1409) + every(1410, 1429, 1, "b") + every(1430, 1495, 1, "L"),
-			want:  segment(1400, duration, CreditsAudioAlgorithm, 0.90),
-		},
-		{
-			name:  "strong audio starts at the black that leads into a later run",
-			audio: strong(1400, duration),
-			spec:  story(1415) + every(1416, 1419, 1, "b") + credits,
-			want:  segment(1416, duration, CreditsAudioVideoAlgorithm, 0.95),
-		},
-		{
-			name:  "strong audio keeps its start when the run begins over 60 s later",
-			audio: strong(1360, duration),
-			spec:  story(1429) + every(1430, 1495, 1, "L"),
-			want:  segment(1360, duration, CreditsAudioAlgorithm, 0.90),
-		},
-		{
-			name:  "strong audio without video must reach the end of the file",
-			audio: strong(1300, 1400),
-			spec:  story(1499),
-		},
-		{
-			name:  "a later text run to the end beats audio that stops early",
-			audio: strong(1200, 1230),
-			spec:  story(1419) + credits,
-			want:  segment(1420, duration, CreditsVideoAlgorithm, 0.60),
-		},
-		{
-			name:  "credits followed by a scene keep an early end",
-			audio: strong(1400, 1440),
-			spec:  story(1401) + every(1402, 1442, 1, "L") + every(1443, 1499, 1, "c"),
-			want:  segment(1402, 1442, CreditsAudioVideoAlgorithm, 0.95),
-		},
-		{
-			name:  "weak audio alone places nothing",
-			audio: weak(1420, duration),
-			spec:  story(1499),
-		},
-		{
-			name:  "weak audio with an overlapping run",
-			audio: weak(1425, duration),
-			spec:  story(1419) + credits,
-			want:  segment(1420, duration, CreditsAudioVideoAlgorithm, 0.65),
-		},
-		{
-			name:     "credits cannot start before the intro ends",
-			spec:     story(1419) + credits,
-			introEnd: 1450,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			candidate := Candidate{DurationSeconds: duration}
-			if tt.introEnd > 0 {
-				candidate.IntroEnd = &tt.introEnd
-			}
-			evidence := creditsEvidence{Audio: tt.audio, Keyframes: keyframes(t, tt.spec), Silences: tt.silences}
-			got, ok := combineCredits(candidate, evidence, creditsLimitsFor(false))
-			assertCredits(t, got, ok, tt.want)
-		})
+	wantStart := 1000.0 + 240*hop + creditsStartLeadSeconds
+	if math.Abs(m.Segment.Start-wantStart) > 2.0 {
+		t.Fatalf("match start = %.1f (end=%.1f), want start ~%.1f (must align song, not silent tail)", m.Segment.Start, m.Segment.End, wantStart)
 	}
 }

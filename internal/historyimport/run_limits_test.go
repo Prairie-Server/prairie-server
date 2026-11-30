@@ -212,8 +212,9 @@ func limitsRepository(t *testing.T) *Repository {
 	repo := personalEffectRepository(t)
 	makeUserOneAdmin(t, repo)
 	if _, err := repo.pool.Exec(t.Context(), `INSERT INTO media_items VALUES('series','series','Show',2020,'matched',NULL,NULL,'9000');
- CREATE TABLE episodes(content_id text PRIMARY KEY,series_id text,title text,season_number integer,episode_number integer,imdb_id text,tmdb_id text,tvdb_id text);
- INSERT INTO episodes VALUES('episode','series','Pilot',1,1,NULL,NULL,NULL)`); err != nil {
+ CREATE TABLE episodes(content_id text PRIMARY KEY,series_id text,title text,season_number integer,episode_number integer,imdb_id text,tmdb_id text,tvdb_id text,
+   provider_season_number integer,provider_episode_number integer,unlisted boolean NOT NULL DEFAULT false);
+ INSERT INTO episodes (content_id,series_id,title,season_number,episode_number) VALUES('episode','series','Pilot',1,1)`); err != nil {
 		t.Fatal(err)
 	}
 	return repo
@@ -226,6 +227,10 @@ func runLimitsImport(t *testing.T, repo *Repository, input CreateRunInput, disco
 	defer stop()
 	service := NewService(ctx, repo, pgstore.NewPostgresProvider(repo.pool))
 	service.SetLocalNetworkAccess(NewLocalNetworkAccess(nil, repo))
+	// These runs check response limits and persistence against local fixtures.
+	service.emby.limiter = nil
+	service.jellyfin.limiter = nil
+	service.plex.limiter = nil
 	service.plex.discoverBaseURL = discoverURL
 	service.SetStableIdentityResolver(watchstate.NewStableIdentityResolver(startupIdentityItems{}, nil, startupIdentityProviders{}))
 	observed := make(chan Run, 64)

@@ -1,6 +1,6 @@
 # Non-goals
 
-Prairie is an early WIP and most of its scope is open. This document records areas that need special caution before implementation so proposals and PRs can account for product, legal, and app-store risk.
+Prairie is pre-1.0, and most of its scope is open. This document records areas that need special caution before implementation so proposals and PRs can account for product, legal, and app-store risk.
 
 ## IPTV and arbitrary remote stream shortcuts
 

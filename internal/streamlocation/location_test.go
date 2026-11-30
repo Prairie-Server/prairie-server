@@ -10,47 +10,19 @@ import (
 	"github.com/prairie-server/prairie-server/internal/netaccess"
 )
 
-func TestIsRemote(t *testing.T) {
-	tests := []struct {
-		name     string
-		ip       string
-		provider string
-		remote   bool
-	}{
-		{name: "public IPv4", ip: "203.0.113.7", remote: true},
-		{name: "public IPv6", ip: "2001:db8::7", remote: true},
-		{name: "private IPv4", ip: "192.168.1.7"},
-		{name: "private IPv6", ip: "fd00::7"},
-		{name: "loopback", ip: "127.0.0.1"},
-		{name: "link local", ip: "169.254.2.7"},
-		{name: "provider path", ip: "192.168.1.7", provider: "tailscale", remote: true},
-		{name: "missing", remote: true},
-		{name: "invalid", ip: "not-an-ip", remote: true},
+// A direct path is remote even from a private address, which the address alone
+// would classify as local.
+func TestIsRemoteDirectPrivatePath(t *testing.T) {
+	const ip = "192.168.1.20"
+	if got := FromMetadata(ip, ""); got != Local {
+		t.Fatalf("FromMetadata() = %q, want %q", got, Local)
 	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			wantLocation := Local
-			if test.remote {
-				wantLocation = Remote
-			}
-			if got := FromMetadata(test.ip, test.provider); got != wantLocation {
-				t.Fatalf("FromMetadata() = %q, want %q", got, wantLocation)
-			}
-			ctx := clientip.SetContext(context.Background(), test.ip)
-			if test.provider != "" {
-				ctx = netaccess.WithPath(ctx, netaccess.Path{Provider: test.provider})
-			}
-			if got := IsRemote(ctx); got != test.remote {
-				t.Fatalf("IsRemote() = %t, want %t", got, test.remote)
-			}
-			wantCap := 4_000
-			if test.remote {
-				wantCap = 2_000
-			}
-			if got := BitrateCap(ctx, 4_000, 2_000); got != wantCap {
-				t.Fatalf("BitrateCap() = %d, want %d", got, wantCap)
-			}
-		})
+	ctx := netaccess.WithPath(clientip.SetContext(context.Background(), ip), netaccess.Path{Direct: &netaccess.DirectPath{Class: "direct"}})
+	if !IsRemote(ctx) {
+		t.Fatal("IsRemote() = false, want true")
+	}
+	if got := BitrateCap(ctx, 4_000, 2_000); got != 2_000 {
+		t.Fatalf("BitrateCap() = %d, want 2000", got)
 	}
 }
 

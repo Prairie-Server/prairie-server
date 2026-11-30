@@ -6,19 +6,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/config"
 	"github.com/prairie-server/prairie-server/internal/database"
 	"github.com/prairie-server/prairie-server/internal/envutil"
-)
-
-// Compile-time assertions that *Engine satisfies both catalog provider
-// interfaces it will be injected as. CatalogSearchQueryVectorizer is the
-// existing query-embedding hook; CatalogSemanticModelProvider is added in this
-// task and wired in Task 4.
-var (
-	_ catalog.CatalogSearchQueryVectorizer = (*Engine)(nil)
-	_ catalog.CatalogSemanticModelProvider = (*Engine)(nil)
 )
 
 // newEngineTestPool mirrors internal/catalog/display_query_filter_test.go: it

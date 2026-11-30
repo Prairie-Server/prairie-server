@@ -44,7 +44,7 @@ func TestAttachmentServesActualFontAndRejectsWrongRoute(t *testing.T) {
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("fixture: %v %s", err, output)
 	}
-	bundle, err := playback.ExtractAttachedSubtitleFonts(t.Context(), mediaPath, ffmpeg)
+	bundle, err := playback.ExtractAttachedSubtitleFonts(t.Context(), mediaPath, ffmpeg, 0, nil)
 	if err != nil || len(bundle) != 2 || !bytes.Equal(bundle[0].Data, font) || !bytes.Equal(bundle[1].Data, secondFont) || bundle[0].StreamIndex != 2 || bundle[1].StreamIndex != 3 {
 		t.Fatalf("real bundle framing: %d fonts, %v", len(bundle), err)
 	}
@@ -58,8 +58,8 @@ func TestAttachmentServesActualFontAndRejectsWrongRoute(t *testing.T) {
 		t.Fatal(err)
 	}
 	router := chi.NewRouter()
-	router.With(PlaybackSessionAuth(sessions, discovery.playbackStore, nil)).Post("/Items/{id}/PlaybackInfo", discovery.HandlePlaybackInfo)
-	router.With(PlaybackSessionAuth(sessions, discovery.playbackStore, nil)).Get("/Videos/{id}/{routeMediaSourceId}/Attachments/{routeIndex}", discovery.HandleAttachment)
+	router.With(PlaybackSessionAuth(sessions, discovery.playbackStore, nil, nil)).Post("/Items/{id}/PlaybackInfo", discovery.HandlePlaybackInfo)
+	router.With(PlaybackSessionAuth(sessions, discovery.playbackStore, nil, nil)).Get("/Videos/{id}/{routeMediaSourceId}/Attachments/{routeIndex}", discovery.HandleAttachment)
 	request := httptest.NewRequest("POST", "/Items/"+itemID+"/PlaybackInfo", strings.NewReader(`{}`))
 	request.Header.Set("X-Emby-Token", "discovery-token")
 	negotiated := httptest.NewRecorder()

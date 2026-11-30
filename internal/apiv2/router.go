@@ -6,12 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"maps"
 	"net/http"
 	"net/textproto"
 	"net/url"
-	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
@@ -32,6 +30,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/literaryworks"
 	"github.com/prairie-server/prairie-server/internal/metadata/translation"
 	"github.com/prairie-server/prairie-server/internal/models"
+	"github.com/prairie-server/prairie-server/internal/plugins"
 	"github.com/prairie-server/prairie-server/internal/ratingsources"
 	"github.com/prairie-server/prairie-server/internal/recommendations"
 	mediarequests "github.com/prairie-server/prairie-server/internal/requests"
@@ -138,6 +137,9 @@ type Dependencies struct {
 	ScanControls                    ScanControlService
 	AuthProviderIconPublic          AuthProviderIconPublic
 	AdminPlaybackSessions           AdminPlaybackSessionService
+	// AdminSessionEgress serves per-session viewer egress for the admin
+	// sessions list. Wired only when stream telemetry is enabled.
+	AdminSessionEgress AdminSessionEgressService
 	// PlaybackLifecycleEvents reports that this server announces session.*
 	// lifecycle events on the admin sessions channel.
 	PlaybackLifecycleEvents          bool
@@ -146,67 +148,77 @@ type Dependencies struct {
 	AdminDownloadStorage             AdminDownloadStorageService
 	AdminDownloadDevices             AdminDownloadDeviceService
 	// DownloadPrepareAgain prepares a finished download's expired file again.
-	DownloadPrepareAgain          DownloadPrepareAgainService
-	AdminNodeSessions             AdminNodeSessionService
-	AdminPlaybackCommands         AdminPlaybackCommandService
-	AdminPlaybackTerminate        AdminPlaybackTerminateService
-	AdminAutoscanConnections      AdminAutoscanConnectionsService
-	AdminAutoscanInspection       AdminAutoscanInspectionService
-	AdminAutoscanSources          AdminAutoscanSourcesService
-	AutoscanDelivery              AutoscanDeliveryService
-	Onboarding                    OnboardingService
-	DownloadCreation              DownloadCreationService
-	AdminJellyfinCompatStatus     AdminJellyfinCompatStatusService
-	AdminSettingRead              AdminSettingReadService
-	AdminJellyfinCompatWeb        AdminJellyfinCompatWebService
-	AdminRateLimitsWrite          AdminRateLimitWriteService
-	AdminRateLimits               AdminRateLimitReadService
-	DownloadSubscriptionMutations DownloadSubscriptionMutationService
-	DownloadSubscriptionSync      DownloadSubscriptionSyncService
-	DiagnosticsChunks             DiagnosticsChunksService
-	DiagnosticsIngress            DiagnosticsIngressService
-	EventsSocket                  EventsSocketService
-	AdminLogsSocket               AdminLogsSocketService
-	PlaybackControlSocket         PlaybackControlSocketService
-	EventsCapability              EventsCapabilityService
-	NetworkAccess                 NetworkAccessService
-	ServerIdentity                ServerIdentityService
-	ServerConnections             ServerConnections
-	NotificationDestinationCreate NotificationDestinationCreateService
-	AdminUnmatchedFiles           AdminUnmatchedFilesService
-	AdminCatalogItems             AdminCatalogItemsService
-	AdminCatalogImages            AdminCatalogImagesService
-	AdminCatalogMatch             AdminCatalogMatchService
-	AdminCatalogSplit             AdminCatalogSplitService
-	AdminMarkerContributions      AdminMarkerContributionsService
-	AdminMarkerProviders          AdminMarkerProvidersService
-	AdminMarkerHistory            AdminMarkerHistoryService
-	AdminEpisodeMarkers           AdminEpisodeMarkersService
-	DownloadSubscriptions         DownloadSubscriptionService
-	DownloadManifests             DownloadManifestService
-	DownloadDelivery              DownloadDeliveryService
-	Downloads                     DownloadRegistryService
-	DownloadProxyDelivery         func() bool
-	WebhookReceiver               WebhookReceiverService
-	SubtitleAIReads               SubtitleAIReadService
-	NotificationDiscordLinks      NotificationDiscordLinkService
-	NotificationEmailLinks        NotificationEmailLinkService
-	NotificationDestinationTests  NotificationDestinationTestService
-	AdminDevices                  AdminDeviceService
-	UserLibraries                 UserLibraryService
-	EbookAnnotations              EbookAnnotationService
-	AdminNotificationDiscord      AdminNotificationDiscordService
-	NotificationDestinations      NotificationDestinationService
-	EbookFiles                    EbookFileService
-	EbookConfig                   EbookConfigService
-	EbookProgress                 EbookProgressService
-	AdminItemMetadata             AdminItemMetadataService
-	AdminMetadataTranslation      AdminMetadataTranslationService
-	AdminPeople                   AdminPeopleService
-	AdminDiagnosticDownloads      AdminDiagnosticDownloadService
-	AdminJobArtifacts             AdminJobArtifactService
-	AdminJobArtifactSigner        *artworkurl.Signer
-	AdminBackups                  AdminBackupService
+	DownloadPrepareAgain           DownloadPrepareAgainService
+	AdminNodeSessions              AdminNodeSessionService
+	AdminPlaybackCommands          AdminPlaybackCommandService
+	AdminPlaybackTerminate         AdminPlaybackTerminateService
+	AdminAutoscanConnections       AdminAutoscanConnectionsService
+	AdminAutoscanInspection        AdminAutoscanInspectionService
+	AdminAutoscanSources           AdminAutoscanSourcesService
+	AutoscanDelivery               AutoscanDeliveryService
+	Onboarding                     OnboardingService
+	DownloadCreation               DownloadCreationService
+	AdminJellyfinCompatStatus      AdminJellyfinCompatStatusService
+	AdminSettingRead               AdminSettingReadService
+	AdminJellyfinCompatWeb         AdminJellyfinCompatWebService
+	AdminRateLimitsWrite           AdminRateLimitWriteService
+	AdminRateLimits                AdminRateLimitReadService
+	DownloadSubscriptionMutations  DownloadSubscriptionMutationService
+	DownloadSubscriptionSync       DownloadSubscriptionSyncService
+	DiagnosticsChunks              DiagnosticsChunksService
+	DiagnosticsIngress             DiagnosticsIngressService
+	EventsSocket                   EventsSocketService
+	AdminLogsSocket                AdminLogsSocketService
+	PlaybackControlSocket          PlaybackControlSocketService
+	EventsCapability               EventsCapabilityService
+	NetworkAccess                  NetworkAccessService
+	DirectConnections              DirectConnectionsService
+	DirectCoordination             DirectCoordinationService
+	ServerIdentity                 ServerIdentityService
+	ServerConnections              ServerConnections
+	NotificationDestinationCreate  NotificationDestinationCreateService
+	AdminUnmatchedFiles            AdminUnmatchedFilesService
+	AdminCatalogItems              AdminCatalogItemsService
+	AdminCatalogImages             AdminCatalogImagesService
+	AdminCatalogMatch              AdminCatalogMatchService
+	AdminCatalogSplit              AdminCatalogSplitService
+	AdminMarkerContributions       AdminMarkerContributionsService
+	AdminMarkerProviders           AdminMarkerProvidersService
+	AdminMarkerHistory             AdminMarkerHistoryService
+	AdminEpisodeMarkers            AdminEpisodeMarkersService
+	DownloadSubscriptions          DownloadSubscriptionService
+	DownloadManifests              DownloadManifestService
+	DownloadDelivery               DownloadDeliveryService
+	Downloads                      DownloadRegistryService
+	DownloadProxyDelivery          func() bool
+	WebhookReceiver                WebhookReceiverService
+	SubtitleAIReads                SubtitleAIReadService
+	NotificationDiscordLinks       NotificationDiscordLinkService
+	NotificationEmailLinks         NotificationEmailLinkService
+	NotificationDestinationTests   NotificationDestinationTestService
+	AdminDevices                   AdminDeviceService
+	UserLibraries                  UserLibraryService
+	EbookAnnotations               EbookAnnotationService
+	AdminNotificationDiscord       AdminNotificationDiscordService
+	NotificationDestinations       NotificationDestinationService
+	NotificationPluginDestinations NotificationPluginDestinationService
+	// Issues is reported issues (internal/issues).
+	Issues IssueService
+	// IssueTrackers manages issue tracker connections (internal/issues).
+	IssueTrackers            IssueTrackerService
+	EbookFiles               EbookFileService
+	EbookConfig              EbookConfigService
+	EbookProgress            EbookProgressService
+	AdminItemMetadata        AdminItemMetadataService
+	AdminEpisodeOrders       AdminEpisodeOrderService
+	AdminCustomSeasons       AdminCustomSeasonsService
+	AdminImagePresigner      AdminImagePresigner
+	AdminMetadataTranslation AdminMetadataTranslationService
+	AdminPeople              AdminPeopleService
+	AdminDiagnosticDownloads AdminDiagnosticDownloadService
+	AdminJobArtifacts        AdminJobArtifactService
+	AdminJobArtifactSigner   *artworkurl.Signer
+	AdminBackups             AdminBackupService
 	// AdminBackupSigner signs backup object links for destinations that
 	// cannot presign.
 	AdminBackupSigner *artworkurl.Signer
@@ -214,6 +226,7 @@ type Dependencies struct {
 	ProfileTransfer               ProfileTransferService
 	AdminDiagnosticReads          AdminDiagnosticReadsService
 	AdminDashboardInsights        AdminDashboardInsightsService
+	AdminInsights                 AdminInsightsService
 	AdminAPIClients               AdminAPIClientsService
 	AdminNodesRead                AdminNodesReadService
 	AdminNodeCommands             AdminNodeCommandsService
@@ -233,6 +246,7 @@ type Dependencies struct {
 	AdminPluginRepositoryUpdates  AdminPluginRepositoryUpdateService
 	AdminPluginRepositoryDeletes  AdminPluginRepositoryDeleteService
 	AdminPluginInventory          AdminPluginInventoryService
+	AdminPluginProvisionStatus    func(context.Context) ([]plugins.ProvisionStatus, error)
 	AdminPluginConfiguration      AdminPluginConfigurationService
 	AdminPluginLifecycle          AdminPluginLifecycleService
 	AdminPluginUploads            AdminPluginUploadService
@@ -444,27 +458,32 @@ type Dependencies struct {
 	// layouts for an administrator (*handlers.SectionHandler).
 	AdminProfileSections AdminProfileSectionService
 	// Requests serves media requests and the discovery surface
-	// (*requests.Service, the value *handlers.RequestsHandler wraps).
-	AdminSubtitleInspection            AdminSubtitleInspectionService
-	AdminRequests                      handlers.RequestService
-	Requests                           MediaRequestService
-	RequestLifecycle                   RequestLifecycleService
-	WatchProviders                     WatchProviderService
-	HistoryImports                     HistoryImportService
-	AdminHistoryImports                AdminHistoryImportService
-	AdminSubtitleList                  AdminSubtitleListService
-	AdminSubtitleMetadata              AdminSubtitleMetadataService
-	AdminSubtitleBytes                 AdminSubtitleBytesService
-	AdminSubtitleDelete                AdminSubtitleDeleteService
-	AdminAPIKeys                       AdminAPIKeyService
-	PersonalAPIKeys                    PersonalAPIKeyService
-	PolicyCapability                   PolicyCapabilityService
-	Branding                           BrandingService
-	OverlayImages                      OverlayImageService
-	ArtworkStore                       blobstore.Store
-	ArtworkBackend                     string
-	ArtworkSigner                      *artworkurl.Signer
-	ArtworkRepair                      ArtworkRepairService
+	// (*requests.Service).
+	AdminSubtitleInspection AdminSubtitleInspectionService
+	AdminRequests           handlers.RequestService
+	Requests                MediaRequestService
+	RequestLifecycle        RequestLifecycleService
+	WatchProviders          WatchProviderService
+	HistoryImports          HistoryImportService
+	AdminHistoryImports     AdminHistoryImportService
+	AdminSubtitleList       AdminSubtitleListService
+	AdminSubtitleMetadata   AdminSubtitleMetadataService
+	AdminSubtitleBytes      AdminSubtitleBytesService
+	AdminSubtitleDelete     AdminSubtitleDeleteService
+	AdminAPIKeys            AdminAPIKeyService
+	PersonalAPIKeys         PersonalAPIKeyService
+	PolicyCapability        PolicyCapabilityService
+	Branding                BrandingService
+	OverlayImages           OverlayImageService
+	ArtworkStore            blobstore.Store
+	ArtworkBackend          string
+	ArtworkSigner           *artworkurl.Signer
+	ArtworkRepair           ArtworkRepairService
+	// ItemPosters mints and checks the admin poster URLs (admin session rows,
+	// listAdminCatalogItems) that getItemPoster serves.
+	ItemPosters                        *artworkurl.ItemPosters
+	ItemPosterSource                   ItemPosterSource
+	RemotePosters                      RemotePosterFetcher
 	AdminInviteCodes                   AdminInviteCodeService
 	Invitations                        InvitationService
 	PasswordResets                     PasswordResetService
@@ -501,6 +520,9 @@ type Dependencies struct {
 	LiteraryWorks LiteraryWorkService
 	// BoxSets answers box set search and detail (*handlers.CatalogHandler).
 	BoxSets BoxSetService
+	// ItemCollections answers a title page's "Also in" row
+	// (*handlers.ItemCollections).
+	ItemCollections ItemCollectionService
 
 	// bodyReadTimeout overrides BodyReadTimeout; tests use it to exercise the
 	// 408 boundary without waiting for the production deadline.
@@ -542,19 +564,29 @@ func newChiRouter(deps Dependencies) chi.Router {
 	r.Use(joinPreconditionFields)
 	r.Use(rejectMalformedDeviceHeader)
 	r.Use(withRequest)
+	r.Use(playbackMediaCORS)
 	if deps.ActingAdmin != nil {
 		r.Use(apimw.ProvideActingAdmin(deps.ActingAdmin))
 	}
 	r.NotFound(notFound)
 
-	api := humachi.New(r, humaConfig())
+	newConfig := runtimeHumaConfig
+	fromSnapshot := true
+	if deps.testRegister != nil {
+		// Test callbacks register extra routes and may inspect or mutate the
+		// schema map, so build them against a fresh uncached Huma registry and
+		// keep runtimeSchemaRegistry strictly read-only.
+		newConfig = humaConfig
+		fromSnapshot = false
+	}
+	api := humachi.New(r, newConfig())
 	var routeSnapshot []streamtelemetry.WalkedRoute
 	if deps.ObserveRoutes != nil {
-		api = huma.NewAPI(humaConfig(), &routeSnapshotAdapter{Adapter: api.Adapter(), routes: &routeSnapshot})
+		api = huma.NewAPI(newConfig(), &routeSnapshotAdapter{Adapter: api.Adapter(), routes: &routeSnapshot})
 	}
 	api.UseMiddleware(bufferStructuredResponse, observeOperation, defaultHeaders, deprecationHeaders, classGate(deps), observeIdentity, normalizeAccept, encodingGuard, mediaTypeGuard, queryGuard)
 
-	reg := &Registry{api: api, deps: deps}
+	reg := &Registry{api: api, deps: deps, fromSnapshot: fromSnapshot}
 	registerAll(reg)
 	if deps.testRegister != nil {
 		deps.testRegister(reg)
@@ -572,7 +604,10 @@ func newChiRouter(deps Dependencies) chi.Router {
 
 // humaConfig is the framework configuration the contract ratifies. Nothing
 // here is a Huma default accepted implicitly; each choice is locked by a test
-// in router_test.go.
+// in router_test.go. AllowAdditionalPropertiesByDefault and
+// FieldsOptionalByDefault must remain unset while runtimeSchemaRegistry wraps
+// this config, because Huma only forwards those options to its own unexported
+// mapRegistry type.
 func humaConfig() huma.Config {
 	return huma.Config{
 		OpenAPI: &huma.OpenAPI{
@@ -584,13 +619,15 @@ func humaConfig() huma.Config {
 					securitySchemeBearer: {
 						Type:        "http",
 						Scheme:      "bearer",
-						Description: "A session token or an API key in the Authorization header. The server decides which it holds.",
+						Description: bearerAuthDescription,
 					},
 				},
 			},
 			// The document lists only the request media types the listener
-			// accepts; the generator and the served router share this
-			// config, so the artifact and the runtime document agree.
+			// accepts; GenerateOpenAPI builds the canonical contract document
+			// from humaConfig, while newChiRouter uses runtimeHumaConfig with
+			// fromSnapshot so request validation agrees without repeating
+			// base-only documentation passes.
 			OnAddOperation: []huma.AddOpFunc{documentAcceptedRequestMediaTypes},
 		},
 		// Built-in spec, docs and schema routes are disabled: Silo serves the
@@ -646,6 +683,12 @@ func nameMultipartForm(oapi *huma.OpenAPI, op *huma.Operation, media *huma.Media
 	name, _ := op.Metadata[metaFormSchema].(string)
 	if name == "" || media.Schema == nil || media.Schema.Ref != "" {
 		return
+	}
+	if reg, ok := oapi.Components.Schemas.(*runtimeSchemaRegistry); ok {
+		if reg.claimBaseFormSchema(name) {
+			media.Schema = &huma.Schema{Ref: schemaRefPrefix + name}
+			return
+		}
 	}
 	schemas := oapi.Components.Schemas.Map()
 	if prev, taken := schemas[name]; taken && prev != media.Schema {
@@ -750,11 +793,7 @@ func bufferResponse(next http.Handler) http.Handler {
 				if rec == http.ErrAbortHandler { //nolint:errorlint // sentinel compared by identity, as net/http does
 					panic(rec)
 				}
-				slog.ErrorContext(r.Context(), "apiv2 handler panic",
-					"component", "apiv2",
-					"request_id", requestIDFrom(r.Context()),
-					"panic", fmt.Sprint(rec),
-					"stack", string(debug.Stack()))
+				logHandlerPanic(r, rec)
 				bw.discard()
 				writeProblem(bw, r, NewProblem(TypeInternalError, "An unexpected error occurred."))
 			}
@@ -846,6 +885,11 @@ func (reg *Registry) methodNotAllowed(w http.ResponseWriter, r *http.Request) {
 	if len(methods) == 0 {
 		methods = pluginContentAllowedMethods(r.URL.Path)
 	}
+	// playbackMediaCORS answers OPTIONS on the media path before routing, so the
+	// registry does not declare it.
+	if isPlaybackMediaPath(r.URL.Path) {
+		methods = append(methods, http.MethodOptions)
+	}
 	if allow := strings.Join(methods, ", "); allow != "" {
 		p = p.WithHeader("Allow", allow)
 	}
@@ -897,6 +941,7 @@ type ProfileSectionService interface {
 	SaveProfileOverrides(ctx context.Context, q handlers.SectionOverridesQuery, writes []handlers.SectionOverrideWrite) error
 	ResetProfileOverrides(ctx context.Context, q handlers.SectionOverridesQuery) error
 	ResolveProfileSectionSettings(ctx context.Context, userID int, profileID, scope string, libraryID *int, filter mediacatalog.AccessFilter) ([]sections.ResolvedSection, error)
+	GetProfileSectionBaseline(ctx context.Context, userID int, scope string, libraryID *int) (handlers.ProfileSectionBaseline, error)
 }
 
 // LibraryService is the slice of *catalog.FolderRepository updateProfile
@@ -1088,9 +1133,9 @@ type RatingService interface {
 	// admits; found is false when the profile has not rated it, and an item
 	// outside the filter is a 404 error.
 	GetRating(ctx context.Context, userID int, profileID, itemID string, access mediacatalog.AccessFilter) (rating mediacatalog.UserRating, found bool, err error)
-	// SetRating records a validated rating of an item the access filter
+	// SetRating records a validated score (1 to 10) of an item the access filter
 	// admits; an item outside it is a 404 error.
-	SetRating(ctx context.Context, userID int, profileID, itemID string, access mediacatalog.AccessFilter, rating int) error
+	SetRating(ctx context.Context, userID int, profileID, itemID string, access mediacatalog.AccessFilter, score int) error
 	DeleteRating(ctx context.Context, userID int, profileID, itemID string) error
 }
 
@@ -1250,6 +1295,7 @@ var externalSignInProblemTypes = map[string]ProblemType{
 	TypeIdentityLinkedElsewhere.ID: TypeIdentityLinkedElsewhere,
 	TypeProviderAlreadyEnabled.ID:  TypeProviderAlreadyEnabled,
 	TypeBreakGlassRequired.ID:      TypeBreakGlassRequired,
+	TypeSignInProviderRequired.ID:  TypeSignInProviderRequired,
 	TypeLastSignInMethod.ID:        TypeLastSignInMethod,
 	TypeProviderUnavailable.ID:     TypeProviderUnavailable,
 	TypeAlreadyLinked.ID:           TypeAlreadyLinked,
@@ -1261,7 +1307,7 @@ var externalSignInProblemTypes = map[string]ProblemType{
 // tickets and provider logout.
 type OAuthService interface {
 	Complete(ctx context.Context, code, verifier, browser string) (auth.OAuthCompletion, error)
-	CallbackURL(prefix string, installID int) string
+	CallbackURL(prefix string, installID int, mode string) string
 	PublicURL(path string, query url.Values) string
 	NativeSignInAvailable() bool
 	ServeStart(w http.ResponseWriter, r *http.Request, req auth.OAuthStartRequest, bounceURL string, bounceStatus int)
@@ -1292,13 +1338,26 @@ type SessionService interface {
 	// CurrentLoginSession returns nil, not an error, when the session is no
 	// longer live.
 	CurrentLoginSession(ctx context.Context, userID int, sessionID string) (*models.AuthSession, error)
+	// ListSessionsPageByID and SessionLimitedToItself serve a session that
+	// may see and end only itself (auth.LimitedToItself).
+	ListSessionsPageByID(ctx context.Context, userID int, afterID string, limit int) ([]*models.AuthSession, bool, error)
+	SessionLimitedToItself(ctx context.Context, sessionID string) (bool, error)
 	RevokeSession(ctx context.Context, sessionID string, userID int) error
+	// RevokeSessionChecked runs check on the session after confirming it is
+	// userID's, in the same transaction; check's error leaves it live.
+	RevokeSessionChecked(ctx context.Context, sessionID string, userID int, check func(*models.AuthSession) error) error
 	SetupInitialUser(ctx context.Context, in handlers.RegistrationInput) (handlers.TokenPairView, error)
 	SignupEnabled(ctx context.Context) (bool, error)
 	Signup(ctx context.Context, in handlers.RegistrationInput) (handlers.TokenPairView, error)
+	// PasswordPolicy is the rule set a new password must meet.
+	PasswordPolicy(ctx context.Context) (auth.PasswordPolicy, error)
 	// NetworkSignIn signs in the overlay peer of the request through a
 	// network identity provider.
 	NetworkSignIn(ctx context.Context, in handlers.NetworkSignInInput) (handlers.TokenPairView, error)
+	// DemoLogin signs a visitor in to the public demo account. It returns
+	// auth.ErrDemoLoginDisabled or auth.ErrDemoLoginNotConfigured when demo
+	// sign-in is not available.
+	DemoLogin(ctx context.Context, in handlers.DemoLoginInput) (handlers.TokenPairView, error)
 }
 
 // DeviceLoginService is the slice of *handlers.AuthHandler the device-pairing

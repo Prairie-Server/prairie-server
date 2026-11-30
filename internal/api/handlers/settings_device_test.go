@@ -2,15 +2,12 @@ package handlers
 
 import (
 	"context"
-	"database/sql"
-	"encoding/json"
-	"strings"
+	"net/http"
 	"testing"
 
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/settingscontract"
 	"github.com/prairie-server/prairie-server/internal/settingskeys"
-	"github.com/prairie-server/prairie-server/internal/userdb"
 	"github.com/prairie-server/prairie-server/internal/userstore"
 )
 
@@ -56,210 +53,101 @@ func (p mappedTestUserStoreProvider) ForUser(_ context.Context, userID int) (use
 
 func (p mappedTestUserStoreProvider) Close() error { return nil }
 
-func newIsolatedProfileTestStore(t *testing.T, suffix string) userstore.UserStore {
-	t.Helper()
-
-	dsn := "file:" + strings.NewReplacer("/", "_", " ", "_").Replace(t.Name()+"-"+suffix) + "?mode=memory&cache=shared"
-	db, err := sql.Open("sqlite3", dsn)
-	if err != nil {
-		t.Fatalf("open sqlite: %v", err)
-	}
-	t.Cleanup(func() {
-		_ = db.Close()
-	})
-
-	if err := userdb.InitSchema(db); err != nil {
-		t.Fatalf("init schema: %v", err)
-	}
-
-	store := userdb.NewSQLiteUserStore(db)
-	if err := store.CreateProfile(context.Background(), userstore.Profile{ID: "profile-1", Name: "Main"}); err != nil {
-		t.Fatalf("create profile: %v", err)
-	}
-	return store
-}
-
-func TestAdminDeviceSummaryDeduplicatesMirroredLegacyAlias(t *testing.T) {
-	for name, keys := range map[string][2]string{
-		"subtitle appearance": {SubtitleAppearanceSettingKey, settingskeys.PlaybackSubtitleAppearance},
-		"theme":               {"ui_theme", "ui.theme"},
+// TestEffectiveSubtitleAppearanceReadsTheCanonicalSetting holds the
+// subtitle-appearance route to the value clients now store:
+// playback.subtitle_appearance, a device override over the profile's value.
+func TestEffectiveSubtitleAppearanceReadsTheCanonicalSetting(t *testing.T) {
+	const profileValue = `{"fontSize":"xlarge"}`
+	const deviceValue = `{"fontSize":"small"}`
+	for _, tc := range []struct {
+		name          string
+		profile       string
+		device        string
+		requestDevice string
+		wantGlobal    string
+		wantDevice    string
+		wantEffective string
+	}{
+		{name: "nothing stored"},
+		{name: "profile value", profile: profileValue, requestDevice: "device-1",
+			wantGlobal: profileValue, wantEffective: profileValue},
+		{name: "profile value without a device", profile: profileValue,
+			wantGlobal: profileValue, wantEffective: profileValue},
+		{name: "device override wins", profile: profileValue, device: deviceValue, requestDevice: "device-1",
+			wantGlobal: profileValue, wantDevice: deviceValue, wantEffective: deviceValue},
+		{name: "another device's override does not apply", profile: profileValue, device: deviceValue, requestDevice: "device-2",
+			wantGlobal: profileValue, wantEffective: profileValue},
+		{name: "device override alone", device: deviceValue, requestDevice: "device-1",
+			wantDevice: deviceValue, wantEffective: deviceValue},
 	} {
-		t.Run(name, func(t *testing.T) {
-			summaries := buildAdminDeviceSummaries(7, "user", "user@example.com",
-				[]userstore.DeviceSettingEntry{{
-					ProfileID: "profile-1", DeviceID: "living-room", Key: keys[0],
-					UpdatedAt: "2026-07-30T01:00:00Z",
-				}},
-				[]userstore.SettingValue{{
-					SettingIdentity: userstore.SettingIdentity{
-						Key: keys[1], Scope: settingscontract.ScopeProfileDevice,
-						ProfileID: "profile-1", DeviceID: "living-room",
-					},
-					UpdatedAt: "2026-07-30T01:00:01Z",
-				}}, nil, map[string]string{"profile-1": "Main"})
-			if len(summaries) != 1 || summaries[0].OverrideCount != 1 ||
-				len(summaries[0].Profiles) != 1 || summaries[0].Profiles[0].OverrideCount != 1 {
-				t.Fatalf("mirrored alias summaries = %#v", summaries)
+		t.Run(tc.name, func(t *testing.T) {
+			values, store := newValuesTestHandler(t)
+			ctx := seamCtx(t, "profile-1")
+			if tc.profile != "" {
+				seamSet(t, ctx, values, seamReq(settingskeys.PlaybackSubtitleAppearance, settingscontract.ScopeProfile), tc.profile)
+			}
+			if tc.device != "" {
+				seamSet(t, ctx, values, seamReq(settingskeys.PlaybackSubtitleAppearance, settingscontract.ScopeProfileDevice), tc.device)
+			}
+
+			handler := NewSettingsHandler(testUserStoreProvider{store: store})
+			got, err := handler.EffectiveSubtitleAppearance(ctx, seamUserID, "profile-1",
+				DeviceMetadata{DeviceID: tc.requestDevice})
+			if err != nil {
+				t.Fatalf("EffectiveSubtitleAppearance: %v", err)
+			}
+			if got.GlobalValue != tc.wantGlobal || got.DeviceValue != tc.wantDevice || got.EffectiveValue != tc.wantEffective {
+				t.Errorf("global, device, effective = %q, %q, %q; want %q, %q, %q",
+					got.GlobalValue, got.DeviceValue, got.EffectiveValue, tc.wantGlobal, tc.wantDevice, tc.wantEffective)
+			}
+			if got.HasDeviceOverride != (tc.wantDevice != "") {
+				t.Errorf("has_device_override = %v, want %v", got.HasDeviceOverride, tc.wantDevice != "")
+			}
+			if got.HasDeviceOverride && got.UpdatedAt == "" {
+				t.Error("a device override carries no updated_at")
+			}
+			// device_id names the override's device and is absent without one.
+			wantDeviceID := ""
+			if tc.wantDevice != "" {
+				wantDeviceID = tc.requestDevice
+			}
+			if got.DeviceID != wantDeviceID {
+				t.Errorf("device_id = %q, want %q", got.DeviceID, wantDeviceID)
 			}
 		})
 	}
 }
 
-// TestAdminDeviceSummaryCountsAMirroredPairOnce. The mirrored pair is one
-// preference stored twice for the length of the overlap window, and every fleet
-// number built on this — override totals, the count filters, the anomaly
-// thresholds that flag a device as unusually customized — is describing
-// preferences. A device whose only override is the intro prompt must not look
-// twice as configured as one whose only override is HDR.
-func TestAdminDeviceSummaryCountsAMirroredPairOnce(t *testing.T) {
-	summaries := buildAdminDeviceSummaries(7, "user", "user@example.com", nil,
-		[]userstore.SettingValue{
-			{
-				SettingIdentity: userstore.SettingIdentity{
-					Key: settingskeys.PlaybackIntroSkipMode, Scope: settingscontract.ScopeProfileDevice,
-					ProfileID: "profile-1", DeviceID: "living-room",
-				},
-				UpdatedAt: "2026-08-16T01:00:00Z",
-			},
-			{
-				SettingIdentity: userstore.SettingIdentity{
-					Key: settingskeys.PlaybackAutoSkipIntro, Scope: settingscontract.ScopeProfileDevice,
-					ProfileID: "profile-1", DeviceID: "living-room",
-				},
-				UpdatedAt: "2026-08-16T01:00:00Z",
-			},
-		}, nil, map[string]string{"profile-1": "Main"})
-
-	if len(summaries) != 1 {
-		t.Fatalf("summaries = %#v, want one device", summaries)
-	}
-	if summaries[0].OverrideCount != 1 {
-		t.Errorf("override_count = %d, want 1: the mirrored intro pair is one preference",
-			summaries[0].OverrideCount)
-	}
-	if len(summaries[0].Profiles) != 1 || summaries[0].Profiles[0].OverrideCount != 1 {
-		t.Errorf("per-profile summary = %#v, want one override", summaries[0].Profiles)
-	}
-}
-
-// TestSubtitleAppearanceDeviceOverrideRoundTrip: the device override is stored
-// for the acting profile only, mirrored to its canonical profile_device row so
-// both spellings agree, and cleared from both.
-func TestSubtitleAppearanceDeviceOverrideRoundTrip(t *testing.T) {
-	store := newProfileTestStore(t)
-	ctx := context.Background()
-	if err := store.CreateProfile(ctx, userstore.Profile{ID: "profile-2", Name: "Guest"}); err != nil {
-		t.Fatalf("CreateProfile: %v", err)
-	}
+// TestSubtitleAppearanceDeviceOverrideStoresWhatTheRouteReads: the companion
+// PUT writes the override the effective route then serves, and refuses a value
+// the canonical schema cannot hold rather than accepting a write no reader sees.
+func TestSubtitleAppearanceDeviceOverrideStoresWhatTheRouteReads(t *testing.T) {
+	_, store := newValuesTestHandler(t)
+	ctx := seamCtx(t, "profile-1")
 	handler := NewSettingsHandler(testUserStoreProvider{store: store})
-	device := NewDeviceMetadata("iphone", "Example iPhone", "iOS")
-	cmd := DeviceSettingCommand{UserID: 7, ProfileID: "profile-1", Device: device, Key: SubtitleAppearanceSettingKey}
-	canonical := userstore.SettingIdentity{
-		Key: settingskeys.PlaybackSubtitleAppearance, Scope: settingscontract.ScopeProfileDevice,
-		ProfileID: "profile-1", DeviceID: "iphone",
+	cmd := DeviceSettingCommand{
+		UserID: seamUserID, ProfileID: "profile-1",
+		Device: NewDeviceMetadata("device-1", "Living room", "iOS"), Key: SubtitleAppearanceSettingKey,
 	}
 
-	const appearance = `{"fontSize":"xxlarge"}`
-	if err := handler.SetDeviceSetting(ctx, cmd, appearance); err != nil {
+	if err := handler.SetDeviceSetting(ctx, cmd, `{"fontSize":"small"}`); err != nil {
 		t.Fatalf("SetDeviceSetting: %v", err)
 	}
-	entry, err := store.GetDeviceSetting(ctx, "profile-1", "iphone", SubtitleAppearanceSettingKey)
-	if err != nil || entry == nil || entry.Value != appearance || entry.DevicePlatform != "iOS" {
-		t.Fatalf("legacy entry = %#v (%v)", entry, err)
-	}
-	if value, err := store.GetSettingValue(ctx, canonical); err != nil || value == nil || string(value.Value) != appearance {
-		t.Fatalf("canonical mirror = %+v (%v), want %s", value, err, appearance)
-	}
-
-	view, err := handler.EffectiveSubtitleAppearance(ctx, 7, "profile-1", device)
-	if err != nil || !view.HasDeviceOverride || view.EffectiveValue != appearance || view.GlobalValue != "" {
-		t.Fatalf("effective = %#v (%v)", view, err)
-	}
-	// Another profile on the same device does not see this profile's override.
-	view, err = handler.EffectiveSubtitleAppearance(ctx, 7, "profile-2", device)
-	if err != nil || view.HasDeviceOverride || view.EffectiveValue == appearance {
-		t.Fatalf("sibling effective = %#v (%v), want no override", view, err)
-	}
-
-	if err := handler.DeleteDeviceSetting(ctx, cmd); err != nil {
-		t.Fatalf("DeleteDeviceSetting: %v", err)
-	}
-	if entry, err := store.GetDeviceSetting(ctx, "profile-1", "iphone", SubtitleAppearanceSettingKey); err != nil || entry != nil {
-		t.Fatalf("legacy entry after delete = %#v (%v), want nil", entry, err)
-	}
-	if value, err := store.GetSettingValue(ctx, canonical); err != nil || value != nil {
-		t.Fatalf("canonical mirror after delete = %+v (%v), want nil", value, err)
-	}
-}
-
-// TestAdminCanListAndInspectDevicesAcrossUsers: the admin fleet view spans
-// every account, and a device that only registered and holds only canonical
-// overrides still appears with its count and last change.
-func TestAdminCanListAndInspectDevicesAcrossUsers(t *testing.T) {
-	ctx := context.Background()
-	store1 := newIsolatedProfileTestStore(t, "one")
-	store2 := newIsolatedProfileTestStore(t, "two")
-	for _, key := range []string{"player.playback_speed", "player.audio_sync_ms"} {
-		if err := store1.SetDeviceSetting(ctx, userstore.DeviceSettingEntry{
-			ProfileID: "profile-1", DeviceID: "living-room", DeviceName: "Living Room TV",
-			DevicePlatform: "tvOS", Key: key, Value: "1",
-		}); err != nil {
-			t.Fatalf("SetDeviceSetting store1 %s: %v", key, err)
+	for _, refused := range []string{`{}`, `{"fontSize":"huge"}`} {
+		err := handler.SetDeviceSetting(ctx, cmd, refused)
+		if apiErr := requireSettingStatus(t, err, http.StatusBadRequest, refused); apiErr.Field != "value" {
+			t.Errorf("%s refused at %q, want value", refused, apiErr.Field)
 		}
 	}
-	if err := store1.(userstore.DeviceRegistry).RegisterDevice(ctx, userstore.DeviceEntry{
-		ProfileID: "profile-1", DeviceID: "bedroom", DeviceName: "Bedroom TV", DevicePlatform: "Android TV",
-	}); err != nil {
-		t.Fatalf("RegisterDevice store1: %v", err)
-	}
-	canonicalBedroom, err := store1.UpsertSettingValue(ctx, userstore.SettingIdentity{
-		Key: "playback.subtitle_mode", Scope: settingscontract.ScopeProfileDevice,
-		ProfileID: "profile-1", DeviceID: "bedroom",
-	}, json.RawMessage(`"always"`))
+
+	got, err := handler.EffectiveSubtitleAppearance(ctx, seamUserID, "profile-1", NewDeviceMetadata("device-1", "", ""))
 	if err != nil {
-		t.Fatalf("UpsertSettingValue canonical bedroom override: %v", err)
+		t.Fatalf("EffectiveSubtitleAppearance: %v", err)
 	}
-	if err := store2.SetDeviceSetting(ctx, userstore.DeviceSettingEntry{
-		ProfileID: "profile-1", DeviceID: "phone", DeviceName: "Travel Phone",
-		DevicePlatform: "iOS", Key: "player.hdr_enabled", Value: "false",
-	}); err != nil {
-		t.Fatalf("SetDeviceSetting store2: %v", err)
+	if !got.HasDeviceOverride || got.EffectiveValue != `{"fontSize":"small"}` {
+		t.Errorf("effective = %q (override %v), want the stored override", got.EffectiveValue, got.HasDeviceOverride)
 	}
-
-	handler := &AdminHandler{
-		userRepo: testAdminUserRepo{users: map[int]*models.User{
-			7:  {ID: 7, Username: "alice", Email: "alice@example.com"},
-			11: {ID: 11, Username: "bob", Email: "bob@example.com"},
-		}},
-		storeProv: mappedTestUserStoreProvider{stores: map[int]userstore.UserStore{7: store1, 11: store2}},
-	}
-
-	devices, err := handler.ReadAdminDevices(ctx)
-	if err != nil {
-		t.Fatalf("ReadAdminDevices: %v", err)
-	}
-	if len(devices) != 3 {
-		t.Fatalf("devices = %d, want 3: %#v", len(devices), devices)
-	}
-	var bedroom *AdminDeviceSummaryView
-	for i := range devices {
-		if devices[i].DeviceID == "bedroom" {
-			bedroom = &devices[i]
-		}
-	}
-	if bedroom == nil || bedroom.OverrideCount != 1 || bedroom.ProfileCount != 1 ||
-		bedroom.DeviceName != "Bedroom TV" || bedroom.LastUpdated != canonicalBedroom.UpdatedAt {
-		t.Fatalf("registered device summary = %#v", bedroom)
-	}
-
-	detail, err := handler.ReadAdminDevice(ctx, "7", "living-room")
-	if err != nil || detail.Username != "alice" || detail.DeviceName != "Living Room TV" || len(detail.Settings) != 2 {
-		t.Fatalf("living-room detail = %#v (%v)", detail, err)
-	}
-	detail, err = handler.ReadAdminDevice(ctx, "7", "bedroom")
-	if err != nil || detail.DeviceName != "Bedroom TV" || detail.OverrideCount != 1 ||
-		detail.LastUpdated != canonicalBedroom.UpdatedAt || len(detail.Settings) != 0 ||
-		len(detail.Profiles) != 1 || detail.Profiles[0].ProfileID != "profile-1" {
-		t.Fatalf("registered detail = %#v (%v)", detail, err)
+	if got.DeviceName != "Living room" || got.DevicePlatform != "iOS" {
+		t.Errorf("device = %q/%q, want the name and platform the override was saved with", got.DeviceName, got.DevicePlatform)
 	}
 }

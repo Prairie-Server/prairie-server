@@ -31,9 +31,21 @@ function notification(
       "follower",
     ] as const)
       if (key in raw && typeof raw[key] === "boolean") reasonFlags[key] = raw[key];
-    for (const key of ["request_id", "media_type", "title", "reason"] as const)
+    for (const key of [
+      "request_id",
+      "media_type",
+      "title",
+      "reason",
+      "activity_id",
+      "issue_id",
+      "report_id",
+      "category",
+      "target_kind",
+      "episode_title",
+      "note",
+    ] as const)
       if (key in raw && typeof raw[key] === "string") reasonFlags[key] = raw[key];
-    for (const key of ["tmdb_id", "year"] as const)
+    for (const key of ["tmdb_id", "year", "season_number", "episode_number"] as const)
       if (key in raw && typeof raw[key] === "number") reasonFlags[key] = raw[key];
   }
   return { ...row, library_id: libraryID, reason_flags: reasonFlags };
@@ -71,10 +83,9 @@ export async function listNotifications(
 export type NotifiedSeries = V2Result<"GET /api/v2/notifications/series">["items"][number];
 export type NotifiedSeriesStatus = NonNullable<NotifiedSeriesQuery["status"]>;
 type NotifiedSeriesQuery = NonNullable<V2Query<"GET /api/v2/notifications/series">>;
-/** The search, reason filter, and sort the Series view applies to both lists. */
+/** The search and sort the Series view applies to both lists. */
 export type NotifiedSeriesOptions = {
   q?: string;
-  reason?: NotifiedSeriesQuery["reason"];
   sort?: NotifiedSeriesQuery["sort"];
 };
 export async function listNotificationSeries(
@@ -91,7 +102,6 @@ export async function listNotificationSeries(
       cursor,
       image_size: "small",
       q: options.q || undefined,
-      reason: options.reason,
       sort: options.sort,
     },
     profileContext,
@@ -180,9 +190,6 @@ export async function updateNotificationPreferences(
   const body = await v2("PUT /api/v2/notifications/preferences", {
     body: {
       enabled: input.enabled,
-      notify_favorites: input.notify_favorites,
-      notify_watchlist: input.notify_watchlist,
-      notify_continue_watching: input.notify_continue_watching,
       notify_next_up: input.notify_next_up,
     },
     profileContext,

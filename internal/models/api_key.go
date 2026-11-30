@@ -13,9 +13,12 @@ type APIKey struct {
 	Key string
 	// KeyPrefix is a non-secret identifier for UI display (and cannot be used
 	// as a credential).
-	KeyPrefix  string
-	RateTier   string
-	Scopes     []string // empty = unscoped (full access as the owning user)
+	KeyPrefix string
+	RateTier  string
+	Scopes    []string // empty = unscoped (full access as the owning user)
+	// ProfileID binds the key to one household profile; empty is an account
+	// key, which may name any profile on its account.
+	ProfileID  string
 	CreatedAt  time.Time
 	LastUsedAt *time.Time // nil if never used
 }
@@ -36,6 +39,7 @@ type APIKeyMetadata struct {
 	KeyPrefix string
 	RateTier  string
 	Scopes    []string
+	ProfileID string // empty for an account key
 	CreatedAt time.Time
 	Revision  int64
 }

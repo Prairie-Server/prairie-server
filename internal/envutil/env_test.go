@@ -60,6 +60,8 @@ func TestLookupEnvLeavesOtherNamesAlone(t *testing.T) {
 	}
 }
 
+const testEnv = "SILO_ENVUTIL_TEST_FLAG"
+
 func TestParsersReadThroughTheAlias(t *testing.T) {
 	unset(t, testEnv)
 	t.Setenv("PRAIRIE_ENVUTIL_TEST_FLAG", "on")

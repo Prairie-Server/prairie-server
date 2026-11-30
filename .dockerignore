@@ -16,7 +16,8 @@ web/docs
 # them from the build context avoids shipping them into every Docker build.
 web/public/images/collection-templates/raw
 web/assets-source
-silo
+prairie
+prairie-darwin-arm64
 streamapp
 *.md
 .playwright-cli/

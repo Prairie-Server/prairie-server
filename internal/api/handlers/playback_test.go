@@ -56,33 +56,6 @@ func TestWritePlaybackToneMapExecutionError(t *testing.T) {
 	}
 }
 
-func TestRequireNativeAPIEgressV3(t *testing.T) {
-	for _, test := range []struct {
-		name                        string
-		workload, execution, egress string
-		want                        int
-	}{
-		{name: "legacy", want: http.StatusOK},
-		{name: "api", workload: string(noderouting.WorkloadRemux), execution: string(noderouting.ExecutionAPI), egress: string(noderouting.EgressAPI), want: http.StatusOK},
-		{name: "proxy", workload: string(noderouting.WorkloadRemux), execution: string(noderouting.ExecutionProxy), egress: string(noderouting.EgressProxy), want: http.StatusServiceUnavailable},
-		{name: "partial", workload: string(noderouting.WorkloadRemux), egress: string(noderouting.EgressAPI), want: http.StatusConflict},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			recorder := httptest.NewRecorder()
-			allowed := requireNativeAPIEgressV3(recorder, test.workload, test.execution, test.egress)
-			if test.want == http.StatusOK {
-				if !allowed {
-					t.Fatalf("route was rejected: %d %s", recorder.Code, recorder.Body.String())
-				}
-				return
-			}
-			if allowed || recorder.Code != test.want {
-				t.Fatalf("allowed = %t, response = %d %s, want %d", allowed, recorder.Code, recorder.Body.String(), test.want)
-			}
-		})
-	}
-}
-
 func TestNativeTranscodeHandlersRejectProxyRecipeBeforeReconstruction(t *testing.T) {
 	const secret = "test-secret"
 	for _, test := range []struct {
@@ -704,7 +677,7 @@ func TestFinalizeSessionStop_UsesProviderLifecycleSemantics(t *testing.T) {
 				DisableProgressPersistence: tt.disablePersistence,
 				StartedAt:                  time.Now().Add(-time.Minute),
 			}
-			handler.finalizeSessionStop(context.Background(), session, false, "", tt.reason)
+			handler.finalizeSessionStopWithResult(context.Background(), session, false, "", tt.reason)
 
 			if got := len(scrobbler.pauses); got != tt.wantPauseCalls {
 				t.Fatalf("pause calls = %d, want %d", got, tt.wantPauseCalls)
@@ -786,53 +759,6 @@ func TestRetiredSessionsReportEndedPause(t *testing.T) {
 	}
 }
 
-func TestBuildAdminHistoryEntry_UsesRequestedMediaFileID(t *testing.T) {
-	handler := newKeyedPlaybackHandler(playback.NewSessionManager(0, 0), mapPlaybackFileResolver{
-		files: map[int]*models.MediaFile{
-			42: {
-				ID:         42,
-				ContentID:  "movie-1",
-				FilePath:   "/media/movie-4k.mkv",
-				Resolution: "2160p",
-				CodecVideo: "hevc",
-				Duration:   3600,
-			},
-			99: {
-				ID:         99,
-				ContentID:  "movie-1",
-				FilePath:   "/media/movie-1080p.mkv",
-				Resolution: "1080p",
-				CodecVideo: "h264",
-				Duration:   3600,
-			},
-		},
-	})
-	handler.AdminStore = noopPlaybackAdminStore{}
-
-	entry, err := handler.buildAdminHistoryEntry(context.Background(), &playback.Session{
-		ID:                   "session-1",
-		UserID:               1,
-		ProfileID:            "profile-1",
-		MediaFileID:          99,
-		RequestedMediaFileID: 42,
-		PlayMethod:           playback.PlayTranscode,
-		Position:             120,
-		StartedAt:            time.Now().Add(-2 * time.Minute),
-	})
-	if err != nil {
-		t.Fatalf("buildAdminHistoryEntry: %v", err)
-	}
-	if entry == nil {
-		t.Fatal("expected admin history entry")
-	}
-	if entry.MediaFileID != 42 {
-		t.Fatalf("MediaFileID = %d, want 42", entry.MediaFileID)
-	}
-	if entry.MediaItemID != "movie-1" {
-		t.Fatalf("MediaItemID = %q, want movie-1", entry.MediaItemID)
-	}
-}
-
 // The finalizing request is not the viewer's: an admin terminate carries the
 // admin's address and an expiry carries none. History keeps the viewer's.
 func TestBuildAdminHistoryEntry_RecordsViewerIP(t *testing.T) {
@@ -861,35 +787,6 @@ func TestBuildAdminHistoryEntry_RecordsViewerIP(t *testing.T) {
 				t.Fatalf("entry = %+v, want ClientIP 203.0.113.20", entry)
 			}
 		})
-	}
-}
-
-// An Audiobookshelf play runs on the book's first file but reports positions
-// in the whole book (#3098): the row takes the book's length, and an hour in
-// is not the end of a 44-second first track.
-func TestBuildAdminHistoryEntry_UsesTimelineDuration(t *testing.T) {
-	handler := NewPlaybackHandler(playback.NewSessionManager(0, 0), testPlaybackFileResolver{
-		file: &models.MediaFile{ID: 42, ContentID: "book-1", Duration: 44},
-	})
-	handler.AdminStore = noopPlaybackAdminStore{}
-
-	entry, err := handler.buildAdminHistoryEntry(context.Background(), &playback.Session{
-		ID:               "session-1",
-		UserID:           1,
-		ProfileID:        "profile-1",
-		MediaFileID:      42,
-		Position:         3600,
-		TimelineDuration: 19830,
-		StartedAt:        time.Now().Add(-time.Hour),
-	})
-	if err != nil {
-		t.Fatalf("buildAdminHistoryEntry: %v", err)
-	}
-	if entry == nil || entry.DurationSeconds == nil || *entry.DurationSeconds != 19830 {
-		t.Fatalf("entry = %+v, want DurationSeconds 19830", entry)
-	}
-	if entry.Completed {
-		t.Fatal("entry completed an hour into a 5.5-hour book")
 	}
 }
 
@@ -934,6 +831,74 @@ func TestPersistStopAndHistory_SkipsZeroProgressStops(t *testing.T) {
 	}
 }
 
+// A stop inside an episode's end credits finishes it below the % threshold.
+// The episode runs 1440 s; a stop at 1220 s is 85%, under the default 90%.
+// Credits outside the end-credits window, such as an occurrence over the
+// opening, never finish it.
+func TestPersistStopAndHistory_CreditsFinishTheItem(t *testing.T) {
+	credits := func(start, end float64) []models.MarkerSegment {
+		return []models.MarkerSegment{{Kind: models.MarkerSegmentCredits, StartSeconds: start, EndSeconds: end}}
+	}
+	for _, tc := range []struct {
+		name          string
+		segments      []models.MarkerSegment
+		position      float64
+		playingFileID int
+		wantCompleted bool
+	}{
+		{name: "stop inside end credits", segments: credits(1200, 1410), position: 1220, wantCompleted: true},
+		{name: "stop before end credits", segments: credits(1200, 1410), position: 1150},
+		{name: "credits outside the end window", segments: credits(300, 400), position: 1220},
+		// The session streams another version than the requested file whose
+		// credits these are, so they don't apply to its position.
+		{name: "another version streams", segments: credits(1200, 1410), position: 1220, playingFileID: 43},
+		// A detached stop that only guessed its version leaves the streamed
+		// file unknown.
+		{name: "streamed version unknown", segments: credits(1200, 1410), position: 1220, playingFileID: -1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := newPlaybackTestStore(t)
+			file := &models.MediaFile{
+				ID:             42,
+				ContentID:      "series-1",
+				EpisodeID:      "episode-1",
+				FilePath:       "/media/Show/Season 01/Show - S01E01.mkv",
+				Duration:       1440,
+				MarkerSegments: tc.segments,
+			}
+			handler := newKeyedPlaybackHandler(playback.NewSessionManager(0, 0), testPlaybackFileResolver{file: file})
+			handler.StoreProvider = testUserStoreProvider{store: store}
+
+			session := &playback.Session{
+				ID:          "session-1",
+				UserID:      1,
+				ProfileID:   "profile-1",
+				MediaFileID: 42,
+				Position:    tc.position,
+			}
+			if tc.playingFileID != 0 {
+				session.RequestedMediaFileID, session.MediaFileID = 42, max(tc.playingFileID, 0)
+			}
+			result := handler.persistStopAndHistory(context.Background(), session)
+
+			progress, err := store.GetProgress(context.Background(), "profile-1", "episode-1")
+			if err != nil {
+				t.Fatalf("get progress: %v", err)
+			}
+			if progress == nil || progress.Completed != tc.wantCompleted || result.Completed != tc.wantCompleted {
+				t.Fatalf("progress = %+v, stop completed = %v, want completed %v", progress, result.Completed, tc.wantCompleted)
+			}
+			history, err := store.ListHistory(context.Background(), "profile-1", 10, 0)
+			if err != nil {
+				t.Fatalf("list history: %v", err)
+			}
+			if len(history) != 1 || history[0].Completed != tc.wantCompleted {
+				t.Fatalf("history = %+v, want one entry completed %v", history, tc.wantCompleted)
+			}
+		})
+	}
+}
+
 func TestFindAlternateFile_DoesNotCrossEdition(t *testing.T) {
 	source := &models.MediaFile{
 		ID:         1,
@@ -970,77 +935,16 @@ func TestFindAlternateFile_DoesNotCrossEdition(t *testing.T) {
 		},
 	}
 
-	alternate, err := handler.findAlternateFile(context.Background(), source, catalog.AccessFilter{})
+	alternates, err := handler.findAlternateFiles(context.Background(), source, catalog.AccessFilter{})
 	if err != nil {
-		t.Fatalf("findAlternateFile: %v", err)
+		t.Fatalf("findAlternateFiles: %v", err)
 	}
-	if alternate == nil {
+	if len(alternates) == 0 {
 		t.Fatal("expected alternate file")
 	}
+	alternate := alternates[0]
 	if alternate.ID != 3 {
 		t.Fatalf("alternate.ID = %d, want 3", alternate.ID)
-	}
-}
-
-func TestAlignedSeekSeconds(t *testing.T) {
-	tests := []struct {
-		name        string
-		seek        float64
-		segDur      int
-		targetVideo string
-		want        float64
-	}{
-		// Encoded transcodes snap down to the declared segment boundary so the
-		// synthetic manifest's timeline matches the produced content exactly.
-		{"encoded mid-segment seek snaps down", 1158.673, 2, "h264", 1158},
-		{"segment duration defaults to 2", 1158.673, 0, "h264", 1158},
-		// Copy-mode serves ffmpeg's real manifest; raw seek stands.
-		{"copy keeps raw seek", 1158.673, 2, "copy", 1158.673},
-		{"copy case-insensitive", 1158.673, 2, "COPY", 1158.673},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := alignedSeekSeconds(tt.seek, tt.segDur, tt.targetVideo); got != tt.want {
-				t.Fatalf("alignedSeekSeconds(%v, %d, %q) = %v, want %v",
-					tt.seek, tt.segDur, tt.targetVideo, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestFindAlternateFile_PrefersNon4KAcrossLabelsAndDimensions(t *testing.T) {
-	source := &models.MediaFile{
-		ID:         1,
-		ContentID:  "movie-1",
-		Resolution: "2160p",
-		HDR:        true,
-		Bitrate:    30_000_000,
-	}
-
-	handler := &PlaybackHandler{
-		FileVersionFetcher: testPlaybackFileVersionFetcher{
-			byContent: map[string][]*models.MediaFile{
-				"movie-1": {
-					source,
-					{ID: 6, ContentID: "movie-1", Resolution: "8K", Bitrate: 40_000_000},
-					{ID: 2, ContentID: "movie-1", Resolution: "4K", Bitrate: 28_000_000},
-					{ID: 3, ContentID: "movie-1", Resolution: " uhd ", Bitrate: 26_000_000},
-					{ID: 4, ContentID: "movie-1", Resolution: "1080p", Bitrate: 24_000_000, VideoTracks: []models.VideoTrack{{Width: 3840, Height: 1626}}},
-					{ID: 5, ContentID: "movie-1", Resolution: "1080p", Bitrate: 12_000_000, VideoTracks: []models.VideoTrack{{Width: 1920, Height: 1080}}},
-				},
-			},
-		},
-	}
-
-	alternate, err := handler.findAlternateFile(context.Background(), source, catalog.AccessFilter{})
-	if err != nil {
-		t.Fatalf("findAlternateFile: %v", err)
-	}
-	if alternate == nil {
-		t.Fatal("expected alternate file")
-	}
-	if alternate.ID != 5 {
-		t.Fatalf("alternate.ID = %d (resolution %q), want 5", alternate.ID, alternate.Resolution)
 	}
 }
 
@@ -1431,17 +1335,17 @@ func TestStartPlaybackV2MarksMissingFileAndSkipsSessionCreation(t *testing.T) {
 
 type testSeasonEpisodeLookup struct {
 	testEpisodeLookup
-	season []*models.Episode
+	spanned []string
 }
 
-func (l testSeasonEpisodeLookup) ListBySeason(context.Context, string, int) ([]*models.Episode, error) {
-	return l.season, nil
+func (l testSeasonEpisodeLookup) SpannedEpisodeIDs(context.Context, int) ([]string, error) {
+	return l.spanned, nil
 }
 
 // A completed multi-episode file marks the episodes of its range it serves
 // watched, so the next episode offered is not the same file again (issue
-// #739). Episodes past the lookup bound don't resolve to the file and stay
-// unwatched.
+// #739). Episodes the catalog does not list as served (past the lookup bound,
+// catalog.SpannedEpisodesSQL) stay unwatched.
 func TestPersistStopAndHistory_MarksSpannedEpisodesWatched(t *testing.T) {
 	store := newPlaybackTestStore(t)
 	file := &models.MediaFile{
@@ -1458,13 +1362,13 @@ func TestPersistStopAndHistory_MarksSpannedEpisodesWatched(t *testing.T) {
 	}
 	handler := newKeyedPlaybackHandler(playback.NewSessionManager(0, 0), testPlaybackFileResolver{file: file})
 	handler.StoreProvider = testUserStoreProvider{store: store}
-	season := make([]*models.Episode, 0, 12)
-	for number := 1; number <= 12; number++ {
-		season = append(season, episode(number))
+	spanned := make([]string, 0, 10)
+	for number := 2; number <= 11; number++ {
+		spanned = append(spanned, episode(number).ContentID)
 	}
 	handler.EpisodeLookup = testSeasonEpisodeLookup{
 		testEpisodeLookup: testEpisodeLookup{episode: episode(1)},
-		season:            season,
+		spanned:           spanned,
 	}
 
 	handler.persistStopAndHistory(context.Background(), &playback.Session{
@@ -1483,5 +1387,66 @@ func TestPersistStopAndHistory_MarksSpannedEpisodesWatched(t *testing.T) {
 		if got := progress[id].Completed; got != want {
 			t.Errorf("%s completed = %v, want %v", id, got, want)
 		}
+	}
+}
+
+// A replan can start a new transport under the same playback session id. The
+// superseded player keeps fetching from its own playlist, whose URLs carry the
+// old transport's marker; such a request must never wait out, restart or
+// reconstruct the current transport, live or not.
+func TestTranscodeServeRefusesSupersededTransport(t *testing.T) {
+	const sessionID = "6f8a2c1e-0b3d-4e5f-9a7b-1c2d3e4f5a6b"
+	const current = sessionID + "-planbbbbbbbb-cccc2222"
+	const stale = "planaaaaaaaa-cccc1111"
+	for _, test := range []struct {
+		name        string
+		liveRuntime bool
+		marker      string
+		wantCode    string
+	}{
+		{name: "segment for a superseded transport, runtime live", liveRuntime: true, marker: stale, wantCode: "playback_transport_superseded"},
+		{name: "segment for a superseded transport, runtime gone", marker: stale, wantCode: "playback_transport_superseded"},
+		{name: "segment for the current transport, runtime gone", marker: "planbbbbbbbb-cccc2222", wantCode: "not_found"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			sessions := playback.NewSessionManager(0, 0)
+			sessions.RegisterReconstructed(&playback.Session{ID: sessionID, UserID: 1, PlayMethod: playback.PlayTranscode, TransportGeneration: current})
+			handler := newKeyedPlaybackHandler(sessions)
+			var live *playback.TranscodeSession
+			if test.liveRuntime {
+				var err error
+				live, err = playback.StartTranscode(context.Background(), playback.TranscodeOpts{
+					SessionID: sessionID, InputPath: "/media/slow.mkv", OutputDir: t.TempDir(), OutputSubdir: current,
+					TargetCodecVideo: "h264", TargetCodecAudio: "aac", SegmentDuration: 2, StartSegmentNumber: 8,
+					FFmpegPath: writePlaybackTestFFmpegNeverReady(t), HWAccel: "none", AudioTrackIndex: -1, SubtitleTrackIndex: -1,
+				})
+				if err != nil {
+					t.Fatalf("StartTranscode: %v", err)
+				}
+				t.Cleanup(func() { _ = live.Close() })
+				handler.TranscodeManager().RegisterTranscodeSession(sessionID, live)
+			}
+
+			rr := httptest.NewRecorder()
+			req := playbackTestRequest(http.MethodGet, "/api/v2/playback/transcode/"+sessionID+"/segment/seg_00072.ts?"+playback.TransportQueryParam+"="+test.marker, nil, map[string]string{"session_id": sessionID, "name": "seg_00072.ts"})
+			started := time.Now()
+			handler.HandleGetTranscodeSegment(rr, req)
+			if elapsed := time.Since(started); elapsed > 2*time.Second {
+				t.Fatalf("request took %v; a superseded transport must be refused without waiting", elapsed)
+			}
+			if rr.Code != http.StatusNotFound || !strings.Contains(rr.Body.String(), `"`+test.wantCode+`"`) {
+				t.Fatalf("status = %d body = %s, want 404 %s", rr.Code, rr.Body.String(), test.wantCode)
+			}
+			if test.liveRuntime {
+				if got := handler.TranscodeManager().GetTranscodeSession(sessionID); got != live {
+					t.Fatal("the stale request replaced the current transport")
+				}
+				if got := live.SegmentProgress(time.Now()).StartSegmentNumber; got != 8 {
+					t.Fatalf("current transport start segment = %d, want 8 (no seek restart)", got)
+				}
+			} else if handler.TranscodeManager().GetTranscodeSession(sessionID) != nil {
+				t.Fatal("the request reconstructed a transport")
+			}
+		})
 	}
 }

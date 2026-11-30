@@ -5,12 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/prairie-server/prairie-server/internal/secret"
 )
 
 var ErrInstallationNotFound = errors.New("plugin installation not found")
@@ -22,6 +25,20 @@ var ErrArchiveNotFound = errors.New("plugin archive not found")
 var ErrArchiveUnreadable = errors.New("stored plugin archive is unreadable")
 
 var ErrInstallationDisabled = errors.New("plugin installation is disabled")
+
+// ErrInstallationChanged refuses a write guarded on the installation's state
+// (UpdateInstallationInput.IfVersion or IfInstallPath) after another install
+// or update changed that state.
+var ErrInstallationChanged = errors.New("plugin installation changed since it was read")
+
+// ErrPluginAlreadyInstalled refuses a new installation of a plugin that
+// another install created first; a plugin has at most one installation.
+var ErrPluginAlreadyInstalled = errors.New("plugin is already installed")
+
+// ErrNoUpdateAvailable refuses to apply a recorded update when the
+// installation records none, records a version that isn't newer than the
+// installed one, or has no repository left to install it from.
+var ErrNoUpdateAvailable = errors.New("no update available for plugin")
 
 // ErrBuiltinInstallationImmutable is returned when a caller tries to mutate
 // the reserved builtin-host installation row (delete, update, config, ...).
@@ -91,6 +108,8 @@ type InstallationArchive struct {
 }
 
 type CreateInstallationInput struct {
+	// Automatic changes require authority that full restore can withhold.
+	automatic    bool
 	RepositoryID int
 	PluginID     string
 	Version      string
@@ -101,9 +120,13 @@ type CreateInstallationInput struct {
 	// Signature is the package's release signature check. A zero value
 	// records unknown.
 	Signature Signature
+	// Archive is the package stored in plugin_archives, written with the row.
+	Archive ArchiveInput
 }
 
 type UpdateInstallationInput struct {
+	// Automatic changes require authority that full restore can withhold.
+	automatic        bool
 	Version          *string
 	InstallPath      *string
 	Enabled          *bool
@@ -124,15 +147,32 @@ type UpdateInstallationInput struct {
 	// Signature, when set, replaces the recorded release signature check, as
 	// when a new package replaces the installed one.
 	Signature *Signature
-	// IfVersion, when set, applies the row's column writes only while the
-	// installed version still equals it; otherwise they are a no-op. It does
-	// not guard Capabilities. An update check uses it so a refusal can't land
-	// on a newer version that a concurrent manual update installed.
-	IfVersion *string
+	// Archive, when set, replaces the stored package in the same transaction
+	// as the row, so the two never name different releases.
+	Archive *ArchiveInput
+	// IfVersion and IfInstallPath, when set, apply the update only while the
+	// row still holds that version and install path; otherwise nothing is
+	// written and Update returns ErrInstallationChanged. A replacement guards
+	// on the install path it was prepared against, so one that finishes after
+	// another install can't overwrite it, and an update check guards its
+	// refusal record so it can't land on a newer version.
+	IfVersion     *string
+	IfInstallPath *string
+	// Clearing an update notice guards the notice read from this release.
+	ifAvailableVersion *string
+}
+
+// ArchiveInput is a package for the installation's plugin_archives row.
+type ArchiveInput struct {
+	ManifestJSON []byte
+	Checksum     string
+	Bytes        []byte
 }
 
 type InstallationStore struct {
-	pool installationDB
+	archiveCache *ArchiveCache
+	pool         installationDB
+	cipher       *secret.Cipher
 }
 
 // installationDB is a pool or a caller's transaction: Begin on a
@@ -145,17 +185,21 @@ type installationDB interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-func NewInstallationStore(pool *pgxpool.Pool) *InstallationStore {
+func NewInstallationStore(pool *pgxpool.Pool, ciphers ...*secret.Cipher) *InstallationStore {
 	if pool == nil {
 		return &InstallationStore{}
 	}
-	return &InstallationStore{pool: pool}
+	store := &InstallationStore{pool: pool}
+	if len(ciphers) > 0 {
+		store.cipher = ciphers[0]
+	}
+	return store
 }
 
 // WithTx returns a store whose reads and writes run in tx, so an
 // installation commits or rolls back with the caller's other writes.
 func (s *InstallationStore) WithTx(tx pgx.Tx) *InstallationStore {
-	return &InstallationStore{pool: tx}
+	return &InstallationStore{pool: tx, cipher: s.cipher}
 }
 
 const installationColumns = `id, repository_id, plugin_id, version, install_path, enabled, kind, update_policy, available_version, created_at, updated_at, runtime_generation, update_failed_version, update_failure_reason, update_failed_at, signature_state, signature_source_repo, signature_verified_at`
@@ -248,12 +292,18 @@ func scanArchive(row pgx.Row) (*InstallationArchive, error) {
 	return &archive, nil
 }
 
+// Create writes a new installation with its capabilities and stored package
+// in one transaction. A plugin that already has an installation is
+// ErrPluginAlreadyInstalled.
 func (s *InstallationStore) Create(ctx context.Context, input CreateInstallationInput) (*Installation, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("begin create installation transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
+	if err := admitPluginInstallationChange(ctx, tx, input.automatic); err != nil {
+		return nil, err
+	}
 
 	updatePolicy := input.UpdatePolicy
 	if updatePolicy == "" {
@@ -281,10 +331,17 @@ func (s *InstallationStore) Create(ctx context.Context, input CreateInstallation
 		input.Signature.VerifiedAt,
 	))
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "idx_plugin_installations_plugin_id" {
+			return nil, ErrPluginAlreadyInstalled
+		}
 		return nil, fmt.Errorf("creating plugin installation: %w", err)
 	}
 
 	if err := s.replaceCapabilities(ctx, tx, installation.ID, input.Capabilities); err != nil {
+		return nil, err
+	}
+	if err := saveArchive(ctx, tx, installation.ID, input.Archive.ManifestJSON, input.Archive.Checksum, input.Archive.Bytes); err != nil {
 		return nil, err
 	}
 
@@ -367,23 +424,109 @@ func (s *InstallationStore) ListByPluginID(ctx context.Context, pluginID string)
 }
 
 func (s *InstallationStore) Update(ctx context.Context, id int, input UpdateInstallationInput) error {
-	// Guard at the store, not only the HTTP handler: the reserved builtin row
-	// carries no archive/binary and must never have its version, path, enabled
-	// flag, or capabilities rewritten, or its chain participation breaks.
-	installation, err := s.GetByID(ctx, id)
+	return s.update(ctx, id, input, false)
+}
+
+// updateProvisioned is reserved for the declaration writer, which checks
+// package and binding eligibility for the entire declaration in its transaction.
+func (s *InstallationStore) updateProvisioned(ctx context.Context, id int, input UpdateInstallationInput) error {
+	return s.update(ctx, id, input, true)
+}
+
+func (s *InstallationStore) update(ctx context.Context, id int, input UpdateInstallationInput, provisioning bool) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin update installation transaction: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := admitPluginInstallationChange(ctx, tx, input.automatic); err != nil {
+		return err
+	}
+
+	touchesBindings := input.Enabled != nil || input.Capabilities != nil
+	if touchesBindings && !provisioning {
+		if err := lockAuthBindings(ctx, tx); err != nil {
+			return err
+		}
+	}
+	if err := lockPluginInstallation(ctx, tx, id); err != nil {
+		return err
+	}
+	installation, err := s.WithTx(tx).GetByID(ctx, id)
 	if err != nil {
 		return err
 	}
 	if installation.IsBuiltin() {
 		return ErrBuiltinInstallationImmutable
 	}
-
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("begin update installation transaction: %w", err)
+	if !input.matches(installation) {
+		return ErrInstallationChanged
 	}
-	defer tx.Rollback(ctx)
 
+	if !provisioning {
+		if err := s.guardInstallationUpdate(ctx, tx, installation, input); err != nil {
+			return err
+		}
+	}
+
+	// Peers can miss both sides of a disable/enable cycle. Advance the runtime
+	// even if the final enabled value matches what their last poll read.
+	if input.Enabled != nil && *input.Enabled != installation.Enabled {
+		input.Restart = true
+	}
+	setClauses, args := installationUpdateClauses(input)
+
+	var guard signInGuard
+	if touchesBindings && !provisioning {
+		if guard, err = beginSignInGuard(ctx, tx); err != nil {
+			return err
+		}
+	}
+
+	// A guarded write always runs the row update, so the guard also holds
+	// for an Archive or Capabilities write that changes no column.
+	if len(setClauses) > 0 || input.IfVersion != nil || input.IfInstallPath != nil {
+		if err := updateInstallationRow(ctx, tx, id, input, setClauses, args); err != nil {
+			return err
+		}
+	}
+
+	if a := input.Archive; a != nil {
+		if err := saveArchive(ctx, tx, id, a.ManifestJSON, a.Checksum, a.Bytes); err != nil {
+			return err
+		}
+	}
+
+	if input.Capabilities != nil {
+		if err := s.replaceCapabilities(ctx, tx, id, input.Capabilities); err != nil {
+			return err
+		}
+	}
+
+	if !provisioning && (input.Capabilities != nil || (input.Enabled != nil && *input.Enabled)) {
+		if err := validateInstallationAuthBindings(ctx, tx, id); err != nil {
+			return err
+		}
+	}
+	if touchesBindings && !provisioning {
+		if err := guard.finish(ctx, tx); err != nil {
+			return err
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit update installation transaction: %w", err)
+	}
+	return nil
+}
+
+func (input UpdateInstallationInput) matches(installation *Installation) bool {
+	return (input.IfVersion == nil || *input.IfVersion == installation.Version) &&
+		(input.IfInstallPath == nil || *input.IfInstallPath == installation.InstallPath) &&
+		(input.ifAvailableVersion == nil || (installation.AvailableVersion != nil && *input.ifAvailableVersion == *installation.AvailableVersion))
+}
+
+func installationUpdateClauses(input UpdateInstallationInput) ([]string, []any) {
 	var setClauses []string
 	var args []any
 	argIndex := 1
@@ -439,39 +582,43 @@ func (s *InstallationStore) Update(ctx context.Context, id int, input UpdateInst
 		setClauses = append(setClauses, "update_failed_version = NULL, update_failure_reason = NULL, update_failed_at = NULL")
 	}
 
-	if len(setClauses) > 0 {
-		setClauses = append(setClauses, "updated_at = NOW()")
-		args = append(args, id)
-		where := fmt.Sprintf("id = $%d", argIndex)
-		if input.IfVersion != nil {
-			args = append(args, *input.IfVersion)
-			where += fmt.Sprintf(" AND version = $%d", argIndex+1)
-		}
-		query := fmt.Sprintf(
-			"UPDATE plugin_installations SET %s WHERE %s",
-			strings.Join(setClauses, ", "),
-			where,
-		)
-		tag, err := tx.Exec(ctx, query, args...)
-		if err != nil {
-			return fmt.Errorf("updating plugin installation: %w", err)
-		}
-		if tag.RowsAffected() == 0 {
-			if input.IfVersion != nil {
-				return nil
-			}
-			return ErrInstallationNotFound
-		}
-	}
+	return setClauses, args
+}
 
-	if input.Capabilities != nil {
-		if err := s.replaceCapabilities(ctx, tx, id, input.Capabilities); err != nil {
-			return err
-		}
+// updateInstallationRow runs one installation row update with setClauses,
+// whose placeholders take args, under input's IfVersion and IfInstallPath
+// guards.
+func updateInstallationRow(ctx context.Context, tx pgx.Tx, id int, input UpdateInstallationInput, setClauses []string, args []any) error {
+	setClauses = append(setClauses, "updated_at = NOW()")
+	args = append(args, id)
+	where := fmt.Sprintf("id = $%d", len(args))
+	guarded := false
+	if input.IfVersion != nil {
+		args = append(args, *input.IfVersion)
+		where += fmt.Sprintf(" AND version = $%d", len(args))
+		guarded = true
 	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit update installation transaction: %w", err)
+	if input.IfInstallPath != nil {
+		args = append(args, *input.IfInstallPath)
+		where += fmt.Sprintf(" AND install_path = $%d", len(args))
+		guarded = true
+	}
+	query := fmt.Sprintf("UPDATE plugin_installations SET %s WHERE %s", strings.Join(setClauses, ", "), where)
+	tag, err := tx.Exec(ctx, query, args...)
+	if err != nil {
+		// A repository deleted after the caller resolved it, as while an
+		// update downloaded its package, can't be set on the row.
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23503" &&
+			pgErr.ConstraintName == "plugin_installations_repository_id_fkey" {
+			return ErrRepositoryNotFound
+		}
+		return fmt.Errorf("updating plugin installation: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		if guarded {
+			return ErrInstallationChanged
+		}
+		return ErrInstallationNotFound
 	}
 	return nil
 }
@@ -550,6 +697,10 @@ func (s *InstallationStore) SaveArchive(
 	checksum string,
 	archiveBytes []byte,
 ) error {
+	return saveArchive(ctx, s.pool, installationID, manifestJSON, checksum, archiveBytes)
+}
+
+func saveArchive(ctx context.Context, db installationDB, installationID int, manifestJSON []byte, checksum string, archiveBytes []byte) error {
 	if len(manifestJSON) == 0 {
 		return fmt.Errorf("saving plugin archive: manifest JSON is required")
 	}
@@ -566,7 +717,7 @@ func (s *InstallationStore) SaveArchive(
 			checksum = EXCLUDED.checksum,
 			archive_bytes = EXCLUDED.archive_bytes,
 			updated_at = NOW()`
-	tag, err := s.pool.Exec(ctx, query, installationID, manifestJSON, checksum, archiveBytes)
+	tag, err := db.Exec(ctx, query, installationID, manifestJSON, checksum, archiveBytes)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23503" {
@@ -585,31 +736,159 @@ func (s *InstallationStore) GetArchive(ctx context.Context, installationID int) 
 	return scanArchive(s.pool.QueryRow(ctx, query, installationID))
 }
 
+// archiveForRelease pairs the archive with the installation snapshot even
+// when a concurrent replacement uses the same manifest version.
+func (s *InstallationStore) archiveForRelease(ctx context.Context, installation *Installation) (*InstallationArchive, error) {
+	query := `SELECT ` + archiveColumns + ` FROM plugin_archives WHERE plugin_installation_id = $1
+		AND EXISTS (SELECT 1 FROM plugin_installations WHERE id = $1 AND version = $2 AND install_path = $3)`
+	archive, err := scanArchive(s.pool.QueryRow(ctx, query, installation.ID, installation.Version, installation.InstallPath))
+	if errors.Is(err, ErrArchiveNotFound) {
+		current, readErr := s.GetByID(ctx, installation.ID)
+		if errors.Is(readErr, ErrInstallationNotFound) || readErr == nil &&
+			(current.Version != installation.Version || current.InstallPath != installation.InstallPath) {
+			return nil, ErrInstallationChanged
+		}
+	}
+	return archive, err
+}
+
+// repairArchive persists a reconstructed legacy zip only while its original
+// archive still exists. It may race a replacement or an uninstall.
+func (s *InstallationStore) repairArchive(ctx context.Context, original *InstallationArchive, archive []byte) error {
+	_, err := s.pool.Exec(ctx, `UPDATE plugin_archives SET archive_bytes = $2, updated_at = NOW()
+		WHERE plugin_installation_id = $1 AND updated_at = $3 AND archive_bytes = $4`,
+		original.InstallationID, archive, original.UpdatedAt, original.Bytes)
+	return err
+}
+
 func (s *InstallationStore) Delete(ctx context.Context, id int) error {
-	installation, err := s.GetByID(ctx, id)
+	return s.DeleteThen(ctx, id, nil)
+}
+
+// DeleteThen deletes installation id like Delete, and runs afterCommit once
+// the delete has committed and before the plugin's files are removed: the
+// caller stops the plugin there, so a refused delete never stopped it and its
+// files go only once it no longer runs.
+//
+// A store on a caller's transaction (WithTx) cannot take a callback: its
+// delete only releases a savepoint, and the caller's transaction can still
+// roll it back.
+func (s *InstallationStore) DeleteThen(ctx context.Context, id int, afterCommit func()) error {
+	if _, inTx := s.pool.(pgx.Tx); inTx && afterCommit != nil {
+		return errDeleteThenInTx
+	}
+	installation, err := s.deleteWithIdentityRetry(ctx, id)
 	if err != nil {
 		return err
 	}
-	// Guard at the store, not only the HTTP handler: deleting the reserved
-	// builtin row would cascade through every builtin chain row and RemoveAll
-	// the (sentinel) install dir.
-	if installation.IsBuiltin() {
-		return ErrBuiltinInstallationImmutable
+	if afterCommit != nil {
+		afterCommit()
 	}
 
-	tag, err := s.pool.Exec(ctx, `DELETE FROM plugin_installations WHERE id = $1`, id)
-	if err != nil {
-		return fmt.Errorf("deleting plugin installation: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return ErrInstallationNotFound
-	}
-
-	if err := removeInstallationFiles(ctx, installation); err != nil {
-		return fmt.Errorf("removing plugin installation files: %w", err)
+	if _, inTx := s.pool.(pgx.Tx); !inTx {
+		if err := s.archiveCache.retire(installation, nil); err != nil {
+			slog.WarnContext(ctx, "remove uninstalled plugin files", "component", "plugins", "installation_id", id, "error", err)
+		}
 	}
 
 	return nil
+}
+
+// errDeleteThenInTx refuses DeleteThen with a callback on a store that runs
+// in a caller's transaction, where nothing commits yet.
+var errDeleteThenInTx = errors.New("plugins: DeleteThen with an after-commit callback needs a pool-backed store")
+
+// ErrInstallationBusy answers an uninstall that found the plugin's sign-in
+// identities held by another change on every bounded attempt: nothing was
+// changed, and repeating it in a moment succeeds.
+var ErrInstallationBusy = errors.New("the plugin's sign-in identities are being changed; try again")
+
+// sqlStateLockNotAvailable is Postgres's lock_not_available, what NOWAIT
+// answers when a row is already locked.
+const sqlStateLockNotAvailable = "55P03"
+
+// errIdentitiesHeld is one attempt finding an identity row already locked.
+var errIdentitiesHeld = errors.New("plugin identities are locked")
+
+// Uninstall attempts and the pause between them. The pauses add about 150 ms
+// in all. Each attempt still waits, with no timeout of its own, for the
+// plugin-bindings lock, then the installation row, then the server-settings
+// lock; the call ends when those are free or when ctx is canceled (for an
+// admin request, when the client or a proxy in front of it disconnects).
+const (
+	deleteIdentityAttempts = 3
+	deleteIdentityBackoff  = 50 * time.Millisecond
+)
+
+// deleteWithIdentityRetry runs the delete transaction, retrying a bounded
+// number of times when the installation's identities are held. The delete
+// holds the server-settings lock (signInGuard) and its cascade removes the
+// installation's plugin_auth_identities rows; an unlink and an account delete
+// lock an identity first and then wait for the settings lock. To add no lock
+// cycle with them the delete never waits for an identity while it holds the
+// settings lock: it takes them with NOWAIT, in id order, before the DELETE,
+// and rolls the whole transaction back (releasing the settings lock) if one
+// is held.
+func (s *InstallationStore) deleteWithIdentityRetry(ctx context.Context, id int) (*Installation, error) {
+	for attempt := 1; ; attempt++ {
+		installation, err := s.deleteOnce(ctx, id)
+		if !errors.Is(err, errIdentitiesHeld) {
+			return installation, err
+		}
+		if attempt == deleteIdentityAttempts {
+			return nil, ErrInstallationBusy
+		}
+		timer := time.NewTimer(time.Duration(attempt) * deleteIdentityBackoff)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return nil, ctx.Err()
+		case <-timer.C:
+		}
+	}
+}
+
+func (s *InstallationStore) deleteOnce(ctx context.Context, id int) (*Installation, error) {
+	var installation *Installation
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if err := lockAuthBindings(ctx, tx); err != nil {
+			return err
+		}
+		if err := lockPluginInstallation(ctx, tx, id); err != nil {
+			return err
+		}
+		var err error
+		installation, err = s.WithTx(tx).GetByID(ctx, id)
+		if err != nil {
+			return err
+		}
+		if installation.IsBuiltin() {
+			return ErrBuiltinInstallationImmutable
+		}
+		ownership, err := LoadProvisionOwnership(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if ownership.Managed {
+			return &ManagedByEnvironmentError{Field: managedInstallationField}
+		}
+		guard, err := beginSignInGuard(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `SELECT id FROM plugin_auth_identities WHERE plugin_installation_id = $1
+			ORDER BY id FOR UPDATE NOWAIT`, id); err != nil {
+			if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == sqlStateLockNotAvailable {
+				return errIdentitiesHeld
+			}
+			return fmt.Errorf("locking plugin identities: %w", err)
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM plugin_installations WHERE id = $1`, id); err != nil {
+			return fmt.Errorf("deleting plugin installation: %w", err)
+		}
+		return guard.finish(ctx, tx)
+	})
+	return installation, err
 }
 
 func (s *InstallationStore) replaceCapabilities(

@@ -70,6 +70,14 @@ var availabilityOrdinalGuard = fmt.Sprintf(
 var availabilityKeyExpr = fmt.Sprintf(
 	`e.season_number * %d + e.episode_number`, episodeKeySeasonMultiplier)
 
+// presentEpisodeFileSQL is true when episode e has a file that is not
+// missing: the availability test Home's Next Up lookup uses
+// (catalog.buildListNextUpQuery's next_ep lateral), shared by nextUpEpisode
+// and the fanout rule so both agree on which episodes are available.
+const presentEpisodeFileSQL = `EXISTS (
+			SELECT 1 FROM media_files mf
+			WHERE mf.episode_id = e.content_id AND mf.missing_since IS NULL)`
+
 // RecordAvailabilityForLibrary inserts episode_availability rows for every
 // episode currently present in the library (one-way, idempotent) and, when
 // emitEvents is true, creates release events for the newly inserted rows.
@@ -117,6 +125,69 @@ func (r *ReleaseRepository) RecordAvailabilityForPaths(ctx context.Context, libr
 		  AND (` + strings.Join(scopeConds, " OR ") + `)
 		ON CONFLICT DO NOTHING` + availabilityReturning
 	return r.recordAvailability(ctx, libraryID, emitEvents, query, args)
+}
+
+// RekeyEpisodeAvailability gives the availability rows of the series'
+// episodes the numbers the episodes have now, inside tx, keeping when each
+// became available: an episode order change moves episodes to new numbers,
+// and a row left on the old key would stop the episode that takes those
+// numbers from ever being recorded. released_at moves with the row, so Next
+// Up still treats a moved episode as released. Where another row already
+// holds an episode's new key, that row stays and keeps the earlier
+// available_at, with the released_at that goes with it.
+func RekeyEpisodeAvailability(ctx context.Context, tx pgx.Tx, seriesID string, episodeIDs []string) error {
+	if len(episodeIDs) == 0 {
+		return nil
+	}
+	// Delete first, then insert: the episodes can trade keys.
+	rows, err := tx.Query(ctx, `
+		DELETE FROM episode_availability
+		WHERE series_id = $1 AND episode_id = ANY($2::text[])
+		RETURNING library_id, episode_id, available_at, created_at, released_at`, seriesID, episodeIDs)
+	if err != nil {
+		return fmt.Errorf("rekey episode availability: %w", err)
+	}
+	var libraries []int32
+	var episodes []string
+	var availableAt, createdAt []time.Time
+	var releasedAt []*time.Time
+	for rows.Next() {
+		var library int32
+		var episode string
+		var available, created time.Time
+		var released *time.Time
+		if err := rows.Scan(&library, &episode, &available, &created, &released); err != nil {
+			rows.Close()
+			return fmt.Errorf("rekey episode availability: %w", err)
+		}
+		libraries, episodes = append(libraries, library), append(episodes, episode)
+		availableAt, createdAt = append(availableAt, available), append(createdAt, created)
+		releasedAt = append(releasedAt, released)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("rekey episode availability: %w", err)
+	}
+	if len(episodes) == 0 {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO episode_availability
+			(library_id, episode_id, series_id, season_number, episode_number, episode_key, available_at, created_at, released_at)
+		SELECT v.library_id, e.content_id, e.series_id, e.season_number, e.episode_number,
+		       `+availabilityKeyExpr+`, v.available_at, v.created_at, v.released_at
+		FROM unnest($1::int[], $2::text[], $3::timestamptz[], $4::timestamptz[], $5::timestamptz[])
+		     AS v(library_id, episode_id, available_at, created_at, released_at)
+		JOIN episodes e ON e.content_id = v.episode_id
+		WHERE `+availabilityOrdinalGuard+`
+		ON CONFLICT (library_id, series_id, episode_key) DO UPDATE
+		SET available_at = LEAST(episode_availability.available_at, EXCLUDED.available_at),
+		    released_at = CASE WHEN EXCLUDED.available_at < episode_availability.available_at
+		                       THEN EXCLUDED.released_at ELSE episode_availability.released_at END`,
+		libraries, episodes, availableAt, createdAt, releasedAt); err != nil {
+		return fmt.Errorf("rekey episode availability: %w", err)
+	}
+	return nil
 }
 
 // IsContentSeeded reports whether availability seeding completed for the
@@ -643,6 +714,28 @@ func (r *ReleaseRepository) RepeatedFromOtherLibraries(ctx context.Context, tx p
 		repeated[id] = struct{}{}
 	}
 	return repeated, nil
+}
+
+// HighestListedEpisodeKeyBelow returns the highest key below episodeKey among
+// the episodes the catalog lists for the series, with or without a file, or
+// nil when there is none. EvaluateRecipient takes it as highestBelow: an
+// event's episode is the one a profile waits for only when the profile's
+// cursor is above it. A listed episode whose file has not arrived therefore
+// holds its place, and a later episode landing first does not notify. It
+// reads every library, as Home's Next Up lookup does. Must run inside the
+// caller's transaction.
+func (r *ReleaseRepository) HighestListedEpisodeKeyBelow(ctx context.Context, tx pgx.Tx, seriesID string, episodeKey int) (*int, error) {
+	var highest *int
+	err := tx.QueryRow(ctx, `
+		SELECT MAX(`+availabilityKeyExpr+`) FROM episodes e
+		WHERE e.series_id = $1
+		  AND `+availabilityOrdinalGuard+`
+		  AND `+availabilityKeyExpr+` < $2`,
+		seriesID, episodeKey).Scan(&highest)
+	if err != nil {
+		return nil, fmt.Errorf("find highest listed episode below %d: %w", episodeKey, err)
+	}
+	return highest, nil
 }
 
 // EarlierEpisodeCopies returns, for each episode event, the other libraries

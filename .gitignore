@@ -1,5 +1,6 @@
 # Binary
 /prairie
+/prairie-darwin-arm64
 *.exe
 
 # Rust tool build outputs (committed artifacts live under internal/)

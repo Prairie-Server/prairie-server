@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -41,6 +41,7 @@ const JELLYFIN_ADVANCED_KEYS = [
   "jellyfin_compat.emulated_server_version",
   "jellyfin_compat.session_ttl",
   "jellyfin_compat.playback_session_ttl",
+  "jellyfin_compat.address_stream_grant_enabled",
   "jellyfin_compat.web_version",
   "jellyfin_compat.web_install_dir",
 ];
@@ -156,7 +157,11 @@ function StatusLine({
   const t = useT();
   return (
     <div className="flex min-h-9 items-center justify-between gap-4 py-2 text-sm">
-      <span className="text-muted-foreground">{label}</span>
+      <span
+        className={mono ? "text-muted-foreground max-w-[60%] shrink-0" : "text-muted-foreground"}
+      >
+        {label}
+      </span>
       <span className={mono ? "max-w-[60%] truncate font-mono text-xs" : "text-end"}>
         {typeof value === "boolean"
           ? value
@@ -178,6 +183,22 @@ export default function CompatibilityProxiesSettings() {
   const removeWeb = useRemoveJellyfinCompatWeb();
   const updateCompatSettings = useUpdateJellyfinCompatSettings();
   const status = statusQuery.data;
+  // Switching the API off also turns Jellyfin Web off (setJellyfinAPIEnabled),
+  // as the server's own Jellyfin settings endpoint does. That edit has no field
+  // here, so it stays only while an API switch-off is staged: flipping the
+  // switch back, switching off an API that is already off, or the environment
+  // taking the switch over (the form then drops its draft) takes it back.
+  // A layout effect, so the save bar never paints the extra count.
+  const webOffAlone =
+    form.isDirty("jellyfin_compat.web_enabled") &&
+    !(
+      form.isDirty("jellyfin_compat.enabled") &&
+      form.getValue("jellyfin_compat.enabled") === "false"
+    );
+  const { resetValue } = form;
+  useLayoutEffect(() => {
+    if (webOffAlone) resetValue("jellyfin_compat.web_enabled");
+  }, [webOffAlone, resetValue]);
 
   if (form.isLoading || statusQuery.isLoading)
     return (
@@ -244,11 +265,13 @@ export default function CompatibilityProxiesSettings() {
             onChange={setJellyfinAPIEnabled}
             disabled={form.isSaving}
             restartRequired={restartKeys.has("jellyfin_compat.enabled")}
+            managedByEnv={form.envVar("jellyfin_compat.enabled")}
           />
 
           <SettingField
             label={t("web.admin.settings.compatibilityProxies.jellyfin.address")}
             hint={PUBLIC_URL_HINT}
+            dir="ltr"
             value={publicURL}
             onChange={(v) => form.setValue("jellyfin_compat.public_url", v)}
             status={
@@ -259,10 +282,11 @@ export default function CompatibilityProxiesSettings() {
               ) : undefined
             }
             restartRequired={restartKeys.has("jellyfin_compat.public_url")}
+            managedByEnv={form.envVar("jellyfin_compat.public_url")}
           />
 
           {status?.last_error && (
-            <div className="bg-destructive/10 text-destructive my-3 flex items-start gap-2 rounded-lg px-3 py-2 text-sm">
+            <div className="bg-destructive/10 text-destructive-label my-3 flex items-start gap-2 rounded-lg px-3 py-2 text-sm">
               <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
               <span>{status.last_error}</span>
             </div>
@@ -435,7 +459,7 @@ export default function CompatibilityProxiesSettings() {
               id="compatibility.jellyfin.web-details"
               title={t("web.admin.settings.compatibilityProxies.details.title")}
             >
-              <div className="grid gap-x-8 py-2 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-x-8 py-2 md:grid-cols-2">
                 <StatusLine
                   label={t("web.admin.settings.compatibilityProxies.details.apiState")}
                   value={status ? statusLabel(status.api_state) : ""}
@@ -513,6 +537,7 @@ export default function CompatibilityProxiesSettings() {
               value={form.getValue("jellyfin_compat.server_name")}
               onChange={(v) => form.setValue("jellyfin_compat.server_name", v)}
               restartRequired={restartKeys.has("jellyfin_compat.server_name")}
+              managedByEnv={form.envVar("jellyfin_compat.server_name")}
             />
             <SettingFieldRow
               label={t("web.admin.settings.compatibilityProxies.advanced.serverId")}
@@ -554,6 +579,16 @@ export default function CompatibilityProxiesSettings() {
               restartRequired={restartKeys.has("jellyfin_compat.playback_session_ttl")}
             />
             <SettingField
+              label={t("web.admin.settings.compatibilityProxies.advanced.addressStreamGrant")}
+              type="toggle"
+              description={t(
+                "web.admin.settings.compatibilityProxies.advanced.addressStreamGrantDescription",
+              )}
+              value={form.getValue("jellyfin_compat.address_stream_grant_enabled")}
+              onChange={(v) => form.setValue("jellyfin_compat.address_stream_grant_enabled", v)}
+              restartRequired={restartKeys.has("jellyfin_compat.address_stream_grant_enabled")}
+            />
+            <SettingField
               label={t("web.admin.settings.compatibilityProxies.advanced.webVersion")}
               // The effective default (DefaultJellyfinWebVersion) refills an
               // emptied field, and Install sends what the field shows, so
@@ -568,6 +603,7 @@ export default function CompatibilityProxiesSettings() {
             <SettingField
               label={t("web.admin.settings.compatibilityProxies.advanced.webDir")}
               description={t("web.admin.settings.compatibilityProxies.advanced.webDirDescription")}
+              dir="ltr"
               value={form.getValue("jellyfin_compat.web_install_dir")}
               onChange={(v) => form.setValue("jellyfin_compat.web_install_dir", v)}
               restartRequired={restartKeys.has("jellyfin_compat.web_install_dir")}
@@ -588,6 +624,7 @@ export default function CompatibilityProxiesSettings() {
             value={form.getValue("audiobookshelf_compat.enabled")}
             onChange={(v) => form.setValue("audiobookshelf_compat.enabled", v)}
             restartRequired={restartKeys.has("audiobookshelf_compat.enabled")}
+            managedByEnv={form.envVar("audiobookshelf_compat.enabled")}
           />
         </FieldGroup>
       </div>

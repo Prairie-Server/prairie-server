@@ -96,6 +96,7 @@ services:
       PORT: "8080"
       JF_PORT: "8096"
       ABS_PORT: "13378"
+      PRAIRIE_NET_DIRECT_UDP_PORT: ${PRAIRIE_NET_DIRECT_UDP_PORT:-8094}
       # The account that runs Prairie and owns its directories. It needs read
       # access to the media. To start without root instead, see
       # https://siloserver.org/docs/docker#run-prairie-without-root
@@ -114,6 +115,9 @@ services:
       - "${PORT:-8090}:8080"
       - "${JF_PORT:-8096}:8096"
       - "${ABS_PORT:-13378}:13378"
+      # Direct connections. The engine advertises the UDP port it binds, so the
+      # host and container ports must be equal; one variable sets both.
+      - "${PRAIRIE_NET_DIRECT_UDP_PORT:-8094}:${PRAIRIE_NET_DIRECT_UDP_PORT:-8094}/udp"
     volumes:
       - ${MEDIA_ROOT:?Set MEDIA_ROOT in .env to the host media path}:${MEDIA_CONTAINER_ROOT:-/mnt/media}:ro
       - ${PRAIRIE_DATA_ROOT:-/opt/prairie}/plugins:/var/lib/prairie/plugins
@@ -145,6 +149,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # .env also carries the server settings an operator sets from the
+    # environment (PRAIRIE_PUBLIC_URL, PRAIRIE_SMTP_HOST, ...); .env.example lists them.
     env_file:
       - path: .env
         required: false

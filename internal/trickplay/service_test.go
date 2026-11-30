@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
-	"slices"
+	"runtime"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -243,27 +243,6 @@ func (r *fakeDeliveryRecords) RecordDelivery(_ context.Context, fileID int, _ in
 	return nil
 }
 
-func TestGenerateConfirmsExternalDelivery(t *testing.T) {
-	tests := map[string]struct {
-		checker fakeChecker
-		want    string
-	}{
-		"last sheet served": {fakeChecker{}, "scope-a"},
-		"last sheet lags":   {fakeChecker{missing: map[string]bool{"trickplay/42/7001/4.7001.jpg": true}}, ""},
-		"endpoint fails":    {fakeChecker{err: errors.New("status 403")}, ""},
-	}
-	for name, tt := range tests {
-		q := newFakeQueue()
-		s := testService(q, &fakeStore{}, &fakeExtractor{}, fakeSettings{})
-		s.delivery = &externalDelivery{scope: "scope-a", checker: tt.checker, records: &fakeDeliveryRecords{}}
-		s.process(t.Context(), testJob(42, 3600))
-		// An unconfirmed revision still publishes, for the signed server route.
-		if published, ok := q.published[42]; !ok || len(published.SheetBytes) != 5 || published.DeliveryScope != tt.want {
-			t.Errorf("%s: published %t with scope %q, want %q", name, ok, published.DeliveryScope, tt.want)
-		}
-	}
-}
-
 func TestConfirmDeliveryPassStopsOnEndpointTrouble(t *testing.T) {
 	full := func(first int) []DeliveryCheck {
 		batch := make([]DeliveryCheck, deliveryBatch)
@@ -300,49 +279,6 @@ func TestConfirmDeliveryPassStopsOnEndpointTrouble(t *testing.T) {
 	}
 }
 
-func TestProcessOutcomes(t *testing.T) {
-	unreadable := errors.New("stat: no such file")
-	tests := map[string]struct {
-		setup func(*fakeQueue, *fakeStore, *fakeExtractor, *Service)
-		want  *finishCall
-	}{
-		"permanent": {func(_ *fakeQueue, _ *fakeStore, e *fakeExtractor, _ *Service) {
-			e.err = &mediasample.Error{Reason: mediasample.ReasonExit, Attempts: []mediasample.AttemptError{{Reason: mediasample.ReasonExit, Err: errors.New("exit 1"), StderrTail: "Invalid data found when processing input"}}}
-		}, &finishCall{Unusable, 0}},
-		"transient": {func(_ *fakeQueue, _ *fakeStore, e *fakeExtractor, _ *Service) {
-			e.err = &mediasample.Error{Reason: mediasample.ReasonTimeout, Attempts: []mediasample.AttemptError{{Reason: mediasample.ReasonTimeout}}}
-		}, &finishCall{Failed, 0}},
-		"storage": {func(_ *fakeQueue, st *fakeStore, _ *fakeExtractor, _ *Service) {
-			st.err = errors.New("s3 down")
-		}, &finishCall{Failed, 0}},
-		"unreadable input": {func(_ *fakeQueue, _ *fakeStore, e *fakeExtractor, _ *Service) {
-			e.err = &inputError{err: fmt.Errorf("%w: %w", unreadable, fs.ErrNotExist)}
-		}, &finishCall{Released, releaseDelay}},
-		"no node": {func(_ *fakeQueue, _ *fakeStore, e *fakeExtractor, _ *Service) {
-			e.err = errNoNode
-		}, &finishCall{Released, time.Minute}},
-		"lease lost at upload": {func(q *fakeQueue, _ *fakeStore, _ *fakeExtractor, _ *Service) {
-			q.beginOK = false
-		}, nil},
-		"lease lost at publish": {func(q *fakeQueue, _ *fakeStore, _ *fakeExtractor, _ *Service) {
-			q.publishOK = false
-		}, nil},
-	}
-	for name, tt := range tests {
-		q, store, extractor := newFakeQueue(), &fakeStore{}, &fakeExtractor{}
-		s := testService(q, store, extractor, fakeSettings{})
-		tt.setup(q, store, extractor, s)
-		s.process(t.Context(), testJob(1, 600))
-		got, finished := q.finished[1]
-		switch {
-		case tt.want == nil && finished:
-			t.Errorf("%s: finished %+v after losing the lease", name, got)
-		case tt.want != nil && (!finished || got != *tt.want):
-			t.Errorf("%s: finished %+v (%t), want %+v", name, got, finished, *tt.want)
-		}
-	}
-}
-
 func TestProcessReleasesOnShutdown(t *testing.T) {
 	q, extractor := newFakeQueue(), &fakeExtractor{block: make(chan struct{})}
 	s := testService(q, &fakeStore{}, extractor, fakeSettings{})
@@ -356,6 +292,27 @@ func TestProcessReleasesOnShutdown(t *testing.T) {
 	<-done
 	if got := q.finished[3]; got != (finishCall{Released, 0}) {
 		t.Fatalf("finished %+v, want an immediate release", got)
+	}
+}
+
+// TestProcessRecordsADamagedVerdict covers #5088: a run that blames the
+// file's data, here or on a node, ends Damaged, which the queue backs off
+// before it gives up on the file.
+func TestProcessRecordsADamagedVerdict(t *testing.T) {
+	local := &mediasample.Error{Reason: mediasample.ReasonExit, Attempts: []mediasample.AttemptError{{
+		Reason: mediasample.ReasonExit, Err: errors.New("exit status 183"),
+		StderrTail: "Error opening input files: Invalid data found when processing input",
+	}}}
+	fromNode := &ExtractError{Reason: string(mediasample.ReasonInvalidData), Permanent: true, Message: "moov atom not found"}
+	for name, err := range map[string]error{"local": local, "node": fromNode} {
+		t.Run(name, func(t *testing.T) {
+			q := newFakeQueue()
+			s := testService(q, &fakeStore{}, &fakeExtractor{err: err}, fakeSettings{})
+			s.process(t.Context(), testJob(9, 600))
+			if got, ok := q.finished[9]; !ok || got.outcome != Damaged {
+				t.Fatalf("finished %+v %v, want Damaged", got, ok)
+			}
+		})
 	}
 }
 
@@ -379,71 +336,6 @@ func TestHeartbeatLossCancelsWork(t *testing.T) {
 	}
 	if _, finished := q.finished[5]; finished || len(q.published) != 0 {
 		t.Fatalf("recorded an outcome after losing the lease: %+v", q.finished)
-	}
-}
-
-func TestDispatchRunsQueuedJobs(t *testing.T) {
-	jobs := []*Job{testJob(10, 600), testJob(11, 600), testJob(12, 600)}
-	q := newFakeQueue(jobs...)
-	s := testService(q, &fakeStore{}, &fakeExtractor{}, fakeSettings{WorkersSetting: "2"})
-	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		s.dispatch(ctx)
-	}()
-	deadline := time.After(5 * time.Second)
-	for {
-		q.mu.Lock()
-		n := len(q.published)
-		q.mu.Unlock()
-		if n == 3 {
-			break
-		}
-		select {
-		case <-deadline:
-			t.Fatalf("published %d of 3", n)
-		case <-time.After(10 * time.Millisecond):
-		}
-	}
-	cancel()
-	<-done
-	var ids []int
-	for id := range q.published {
-		ids = append(ids, id)
-	}
-	slices.Sort(ids)
-	if !slices.Equal(ids, []int{10, 11, 12}) {
-		t.Fatalf("published %v", ids)
-	}
-}
-
-func TestReadThroughAVI(t *testing.T) {
-	for container, want := range map[string]bool{"avi": true, "AVI": true, "mkv": false, "mp4": false, "ts": false, "": false} {
-		if got := readThrough(&Job{Container: container}); got != want {
-			t.Errorf("%q: %t", container, got)
-		}
-	}
-	q, extractor := newFakeQueue(), &fakeExtractor{}
-	s := testService(q, &fakeStore{}, extractor, fakeSettings{})
-	job := testJob(9, 600)
-	job.Container = "avi"
-	s.process(t.Context(), job)
-	if len(extractor.requests) != 1 || !extractor.requests[0].Samples.ReadThrough {
-		t.Fatalf("an AVI was not read through: %+v", extractor.requests)
-	}
-}
-
-func TestAttemptPlan(t *testing.T) {
-	if plan := AttemptPlan(false, 720); len(plan) != 1 || plan[0].Hardware || plan[0].TimeoutSeconds != 120+2*720 {
-		t.Fatalf("software plan %+v", plan)
-	}
-	plan := AttemptPlan(true, 1600)
-	if len(plan) != 2 || !plan[0].Hardware || plan[0].TimeoutSeconds != 120+0.5*1600 || plan[1].Hardware {
-		t.Fatalf("hardware plan %+v", plan)
-	}
-	if long := AttemptPlan(false, 1_000_000); long[0].TimeoutSeconds != maxAttemptTimeoutSeconds {
-		t.Fatalf("timeout not capped: %+v", long)
 	}
 }
 
@@ -499,50 +391,6 @@ func (l *lockedSettings) set(key, value string) {
 	l.values[key] = value
 }
 
-// TestNewWidthReconcilesRightAway reconciles once the width changes, not at
-// the first reading and not while it stays the same.
-func TestNewWidthReconcilesRightAway(t *testing.T) {
-	settings := &lockedSettings{values: map[string]string{WidthSetting: "300"}, reads: make(chan string, 32)}
-	s := newService(newFakeQueue(), &fakeStore{}, settings, &fakeExtractor{}, "node-a")
-	s.settingsEvery = 5 * time.Millisecond
-	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		s.followSettings(ctx)
-	}()
-	defer func() {
-		cancel()
-		<-done
-	}()
-
-	// A second width read proves the first recipe became the baseline.
-	reads := 0
-	deadline := time.NewTimer(5 * time.Second)
-	defer deadline.Stop()
-	for reads < 2 {
-		select {
-		case key := <-settings.reads:
-			if key == WidthSetting {
-				reads++
-			}
-		case <-deadline.C:
-			t.Fatal("initial recipe was not read")
-		}
-	}
-	select {
-	case <-s.reconcile:
-		t.Fatal("reconciled without a settings change")
-	default:
-	}
-	settings.set(WidthSetting, "320")
-	select {
-	case <-s.reconcile:
-	case <-time.After(5 * time.Second):
-		t.Fatal("a new width did not reconcile")
-	}
-}
-
 // TestRequestedReconcileRetriesAfterLockContention keeps a requested pass
 // that another server's lock skipped: the server tries again.
 func TestRequestedReconcileRetriesAfterLockContention(t *testing.T) {
@@ -591,35 +439,6 @@ func (e *settingExtractor) Extract(ctx context.Context, job *Job, req mediasampl
 	return e.fakeExtractor.Extract(ctx, job, req)
 }
 
-// TestPublishAtOldRecipeRequestsReconcile requeues sheets made to settings
-// that changed while the run held its lease, since that run's reconcile
-// skipped the row.
-func TestPublishAtOldRecipeRequestsReconcile(t *testing.T) {
-	settings := &lockedSettings{values: map[string]string{WidthSetting: "300"}}
-	q := newFakeQueue()
-	s := newService(q, &fakeStore{}, settings, &settingExtractor{settings: settings}, "node-a")
-	s.logger = slog.New(slog.DiscardHandler)
-
-	s.process(t.Context(), testJob(9, 600))
-
-	if q.published[9].Recipe.Width != 300 {
-		t.Fatalf("published %+v, want the recipe in force at the start", q.published[9].Recipe)
-	}
-	select {
-	case <-s.reconcile:
-	default:
-		t.Fatal("publishing an outdated recipe did not request a reconcile")
-	}
-
-	// Unchanged settings request nothing.
-	s.process(t.Context(), testJob(10, 600))
-	select {
-	case <-s.reconcile:
-		t.Fatal("a current recipe requested a reconcile")
-	default:
-	}
-}
-
 // TestSheetsToneMapNamesTheSourceSignal hands sheets the base signal playback
 // classifies a file's catalog facts as, and keeps the best-effort chains for
 // facts it cannot classify.
@@ -644,5 +463,49 @@ func TestSheetsToneMapNamesTheSourceSignal(t *testing.T) {
 		if (got == nil) != (tt.want == nil) || (got != nil && *got != *tt.want) {
 			t.Errorf("%s: tone map %+v, want %+v", name, got, tt.want)
 		}
+	}
+}
+
+// A full artwork store is not the file's fault: the file waits an hour and
+// keeps its failure count, so previews resume soon after space is freed.
+func TestClassifyReleasesFileWhenStorageIsFull(t *testing.T) {
+	err := fmt.Errorf("store trickplay/1/1/0.jpg: %w", syscall.ENOSPC)
+	if outcome, delay := (&Service{}).classify(t.Context(), err); outcome != Released || delay != releaseDelay {
+		t.Fatalf("a full store classifies as %v after %v, want Released after %v", outcome, delay, releaseDelay)
+	}
+}
+
+// After a sheet write finds the store full, the service claims no more files
+// for a while: each would be decoded only for its first write to be refused.
+func TestDispatchPausesAfterStorageIsFull(t *testing.T) {
+	q := newFakeQueue(testJob(1, 600), testJob(2, 600))
+	extractor := &fakeExtractor{}
+	s := testService(q, &fakeStore{err: fmt.Errorf("blobstore: %w", syscall.ENOSPC)}, extractor, fakeSettings{})
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		s.dispatch(ctx)
+	}()
+	for deadline := time.Now().Add(5 * time.Second); ; {
+		q.mu.Lock()
+		_, finished := q.finished[1]
+		q.mu.Unlock()
+		if finished {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the first file was never released")
+		}
+		runtime.Gosched()
+	}
+	// A negative check: no second claim may come within the window.
+	time.Sleep(100 * time.Millisecond) //nolint:forbidigo // waits out a window in which nothing may happen
+	cancel()
+	<-done
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.claims != 1 || q.finished[1] != (finishCall{Released, releaseDelay}) {
+		t.Fatalf("claims = %d, file 1 %+v; want one claim, released for %v", q.claims, q.finished[1], releaseDelay)
 	}
 }

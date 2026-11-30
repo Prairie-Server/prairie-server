@@ -24,6 +24,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/libraryingest"
 	"github.com/prairie-server/prairie-server/internal/metadata"
 	"github.com/prairie-server/prairie-server/internal/models"
+	"github.com/prairie-server/prairie-server/internal/notifications"
 	"github.com/prairie-server/prairie-server/internal/plugins"
 	"github.com/prairie-server/prairie-server/internal/rootcheck"
 	"github.com/prairie-server/prairie-server/internal/scanner"
@@ -64,8 +65,11 @@ type LibraryHandler struct {
 	appCtx                     context.Context
 	EventBus                   cache.EventBus
 	EventsHub                  *evt.Hub
-	ScanRegistry               *evt.ScanRegistry
-	ScanQueue                  libraryScanQueuer
+	// RealtimeHub, when set, publishes catalog.library.changed when a
+	// library is turned on or off.
+	RealtimeHub  *notifications.Hub
+	ScanRegistry *evt.ScanRegistry
+	ScanQueue    libraryScanQueuer
 	// RealtimeMonitor, when set, reconciles real-time library monitoring
 	// right after a library create, update or delete handled on this node.
 	RealtimeMonitor libraryMonitorPoker
@@ -266,6 +270,8 @@ type updateLibraryRequest struct {
 	BoxSetsEnabled  *bool `json:"-"`
 	BoxSetMinMovies *int  `json:"-"`
 	BoxSetsInSearch *bool `json:"-"`
+	// EpisodeOrderProvider is set only by the v2 updateLibrary operation.
+	EpisodeOrderProvider *string `json:"-"`
 }
 
 // affectsTrickplay reports whether the update can change which of the
@@ -322,6 +328,8 @@ type libraryResponse struct {
 	BoxSetsEnabled  bool `json:"-"`
 	BoxSetMinMovies int  `json:"-"`
 	BoxSetsInSearch bool `json:"-"`
+	// EpisodeOrderProvider is read by the v2 library view only.
+	EpisodeOrderProvider string `json:"-"`
 }
 
 type libraryMountCheckRootResponse struct {
@@ -461,6 +469,7 @@ func toLibraryResponse(f *models.MediaFolder) libraryResponse {
 		BoxSetsEnabled:             f.BoxSetsEnabled,
 		BoxSetMinMovies:            f.BoxSetMinMovies,
 		BoxSetsInSearch:            f.BoxSetsInSearch,
+		EpisodeOrderProvider:       f.EpisodeOrderProvider,
 	}
 }
 

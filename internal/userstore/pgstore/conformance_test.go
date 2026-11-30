@@ -67,6 +67,17 @@ func TestPostgresUnmarkKeepsHistory(t *testing.T) {
 	storetest.RunPlayFinishedAfterUnmark(t, newUnmarkStore)
 }
 
+// TestPostgresImportedCompletionAfterSameSecondPartial runs the same-second
+// import conformance test against the Postgres backend; the SQLite backend
+// runs it in internal/userdb. Skips unless PRAIRIE_TEST_DATABASE_URL is set.
+func TestPostgresImportedCompletionAfterSameSecondPartial(t *testing.T) {
+	pool := testPool(t)
+	storetest.RunImportedCompletionAfterSameSecondPartial(t, func(t *testing.T) userstore.UserStore {
+		// Deleting the user cascades to every user-scoped table.
+		return newStore(pool, seedTestUser(t, pool, "conf-same-second-import"))
+	})
+}
+
 // TestPostgresAtomicJellycompatProgress runs the leaf UserData edit conformance
 // test against the Postgres backend; the SQLite backend runs it in
 // internal/userdb. A trigger scoped to this test's user rejects position 321.
@@ -137,6 +148,17 @@ func TestPostgresCompletedHistoryPage(t *testing.T) {
 	storetest.RunCompletedHistoryPage(t, func(t *testing.T) userstore.UserStore {
 		// Deleting the user cascades to every user-scoped table.
 		return newStore(pool, seedTestUser(t, pool, "conf-completedpage"))
+	})
+}
+
+// TestPostgresHistoryWitnessPrefersCompleted runs the same-second witness
+// tie against the Postgres backend, which compares plays by whole second.
+// Skips unless PRAIRIE_TEST_DATABASE_URL is set.
+func TestPostgresHistoryWitnessPrefersCompleted(t *testing.T) {
+	pool := testPool(t)
+	storetest.RunHistoryWitnessPrefersCompleted(t, func(t *testing.T) userstore.UserStore {
+		// Deleting the user cascades to every user-scoped table.
+		return newStore(pool, seedTestUser(t, pool, "conf-witnesscompleted"))
 	})
 }
 
@@ -372,5 +394,31 @@ func TestPostgresConcurrentProfileDeleteAndCollectionReorder(t *testing.T) {
 		if errors.As(reorderErr, &pgErr) && pgErr.Code == "40P01" {
 			t.Fatalf("round %d: ReorderCollections deadlocked: %v", round, reorderErr)
 		}
+	}
+}
+
+// TestPostgresCollectionsHolding runs the "Also in" membership conformance
+// test against the Postgres backend, then checks that another account's
+// collection holding the same title is never reported. The SQLite backend
+// runs the suite in internal/userdb.
+func TestPostgresCollectionsHolding(t *testing.T) {
+	pool := testPool(t)
+	store := newStore(pool, seedTestUser(t, pool, "conf-holding"))
+	storetest.RunCollectionsHolding(t, store)
+
+	other := newStore(pool, seedTestUser(t, pool, "conf-holding-other"))
+	c, err := other.CreateCollection(t.Context(), userstore.CreateCollectionInput{CreatorProfileID: "owner", Name: "Other account's", CollectionType: "manual"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := other.AddCollectionItem(t.Context(), c.ID, "title", 0); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.CollectionsHolding(t.Context(), "title")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(got, c.ID) {
+		t.Fatalf("collections holding title = %v, includes another account's %s", got, c.ID)
 	}
 }

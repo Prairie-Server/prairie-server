@@ -60,6 +60,17 @@ func BuildNotificationDisplay(row DeliveryRow) NotificationDisplay {
 		if row.SeriesID != nil && *row.SeriesID != "" {
 			display.URL = "/item/" + *row.SeriesID
 		}
+	case DeliveryTypeWatchlistAvailable:
+		display.Category = "watchlist_available"
+		display.Title = watchlistTitleAvailable
+		display.Body = "A title on your watchlist has arrived in the library."
+		if row.SeriesTitle != "" {
+			display.Title = row.SeriesTitle + " is now available"
+		}
+		if row.SeriesID != nil && *row.SeriesID != "" {
+			display.ThreadID = "item:" + *row.SeriesID
+			display.URL = "/item/" + *row.SeriesID
+		}
 	case DeliveryTypeRequestApproved:
 		flags := parseRequestFlags(row.ReasonFlags)
 		display.Category = "request_approved"
@@ -83,9 +94,17 @@ func BuildNotificationDisplay(row DeliveryRow) NotificationDisplay {
 			display.Body = "Reason: " + truncateDisplayText(flags.Reason, displayBodyMaxLen)
 		}
 		display.ThreadID = requestThreadID(flags)
+	case DeliveryTypeIssueResolved, DeliveryTypeIssueDismissed, DeliveryTypeIssueReply:
+		display = issueDisplay(row, display)
 	case DeliveryTypeWebhookAutoDisabled:
 		display.Category = "webhook_auto_disabled"
 		display.Title = "A webhook stopped working"
+		display.Body = "Open notification settings to fix it."
+		display.ThreadID = "settings:notifications"
+		display.URL = "/settings/notifications"
+	case DeliveryTypePluginDestinationAutoDisabled:
+		display.Category = "plugin_destination_auto_disabled"
+		display.Title = "A notification destination stopped working"
 		display.Body = "Open notification settings to fix it."
 		display.ThreadID = "settings:notifications"
 		display.URL = "/settings/notifications"

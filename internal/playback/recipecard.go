@@ -42,6 +42,12 @@ type RecipeCard struct {
 	RoutingEgress          string  `json:"routing_egress,omitempty"`
 	RoutingEgressNodeID    int     `json:"routing_egress_node_id,omitempty"`
 
+	// MediaTransport and PathGeneration mirror Session's connection
+	// attribution so a rebuilt session keeps it. Stored cards carry them;
+	// stream-token claims never do.
+	MediaTransport string `json:"media_transport,omitempty"`
+	PathGeneration uint64 `json:"path_generation,omitempty"`
+
 	// PlayMethod discriminates which serve path reconstructs this session
 	// (direct / remux / transcode). Empty decodes as PlayTranscode for
 	// back-compat with cards written before direct/remux were reconstructable.
@@ -71,6 +77,9 @@ type RecipeCard struct {
 	// AdaptationReasons is the admin views' account of why the route adapts,
 	// kept like the client metadata above and never projected into claims.
 	AdaptationReasons []string `json:"adaptation_reasons,omitempty"`
+	// Subtitle is the subtitle the committed plan delivers, kept for the
+	// admin views like AdaptationReasons.
+	Subtitle *SessionSubtitle `json:"subtitle,omitempty"`
 
 	// Header-authenticated recovery. A session that negotiated
 	// header_authenticated_media_v1 publishes no stream token, so the API keeps
@@ -122,6 +131,8 @@ type RecipeCard struct {
 	VideoRange                 string                 `json:"video_range,omitempty"`
 	CopyVideoMPEGTS            bool                   `json:"copy_video_mpegts,omitempty"`
 	KeyframePlaylist           bool                   `json:"keyframe_playlist,omitempty"`
+	KeyframePlanned            bool                   `json:"keyframe_planned,omitempty"`
+	KeyframePlanResume         bool                   `json:"keyframe_plan_resume,omitempty"`
 	SeekSeconds                float64                `json:"seek_seconds"`
 	StreamOriginSeconds        float64                `json:"stream_origin_seconds,omitempty"`
 	CopySeekAnchorResolved     bool                   `json:"copy_seek_anchor_resolved,omitempty"`
@@ -283,6 +294,8 @@ func NewRecipeCard(userID int, profileID string, mediaFileID int, transcodeNodeU
 		VideoRange:                 opts.VideoRange,
 		CopyVideoMPEGTS:            opts.CopyVideoMPEGTS,
 		KeyframePlaylist:           opts.KeyframePlaylist,
+		KeyframePlanned:            opts.KeyframePlanned,
+		KeyframePlanResume:         opts.KeyframePlanResume,
 		SeekSeconds:                opts.SeekSeconds,
 		StreamOriginSeconds:        opts.StreamOriginSeconds,
 		CopySeekAnchorResolved:     opts.CopySeekAnchorResolved,
@@ -394,6 +407,8 @@ func (c RecipeCard) TranscodeOpts(outputDir, ffmpegPath string, logSink FFmpegLo
 		VideoRange:                 c.VideoRange,
 		CopyVideoMPEGTS:            c.CopyVideoMPEGTS,
 		KeyframePlaylist:           c.KeyframePlaylist,
+		KeyframePlanned:            c.KeyframePlanned,
+		KeyframePlanResume:         c.KeyframePlanResume,
 		SeekSeconds:                c.SeekSeconds,
 		StreamOriginSeconds:        c.StreamOriginSeconds,
 		CopySeekAnchorResolved:     c.CopySeekAnchorResolved,
@@ -527,6 +542,7 @@ func (c RecipeCard) ToClaims() streamtoken.Claims {
 		VideoRange:                 c.VideoRange,
 		CopyVideoMPEGTS:            c.CopyVideoMPEGTS,
 		KeyframePlaylist:           c.KeyframePlaylist,
+		KeyframePlanResume:         c.KeyframePlanResume,
 		SeekSeconds:                c.SeekSeconds,
 		StreamOriginSeconds:        c.StreamOriginSeconds,
 		CopySeekAnchorResolved:     c.CopySeekAnchorResolved,
@@ -664,6 +680,7 @@ func RecipeCardFromClaims(c *streamtoken.Claims) RecipeCard {
 		VideoRange:                    c.VideoRange,
 		CopyVideoMPEGTS:               c.CopyVideoMPEGTS,
 		KeyframePlaylist:              c.KeyframePlaylist,
+		KeyframePlanResume:            c.KeyframePlanResume,
 		SeekSeconds:                   c.SeekSeconds,
 		StreamOriginSeconds:           c.StreamOriginSeconds,
 		CopySeekAnchorResolved:        c.CopySeekAnchorResolved,

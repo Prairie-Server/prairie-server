@@ -31,11 +31,12 @@ import { toast } from "sonner";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
+import { useMounted } from "@/hooks/useMounted";
 
 import { CreateInvitationForm } from "./CreateInvitationForm";
 import { ClaimLinkBox } from "./InvitationDisplay";
 import { InvitationList } from "./InvitationList";
-import { deliveryMessage, isLinkInvitation, useMounted } from "./invitationRules";
+import { deliveryMessage, isLinkInvitation } from "./invitationRules";
 import {
   FULL_SCREEN_DIALOG_CLASS,
   TOUCH_DIALOG_CLOSE_CLASS,
@@ -297,7 +298,7 @@ function InvitationManager() {
       {publicURLMissing && (
         <div className="flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
-          <p className="text-[13px] leading-relaxed">
+          <p className="text-[0.8125rem] leading-relaxed">
             {t("web.admin.settings.invitations.publicUrlMissing", {
               link: (chunks) => <SettingsLink to="/admin/settings/general">{chunks}</SettingsLink>,
             })}

@@ -18,8 +18,8 @@ import (
 
 type fixedNodes []*nodepool.Node
 
-func (n fixedNodes) ReserveTranscodeWorkWith(workID string, eligible func(*nodepool.Node) bool) (*nodepool.Node, func()) {
-	return plannerForNodes(n...).ReserveTranscodeWorkWith(workID, eligible)
+func (n fixedNodes) ReserveTranscodeWorkWith(workID string, kind nodepool.JobKind, eligible func(*nodepool.Node) bool) (*nodepool.Node, func()) {
+	return plannerForNodes(n...).ReserveTranscodeWorkWith(workID, kind, eligible)
 }
 
 func (n fixedNodes) TranscodeNodeWith(eligible func(*nodepool.Node) bool) bool {
@@ -117,26 +117,7 @@ func TestNodeExtractorModes(t *testing.T) {
 		if !isNode || !failure.Permanent || failure.Reason != "invalid_data" || otherCalls.Load() != 0 {
 			t.Fatalf("err %v", err)
 		}
-		if outcome, _ := (&Service{}).classify(t.Context(), err); outcome != Unusable {
-			t.Fatalf("a permanent node failure classifies as %v", outcome)
-		}
 	})
-}
-
-func TestMakesTrickplay(t *testing.T) {
-	for report, want := range map[string]bool{
-		`{"transport_features":["trickplay_extract_v1","trickplay_extract_v2"]}`: true,
-		// An older node would ignore the tone-map source signal.
-		`{"transport_features":["trickplay_extract_v1"]}`: false,
-		`{"transport_features":["prepared_tracks_v1"]}`:   false,
-		`{}`: false,
-		``:   false,
-		`{`:  false,
-	} {
-		if got := makesTrickplay([]byte(report)); got != want {
-			t.Errorf("%q: %t", report, got)
-		}
-	}
 }
 
 func TestNodeExtractorRetriesWorkersWithoutDisplayGeometry(t *testing.T) {

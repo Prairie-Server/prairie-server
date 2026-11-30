@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -18,6 +19,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"github.com/prairie-server/prairie-server/internal/artworkkey"
@@ -314,6 +316,28 @@ func (c *Cacher) CacheExtraStill(ctx context.Context, data []byte, extraID strin
 		ContentType: "extras",
 		ContentID:   extraID,
 		ImageType:   metadata.ImageStill,
+	})
+	if err != nil {
+		return "", "", err
+	}
+	return res.OriginalPath, res.Thumbhash, nil
+}
+
+// moviesContentType is the key segment of movie artwork.
+const moviesContentType = "movies"
+
+// CacheFramePoster stores a poster taken from a movie's own video under the
+// item's local keys, "local/movies/{contentID}/{hash}/poster/...", where local
+// sidecar posters and uploads go, with the same poster variants. The hash of
+// the bytes gives each frame its own key.
+func (c *Cacher) CacheFramePoster(ctx context.Context, data []byte, contentID string) (storedPath string, thumbhash string, err error) {
+	digest := sha256.Sum256(data)
+	res, err := c.CacheBytes(ctx, data, CacheRequest{
+		ProviderID:       "local",
+		ContentType:      moviesContentType,
+		ContentID:        contentID,
+		ImageType:        metadata.ImagePoster,
+		KeyDiscriminator: hex.EncodeToString(digest[:4]),
 	})
 	if err != nil {
 		return "", "", err
@@ -695,7 +719,9 @@ func putObjectWithRetry(ctx context.Context, putter ObjectPutter, key string, da
 		err := putter.Put(ctx, key, data)
 		if err != nil {
 			lastErr = err
-			if attempt == maxAttempts-1 {
+			// A full disk does not clear in a second; the job queue waits
+			// for space instead.
+			if attempt == maxAttempts-1 || errors.Is(err, syscall.ENOSPC) {
 				break
 			}
 			timer := time.NewTimer(time.Duration(attempt+1) * 500 * time.Millisecond)
@@ -794,11 +820,19 @@ func normalizeImageLanguage(language string) string {
 // and network limits: public addresses only, or the local network too when
 // ctx carries netguard.WithPrivateAccess.
 func (c *Cacher) downloadImage(ctx context.Context, rawURL string) ([]byte, error) {
+	return download(ctx, c.httpClient, rawURL, c.enforcePublicURLs, maxDownloadBytes)
+}
+
+// download is the one guarded artwork download: the image-cache job and the
+// remote poster fetcher both use it, so they share the timeout and the address
+// checks. It reads at most maxBytes, so a caller with a lower cap never
+// buffers more than it keeps.
+func download(ctx context.Context, client *http.Client, rawURL string, enforcePublicURLs bool, maxBytes int64) ([]byte, error) {
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("parse URL: %w", err)
 	}
-	if c.enforcePublicURLs {
+	if enforcePublicURLs {
 		if err := validateImageURLFor(ctx, parsed); err != nil {
 			return nil, err
 		}
@@ -811,7 +845,6 @@ func (c *Cacher) downloadImage(ctx context.Context, rawURL string) ([]byte, erro
 		return nil, fmt.Errorf("build request: %w", err)
 	}
 
-	client := c.httpClient
 	if client == nil {
 		client = newGuardedHTTPClient()
 	}
@@ -824,14 +857,17 @@ func (c *Cacher) downloadImage(ctx context.Context, rawURL string) ([]byte, erro
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("unexpected status %d", resp.StatusCode)
 	}
+	if resp.ContentLength > maxBytes {
+		return nil, fmt.Errorf("image exceeds %d byte limit: %w", maxBytes, ErrRemoteTooLarge)
+	}
 
-	limited := io.LimitReader(resp.Body, maxDownloadBytes+1)
+	limited := io.LimitReader(resp.Body, maxBytes+1)
 	data, err := io.ReadAll(limited)
 	if err != nil {
 		return nil, fmt.Errorf("read body: %w", err)
 	}
-	if int64(len(data)) > maxDownloadBytes {
-		return nil, fmt.Errorf("image exceeds %d byte limit", maxDownloadBytes)
+	if int64(len(data)) > maxBytes {
+		return nil, fmt.Errorf("image exceeds %d byte limit: %w", maxBytes, ErrRemoteTooLarge)
 	}
 
 	return data, nil

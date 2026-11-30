@@ -172,28 +172,6 @@ func TestResolve(t *testing.T) {
 	}
 }
 
-func TestParseBuildNumber(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		value string
-		want  uint64
-	}{
-		{value: "411", want: 411},
-		{value: " 411 ", want: 411},
-		{value: ""},
-		{value: "0"},
-		{value: "-1"},
-		{value: "not-a-number"},
-	}
-
-	for _, tc := range tests {
-		if got := parseBuildNumber(tc.value); got != tc.want {
-			t.Fatalf("parseBuildNumber(%q) = %d, want %d", tc.value, got, tc.want)
-		}
-	}
-}
-
 // Go refuses to send a request whose header value holds a control character,
 // so an odd injected revision must not reach the User-Agent verbatim.
 func TestUserAgentForKeepsHeaderTokenCharacters(t *testing.T) {

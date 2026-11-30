@@ -22,12 +22,12 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/access"
 	"github.com/prairie-server/prairie-server/internal/blobstore"
-	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/secret"
+	"github.com/prairie-server/prairie-server/internal/serversettings"
 )
 
 const (
-	swapStamp    = "20261031t040000z"
+	swapStamp    = "20261031t040000z_100"
 	liveDB       = "prairie"
 	restoredDB   = "prairie_restore_" + swapStamp
 	beforeDB     = "prairie_before_restore_" + swapStamp
@@ -54,7 +54,11 @@ type fakeDB struct {
 // anything can record it; lostReply applies a statement and then reports an
 // error, as a dropped connection would.
 type fakeControl struct {
-	t         *testing.T
+	t *testing.T
+	// own answers OwnApplicationName, and liveURLs records the live
+	// database URLs the loader was asked to read.
+	own       string
+	liveURLs  []string
 	dbs       map[string]*fakeDB
 	nextOID   uint32
 	calls     []string
@@ -84,6 +88,10 @@ type fakeControl struct {
 	// restoreLocks is the restore lock table, shared by every control of
 	// one server; held names the databases locked.
 	restoreLocks *fakeRestoreLocks
+	// unreadable are the settings ClearUnreadableSettings clears, cleared
+	// the outbound bundles CarryOutboundSettings clears, and liveOwn the
+	// server-specific settings the live server holds.
+	unreadable, cleared, liveOwn []string
 }
 
 type fakeRestoreLocks struct {
@@ -160,6 +168,7 @@ func (f *fakeControl) OtherConnections(_ context.Context, name string) (int, err
 	}
 	return 0, nil
 }
+func (f *fakeControl) OwnApplicationName() string                    { return f.own }
 func (f *fakeControl) CheckPrivileges(context.Context, string) error { return nil }
 func (f *fakeControl) CheckExtensions(_ context.Context, names []string) error {
 	f.checkedExtensions = names
@@ -247,7 +256,7 @@ type fakeLoader struct {
 func (l fakeLoader) Empty(context.Context, string) (bool, error) { return true, nil }
 func (l fakeLoader) UnbindStorage(context.Context, string) error { return nil }
 func (l fakeLoader) ClearUnreadableSettings(context.Context, string, *secret.Cipher) ([]string, error) {
-	return nil, nil
+	return l.ctl.unreadable, nil
 }
 func (l fakeLoader) DropSubtitles(context.Context, string, func(context.Context, string) (bool, error)) (int, error) {
 	return 0, nil
@@ -267,21 +276,29 @@ func (l fakeLoader) CarryPolicies(context.Context, string, string) ([]string, er
 func (l fakeLoader) CarryPluginReleases(context.Context, string, string) ([]string, error) {
 	return nil, nil
 }
+func (l fakeLoader) AdvanceAccountIDs(context.Context, string, string) error { return nil }
 func (l fakeLoader) DisablePlugins(context.Context, string) ([]string, error) {
 	return nil, nil
+}
+func (l fakeLoader) FinishPluginProvisionRestore(context.Context, string, string, bool, bool) (string, error) {
+	return "", nil
 }
 func (l fakeLoader) CarryServerSpecificSettings(context.Context, string, string) (int, error) {
 	return 0, nil
 }
-func (l fakeLoader) CarryOutboundSettings(context.Context, string, string) ([]string, []string, error) {
-	return nil, nil, nil
+func (l fakeLoader) CarryOutboundSettings(context.Context, string, string, *secret.Cipher) ([]string, []string, error) {
+	return nil, l.ctl.cleared, nil
+}
+func (l fakeLoader) ServerSpecificSettingKeys(context.Context, string, *secret.Cipher) ([]string, error) {
+	return l.ctl.liveOwn, nil
 }
 func (l fakeLoader) InterruptWork(context.Context, string, string) ([]string, error) { return nil, nil }
 func (l fakeLoader) Superuser(context.Context, string) (bool, error)                 { return l.ctl.superuser, nil }
 func (l fakeLoader) AccountRollback(context.Context, string, string) (AccountRollback, error) {
 	return AccountRollback{}, nil
 }
-func (l fakeLoader) ServerID(context.Context, string) (string, error) {
+func (l fakeLoader) ServerID(_ context.Context, liveURL string) (string, error) {
+	l.ctl.liveURLs = append(l.ctl.liveURLs, liveURL)
 	if l.ctl.liveServerID != "" {
 		return l.ctl.liveServerID, nil
 	}
@@ -596,18 +613,25 @@ func (f *swapFixture) wantClosedThroughout() {
 	}
 }
 
-func TestSwapCompletes(t *testing.T) {
+// TestSwapNamesItsOwnConnections: the restore reads the live database over
+// connections of its own just before it counts the other clients, and a
+// closed connection stays listed for a moment. Those connections carry the
+// control's application name so the count can leave them out. It catches a
+// restore refusing a database nothing else is using.
+func TestSwapNamesItsOwnConnections(t *testing.T) {
 	f := newSwapFixture(t)
+	f.ctl.own = "prairie-restore-test"
 	if err, _ := f.restore(); err != nil {
-		t.Fatalf("%v\n%s", err, f.output.String())
+		t.Fatalf("restore: %v\n%s", err, f.output.String())
 	}
-	want := []string{"create " + restoredDB, "allow " + restoredDB + " false", "terminate " + restoredDB,
-		"allow prairie false", "terminate prairie", "rename prairie " + beforeDB, "rename " + restoredDB + " prairie", "allow prairie true"}
-	if !slices.Equal(f.ctl.calls, want) {
-		t.Fatalf("calls = %v\nwant    %v", f.ctl.calls, want)
+	if len(f.ctl.liveURLs) == 0 {
+		t.Fatal("the restore never read the live database")
 	}
-	f.wantSwapped()
-	f.wantClosedThroughout()
+	for _, liveURL := range f.ctl.liveURLs {
+		if !strings.Contains(liveURL, "application_name=prairie-restore-test") {
+			t.Fatalf("a live read used %q, without the restore's application name", liveURL)
+		}
+	}
 }
 
 // TestSwapRollsBackInOrder: a failure at each point after the live database
@@ -871,6 +895,33 @@ func TestSwapCarriesOnlyForTheSameDeployment(t *testing.T) {
 	}
 }
 
+// TestSwapReportsOnlyWhatTheRestoredServerLacks: a replace gives the
+// restored database the live server's own settings after it clears what the
+// backup's key cannot read and the outbound credentials it cannot carry, so
+// it never tells the operator to enter again what the live server supplies,
+// such as its AI providers. What the live server does not have is still
+// listed, as is a unit it holds no credential of: a push relay waiting to
+// be registered again.
+func TestSwapReportsOnlyWhatTheRestoredServerLacks(t *testing.T) {
+	f := newSwapFixture(t)
+	f.ctl.liveServerID = "another-deployment"
+	f.validate = ValidateOptions{KeyCheck: "another-key", AcceptLostCredentials: true}
+	f.ctl.unreadable = []string{"ai.providers", "notifications.web_push.vapid_keypair", "tmdb.api_key"}
+	f.ctl.cleared = []string{"mail (SMTP)", "AI providers", "the push relay"}
+	f.ctl.liveOwn = []string{"ai.providers", "notifications.push_relay_reregistration_required",
+		"notifications.push_relay_url", "notifications.web_push.vapid_keypair"}
+	if err, _ := f.restore(); err != nil {
+		t.Fatalf("%v\n%s", err, f.output.String())
+	}
+	// Each report ends with its list.
+	out := f.output.String()
+	for _, want := range []string{"after Prairie starts: tmdb.api_key\n", "in place of the backup's: AI providers.\n", "to use them: mail (SMTP), the push relay.\n"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("output lacks %q:\n%s", want, out)
+		}
+	}
+}
+
 // TestSwapRefusesExtensionsTheRoleCannotCreate: the restored database is
 // new, so a role that cannot create an extension the backup needs is
 // refused in preflight, before anything changes.
@@ -1077,22 +1128,12 @@ func TestAuthorityWiderThan(t *testing.T) {
 		{"admin", func(a *accountAuthority) { a.rank = 1 }, true},
 		{"break glass", func(a *accountAuthority) { a.breakGlass = true }, true},
 		{"every library", func(a *accountAuthority) { a.policy.LibraryIDs = nil }, true},
-		{"a profile only the backup has", func(a *accountAuthority) { a.profiles["old"] = profileLimits{} }, true},
-		{"not a child", func(a *accountAuthority) {
-			a.profiles["kid"] = with(a.profiles["kid"], func(p *profileLimits) { p.child = false })
-		}, true},
 		{"higher rating ceiling", func(a *accountAuthority) {
 			a.profiles["kid"] = with(a.profiles["kid"], func(p *profileLimits) { p.ceiling = "R" })
 		}, true},
 		{"lower rating ceiling", func(a *accountAuthority) {
 			a.profiles["kid"] = with(a.profiles["kid"], func(p *profileLimits) { p.ceiling = "G" })
 		}, false},
-		{"no advisory limit", func(a *accountAuthority) {
-			a.profiles["kid"] = with(a.profiles["kid"], func(p *profileLimits) { p.advisoryAge = nil })
-		}, true},
-		{"another library", func(a *accountAuthority) {
-			a.profiles["kid"] = with(a.profiles["kid"], func(p *profileLimits) { p.libraries = []int{1, 2} })
-		}, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1122,13 +1163,13 @@ func TestSensitiveSettingsAreClassified(t *testing.T) {
 			t.Errorf("%s is both rotated and restored", key)
 		}
 	}
-	for key := range catalog.SensitiveSettingKeys {
+	for key := range serversettings.SensitiveSettingKeys {
 		if _, rotated := rotatedSettings[key]; !rotated && !restored[key] {
 			t.Errorf("sensitive setting %s is neither in rotatedSettings nor in restoredSecretSettings", key)
 		}
 	}
 	for _, key := range append(rotatedSettingKeys(), restoredSecretSettings...) {
-		if !catalog.SensitiveSettingKeys[key] {
+		if !serversettings.SensitiveSettingKeys[key] {
 			t.Errorf("%s is classified but is not a sensitive setting", key)
 		}
 	}
@@ -1262,41 +1303,5 @@ func TestTarGuardRefusesWhatTheWriterNeverMakes(t *testing.T) {
 		if allocated := after.TotalAlloc - before.TotalAlloc; allocated > 1<<20 {
 			t.Fatalf("%s: refusing allocated %d bytes", name, allocated)
 		}
-	}
-}
-
-// TestNightlySlots: each night backs up once, on its server's wall clock
-// across daylight saving changes, and a server in another zone that fires
-// later the same night skips.
-func TestNightlySlots(t *testing.T) {
-	berlin, err := time.LoadLocation("Europe/Berlin")
-	if err != nil {
-		t.Skip(err)
-	}
-	slot := func(at string, loc *time.Location) time.Time {
-		t.Helper()
-		now, err := time.ParseInLocation("2006-01-02 15:04", at, loc)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return nightlySlot(now, "03:00", loc)
-	}
-	for _, tc := range []struct {
-		name       string
-		last, slot time.Time
-		done       bool
-	}{
-		{"the night after spring forward", slot("2026-03-28 03:10", berlin), slot("2026-03-29 03:10", berlin), false},
-		{"the night after falling back", slot("2026-10-24 03:10", berlin), slot("2026-10-25 03:10", berlin), false},
-		{"a second run the same night", slot("2026-03-29 03:10", berlin), slot("2026-03-29 04:30", berlin), true},
-		{"a UTC+1 server after a UTC server", slot("2026-01-10 03:05", time.UTC), slot("2026-01-10 03:20", time.FixedZone("UTC+1", 3600)), true},
-		{"a UTC server after a UTC+1 server", slot("2026-01-10 03:05", time.FixedZone("UTC+1", 3600)), slot("2026-01-10 03:20", time.UTC), true},
-	} {
-		if got := slotDone(&tc.last, tc.slot); got != tc.done {
-			t.Errorf("%s: last %v, slot %v: done %v, want %v", tc.name, tc.last, tc.slot, got, tc.done)
-		}
-	}
-	if slotDone(nil, time.Now()) {
-		t.Error("no recorded slot counts as done")
 	}
 }

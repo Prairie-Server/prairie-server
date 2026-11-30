@@ -13,7 +13,6 @@ import (
 	"io/fs"
 	"log"
 	"log/slog"
-	"maps"
 	"net"
 	"net/http"
 	"os"
@@ -29,11 +28,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/darthShadow/shunpike/engine"
+	"github.com/darthShadow/shunpike/engine/n4"
 	"github.com/google/uuid"
 	"github.com/hashicorp/go-hclog"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
+	"github.com/quic-go/quic-go/http3"
 	"github.com/redis/go-redis/v9"
 
 	pluginv1 "github.com/prairie-server/prairie-plugin-sdk/pkg/pluginproto/prairie/plugin/v1"
@@ -70,7 +72,9 @@ import (
 	"github.com/prairie-server/prairie-server/internal/database"
 	"github.com/prairie-server/prairie-server/internal/database/pglock"
 	"github.com/prairie-server/prairie-server/internal/database/queryattr"
+	"github.com/prairie-server/prairie-server/internal/demomode"
 	"github.com/prairie-server/prairie-server/internal/diagnostics"
+	"github.com/prairie-server/prairie-server/internal/directconn"
 	"github.com/prairie-server/prairie-server/internal/downloads"
 	"github.com/prairie-server/prairie-server/internal/ebooks"
 	"github.com/prairie-server/prairie-server/internal/envutil"
@@ -95,6 +99,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/manga"
 	"github.com/prairie-server/prairie-server/internal/markers"
 	"github.com/prairie-server/prairie-server/internal/mdblist"
+	"github.com/prairie-server/prairie-server/internal/mediaartifact"
 	"github.com/prairie-server/prairie-server/internal/metadata"
 	"github.com/prairie-server/prairie-server/internal/metadata/tmdb"
 	"github.com/prairie-server/prairie-server/internal/netaccess"
@@ -107,7 +112,9 @@ import (
 	_ "github.com/prairie-server/prairie-server/internal/metadata/nfo"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/nodeauth"
+	"github.com/prairie-server/prairie-server/internal/nodebuild"
 	"github.com/prairie-server/prairie-server/internal/nodeconfig"
+	"github.com/prairie-server/prairie-server/internal/nodeinstall"
 	"github.com/prairie-server/prairie-server/internal/nodemetrics"
 	"github.com/prairie-server/prairie-server/internal/nodepool"
 	"github.com/prairie-server/prairie-server/internal/noderecipe"
@@ -134,6 +141,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/sections"
 	"github.com/prairie-server/prairie-server/internal/server"
 	"github.com/prairie-server/prairie-server/internal/serveridentity"
+	"github.com/prairie-server/prairie-server/internal/serversettings"
 	"github.com/prairie-server/prairie-server/internal/settingscontract"
 	"github.com/prairie-server/prairie-server/internal/storagetransition"
 	"github.com/prairie-server/prairie-server/internal/streamtelemetry"
@@ -160,7 +168,9 @@ import (
 	siloweb "github.com/prairie-server/prairie-server/web"
 )
 
-const serverModeTranscode = "transcode"
+// nodeBuildOnly is what a node build answers anything but a transcode node
+// run or a "prairie node" subcommand.
+const nodeBuildOnly = "this prairie build runs only as a transcode node: install it with `prairie node install`, or set MODE=transcode"
 
 // serverModeProxy is MODE for a proxy node.
 const serverModeProxy = "proxy"
@@ -382,6 +392,9 @@ func newStreamTelemetryRegistry(ctx context.Context, nodeID string, redisClient 
 			pingCancel()
 		} else {
 			slog.ErrorContext(ctx, "stream telemetry distributed mode requested but redis is not configured; using local store")
+			// The registry reports this mode to readers of its merged view, which
+			// then holds only this process.
+			streamTelemetryConfig.Distributed = false
 		}
 	}
 	if streamTelemetryConfig.Enabled {
@@ -525,7 +538,7 @@ func keptSubtitleStore(stores blobstore.Stores, assetsS3 *s3client.Client) blobs
 func configureOperationalLogging(
 	ctx context.Context,
 	pool *pgxpool.Pool,
-	settingsRepo catalog.SettingsStore,
+	settingsRepo serversettings.SettingsStore,
 	logStreamHub *logstream.Hub,
 	filteredHandler slog.Handler,
 	nodeID string,
@@ -650,7 +663,7 @@ func librarySettingsCleaner(pool *pgxpool.Pool, stores userstore.UserStoreProvid
 // provider registry, once. Every API node may run it; the settings lock makes
 // the first one do the work and the rest find nothing left to convert. A
 // failure leaves those jobs unconfigured rather than stopping the server.
-func convertLegacyAIProviders(ctx context.Context, settings *catalog.EncryptedSettingsRepo) {
+func convertLegacyAIProviders(ctx context.Context, settings *serversettings.EncryptedSettingsRepo) {
 	converted := false
 	var unconverted []string
 	err := settings.UpdateAtomic(ctx, func(current map[string]string) (map[string]string, error) {
@@ -676,7 +689,7 @@ func convertLegacyAIProviders(ctx context.Context, settings *catalog.EncryptedSe
 // mismatch gets the fix and this key's check value, which the GCM error alone
 // does not point to.
 func settingsLoadError(err error, secretKey []byte) string {
-	if !errors.Is(err, catalog.ErrSecretKeyMismatch) {
+	if !errors.Is(err, serversettings.ErrSecretKeyMismatch) {
 		return fmt.Sprintf("loading settings: %v", err)
 	}
 	check, cerr := secret.KeyCheckValue(secretKey)
@@ -687,10 +700,10 @@ func settingsLoadError(err error, secretKey []byte) string {
 		"This server's SECRET_KEY has check value %s. "+
 		"Every API server and proxy node that uses this database needs the SECRET_KEY it was encrypted with; "+
 		"a transcode node's node key is a different credential. Restore the original key and restart. "+
-		"To compare keys, run: printf %%s \"$SECRET_KEY\" | prairie secret check", err, check)
+		"To compare keys, run: printf %%s \"$SECRET_KEY\" | prairie secret check (or: prairie secret check --file \"$SECRET_KEY_FILE\")", err, check)
 }
 
-func runCredentialBackfills(ctx context.Context, pool *pgxpool.Pool, cipher *secret.Cipher, settings *catalog.EncryptedSettingsRepo) {
+func runCredentialBackfills(ctx context.Context, pool *pgxpool.Pool, cipher *secret.Cipher, settings *serversettings.EncryptedSettingsRepo) {
 	settingsN, err := settings.BackfillSensitiveSettings(ctx)
 	if err != nil {
 		slog.ErrorContext(ctx, "secret backfill: sensitive settings", "component", "app", "error", err)
@@ -788,20 +801,28 @@ func applyBootstrapOverrides(cfg *config.Config, bc *config.BootstrapConfig) {
 // here and the values in effect. REDIS_URL names the database number too, so
 // redis.db is one of them and reports the number in use. With a value the
 // parser cannot read, a server that stays up has only the event bus connected,
-// to a bare address and on database 0.
-func addRedisBootstrapSettings(redisURL string, configured map[string]bool, values map[string]string) {
+// to a bare address and on database 0. redisURLVar is the variable that
+// supplied it: REDIS_URL, or REDIS_URL_FILE.
+func addRedisBootstrapSettings(redisURL, redisURLVar string, configured map[string]bool, values, vars map[string]string) {
 	if redisURL == "" {
 		return
 	}
 	configured["redis.url"] = true
 	values["redis.url"] = redisURL
+	vars["redis.url"] = redisURLVar
 	configured[config.RedisDBSettingKey] = true
+	vars[config.RedisDBSettingKey] = redisURLVar
 	db, _ := (config.RedisConfig{URL: redisURL}).Database()
 	values[config.RedisDBSettingKey] = strconv.Itoa(db)
 }
 
 // main starts the Prairie server or a requested maintenance command.
 func main() {
+	// A node build has no image processing or web app, so it runs no
+	// subcommand but its own; flags still reach the transcode node.
+	if nodebuild.Node && len(os.Args) > 1 && os.Args[1] != "node" && !strings.HasPrefix(os.Args[1], "-") {
+		log.Fatal(nodeBuildOnly)
+	}
 	var storageAdmission *pglock.NodeAdmission
 	// The admission session is detached from the pool and lives until process
 	// exit. Worker Stop methods do not all wait for in-flight writes, so closing
@@ -811,7 +832,19 @@ func main() {
 		slog.Warn("runtime metrics configuration failed", "error", err)
 	}
 	if len(os.Args) > 1 && os.Args[1] == "compat-web" {
-		if err := runCompatWebCommand(context.Background(), os.Args[2:]); err != nil {
+		// The install runs git and npm in process groups of their own, which a
+		// terminal's Ctrl-C does not reach, so an interrupt cancels the context
+		// and the installer kills them. After the first, a signal gets its
+		// default handling again, so a second Ctrl-C exits at once. status and
+		// remove don't use the context, so they keep the default handling.
+		ctx, stop := context.Background(), func() {}
+		if len(os.Args) > 2 && (os.Args[2] == "install" || os.Args[2] == "update") {
+			ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+			context.AfterFunc(ctx, stop)
+		}
+		err := runCompatWebCommand(ctx, os.Args[2:])
+		stop()
+		if err != nil {
 			log.Fatalf("compat-web: %v", err)
 		}
 		return
@@ -838,6 +871,27 @@ func main() {
 		return
 	}
 
+	if len(os.Args) > 1 && os.Args[1] == "memory-limit" {
+		if err := runMemoryLimitCommand(os.Args[2:], os.Stdout); err != nil {
+			log.Fatalf("memory-limit: %v", err)
+		}
+		return
+	}
+
+	if len(os.Args) > 1 && os.Args[1] == "node-key" {
+		if err := runNodeKeyCommand(os.Args[2:], os.Stdout); err != nil {
+			log.Fatalf("node-key: %v", err)
+		}
+		return
+	}
+
+	if len(os.Args) > 1 && os.Args[1] == "plugins" {
+		if err := runPluginRecoveryCommand(context.Background(), os.Args[2:], os.Stdout); err != nil {
+			log.Fatalf("plugins: %v", err)
+		}
+		return
+	}
+
 	if len(os.Args) > 1 && os.Args[1] == "backup" {
 		if err := runBackupMain(os.Args[2:], os.Stdout, os.Stderr); err != nil {
 			log.Fatalf("backup: %v", err)
@@ -848,6 +902,14 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "secret" {
 		if err := runSecretCommand(os.Args[2:], os.Stdin, os.Stdout); err != nil {
 			log.Fatal(err)
+		}
+		return
+	}
+
+	if len(os.Args) > 1 && os.Args[1] == "node" {
+		if err := nodeinstall.Run(os.Args[2:], os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintf(os.Stderr, "prairie node: %v\n", err)
+			os.Exit(1)
 		}
 		return
 	}
@@ -885,6 +947,9 @@ func main() {
 		runTranscodeNode()
 		return
 	}
+	if nodebuild.Node {
+		log.Fatal(nodeBuildOnly)
+	}
 
 	// Step 1: Bootstrap from .env
 	bc, err := config.LoadBootstrap(*envFile)
@@ -918,8 +983,35 @@ func main() {
 		log.Fatalf("api key hash derivation: %v", err)
 	}
 
-	// Step 2: Connect to PostgreSQL (bootstrap pool with default max connections)
-	bootstrapDBCfg := config.DatabaseConfig{URL: bc.DatabaseURL, MaxConnections: 20}
+	// The settings the environment sets (config.ReadEnvSettings). Only API
+	// servers read them, and maintenance commands skip them so a bad value
+	// cannot block a migration. Read before the pool opens, because
+	// PRAIRIE_DB_MAX_CONNECTIONS sizes it.
+	isPrimaryNode := bc.Mode == postgresTuneModeIntegrated || bc.Mode == "api" || bc.Mode == ""
+	var envSettings config.EnvSettings
+	// The deployment document (PRAIRIE_CONFIG or PRAIRIE_CONFIG_FILE) is read with
+	// them: its AI providers are stored with the environment's settings, and
+	// its plugins section goes to the provisioning writer once plugins load.
+	var deploymentDocument *plugins.ProvisionDocument
+	var declaredAIProviders deploymentAIProviders
+	if isPrimaryNode && !*migrateOnly && !*migrateStatus && *migrateDownTo < 0 {
+		envSettings, err = config.ReadEnvSettings(envutil.Getenv, serversettings.SensitiveSettingKeys)
+		if err != nil {
+			log.Fatalf("%v", err)
+		}
+		if deploymentDocument, err = plugins.ReadProvisionDocument(); err != nil {
+			log.Fatalf("read deployment configuration: %v", err)
+		}
+		providers, declared, err := deploymentDocument.DeclaredAIProviders()
+		if err != nil {
+			log.Fatalf("%s: %v", deploymentDocument.Variable(), err)
+		}
+		declaredAIProviders = deploymentAIProviders{declared: declared, providers: providers, variable: deploymentDocument.Variable()}
+	}
+
+	// Step 2: Connect to PostgreSQL (bootstrap pool sized by
+	// PRAIRIE_DB_MAX_CONNECTIONS, or the default until settings are read)
+	bootstrapDBCfg := config.DatabaseConfig{URL: bc.DatabaseURL, MaxConnections: bootstrapPoolSize(envSettings)}
 	pool, err := database.NewPoolForRole(ctx, bootstrapDBCfg, "application")
 	if err != nil {
 		log.Fatalf("database pool: %v", err)
@@ -956,9 +1048,22 @@ func main() {
 	// server's, back up the database when migrations are pending, then
 	// migrate (database.MigrateAtStartup, docs/architecture/backups.md).
 	migrationWait := database.MigrationWait()
+	// That backup takes one setting from the environment, PRAIRIE_BACKUP_ENABLED,
+	// on every server that migrates (an API server has already refused an
+	// invalid value), so a migration job's other variables can't stop it or
+	// drop that one.
+	backupEnv, backupEnvErr := config.ReadEnvSettings(func(name string) string {
+		if name == config.BackupEnabledEnvVar {
+			return os.Getenv(name)
+		}
+		return ""
+	}, nil)
+	if backupEnvErr != nil {
+		slog.Warn("the backup before migrations uses the stored backup.enabled", "error", backupEnvErr)
+	}
 	startupMigrations := database.StartupOptions{
 		Wait:          migrationWait,
-		BeforeMigrate: beforeMigrateBackup(bc, pool, dataCipher, migrationWait),
+		BeforeMigrate: beforeMigrateBackup(bc, pool, dataCipher, migrationWait, backupEnv),
 	}
 
 	if *migrateOnly {
@@ -975,7 +1080,6 @@ func main() {
 	// The same gate decides whether this node runs the credential-encryption
 	// backfills: only the primary (migration-running) node sweeps plaintext to
 	// ciphertext; secondary nodes read whatever the primary encrypted.
-	isPrimaryNode := bc.Mode == postgresTuneModeIntegrated || bc.Mode == "api" || bc.Mode == ""
 	if isPrimaryNode {
 		if migErr := database.MigrateAtStartup(ctx, pool, migrations.FS, "sql", startupMigrations); migErr != nil {
 			log.Fatalf("failed to run migrations: %v", migErr)
@@ -987,7 +1091,7 @@ func main() {
 	// every consumer (config.LoadFromDB, admin, ABS, watchers) transparently sees
 	// plaintext while sensitive keys rest as ciphertext. The settings backfill
 	// (run after migrations, before this GetAll) is wired further below.
-	settingsRepo := catalog.NewEncryptedSettingsRepo(catalog.NewServerSettingsRepo(pool), dataCipher)
+	settingsRepo := serversettings.NewEncryptedSettingsRepo(serversettings.NewServerSettingsRepo(pool), dataCipher)
 	if isPrimaryNode {
 		// Read once before the backfills: under a wrong SECRET_KEY they would
 		// encrypt plaintext credentials with that key, leaving rows the right
@@ -1032,19 +1136,12 @@ func main() {
 		}
 	}
 
-	// PRAIRIE_SEARCH_PROVIDER and the Meilisearch variables win over the stored
-	// search settings. They are stored so the admin UI shows the values in
-	// effect. Only API servers build search, so only they read them.
-	var searchEnv map[string]string
-	if isPrimaryNode {
-		searchEnv, err = catalog.SearchSettingsFromEnv(os.Getenv)
-		if err != nil {
-			log.Fatalf("%v", err)
-		}
-		if err := catalog.StoreSearchSettings(ctx, settingsRepo, settings, searchEnv); err != nil {
-			log.Fatalf("storing search settings from the environment: %v", err)
-		}
-		maps.Copy(settings, searchEnv)
+	// The settings the environment sets win over the stored ones. Cluster-wide
+	// ones are stored so the admin UI and the other servers see the values in
+	// effect; per-process ones only overlay this process's settings.
+	envSettings, envChangedKeys, err := applyEnvSettings(ctx, settingsRepo, settings, envSettings, declaredAIProviders, bc.RedisURL)
+	if err != nil {
+		log.Fatalf("%v", err)
 	}
 
 	// Step 5: Auto-generate secrets
@@ -1087,7 +1184,7 @@ func main() {
 	}
 	// Re-wrap with the encrypting decorator so the recreated pool's settings repo
 	// still encrypts/decrypts — no raw settings repo may escape into later wiring.
-	settingsRepo = catalog.NewEncryptedSettingsRepo(catalog.NewServerSettingsRepo(pool), dataCipher)
+	settingsRepo = serversettings.NewEncryptedSettingsRepo(serversettings.NewServerSettingsRepo(pool), dataCipher)
 	// One reader for access.unrated_content, shared by every scope resolver and
 	// the recommendations engine: forgetting the builder call at a construction
 	// site fails silently (unrated titles hidden, no error).
@@ -1209,9 +1306,15 @@ func main() {
 		}()
 	}
 
-	// The plugin event dispatcher observes what this process publishes, so
-	// each event reaches plugins once however many nodes receive it.
+	// Observers see what this process publishes, so work that must happen once
+	// per event runs on the node that produced it, with or without Redis.
 	eventBus := cache.NewObservedEventBus(cache.NewEventBus(cfg.Redis))
+	// Tell the servers already running that the environment changed stored
+	// settings, as an admin save does, so they reload now rather than at the
+	// next poll.
+	for _, key := range envChangedKeys {
+		_ = eventBus.Publish(ctx, cache.ChannelAdmin, cache.Event{Type: cache.EventSettingsChanged, Payload: key})
+	}
 	if err := eventBus.Subscribe(appCtx, cache.ChannelCatalog, func(event cache.Event) {
 		switch event.Type {
 		case cache.EventScanComplete:
@@ -1272,14 +1375,22 @@ func main() {
 		streamTelemetryRegistry = newStreamTelemetryRegistry(appCtx, nodeID, redisClient)
 		streamTelemetryRegistry.Start(appCtx)
 
-		// Resolved before the watcher starts: NODE_URL is this process's
-		// stream_nodes identity, and the watcher needs it on its very first
-		// load to overlay the node's own acceleration overrides.
-		// config.LoadBootstrap refuses a proxy without it.
-		nodeURL := envutil.Getenv("NODE_URL")
-		nodeName := envutil.Getenv("NODE_NAME")
+		// Resolved before the watcher starts: PRAIRIE_NODE_URL (or NODE_URL) is
+		// this process's stream_nodes identity, and the watcher needs it on
+		// its very first load to overlay the node's own acceleration
+		// overrides. config.LoadBootstrap refuses a proxy without it.
+		nodeURL, givenName := proxyNodeIdentity(envutil.Getenv)
+		nodeName := givenName
 		if nodeName == "" {
 			nodeName = mode
+		}
+		// The proxy writes what it declares from its environment, and with
+		// PRAIRIE_NODE_REGISTER adds its own row, before the watcher first
+		// reads that row.
+		declaredRow, declareErr := declareProxyNode(appCtx, pool, eventBus, proxyDeclarationIdentity(nodeURL, givenName, nodeName, proxyRegistersItself()))
+		if declareErr != nil {
+			slog.Error("proxy cannot start: its node declaration was not applied", "error", declareErr)
+			os.Exit(1)
 		}
 
 		bootstrap := nodeconfig.BootstrapOverrides{
@@ -1293,6 +1404,9 @@ func main() {
 		}
 		watcher := nodeconfig.NewWatcher(pool, dataCipher, eventBus, bootstrap)
 		watcher.OnLoad(normalizeLoadedConfig)
+		if declaredRow != nil {
+			watcher.PinNodeRow(declaredRow.ID, declaredRow.URL)
+		}
 		if err := watcher.Start(appCtx); err != nil {
 			slog.Error("config watcher start failed", "error", err)
 			os.Exit(1)
@@ -1389,6 +1503,7 @@ func main() {
 		JFListen:    bc.JFListen,
 		ABSListen:   bc.ABSListen,
 		RedisURL:    bc.RedisURL,
+		Settings:    envSettings.Values(config.EnvScopeProcess),
 	})
 	configWatcher.OnLoad(normalizeLoadedConfig)
 	if err := configWatcher.Start(appCtx); err != nil {
@@ -1411,19 +1526,9 @@ func main() {
 
 	bootstrapSensitiveConfigured := map[string]bool{}
 	bootstrapSensitiveValues := map[string]string{}
-	addRedisBootstrapSettings(bc.RedisURL, bootstrapSensitiveConfigured, bootstrapSensitiveValues)
-	if rawTrustedProxies := strings.TrimSpace(envutil.Getenv(clientip.EnvTrustedProxies)); rawTrustedProxies != "" {
-		normalizedTrustedProxies, normalizeErr := clientip.NormalizeCIDRList(rawTrustedProxies)
-		if normalizeErr != nil {
-			log.Fatalf("invalid %s: %v", clientip.EnvTrustedProxies, normalizeErr)
-		}
-		bootstrapSensitiveConfigured[clientip.SettingTrustedProxies] = true
-		bootstrapSensitiveValues[clientip.SettingTrustedProxies] = normalizedTrustedProxies
-	}
-	for key, value := range searchEnv {
-		bootstrapSensitiveConfigured[key] = true
-		bootstrapSensitiveValues[key] = value
-	}
+	bootstrapEnvVars := map[string]string{}
+	addRedisBootstrapSettings(bc.RedisURL, bc.RedisURLVar, bootstrapSensitiveConfigured, bootstrapSensitiveValues, bootstrapEnvVars)
+	addEnvSettingLocks(envSettings, bootstrapSensitiveConfigured, bootstrapSensitiveValues, bootstrapEnvVars)
 
 	// Shared Redis client for components needing raw Redis beyond the event
 	// bus (websocket handshake tickets, session listing). Nil on Redis-less
@@ -1478,7 +1583,21 @@ func main() {
 	}
 
 	if mode == "" || mode == postgresTuneModeIntegrated || mode == "api" {
-		streamTelemetryRegistry = newStreamTelemetryRegistry(appCtx, nodeID, apiRedisClient)
+		// The merged view's rebuild bounds its Redis reads with a timeout and
+		// the admin sessions list waits on it, so this client's sockets must
+		// give up at that deadline rather than at the URL's read timeout,
+		// which may be unlimited.
+		var streamTelemetryRedis *redis.Client
+		if apiRedisClient != nil {
+			telemetryClient, telemetryErr := cache.NewDeadlineRedisClientForRole(cfg.Redis, "api")
+			if telemetryErr != nil {
+				slog.Warn("redis client init failed; stream telemetry stays local to this process", "error", telemetryErr)
+			} else if telemetryClient != nil {
+				defer func() { _ = cache.CloseRedisClient(telemetryClient) }()
+				streamTelemetryRedis = telemetryClient
+			}
+		}
+		streamTelemetryRegistry = newStreamTelemetryRegistry(appCtx, nodeID, streamTelemetryRedis)
 		streamTelemetryRegistry.Start(appCtx)
 		streamTelemetryViewCache = newStreamTelemetryViewCache(streamTelemetryRegistry)
 	}
@@ -1487,6 +1606,9 @@ func main() {
 	// OnServerSettingUpdated closure, which only runs on admin requests after
 	// startup completes.
 	var ipResolver *clientip.Resolver
+	var directConn *directconn.Service
+	var directCoordination *directconn.Coordination
+	var rootHandler http.Handler
 	// Assigned below when recommendations start; nil (a no-op) otherwise.
 	var settingsRecWorker *recommendations.Worker
 	// Assigned below with the marker plugin providers; nil without plugins.
@@ -1505,6 +1627,7 @@ func main() {
 	// Set when shutdown begins; /api/v1/ready fails from then on.
 	var shuttingDown atomic.Bool
 	deps := api.Dependencies{
+		DemoMode:                     demomode.New(settingsRepo),
 		ShuttingDown:                 shuttingDown.Load,
 		AdminDefaults:                adminDefaults,
 		SubtitlePlaySync:             subtitlePlaySync,
@@ -1513,6 +1636,7 @@ func main() {
 		OnConfigChange:               configWatcher.OnChange,
 		BootstrapSensitiveConfigured: bootstrapSensitiveConfigured,
 		BootstrapSensitiveValues:     bootstrapSensitiveValues,
+		BootstrapEnvVars:             bootstrapEnvVars,
 		RedisBootstrapAvailable:      redisBootstrapAvailable,
 		AppContext:                   appCtx,
 		RegisterShutdownWork:         registerShutdownWork,
@@ -1551,7 +1675,19 @@ func main() {
 			}
 			return nil
 		},
-		OnServerSettingUpdated: func(_ context.Context, key, value string) {
+		OnServerSettingUpdated: func(ctx context.Context, key, value string) {
+			if directConn != nil && strings.HasPrefix(key, "direct_connections.") {
+				// The save has committed; reread in the background so a slow settings
+				// read never holds up the administrator's response. The read outlives
+				// the request; the service bounds it and ends it at shutdown. Reads
+				// serialize in the service, and unchanged values start no check.
+				reloadCtx := context.WithoutCancel(ctx)
+				go func() {
+					if err := directConn.SettingsChanged(reloadCtx); err != nil {
+						slog.WarnContext(reloadCtx, "direct connections: settings reload failed", "component", "directconn", "error", err)
+					}
+				}()
+			}
 			// Key-scoped reload for the client-IP trust boundary: unlike the
 			// whole-config watcher reload below, this cannot be blocked by an
 			// unrelated malformed setting failing config.LoadFromDB. Uses a
@@ -1647,12 +1783,22 @@ func main() {
 	// database spaces the drains out across the cluster.
 	if mode == "integrated" || mode == "api" {
 		go realtimeHub.RunItemChangePublisher(appCtx, catalog.NewItemChangeOutbox(pool))
+		// The download change outbox works the same way. The hub sends each
+		// event to every API server; V2Only keeps it from plugins.
+		go downloads.RunChangePublisher(appCtx, downloads.NewChangeOutbox(pool), func(ctx context.Context, change downloads.ChangeEvent) error {
+			return eventsHub.PublishJSON(ctx, evt.ChannelDownloads, downloads.ChangeEventName, change,
+				evt.PublishOptions{AdminOnly: true, V2Only: true, EventID: change.EventID()})
+		})
 	}
 
 	// Initialize node pools for integrated/api modes.
 	if mode == postgresTuneModeIntegrated || mode == "api" {
 		nodeRepo := nodepool.NewRepository(pool)
 		deps.NodeRepo = nodeRepo
+
+		// Before the first pool and credential loads, so both see the
+		// declared nodes.
+		provisionTranscodeNodes(appCtx, pool, dataCipher, eventBus)
 
 		proxyPool := nodepool.NewProxyPool()
 		transcodePool := nodepool.NewTranscodePool()
@@ -1795,7 +1941,7 @@ func main() {
 		// Read the identity rows under the settings mutation lock, so a commit
 		// already in progress finishes before the check. The rows are plain,
 		// so an unreadable encrypted setting cannot block a rejoin.
-		identityRows := catalog.NewServerSettingsRepo(pool)
+		identityRows := serversettings.NewServerSettingsRepo(pool)
 		storageAdmission.SetRejoinCheck(func(ctx context.Context) error {
 			err := identityRows.UpdateAtomic(ctx, func(current map[string]string) (map[string]string, error) {
 				return nil, blobstore.CheckRecordedLocation(current, assetsIdentity, privateIdentity)
@@ -1818,6 +1964,7 @@ func main() {
 		fileRepo := scanner.NewFileRepository(deps.DB)
 		deps.FolderRepo = folderRepo
 		deps.FileRepo = fileRepo
+		deps.StreamEnds = playback.NewStreamEndRecorder(fileRepo)
 
 		ffprobePath := scanner.FFprobePathFromFFmpeg(cfg.Playback.FFmpegPath)
 		s := scanner.NewScanner(fileRepo, ffprobePath, deps.Blobs.Assets, cfg.Scanner.Workers, cfg.Scanner.EmptyTrashAfterScan, cfg.Scanner.FileRemovalGrace)
@@ -1877,8 +2024,9 @@ func main() {
 	var pluginRuntimeConfigStore *plugins.RuntimeConfigStore
 	var refreshMarkerProviders func(context.Context) error
 	var pluginHTTPProxy *plugins.HTTPProxy
-	pluginAutoUpdateDone := make(chan struct{})
 	var pluginAutoUpdater *plugins.AutoUpdateService
+	var pluginProvisionWriter *plugins.ProvisionWriter
+	var pluginProvisionDone chan struct{}
 	// Network access providers: ingress tokens issued per plugin start and the
 	// providers' last reported status. Shared by the plugin host (issue,
 	// revoke, status pushes) and all three listeners (token validation).
@@ -1891,7 +2039,7 @@ func main() {
 			log.Fatalf("plugin cache: %v", cacheDirErr)
 		}
 		repositoryStore := plugins.NewRepositoryStore(deps.DB)
-		installationStore := plugins.NewInstallationStore(deps.DB)
+		installationStore := plugins.NewInstallationStore(deps.DB, deps.SecretCipher)
 		runtimeConfigStore := plugins.NewRuntimeConfigStore(deps.DB, deps.SecretCipher)
 		// This process is the api host: its resident plugins keep their
 		// per-instance state (overlay node keys) under the "api" scope.
@@ -1948,6 +2096,9 @@ func main() {
 			BaseDir:    pluginCacheDir,
 			Signatures: pluginSignatures,
 		})
+		if err := installer.CleanupProvisionStaging(); err != nil {
+			slog.WarnContext(appCtx, "could not clear abandoned plugin staging files", "component", "plugins", "error", err)
+		}
 
 		libSource := pluginLibrarySource{groups: accessGroupStore}
 		if deps.FolderRepo != nil {
@@ -2039,6 +2190,25 @@ func main() {
 			installer,
 			plugins.NewHostAdapter(pluginHost),
 		)
+		// A frontend server provisions plugins but stores no settings from
+		// its environment, so it reads the document here.
+		if bc.Mode == "frontend" {
+			if deploymentDocument, err = plugins.ReadProvisionDocument(); err != nil {
+				log.Fatalf("read deployment configuration: %v", err)
+			}
+		}
+		// A deployment document without a plugins section leaves plugin
+		// installations as they are, as no document does.
+		if deploymentDocument.DeclaresPlugins() {
+			pluginProvisionWriter = plugins.NewProvisionWriter(deps.DB, repositoryStore, installationStore, installer, catalogService, runtimeConfigStore, pluginService, deploymentDocument,
+				metadata.ApplyProvisionedMetadataPlacement)
+			runtimeConfigStore.SetProvisionWriter(pluginProvisionWriter)
+			deps.PluginProvisionStatus = runtimeConfigStore.ListProvisionStatus
+			if err := pluginProvisionWriter.StartOffline(appCtx); err != nil {
+				pluginProvisionWriter.Close()
+				log.Fatalf("plugin provisioning: %v", err)
+			}
+		}
 		// Crashes of resident plugins (network access providers) reach the
 		// supervisor through the host's exit watcher so they restart with
 		// backoff instead of waiting for the next lazy RPC.
@@ -2141,7 +2311,6 @@ func main() {
 			installationStore,
 			catalogService,
 			installer,
-			pluginHost,
 			slog.Default(),
 			// Auto-updates rewrite installation rows (new version-specific
 			// InstallPath/Version) and delete the old install dir without going
@@ -2158,7 +2327,6 @@ func main() {
 			})
 		}
 		go func() {
-			defer close(pluginAutoUpdateDone)
 			if err := pluginAutoUpdater.Run(appCtx); err != nil {
 				slog.Error("plugin auto-update failed", "error", err)
 			}
@@ -2174,9 +2342,11 @@ func main() {
 		// and refresh the shared status cache with what the provider answers.
 		pluginService.SetNetworkAccessHostInfo(hostInfo)
 		pluginService.SetNetworkAccessStatusSink(networkAccess)
-		// Proxy nodes run the same resident installations; every lifecycle
-		// change here is announced so they reconcile at once.
+		// API and proxy hosts reconcile changes to the committed installations.
 		pluginService.PublishLifecycleChanges(eventBus)
+		if err := pluginService.FollowLifecycleChanges(appCtx, eventBus, plugins.DefaultLifecyclePollInterval); err != nil {
+			slog.Warn("subscribe plugin lifecycle changes failed; polling committed state", "component", "plugins", "error", err)
+		}
 		deps.PluginService = pluginService
 		deps.PluginHTTPProxy = pluginHTTPProxy
 		defer func() {
@@ -2189,8 +2359,6 @@ func main() {
 				slog.Warn("failed to shut down plugin host", "error", err)
 			}
 		}()
-	} else {
-		close(pluginAutoUpdateDone)
 	}
 	if pluginService != nil && pluginInstallationStore != nil {
 		dispatcher := plugins.NewEventDispatcherWithTypedResolver(deps.EventBus, deps.EventsHub, pluginInstallationStore, pluginService, plugins.NewEventDeliveryStore(deps.DB), 4)
@@ -2198,7 +2366,6 @@ func main() {
 		if err := dispatcher.Start(appCtx); err != nil {
 			log.Fatalf("plugin event dispatcher: %v", err)
 		}
-		eventBus.ObservePublishes(dispatcher.ObservePublish)
 		defer dispatcher.Stop()
 		// Rerun the lifecycle hooks registered so far. PreloadEnabled ran them
 		// before PublishLifecycleChanges was registered, so this call is the
@@ -2259,18 +2426,11 @@ func main() {
 		personRepo := catalog.NewPersonRepository(deps.DB)
 		libraryRepo := catalog.NewLibraryItemRepository(deps.DB)
 
-		// Wait for plugin auto-update to finish before registering image resolvers.
-		<-pluginAutoUpdateDone
-
 		imageResolver := metadata.NewPluginImageResolver()
 		if pluginService != nil && pluginInstallationStore != nil {
-			reloadImageResolvers := func(ctx context.Context) {
-				if err := reloadPluginImageResolvers(ctx, pluginInstallationStore, imageResolver, pluginService); err != nil {
-					slog.WarnContext(ctx, "failed to reload plugin image resolvers", "component", "app", "error", err)
-				}
-			}
-			pluginService.AddLifecycleHook(reloadImageResolvers)
-			reloadImageResolvers(appCtx)
+			pluginService.AddRetryableLifecycleHook(appCtx, "image resolvers", func(ctx context.Context) error {
+				return reloadPluginImageResolvers(ctx, pluginInstallationStore, imageResolver, pluginService)
+			})
 		}
 		if deps.Blobs.Assets != nil {
 			imageResolver.SetArtworkResolver(deps.ArtworkResolver)
@@ -2627,6 +2787,7 @@ func main() {
 				deps.FolderRepo,
 				deps.FileRepo,
 			)
+			itemRefreshResolver.SetResetGuard(metadataService.CheckChildReset)
 			libraryRefreshExecutor = adminjob.NewLibraryRefreshExecutor(
 				adminjob.NewPGLibraryRefreshItemLister(deps.DB),
 				deps.FolderRepo,
@@ -2724,6 +2885,20 @@ func main() {
 		defer policySystem.Stop()
 	}
 
+	// Build a viewer scope resolver using the current userStoreProvider (raw
+	// for notifications before wrapping below, wrapped for downstream callers).
+	newViewerResolver := func(users access.UserRepository, tokens access.ProfileTokenValidator) scopeResolver {
+		if policySystem != nil {
+			return policy.NewViewerResolver(users, userStoreProvider, tokens, policySystem.PDP(), accessGroupStore).
+				WithUnratedContentPolicy(unratedContent).
+				WithAdminDefaults(adminDefaults)
+		}
+		// Legacy resolver: proxy/test wiring without a policy system. Production integrated/api modes always take the policy path. Removed with the legacy cleanup phase.
+		return access.NewResolver(users, userStoreProvider, tokens, accessGroupStore).
+			WithUnratedContentPolicy(unratedContent).
+			WithAdminDefaults(adminDefaults)
+	}
+
 	// White-label branding: one service shared by the API (public read + admin
 	// upload), the frontend handler (index.html title, favicon, manifest), the
 	// artwork reconcile task, and outgoing email. It is built before the
@@ -2741,19 +2916,13 @@ func main() {
 
 	// User-facing release notifications. The system reads user state through
 	// the raw store provider; the provider handed to everything downstream is
-	// wrapped so every favorites/watchlist/progress mutation (REST handlers,
-	// jellycompat, imports, playback) feeds the interest index.
+	// wrapped so every progress, history and Home removal mutation (REST
+	// handlers, jellycompat, imports, playback) feeds the interest index.
 	var notificationSystem *notifications.System
 	if deps.DB != nil && userStoreProvider != nil {
 		userRepo := auth.NewUserRepository(deps.DB)
 		profileTokens := access.NewProfileTokenService(cfg.Auth.JWTSecret, 0)
-		var notificationScopes notifications.ScopeResolver
-		if policySystem != nil {
-			notificationScopes = policy.NewViewerResolver(userRepo, userStoreProvider, profileTokens, policySystem.PDP(), accessGroupStore).WithUnratedContentPolicy(unratedContent).WithAdminDefaults(adminDefaults)
-		} else {
-			// Legacy resolver: proxy/test wiring without a policy system. Production integrated/api modes always take the policy path. Removed with the legacy cleanup phase.
-			notificationScopes = access.NewResolver(userRepo, userStoreProvider, profileTokens, accessGroupStore).WithUnratedContentPolicy(unratedContent).WithAdminDefaults(adminDefaults)
-		}
+		notificationScopes := newViewerResolver(userRepo, profileTokens)
 		notificationSystem = notifications.NewSystem(
 			deps.DB,
 			settingsRepo,
@@ -2766,8 +2935,17 @@ func main() {
 			mail.NewSMTPSender(settingsRepo),
 			deps.EmailBrand,
 		)
+		// A title arriving tells the profiles whose watchlist waited for it,
+		// unless a request of it tells them.
+		notificationSystem.SetWatchlistArrivals(
+			&watchlist.Arrivals{},
+			mediarequests.NewRepository(deps.DB, deps.SecretCipher),
+		)
 		userStoreProvider = notifications.WrapUserStoreProvider(userStoreProvider, notificationSystem)
 		deps.Notifications = notificationSystem
+		if pluginService != nil {
+			notificationSystem.SetPluginChannelHost(pluginChannelHost{plugins: pluginService})
+		}
 
 		if libraryIngestExecutor != nil {
 			libraryIngestExecutor.SetAvailabilityDetector(notificationSystem.Detector)
@@ -2861,15 +3039,7 @@ func main() {
 		historyIdentity := watchstate.NewStableIdentityResolver(itemRepo, episodeRepo, catalog.NewProviderIDRepository(deps.DB))
 		// A sync's episodes follow what the profile may open, as any viewer
 		// read does, so it resolves scope the same way.
-		var watchProviderScopes interface {
-			Resolve(context.Context, access.ResolveInput) (access.Scope, error)
-		}
-		if policySystem != nil {
-			watchProviderScopes = policy.NewViewerResolver(auth.NewUserRepository(deps.DB), userStoreProvider, nil, policySystem.PDP(), accessGroupStore).WithUnratedContentPolicy(unratedContent)
-		} else {
-			// Legacy resolver: proxy/test wiring without a policy system. Production integrated/api modes always take the policy path.
-			watchProviderScopes = access.NewResolver(auth.NewUserRepository(deps.DB), userStoreProvider, nil, accessGroupStore).WithUnratedContentPolicy(unratedContent)
-		}
+		watchProviderScopes := newViewerResolver(auth.NewUserRepository(deps.DB), nil)
 		watchProviderLibrary := catalog.NewLibraryItemRepository(deps.DB)
 		watchProviderService.
 			WithMatcher(historyimport.NewMatcher(historyRepo)).
@@ -3058,6 +3228,13 @@ func main() {
 		defer downloadsStatsProvider.Close()
 		deps.AdminDownloadsStatsProvider = downloadsStatsProvider
 
+		insightsProvider, insightsErr := handlers.NewAdminInsightsProvider(appCtx, deps.DB, deps.EventBus)
+		if insightsErr != nil {
+			log.Fatalf("failed to create admin insights provider: %v", insightsErr)
+		}
+		defer insightsProvider.Close()
+		deps.AdminInsightsProvider = insightsProvider
+
 		// The dashboard metrics sampler is the only writer of concurrent-stream
 		// and egress history. Proxy and transcode nodes serve bytes but do not
 		// own the catalog database, so only the API-facing modes sample. An
@@ -3088,12 +3265,7 @@ func main() {
 			// Cached rows are built under the scope the API resolves for the
 			// profile's own requests, so reads do not filter them down.
 			recUserRepo := auth.NewUserRepository(deps.DB)
-			if policySystem != nil {
-				recEngine.WithScopeResolver(policy.NewViewerResolver(recUserRepo, userStoreProvider, nil, policySystem.PDP(), accessGroupStore).WithUnratedContentPolicy(unratedContent).WithAdminDefaults(adminDefaults))
-			} else {
-				// Legacy resolver: proxy/test wiring without a policy system. Production integrated/api modes always take the policy path. Removed with the legacy cleanup phase.
-				recEngine.WithScopeResolver(access.NewResolver(recUserRepo, userStoreProvider, nil, accessGroupStore).WithUnratedContentPolicy(unratedContent).WithAdminDefaults(adminDefaults))
-			}
+			recEngine.WithScopeResolver(newViewerResolver(recUserRepo, nil))
 		}
 		deps.Recommender = recEngine
 		deps.CatalogSearchVectorizer = recEngine
@@ -3153,6 +3325,86 @@ func main() {
 	}
 	ipResolver = clientip.NewResolver(trustedCIDRs)
 	deps.ClientIPResolver = ipResolver
+	var apiReplicaPresence *cache.APIReplicaPresence
+	apiHost := mode == "" || mode == "integrated" || mode == "api"
+	// Redis is configured but unusable when its client failed to build; the direct
+	// gate then fails closed instead of reading it as a deployment without Redis.
+	directRedisUnavailable := apiRedisErr != nil
+	var directRedis *redis.Client
+	if apiHost && !directRedisUnavailable {
+		// The presence writes and the engine lease bound each call with a deadline,
+		// which only a deadline-enabled client honors at the socket.
+		var directRedisErr error
+		directRedis, directRedisErr = cache.NewDeadlineRedisClientForRole(cfg.Redis, "api")
+		if directRedisErr != nil {
+			slog.Warn("redis client init failed; direct connections stay off", "error", directRedisErr)
+			directRedisUnavailable = true
+		} else if directRedis != nil {
+			defer func() { _ = cache.CloseRedisClient(directRedis) }()
+		}
+	}
+	if apiHost {
+		apiReplicaPresence = cache.NewAPIReplicaPresence(directRedis, nodeID)
+		if err := apiReplicaPresence.Register(appCtx); err != nil {
+			slog.WarnContext(appCtx, "api replica presence unavailable", "component", "directconn", "error", err)
+		}
+	}
+	if apiHost { //nolint:nestif // upstream's block, kept byte-identical so syncs merge cleanly
+		// Direct shutdown drains HTTP/3 before releasing the lease and engine.
+		directConn = directconn.New(context.WithoutCancel(appCtx), directconn.Config{
+			SecretKey: bc.SecretKey, Settings: settingsRepo, Logger: slog.Default(), Tuning: tuningCfg,
+			Adjustments: adjustments, HeldAtStart: netadmin.Current().HeldAtStart, ReplicaPresence: apiReplicaPresence, RedisClient: directRedis,
+			RedisUnavailable: directRedisUnavailable,
+			// Separate API processes share the engine lease only through Redis; a
+			// single integrated process has no one to share it with.
+			RequireRedis: mode == "api",
+			// The router depends on directConn: no engine starts before
+			// HandlerReady, after rootHandler exists.
+			AwaitHandler: true,
+			ServerFactory: func(e *engine.Engine, policy n4.Policy) *http3.Server {
+				return directConn.NewHTTP3Server(e, lanTLS.HTTP3Config(), policy, rootHandler)
+			},
+		})
+		deps.DirectConnections = directConn
+		deps.DirectState = directConn
+		// The store stays off, and with it enrollment, when its client cannot be
+		// built: the direct gate already fails closed on the same Redis config.
+		if coordinationStore, closeCoordinationStore, storeErr := newDirectCoordinationStore(cfg.Redis, apiReplicaPresence.ID()); storeErr != nil {
+			slog.ErrorContext(appCtx, "direct connections: coordination store unavailable", "component", "directconn", "error", storeErr)
+		} else {
+			defer closeCoordinationStore()
+			directCoordination = newDirectCoordination(appCtx, deps.DB, userStoreProvider, directconn.CoordinationConfig{
+				Store: coordinationStore, AuthSecret: cfg.Auth.JWTSecret, Logger: slog.Default(),
+				Host: directConn, TLSPin: lanTLS.Pin(), ACKDecimation: tuningCfg.DirectACKDecimation, ReceiveWindowMiB: tuningCfg.DirectReceiveWindowMiB,
+			})
+		}
+		if directCoordination != nil {
+			deps.DirectCoordination = directCoordination
+			deps.DirectRevoker = directCoordination
+			// Attach before the first settings read starts the engine.
+			directConn.SetCoordination(directCoordination)
+		}
+		// Subscribe before the initial read: Subscribe returns once Redis
+		// confirms it, so a change another replica commits after that point
+		// reaches this service, and one committed before it is in the read.
+		if err := eventBus.Subscribe(appCtx, cache.ChannelAdmin, func(event cache.Event) {
+			if event.Type != cache.EventSettingsChanged {
+				return
+			}
+			// Publishers name the changed key; an empty payload names none.
+			if event.Payload != "" && !strings.HasPrefix(event.Payload, "direct_connections.") {
+				return
+			}
+			if err := directConn.SettingsChanged(appCtx); err != nil {
+				slog.WarnContext(appCtx, "direct connections: settings reload failed", "component", "directconn", "error", err)
+			}
+		}); err != nil {
+			slog.WarnContext(appCtx, "direct connections: settings subscription failed", "component", "directconn", "error", err)
+		}
+		if err := directConn.SettingsChanged(appCtx); err != nil {
+			slog.WarnContext(appCtx, "direct connections: initial settings read failed", "component", "directconn", "error", err)
+		}
+	}
 	// Hot-reload trusted proxies on settings changes via two complementary
 	// paths. The direct event-bus subscription re-reads only the clientip key,
 	// so a malformed unrelated setting (which fails the whole-config reload)
@@ -3241,7 +3493,7 @@ func main() {
 	// The per-name password sign-in budget follows the same rule. One
 	// limiter serves the native, Jellyfin and Audiobookshelf auth services,
 	// so no listener gets its own allowance.
-	deps.SignInAttempts = ratelimit.NewSignInNameAttemptLimiter(apiRedisClient)
+	deps.SignInAttempts = ratelimit.NewSignInLimiter(apiRedisClient)
 
 	// Activity log writer + consumer.
 	if err := activitylog.SeedDefaults(ctx, settingsRepo); err != nil {
@@ -3313,6 +3565,14 @@ func main() {
 		libraryItemRepo := catalog.NewLibraryItemRepository(deps.DB)
 		collectionService := catalog.NewLibraryCollectionService(collectionRepo, collItemRepo, libraryItemRepo, nil)
 		collectionService.TMDBCollections = api.NewTMDBCollectionFetcher(tmdbClient)
+		// One client holds the server's MDBList key for list search, the
+		// admin's own lists, and private lists the public feed refuses.
+		deps.MDBListClient = mdblist.NewClient(cfg.MDBListAPIKey, nil)
+		mdblistForReload := deps.MDBListClient
+		configWatcher.OnChange(func(_, updated *config.Config) {
+			mdblistForReload.SetAPIKey(updated.MDBListAPIKey)
+		})
+		collectionService.MDBList = deps.MDBListClient
 		deps.CollectionService = collectionService
 		collectionSyncScheduler = catalog.NewCollectionSyncScheduler(collectionRepo, collectionService, slog.Default())
 
@@ -3334,13 +3594,7 @@ func main() {
 			// Imports fill their item limit with titles their owner profile
 			// can access. Scheduled syncs start with the task manager below,
 			// so the owner resolver is wired here, not in the router.
-			var ownerScopes scopeResolver
-			if policySystem != nil {
-				ownerScopes = policy.NewViewerResolver(auth.NewUserRepository(deps.DB), deps.UserStoreProvider, nil, policySystem.PDP(), accessGroupStore).WithUnratedContentPolicy(unratedContent).WithAdminDefaults(adminDefaults)
-			} else {
-				// Legacy resolver: proxy/test wiring without a policy system. Production integrated/api modes always take the policy path. Removed with the legacy cleanup phase.
-				ownerScopes = access.NewResolver(auth.NewUserRepository(deps.DB), deps.UserStoreProvider, nil, accessGroupStore).WithUnratedContentPolicy(unratedContent).WithAdminDefaults(adminDefaults)
-			}
+			ownerScopes := newViewerResolver(auth.NewUserRepository(deps.DB), nil)
 			userSync := usercollections.NewService(deps.UserStoreProvider, collItemRepo, libraryItemRepo, usercollections.NewOwnerAccess(ownerScopes), nil, slog.Default())
 			userSync.TMDBCollections = collectionService.TMDBCollections
 			// Syncs refresh collages and start with the task manager below,
@@ -3348,14 +3602,14 @@ func main() {
 			// here; the router gives it its generator.
 			deps.PersonalCollectionCollages = catalog.NewPersonalCollectionCollages(deps.DB, nil)
 			userSync.Collages = deps.PersonalCollectionCollages
+			// A personal collection reads a private MDBList list with its
+			// owner profile's own MDBList connection, never the server key.
+			if watchProviderService != nil {
+				userSync.MDBList = watchProviderService.MDBListProfileLists()
+			}
 			userCollectionScheduler = usercollections.NewScheduler(deps.DB, userSync, slog.Default())
 			deps.UserCollectionSync = userSync
 			deps.UserCollectionScheduler = userCollectionScheduler
-			deps.MDBListClient = mdblist.NewClient(cfg.MDBListAPIKey, nil)
-			mdblistForReload := deps.MDBListClient
-			configWatcher.OnChange(func(_, updated *config.Config) {
-				mdblistForReload.SetAPIKey(updated.MDBListAPIKey)
-			})
 		}
 	}
 
@@ -3374,9 +3628,13 @@ func main() {
 				if deps.OnUserSessionsRevoked != nil {
 					deps.OnUserSessionsRevoked(ctx, userID)
 				}
-			}).WithSecretCipher(dataCipher)
+			}).WithSecretCipher(dataCipher).WithDemoSettings(deps.DemoMode)
 		authProviderRegistry = auth.NewPluginProviderRegistry(auth.PluginProviderRegistryConfig{
-			Bindings:      pluginRuntimeConfigStore,
+			Bindings:   pluginRuntimeConfigStore,
+			NeedsSetup: auth.NewUserRepository(deps.DB).NeedsSetup,
+			OAuthAvailable: func() bool {
+				return strings.TrimSpace(deps.CurrentConfig().Server.PublicURL) != ""
+			},
 			Installations: pluginInstallationStore,
 			GlobalConfigs: pluginRuntimeConfigStore,
 			Manifests:     deps.PluginService,
@@ -3398,6 +3656,11 @@ func main() {
 			}
 		}
 		go authProviderRegistry.RunRebuilds(appCtx, auth.ProviderRegistryResyncInterval, auth.ProviderRegistryRetryWait)
+		deps.OnConfigChange(func(old, updated *config.Config) {
+			if old == nil || old.Server.PublicURL != updated.Server.PublicURL {
+				authProviderRegistry.RequestRebuild()
+			}
+		})
 		deps.PluginService.AddLifecycleHook(rebuildAuthProviders)
 		if err := eventBus.Subscribe(appCtx, cache.ChannelAdmin, func(event cache.Event) {
 			if event.Type == cache.EventAuthProvidersChanged || event.Type == cache.EventPluginsChanged {
@@ -3476,6 +3739,7 @@ func main() {
 		triggerRepo := taskrepository.NewPgTriggerRepository(deps.DB)
 		historyRepo := taskrepository.NewPgExecutionRepository(deps.DB)
 		taskMgr := taskmanager.New(triggerRepo, historyRepo, triggers.New, slog.Default())
+		taskMgr.SetFiringClaims(taskrepository.NewPgFiringClaims(deps.DB))
 		if deps.EventsHub != nil {
 			taskMgr.AddObserver(evt.NewTaskObserver(deps.EventsHub))
 		}
@@ -3495,11 +3759,12 @@ func main() {
 		if deps.FileRepo != nil {
 			taskMgr.Register(tasks.NewBackfillMatroskaTrackNumbersTask(deps.DB, scanner.NewMatroskaTrackBackfiller(deps.FileRepo)))
 			taskMgr.Register(tasks.NewBackfillHDR10PlusTask(deps.DB, scanner.NewHDR10PlusBackfiller(deps.FileRepo, scanner.FFprobePathFromFFmpeg(cfg.Playback.FFmpegPath))))
+			taskMgr.Register(tasks.NewBackfillAttachmentBitrateTask(deps.DB, scanner.NewAttachmentBitrateBackfiller(deps.FileRepo, scanner.FFprobePathFromFFmpeg(cfg.Playback.FFmpegPath))))
 		}
 		taskMgr.Register(tasks.NewRefreshSeriesAirDatesTask(catalog.NewEpisodeRepository(deps.DB)))
 		boxSetSyncer := boxsets.NewSyncer(catalog.NewBoxSetRepository(deps.DB), tmdbClient)
 		if metadataService != nil {
-			boxSetSyncer.WithImages(metadataService.AutoImageCacher)
+			boxSetSyncer.WithImages(metadataService.AutoImageCacher).WithFallbackLanguage(metadataService.FallbackLanguage)
 		}
 		taskMgr.Register(tasks.NewSyncMovieBoxSetsTask(deps.DB, boxSetSyncer))
 		go boxsets.Watch(appCtx, deps.EventsHub, func() {
@@ -3563,12 +3828,13 @@ func main() {
 		}
 		if chapterBackfiller, ok := deps.ChapterThumbnailQueuer.(*chapterthumbs.Service); ok {
 			taskMgr.Register(tasks.NewChapterThumbnailBackfillTask(chapterBackfiller, 25))
-			// Local extras without an image beside them get a frame through the
-			// same extractor, in every library.
+			// Local extras without an image beside them, and then movies with
+			// no poster, get a frame through the same extractor, in every library.
 			stillCacher := imagecache.New(deps.Blobs.Assets)
 			stillCacher.SetArtworkRevisionTracker(catalog.NewArtworkRevisionTracker(deps.DB))
 			taskMgr.Register(tasks.NewGenerateExtraStillsTask(
-				extrastills.NewGenerator(deps.DB, deps.FileRepo, chapterBackfiller, stillCacher), 200,
+				extrastills.NewGenerator(deps.DB, deps.FileRepo, chapterBackfiller, stillCacher).
+					WithPosters(stillCacher, mediaartifact.NewStore(deps.DB)), 200,
 			))
 		}
 		maintenanceSteps = append(maintenanceSteps, tasks.NewActivityLogCleanupTask(deps.DB, settingsRepo, activityPM))
@@ -3812,13 +4078,7 @@ func main() {
 		if userStoreProvider != nil {
 			userRepo := auth.NewUserRepository(deps.DB)
 			profileTokens := access.NewProfileTokenService(cfg.Auth.JWTSecret, 0)
-			var reconcileResolver scopeResolver
-			if policySystem != nil {
-				reconcileResolver = policy.NewViewerResolver(userRepo, userStoreProvider, profileTokens, policySystem.PDP(), accessGroupStore).WithUnratedContentPolicy(unratedContent).WithAdminDefaults(adminDefaults)
-			} else {
-				// Legacy resolver: proxy/test wiring without a policy system. Production integrated/api modes always take the policy path. Removed with the legacy cleanup phase.
-				reconcileResolver = access.NewResolver(userRepo, userStoreProvider, profileTokens, accessGroupStore).WithUnratedContentPolicy(unratedContent).WithAdminDefaults(adminDefaults)
-			}
+			reconcileResolver := newViewerResolver(userRepo, profileTokens)
 			requestReconcileSvc.SetEntitlementResolver(scopeEntitlementResolver{resolver: reconcileResolver})
 		}
 		if notificationSystem != nil {
@@ -3826,6 +4086,7 @@ func main() {
 		}
 		taskMgr.Register(tasks.NewReconcileRequestsTask(requestReconcileSvc, 100, deps.DB))
 		taskMgr.Register(tasks.NewRefreshRequestDownloadsTask(requestReconcileSvc, 200, deps.DB))
+		registerIssues(appCtx, &deps, taskMgr, pluginService)
 		taskMgr.Register(tasks.NewRefreshRequestDiscoverListsTask(discoverrows.NewRefresher(
 			mediarequests.NewRepository(deps.DB, deps.SecretCipher),
 			discoverrows.NewSnapshotRepository(deps.DB),
@@ -3889,13 +4150,37 @@ func main() {
 			// their provider re-check runs on a schedule.
 			taskMgr.Register(tasks.NewRecheckExternalIdentitiesTask(deps.DB, deps.AuthProviderRecheck))
 		}
+		// Set when plugin tasks are wired. Plugin tasks register before
+		// taskMgr.Start, which logs a schedule it can't read and leaves the
+		// task idle; a sync right after Start reloads every plugin task's
+		// schedule, and a failed one is retried after TaskSyncRetryWait.
+		requestPluginTaskSync := func() {}
 		if pluginInstallationStore != nil && pluginRuntimeConfigStore != nil && pluginService != nil {
-			pluginTasks, err := plugins.NewTaskRegistryWithTypedResolver(pluginInstallationStore, pluginRuntimeConfigStore, pluginService).Tasks(appCtx)
-			if err != nil {
+			pluginTasks := plugins.NewTaskRegistryWithTypedResolver(pluginInstallationStore, pluginRuntimeConfigStore, pluginService, taskMgr)
+			if err := pluginTasks.Sync(appCtx); err != nil {
 				log.Fatalf("plugin task registry: %v", err)
 			}
-			for _, pluginTask := range pluginTasks {
-				taskMgr.Register(pluginTask)
+			// Plugin tasks follow this server's lifecycle changes and binding
+			// writes before their requests return, other servers' through
+			// plugins_changed and plugin_tasks_changed, and a missed
+			// announcement or failed sync
+			// through the periodic resync.
+			pluginService.AddLifecycleHook(pluginTasks.SyncNow)
+			if err := eventBus.Subscribe(appCtx, cache.ChannelAdmin, func(event cache.Event) {
+				if event.Type == cache.EventPluginsChanged || event.Type == cache.EventPluginTasksChanged {
+					pluginTasks.RequestSync()
+				}
+			}); err != nil {
+				slog.Warn("subscribe plugin task changes failed; other servers' changes apply at the next periodic resync", "error", err,
+					"resync_interval", plugins.TaskSyncInterval)
+			}
+			go pluginTasks.RunSyncs(appCtx, plugins.TaskSyncInterval, plugins.TaskSyncRetryWait)
+			requestPluginTaskSync = pluginTasks.RequestSync
+			deps.OnPluginTasksChanged = func(ctx context.Context) {
+				pluginTasks.SyncNow(ctx)
+				if err := eventBus.Publish(ctx, cache.ChannelAdmin, cache.Event{Type: cache.EventPluginTasksChanged}); err != nil {
+					slog.WarnContext(ctx, "publish plugin task binding change failed", "component", "plugins", "error", err)
+				}
 			}
 		}
 
@@ -3905,6 +4190,7 @@ func main() {
 		}
 
 		taskMgr.Start(appCtx)
+		requestPluginTaskSync()
 		defer taskMgr.Stop()
 		deps.TaskManager = taskMgr
 		if deps.Backups != nil {
@@ -3954,17 +4240,13 @@ func main() {
 		if deps.ImageResolver != nil {
 			absDetailSvc.SetImageResolver(deps.ImageResolver)
 		}
-		var absScopeResolver scopeResolver
-		if policySystem != nil {
-			absScopeResolver = policy.NewViewerResolver(absUserRepo, userStoreProvider, nil, policySystem.PDP(), accessGroupStore).WithUnratedContentPolicy(unratedContent).WithAdminDefaults(adminDefaults)
-		} else {
-			absScopeResolver = access.NewResolver(absUserRepo, userStoreProvider, nil, accessGroupStore).WithUnratedContentPolicy(unratedContent).WithAdminDefaults(adminDefaults)
-		}
+		absScopeResolver := newViewerResolver(absUserRepo, nil)
 		absHDeps := audiobooks.ABSHandlerDeps{
-			Pool:     deps.DB,
-			Items:    absItemRepo,
-			Files:    deps.FileRepo,
-			Settings: settingsRepo,
+			Pool:         deps.DB,
+			Items:        absItemRepo,
+			Files:        deps.FileRepo,
+			Settings:     settingsRepo,
+			DemoSettings: deps.DemoMode,
 			Auth: &audiobooks.PrairieCredValidator{
 				Auth:        absAuthSvc,
 				Pool:        deps.DB,
@@ -4006,12 +4288,23 @@ func main() {
 	}); err != nil {
 		slog.Warn("subscribe session revocation failed", "error", err)
 	}
-	deps.OnUserSessionsRevoked = func(ctx context.Context, userID int) {
-		dropCompatSessions(userID)
+	announceSessionsRevoked := func(ctx context.Context, userID int) {
 		if err := eventBus.Publish(ctx, cache.ChannelAdmin, cache.Event{Type: cache.EventUserSessionsRevoked, Payload: strconv.Itoa(userID)}); err != nil {
 			slog.WarnContext(ctx, "publish session revocation failed", "user_id", userID, "error", err)
 		}
 	}
+	deps.OnUserSessionsRevoked = accountSessionsRevoked(dropCompatSessions, directCoordination, announceSessionsRevoked)
+	// A password change that signs out the other sessions keeps the enrollment
+	// that the session which made it issued for its own device.
+	keptSessions := auth.NewSessionRepository(deps.DB)
+	deps.OnUserOtherSessionsRevoked = accountOtherSessionsRevoked(dropCompatSessions, directCoordination, announceSessionsRevoked,
+		func(ctx context.Context, userID int, sessionID string) (string, error) {
+			session, err := keptSessions.LiveSession(ctx, userID, sessionID)
+			if err != nil {
+				return "", err
+			}
+			return session.DeviceID, nil
+		})
 	// Jellyfin- and Audiobookshelf-compatible downloads go through the
 	// router's download service, so they meet the same policy and share its
 	// bandwidth limiters. Without a service both refuse them.
@@ -4047,6 +4340,7 @@ func main() {
 	}
 	storageTransitionSvc := storagetransition.New(deps.DB, settingsRepo, adminjob.NewRepository(deps.DB), deps.Blobs.Assets, transitionPrivate)
 	storageTransitionSvc.SetNodeAdmission(storageAdmission)
+	storageTransitionSvc.SetEnvironmentManaged(envSettings.Vars())
 	if brandingSvc != nil {
 		storageTransitionSvc.SetBrandingReconciler(brandingSvc.ReconcileMissingAssets)
 	}
@@ -4091,7 +4385,10 @@ func main() {
 
 	// Step 8: Build the handler the primary port serves — the API router and
 	// frontend. Metrics use a separate opt-in listener; see newRootHandler.
-	rootHandler := newRootHandler(router)
+	rootHandler = newRootHandler(router)
+	if directConn != nil {
+		directConn.HandlerReady()
+	}
 	stopMetricsListener, err := startMetricsListener(true)
 	if err != nil {
 		log.Fatalf("metrics listener: %v", err)
@@ -4250,6 +4547,8 @@ func main() {
 
 		// Wire direct dependencies when DB is available.
 		if deps.DB != nil {
+			compatDeps.RestoreReconstructedWatch = handlers.ReconstructedWatchRestorer(handlers.NewPGPlaybackAdminStore(deps.DB, nil))
+			compatDeps.StreamEnds = deps.StreamEnds
 			browseRepo := catalog.NewBrowseRepository(deps.DB)
 			itemRepo := catalog.NewItemRepository(deps.DB)
 			seasonRepo := catalog.NewSeasonRepository(deps.DB)
@@ -4397,24 +4696,8 @@ func main() {
 			// user-disabled libraries, and rating/quality ceilings apply to
 			// the compat API exactly as they do to the native API.
 			if userStoreProvider != nil {
-				var compatScopeResolver jellycompat.ScopeResolver
-				if policySystem != nil {
-					compatScopeResolver = policy.NewViewerResolver(
-						userRepo,
-						userStoreProvider,
-						nil, // profile tokens unused: compat login already verifies PINs
-						policySystem.PDP(),
-						accessGroupStore,
-					).WithUnratedContentPolicy(unratedContent).WithAdminDefaults(adminDefaults)
-				} else {
-					// Legacy resolver: proxy/test wiring without a policy system. Production integrated/api modes always take the policy path. Removed with the legacy cleanup phase.
-					compatScopeResolver = access.NewResolver(
-						userRepo,
-						userStoreProvider,
-						nil, // profile tokens unused: compat login already verifies PINs
-						accessGroupStore,
-					).WithUnratedContentPolicy(unratedContent).WithAdminDefaults(adminDefaults)
-				}
+				// profile tokens unused: compat login already verifies PINs
+				compatScopeResolver := newViewerResolver(userRepo, nil)
 				compatDeps.AccessFilterFn = jellycompat.NewScopeAccessFilter(compatScopeResolver)
 				compatDeps.PlaybackScopeResolver = compatScopeResolver
 			}
@@ -4472,8 +4755,11 @@ func main() {
 	defer stopLANDiscovery()
 	// Bind before serving so resident plugins, which reverse-proxy to this
 	// listener, are only started once it exists.
-	apiListener, _, apiListenErr := tcpcongestion.Listen(appCtx, "tcp", cfg.Server.Listen, tcpcongestion.ListenerAPI, opts)
+	apiListener, apiListenResult, apiListenErr := tcpcongestion.Listen(appCtx, "tcp", cfg.Server.Listen, tcpcongestion.ListenerAPI, opts)
 	if apiListenErr != nil {
+		if pluginProvisionWriter != nil {
+			pluginProvisionWriter.Close()
+		}
 		errCh <- fmt.Errorf("HTTP server listen: %w", apiListenErr)
 	} else {
 		go func() {
@@ -4491,18 +4777,35 @@ func main() {
 			lanDiscoveryDone = make(chan struct{})
 			go func() {
 				defer close(lanDiscoveryDone)
-				advertiseOnLAN(lanCtx, apiListener.Addr(), serveridentity.New(catalog.NewServerSettingsRepo(pool)), brandingSvc)
+				advertiseOnLAN(lanCtx, apiListener.Addr(), serveridentity.New(serversettings.NewServerSettingsRepo(pool)), brandingSvc)
+			}()
+		}
+		if pluginProvisionWriter != nil {
+			pluginProvisionDone = make(chan struct{})
+			go func() {
+				defer close(pluginProvisionDone)
+				pluginProvisionWriter.Run(appCtx)
 			}()
 		}
 		if pluginService != nil {
 			pluginService.StartResidents(appCtx)
-			if mode == "api" {
-				warnOnMultipleAPIReplicas(appCtx, cache.NewAPIReplicaPresence(apiRedisClient, nodeID), pluginService)
-			}
+			warnOnMultipleAPIReplicas(appCtx, apiReplicaPresence, pluginService)
 		}
 	}
-	startCompatServer(appCtx, compatSrv, tcpcongestion.ListenerJellyfin, opts, errCh)
-	startCompatServer(appCtx, absSrv, tcpcongestion.ListenerABS, opts, errCh)
+	jellyfinListenResult := startCompatServer(appCtx, compatSrv, tcpcongestion.ListenerJellyfin, opts, errCh)
+	absListenResult := startCompatServer(appCtx, absSrv, tcpcongestion.ListenerABS, opts, errCh)
+	if directConn != nil {
+		listeners := make([]directconn.Listener, 0, 3)
+		if apiListenErr == nil {
+			listeners = append(listeners, directConnectionListener(apiListenResult))
+		}
+		for _, result := range []*tcpcongestion.Result{jellyfinListenResult, absListenResult} {
+			if result != nil {
+				listeners = append(listeners, directConnectionListener(*result))
+			}
+		}
+		directConn.SetListeners(listeners)
+	}
 	netadmin.Release()
 	// Step 11: Wait for termination signal.
 	sigCh := make(chan os.Signal, 1)
@@ -4518,6 +4821,11 @@ func main() {
 	waitForAPIStop(sigCh, restartReqCh, errCh, apiShutdownDelay(os.Getenv(apiShutdownDelayEnv)), func() {
 		shuttingDown.Store(true)
 		stopLANDiscovery()
+		// Enrollment answers 503 and the capability marks the host draining; every
+		// other direct request serves as normal until the HTTP servers stop.
+		if directConn != nil {
+			directConn.BeginDrain()
+		}
 	})
 	appCancel()
 
@@ -4525,6 +4833,23 @@ func main() {
 	slog.Info("beginning graceful shutdown")
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer shutdownCancel()
+
+	// Stop admitting tasks and cancel running ones first, while their
+	// dependencies (user store, admin jobs, recommendations, database) are
+	// still open and before the HTTP drain can spend its deadline. Manual
+	// runs use their own context, so appCancel doesn't reach them, and the
+	// deferred Stop would run only after teardown.
+	if deps.TaskManager != nil {
+		deps.TaskManager.Stop()
+	}
+
+	if pluginProvisionDone != nil {
+		select {
+		case <-pluginProvisionDone:
+		case <-time.After(2 * time.Second):
+			slog.WarnContext(shutdownCtx, "plugin provisioning did not stop before shutdown")
+		}
+	}
 
 	// Let the LAN advertiser withdraw the service (appCtx is already
 	// canceled) so clients drop it now rather than when its records expire.
@@ -4547,9 +4872,18 @@ func main() {
 	}
 
 	// 1. Stop accepting new requests.
+	var directShutdown sync.WaitGroup
+	if directConn != nil {
+		directShutdown.Go(func() {
+			if shutdownErr := directConn.Shutdown(shutdownCtx); shutdownErr != nil {
+				slog.Error("direct connections shutdown error", "error", shutdownErr)
+			}
+		})
+	}
 	if shutdownErr := srv.Shutdown(shutdownCtx); shutdownErr != nil {
 		slog.Error("HTTP shutdown error", "error", shutdownErr)
 	}
+	directShutdown.Wait()
 	if compatSrv != nil {
 		if shutdownErr := compatSrv.Shutdown(shutdownCtx); shutdownErr != nil {
 			slog.Error("jellyfin compat shutdown error", "error", shutdownErr)
@@ -4579,7 +4913,18 @@ func main() {
 		}
 	}
 
-	// 2b. Remove this node's heartbeat and sessions from shared state.
+	// 2b. Remove this node's heartbeat and sessions from shared state, after
+	// saving the sessions' watch time for whichever server rebuilds or stops
+	// them next.
+	if reconciler != nil {
+		// Its own deadline: a slow drain above must not leave this save
+		// with an expired context.
+		saveCtx, saveCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		if err := reconciler.SaveWatch(saveCtx); err != nil {
+			slog.Error("watch time save error", "error", err)
+		}
+		saveCancel()
+	}
 	if heartbeatWriter != nil {
 		if err := heartbeatWriter.CleanupSelf(shutdownCtx); err != nil {
 			slog.Error("heartbeat cleanup error", "error", err)
@@ -5235,7 +5580,7 @@ func replaceWatchSyncPluginProviders(
 
 type markerPluginRuntimeConfigStore interface {
 	ListGlobalConfigs(ctx context.Context, installationID int) ([]*plugins.RuntimeConfig, error)
-	PutGlobalConfig(ctx context.Context, installationID int, key string, value map[string]any) error
+	CompareAndSwapGlobalConfig(ctx context.Context, installationID int, key string, value map[string]any, expectedUpdatedAt *time.Time) (bool, error)
 }
 
 type markerLegacySettingsStore interface {
@@ -5507,9 +5852,9 @@ func copyLegacyIntroDBPluginConfig(
 	if strings.TrimSpace(apiKey) == "" {
 		return nil
 	}
-	if err := runtimeConfigs.PutGlobalConfig(ctx, installation.ID, "account", map[string]any{
+	if _, err := runtimeConfigs.CompareAndSwapGlobalConfig(ctx, installation.ID, "account", map[string]any{
 		"api_key": strings.TrimSpace(apiKey),
-	}); err != nil {
+	}, nil); err != nil && !errors.Is(err, plugins.ErrManagedByEnvironment) {
 		return fmt.Errorf("copy legacy introdb.api_key to plugin config: %w", err)
 	}
 	return nil
@@ -5579,11 +5924,11 @@ func (r scopeEntitlementResolver) resolveScope(ctx context.Context, userID int, 
 	})
 }
 
-// audiobooksSettingsAdapter bridges catalog.ServerSettingsRepo (which
+// audiobooksSettingsAdapter bridges serversettings.ServerSettingsRepo (which
 // exposes Get) to the audiobooks.SettingsReader interface (which
 // requires GetString). The two signatures are identical modulo name.
 type audiobooksSettingsAdapter struct {
-	repo catalog.SettingsStore
+	repo serversettings.SettingsStore
 }
 
 func (a *audiobooksSettingsAdapter) GetString(ctx context.Context, key string) (string, error) {
@@ -5708,4 +6053,108 @@ func artworkBackendName(deps api.Dependencies) string {
 
 func chapterThumbnailStoreReady(deps api.Dependencies) bool {
 	return deps.Blobs.Assets != nil
+}
+
+// newDirectCoordinationStore builds the coordination store on a Redis client that
+// honors context deadlines at the socket, as the engine's client does. Every
+// coordination read and write, and each read of the revocation sweep, is bounded
+// by a context deadline, which a plain client does not enforce: it holds a
+// stalled connection for the URL's read timeout, which may be unlimited. Without
+// a Redis URL the store is the in-process memory store. The returned function
+// closes the client.
+func newDirectCoordinationStore(cfg config.RedisConfig, fence string) (directconn.CoordinationStore, func(), error) {
+	client, err := cache.NewDeadlineRedisClientForRole(cfg, "api")
+	if err != nil {
+		return nil, nil, fmt.Errorf("build coordination Redis client: %w", err)
+	}
+	closeClient := func() {
+		if client != nil {
+			_ = cache.CloseRedisClient(client)
+		}
+	}
+	return directconn.NewCoordinationStore(client, fence), closeClient, nil
+}
+
+// newDirectCoordination builds direct-connection enrollment from cfg. With a
+// database, enrollments write their audit rows to db and check their login
+// session there after they write; with a user store provider they also check
+// that their household profile still exists. A build failure is logged and
+// returns nil: the server then runs without enrollment.
+func newDirectCoordination(ctx context.Context, db *pgxpool.Pool, users userstore.UserStoreProvider, cfg directconn.CoordinationConfig) *directconn.Coordination {
+	if db != nil {
+		cfg.Audit = directconn.NewEnrollmentAudit(db)
+		cfg.SessionActive = auth.NewSessionRepository(db).IsValid
+	}
+	if users != nil {
+		cfg.ProfileActive = profileExists(users)
+	}
+	coordination, err := directconn.NewCoordination(cfg)
+	if err != nil {
+		slog.ErrorContext(ctx, "direct connections: enrollment unavailable", "component", "directconn", "error", err)
+		return nil
+	}
+	return coordination
+}
+
+// profileExists reports whether a household profile of an account still exists.
+// A store that returns no profile and no error means the profile was deleted.
+func profileExists(users userstore.UserStoreProvider) func(ctx context.Context, userID int, profileID string) (bool, error) {
+	return func(ctx context.Context, userID int, profileID string) (bool, error) {
+		store, err := users.ForUser(ctx, userID)
+		if err != nil {
+			return false, fmt.Errorf("open user store: %w", err)
+		}
+		profile, err := store.GetProfile(ctx, profileID)
+		if err != nil {
+			return false, fmt.Errorf("get profile: %w", err)
+		}
+		return profile != nil, nil
+	}
+}
+
+// accountSessionsRevoked is the hook that runs after every login session of an
+// account ended. It drops the account's cached Jellyfin-compatible sessions,
+// withdraws every direct-connection entry the account holds (direct may be nil
+// when enrollment is unavailable), then announces the revocation to the other
+// replicas.
+func accountSessionsRevoked(dropCompat func(userID int), direct *directconn.Coordination, announce func(ctx context.Context, userID int)) func(ctx context.Context, userID int) {
+	return func(ctx context.Context, userID int) {
+		dropCompat(userID)
+		if direct != nil {
+			direct.RevokeAccount(ctx, userID)
+		}
+		announce(ctx, userID)
+	}
+}
+
+// accountOtherSessionsRevoked is the hook that runs after a password change
+// signed the account out of its other login sessions. It drops the same
+// compatible sessions and announces the same event as accountSessionsRevoked,
+// but withdraws every direct-connection entry except the one that the kept
+// session issued for the device it was opened from. keptDevice reads that device
+// ID; when it fails or returns "", the hook withdraws every entry, so a read
+// failure never leaves a signed-out device enrolled.
+func accountOtherSessionsRevoked(
+	dropCompat func(userID int),
+	direct *directconn.Coordination,
+	announce func(ctx context.Context, userID int),
+	keptDevice func(ctx context.Context, userID int, sessionID string) (string, error),
+) func(ctx context.Context, userID int, keptSessionID string) {
+	return func(ctx context.Context, userID int, keptSessionID string) {
+		dropCompat(userID)
+		if direct != nil {
+			device, err := keptDevice(ctx, userID, keptSessionID)
+			if err != nil {
+				slog.WarnContext(ctx, "direct connections: kept session device unreadable, withdrawing every entry", "component", "directconn", "user_id", userID, "error", err)
+				device = ""
+			}
+			direct.RevokeAccountExceptSession(ctx, userID, keptSessionID, device)
+		}
+		announce(ctx, userID)
+	}
+}
+
+// directConnectionListener keeps the netadmin constructor out of directconn.
+func directConnectionListener(result tcpcongestion.Result) directconn.Listener {
+	return directconn.Listener{Listener: result.Listener, Requested: result.Requested, Granted: result.Granted, State: result.State, Reason: result.Reason, Errno: result.Errno, SendBuffer: directconn.SendBuffer{Requested: result.SendBuffer.Requested, Granted: result.SendBuffer.Granted, State: result.SendBuffer.State, Reason: result.SendBuffer.Reason, Errno: result.SendBuffer.Errno}}
 }

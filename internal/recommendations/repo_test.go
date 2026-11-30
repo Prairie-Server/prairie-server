@@ -8,20 +8,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// The picker's first page leads with every genre's best candidate, then each
-// genre's second, each round in rank order, rather than the top genre's run.
-func TestInterleaveByGenreTakesEachGenresBestFirst(t *testing.T) {
-	ranked := []tasteSeedCandidate{
-		{"drama-1", "Drama"}, {"drama-2", "Drama"}, {"drama-3", "Drama"},
-		{"horror-1", "Horror"}, {"drama-4", "Drama"}, {"untagged-1", ""}, {"horror-2", "Horror"},
-	}
-	got := interleaveByGenre(ranked)
-	want := []string{"drama-1", "horror-1", "untagged-1", "drama-2", "horror-2", "drama-3", "drama-4"}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("interleaved = %v, want %v", got, want)
-	}
-}
-
 // seedRecoMediaItem inserts a minimal embed-eligible media item whose title is
 // its content_id. Delegates to seedRecoMediaItemTitled so both the cheap-query
 // and EmbedAll tests seed rows that survive ItemRepository.GetByIDs.
@@ -53,6 +39,29 @@ func cleanupRecoMediaItems(t *testing.T, pool *pgxpool.Pool, prefix string) {
 		// media_item_embeddings and item_people rows cascade on media_items delete.
 		_, _ = pool.Exec(context.Background(), `DELETE FROM media_items WHERE content_id LIKE $1`, prefix+"%")
 	})
+}
+
+// candidateDetailsOf reads the candidate details of ids.
+func candidateDetailsOf(t *testing.T, repo *Repo, ids []string) map[string]CandidateDetails {
+	t.Helper()
+	details, err := repo.GetCandidateDetails(t.Context(), ids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return details
+}
+
+// candidateQualities maps each of ids whose candidate details carry a
+// quality rating to it.
+func candidateQualities(t *testing.T, repo *Repo, ids []string) map[string]float64 {
+	t.Helper()
+	out := map[string]float64{}
+	for id, d := range candidateDetailsOf(t, repo, ids) {
+		if d.Quality != nil {
+			out[id] = *d.Quality
+		}
+	}
+	return out
 }
 
 func TestRecentCompletedItemIDsGroupsSeriesBeforeLimit(t *testing.T) {

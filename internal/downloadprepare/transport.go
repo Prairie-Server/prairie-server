@@ -22,6 +22,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/downloadstorage"
 	"github.com/prairie-server/prairie-server/internal/nodeauth"
+	"github.com/prairie-server/prairie-server/internal/nodepool"
 	"github.com/prairie-server/prairie-server/internal/playback"
 	"github.com/prairie-server/prairie-server/internal/tonemap"
 )
@@ -45,6 +46,13 @@ var (
 	ErrRelayReadIdle    = errors.New("remote download artifact read stalled")
 	// ErrProgressUnsupported means the node predates the progress endpoint.
 	ErrProgressUnsupported = errors.New("remote download prepare progress unsupported")
+	// ErrNodeAtCapacity is a node that refused the preparation at its own
+	// job cap (nodepool.RefusalAtCapacity). It started nothing.
+	ErrNodeAtCapacity = errors.New("remote download prepare: node is at its job limit")
+	// ErrNodeStorageFull is a node that refused the preparation at the
+	// prepared-download budget it declares (nodepool.RefusalStorageFull). It
+	// started nothing.
+	ErrNodeStorageFull = errors.New("remote download prepare: node's prepared-download directory is at its budget")
 )
 
 func newHTTPClient(responseHeaderTimeout time.Duration) *http.Client {
@@ -237,6 +245,20 @@ func (r Request) PreparedTracksRequested() bool {
 	return r.TrackRecipeVersion != "" || r.PreparedTracks != nil
 }
 
+// JobKind classes the preparation by the work it does, the way the node runs
+// it. An audio-only preparation maps no video, whatever its video target, and a
+// prepared track layout encodes every audio track it cannot copy, whatever the
+// top-level audio target says. The API server reserves under this kind and the
+// node counts it, so the two must agree.
+func (r Request) JobKind() nodepool.JobKind {
+	transcodeVideo := !r.AudioOnly && !strings.EqualFold(strings.TrimSpace(r.TargetCodecVideo), "copy")
+	transcodeAudio := playback.TranscodesAudio(r.TargetCodecAudio)
+	if r.PreparedTracks != nil {
+		transcodeAudio = !r.PreparedTracks.AllAudioCopied()
+	}
+	return nodepool.StreamJobKind(transcodeVideo, transcodeAudio)
+}
+
 // ValidPreparedTracks reports whether a requested layout is complete and uses
 // the stream-layout version this build executes.
 func (r Request) ValidPreparedTracks() bool {
@@ -405,6 +427,14 @@ func (p HTTPPreparer) Prepare(ctx context.Context, nodeURL string, keys nodeauth
 	// once the node starts its small JSON result body, each read must make progress.
 	resp.Body = newIdleReadCloser(resp.Body, p.readIdleTimeout(), cancel)
 	defer func() { _ = resp.Body.Close() }()
+	if nodepool.RefusedAtCapacity(resp) {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+		return Result{}, ErrNodeAtCapacity
+	}
+	if nodepool.RefusedStorageFull(resp) {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+		return Result{}, ErrNodeStorageFull
+	}
 	return decodeResult(resp, "remote download prepare")
 }
 

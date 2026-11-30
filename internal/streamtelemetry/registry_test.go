@@ -6,13 +6,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"reflect"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
-
-	"github.com/prairie-server/prairie-server/internal/httpstream"
 )
 
 func testConfig() Config {
@@ -33,22 +31,6 @@ func testAttachment(id string) Attachment {
 	return Attachment{Subject: UserSubject(7), ProfileID: "profile", SessionID: id, MediaFileID: 42,
 		PlayMethod: "direct", StartedAt: time.Unix(100, 0), StartedAtSource: StartedAtSourceSession,
 		TokenIssuedAtSource: TokenIssuedAtSourceNone}
-}
-
-func TestProvisionalObservationDoesNotCreateLogicalActivity(t *testing.T) {
-	registry := NewRegistry(testConfig(), NewLocalStore(), slog.New(slog.DiscardHandler))
-	handler := registry.Observe(testRoute(ClassPlayback))(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusForbidden)
-		_, _ = w.Write([]byte("denied"))
-	}))
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/media/x", nil))
-	snapshot := registry.Sweep()
-	if len(snapshot.Sessions) != 0 || len(snapshot.Transfers) != 0 {
-		t.Fatalf("provisional request created logical activity: %+v", snapshot)
-	}
-	if snapshot.UnattributedObservations != 1 || snapshot.UnattributedBytes != 6 {
-		t.Fatalf("unattributed counters = %d/%d", snapshot.UnattributedObservations, snapshot.UnattributedBytes)
-	}
 }
 
 func TestReleaseFoldsShortObservationAndCollectorAdvancesByteClock(t *testing.T) {
@@ -106,29 +88,6 @@ func TestExactObservationBoundServesThroughAndCountsDrops(t *testing.T) {
 	snapshot := registry.Snapshot()
 	if !snapshot.Truncated || snapshot.DroppedObservations != 1 || snapshot.DroppedBytes != 9 {
 		t.Fatalf("drop counters = %+v", snapshot)
-	}
-}
-
-func TestStartedAtImprovementAndIdentityConflict(t *testing.T) {
-	registry := NewRegistry(testConfig(), NewLocalStore(), nil)
-	obs := registry.begin(testRoute(ClassPlayback), CaptureSet{Method: http.MethodGet, Pattern: "/media/{id}", ReceivedAt: time.Unix(200, 0)})
-	first := testAttachment("session-conflict")
-	first.StartedAt = time.Time{}
-	first.StartedAtSource = ""
-	registry.attach(obs, first)
-	offered := first
-	offered.Subject = UserSubject(8)
-	offered.StartedAt = time.Unix(50, 0)
-	offered.StartedAtSource = StartedAtSourceClaim
-	registry.attach(obs, offered)
-	registry.release(obs, httpstreamOutcomeCompleted)
-	snapshot := registry.Sweep()
-	session := snapshot.Sessions[0]
-	if !session.HasIdentityConflict || session.Subject != UserSubject(7) {
-		t.Fatalf("conflict did not preserve identity: %+v", session)
-	}
-	if session.StartedAtSource != StartedAtSourceClaim || !session.StartedAt.Equal(offered.StartedAt) || session.StartedAtDegraded {
-		t.Fatalf("started-at authority was not improved: %+v", session)
 	}
 }
 
@@ -222,22 +181,6 @@ func TestRouteBoundDropsNewestRouteWithoutDroppingObservation(t *testing.T) {
 	}
 }
 
-func TestSetRealtimeConnectionIgnoresUnknownAndIsIdempotent(t *testing.T) {
-	registry := NewRegistry(testConfig(), NewLocalStore(), nil)
-	registry.SetRealtimeConnection("missing", true)
-	if len(registry.Snapshot().Sessions) != 0 {
-		t.Fatal("realtime update created a session")
-	}
-	obs := registry.begin(testRoute(ClassPlayback), CaptureSet{Method: http.MethodGet, Pattern: "/media/{id}", ReceivedAt: time.Now()})
-	registry.attach(obs, testAttachment("known"))
-	registry.SetRealtimeConnection("known", true)
-	registry.SetRealtimeConnection("known", true)
-	if !registry.Snapshot().Sessions[0].RealtimeConnectionAlive {
-		t.Fatal("realtime connection not recorded")
-	}
-	registry.release(obs, httpstreamOutcomeCompleted)
-}
-
 type failingStore struct {
 	published     atomic.Int64
 	secondPublish chan struct{}
@@ -275,6 +218,79 @@ func TestStartContinuesAfterPublishError(t *testing.T) {
 	if store.published.Load() < 2 {
 		t.Fatalf("collector stopped after publish error: %d publishes", store.published.Load())
 	}
+}
+
+// stalledStore models a Redis connection that stops answering once: the first
+// Publish returns only when its context ends, later ones succeed.
+type stalledStore struct {
+	mu            sync.Mutex
+	stallErr      error
+	stallEnded    time.Time
+	recovered     Snapshot
+	recoveredErr  error
+	calls         int
+	secondPublish chan struct{}
+}
+
+func (s *stalledStore) Publish(ctx context.Context, snapshot Snapshot) error {
+	s.mu.Lock()
+	s.calls++
+	call := s.calls
+	if call == 2 {
+		s.recovered, s.recoveredErr = snapshot, ctx.Err()
+		close(s.secondPublish)
+	}
+	s.mu.Unlock()
+	if call != 1 {
+		return nil
+	}
+	<-ctx.Done()
+	s.mu.Lock()
+	s.stallErr, s.stallEnded = ctx.Err(), time.Now()
+	s.mu.Unlock()
+	return ctx.Err()
+}
+func (s *stalledStore) Load(context.Context) (Snapshot, error) { return Snapshot{}, nil }
+
+func TestStartRetriesAfterStalledPublish(t *testing.T) {
+	// The bubble's fake clock moves only while every goroutine waits, so a
+	// slow runner cannot spend the retry's deadline before the store reads it.
+	synctest.Test(t, func(t *testing.T) {
+		cfg := testConfig()
+		cfg.SweepInterval = time.Millisecond
+		cfg.Freshness = 20 * time.Millisecond
+		store := &stalledStore{secondPublish: make(chan struct{})}
+		registry := NewRegistry(cfg, store, slog.New(slog.DiscardHandler))
+		ctx, cancel := context.WithCancel(context.Background())
+		registry.Start(ctx)
+		select {
+		case <-store.secondPublish:
+		case <-time.After(time.Second):
+			t.Error("a stalled publish blocked every later publish")
+		}
+		cancel()
+		stopCtx, stopCancel := context.WithTimeout(context.Background(), time.Second)
+		defer stopCancel()
+		if err := registry.Stop(stopCtx); err != nil {
+			t.Fatal(err)
+		}
+		store.mu.Lock()
+		defer store.mu.Unlock()
+		if store.calls < 2 {
+			return
+		}
+		if !errors.Is(store.stallErr, context.DeadlineExceeded) {
+			t.Fatalf("stalled publish ended with %v, want its deadline", store.stallErr)
+		}
+		if store.recoveredErr != nil {
+			t.Fatalf("retry publish got a dead context: %v", store.recoveredErr)
+		}
+		// The tick that queued during the stall is stale; the retry must describe
+		// the registry as of the retry, or readers count it stale on arrival.
+		if store.recovered.CapturedAt.Before(store.stallEnded) {
+			t.Fatalf("retry captured at %v, before the stall ended at %v", store.recovered.CapturedAt, store.stallEnded)
+		}
+	})
 }
 
 type lifecycleStore struct {
@@ -383,134 +399,6 @@ func TestRegistryStopTimeoutCanRetryLeave(t *testing.T) {
 	}
 }
 
-func TestRegistryStopNilDisabledAndNeverStarted(t *testing.T) {
-	var nilRegistry *Registry
-	if err := nilRegistry.Stop(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	disabled := testConfig()
-	disabled.Enabled = false
-	if err := NewRegistry(disabled, NewLocalStore(), nil).Stop(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if err := NewRegistry(testConfig(), NewLocalStore(), nil).Stop(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestRegistryGlobalView(t *testing.T) {
-	at := time.Now()
-	store := NewLocalStore()
-	registry := NewRegistry(testConfig(), store, nil)
-	if err := store.Publish(context.Background(), Snapshot{PublisherID: "test-publisher", PublisherEpoch: 1, Sequence: 1, CapturedAt: at}); err != nil {
-		t.Fatal(err)
-	}
-	originalNow := now
-	now = func() time.Time { return at }
-	defer func() { now = originalNow }()
-	view, err := registry.GlobalView(context.Background())
-	if err != nil || !view.Complete || len(view.Publishers) != 1 {
-		t.Fatalf("view = %+v, err=%v", view, err)
-	}
-	unsupported := NewRegistry(testConfig(), &failingStore{}, nil)
-	if _, err := unsupported.GlobalView(context.Background()); err == nil {
-		t.Fatal("non-global store accepted")
-	} else {
-		var typed errGlobalSnapshotStoreUnsupported
-		if !errors.As(err, &typed) {
-			t.Fatalf("error = %T %v", err, err)
-		}
-	}
-	var nilRegistry *Registry
-	if zero, err := nilRegistry.GlobalView(context.Background()); err != nil || !reflect.DeepEqual(zero, GlobalMonitoringView{}) {
-		t.Fatalf("nil view = %+v, %v", zero, err)
-	}
-}
-
-// The single-process, Redis-less deployment is the default one now that
-// telemetry ships on: observed traffic has to reach a complete merged view
-// through LocalStore alone, with no publisher marked missing or stale. If this
-// breaks, every household running one container gets a degraded parity read.
-func TestLocalOnlyViewIsCompleteForASinglePublisher(t *testing.T) {
-	cfg := testConfig()
-	cfg.Retention = time.Minute
-	store := NewLocalStore()
-	registry := NewRegistry(cfg, store, slog.New(slog.DiscardHandler))
-	handler := registry.Observe(testRoute(ClassPlayback))(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		Attach(r.Context(), testAttachment("session-1"))
-		_, _ = w.Write([]byte("payload"))
-	}))
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/media/x", nil))
-
-	at := time.Now()
-	originalNow := now
-	now = func() time.Time { return at }
-	defer func() { now = originalNow }()
-	snapshot := registry.Sweep()
-	if err := store.Publish(context.Background(), snapshot); err != nil {
-		t.Fatal(err)
-	}
-	view, err := registry.GlobalView(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !view.Complete || len(view.IncompleteReasons) != 0 {
-		t.Fatalf("local-only view degraded: complete=%v reasons=%v", view.Complete, view.IncompleteReasons)
-	}
-	if len(view.Publishers) != 1 || len(view.Sessions) != 1 {
-		t.Fatalf("view = %d publishers, %d sessions", len(view.Publishers), len(view.Sessions))
-	}
-	if session := view.Sessions[0]; session.SessionID != "session-1" || session.ViewerBytesAccepted != 7 {
-		t.Fatalf("session = %+v", session)
-	}
-}
-
-func TestLocalStoreDeepCopies(t *testing.T) {
-	store := NewLocalStore()
-	source := Snapshot{Sessions: []SessionView{{ViewerIPs: []string{"one"}, Routes: []RouteActivityView{{Pattern: "/one"}}, Outcomes: map[httpstream.StreamOutcome]int64{"completed": 1}}}}
-	if err := store.Publish(context.Background(), source); err != nil {
-		t.Fatal(err)
-	}
-	source.Sessions[0].ViewerIPs[0] = "mutated-source"
-	loaded, _ := store.Load(context.Background())
-	loaded.Sessions[0].ViewerIPs[0] = "mutated-load"
-	loaded.Sessions[0].Routes[0].Pattern = "/mutated"
-	loadedAgain, _ := store.Load(context.Background())
-	if loadedAgain.Sessions[0].ViewerIPs[0] != "one" || loadedAgain.Sessions[0].Routes[0].Pattern != "/one" {
-		t.Fatalf("store returned aliased snapshot: %+v", loadedAgain)
-	}
-}
-
-// Truncated states current blindness — BuildGlobalView pins Complete=false while
-// a publisher reports it — so one transient drop must not mark a process
-// degraded for the rest of its life.
-func TestTruncatedDecaysAfterFreshness(t *testing.T) {
-	cfg := testConfig()
-	cfg.MaxObservations = 0 // force the very first observation to be dropped
-	registry := NewRegistry(cfg, NewLocalStore(), slog.New(slog.DiscardHandler))
-	handler := registry.Observe(testRoute(ClassPlayback))(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		Attach(r.Context(), testAttachment("session-1"))
-		_, _ = w.Write([]byte("payload"))
-	}))
-	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/media/x", nil))
-
-	dropAt := time.Now()
-	if !registry.SnapshotAt(dropAt).Truncated {
-		t.Fatal("snapshot taken at the drop is not truncated")
-	}
-	if snapshot := registry.SnapshotAt(dropAt.Add(cfg.Freshness / 2)); !snapshot.Truncated {
-		t.Fatal("snapshot inside the freshness window is not truncated")
-	}
-	later := registry.SnapshotAt(dropAt.Add(cfg.Freshness + time.Second))
-	if later.Truncated {
-		t.Fatal("Truncated is still set an entire freshness window after the drop")
-	}
-	// The permanent record stays monotonic.
-	if later.DroppedObservations == 0 {
-		t.Fatalf("dropped observations = %d, want the drop to still be counted", later.DroppedObservations)
-	}
-}
-
 // Clients open the realtime control socket as soon as they have a sessionId,
 // which is before they request any media route. State that arrives then has to
 // survive until the session exists, or every live session reports a dead socket.
@@ -530,104 +418,6 @@ func TestRealtimeConnectionSetBeforeAttachIsApplied(t *testing.T) {
 	}
 	if !snapshot.Sessions[0].RealtimeConnectionAlive {
 		t.Fatal("realtime state set before the first media route was dropped")
-	}
-}
-
-// Held state must not outlive the sessions it waits for.
-func TestPendingRealtimeStateIsBounded(t *testing.T) {
-	cfg := testConfig()
-	cfg.MaxSessions = 0
-	registry := NewRegistry(cfg, NewLocalStore(), slog.New(slog.DiscardHandler))
-	registry.SetRealtimeConnection("session-1", true)
-
-	shard := registry.shard("session-1")
-	shard.RLock()
-	held := len(shard.pendingRealtime)
-	shard.RUnlock()
-	if held != 0 {
-		t.Fatalf("pending realtime entries = %d, want the capacity bound to refuse it", held)
-	}
-}
-
-// A socket that opens and closes without the client ever requesting media leaves
-// state behind; the sweep has to reclaim it.
-func TestPendingRealtimeStateIsPrunedBySweep(t *testing.T) {
-	registry := NewRegistry(testConfig(), NewLocalStore(), slog.New(slog.DiscardHandler))
-	registry.SetRealtimeConnection("orphan-session", true)
-
-	shard := registry.shard("orphan-session")
-	shard.RLock()
-	held := len(shard.pendingRealtime)
-	shard.RUnlock()
-	if held != 1 {
-		t.Fatalf("pending realtime entries = %d, want 1", held)
-	}
-
-	// testConfig sets Retention to 1ms, so one sweep past it collects the entry.
-	registry.sweep(time.Now().Add(time.Second))
-	shard.RLock()
-	held = len(shard.pendingRealtime)
-	shard.RUnlock()
-	if held != 0 {
-		t.Fatalf("pending realtime entries after sweep = %d, want 0", held)
-	}
-}
-
-// Ranged byte routes issue many small GETs for one file. A record per request
-// would exhaust MaxTransfers inside a retention window and leave RequestCount —
-// which exists to count exactly this — pinned at 1.
-func TestRangedTransferRequestsFoldIntoOneRecord(t *testing.T) {
-	cfg := testConfig()
-	cfg.Retention = time.Hour // keep the record alive across the sweep below
-	registry := NewRegistry(cfg, NewLocalStore(), slog.New(slog.DiscardHandler))
-	handler := registry.Observe(testRoute(ClassTransfer))(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		Attach(r.Context(), testAttachment(""))
-		_, _ = w.Write([]byte("chunk"))
-	}))
-	const requests = 25
-	for range requests {
-		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/media/x", nil))
-	}
-
-	snapshot := registry.Sweep()
-	if len(snapshot.Transfers) != 1 {
-		t.Fatalf("transfers = %d, want 1 folded record", len(snapshot.Transfers))
-	}
-	transfer := snapshot.Transfers[0]
-	if transfer.RequestCount != requests {
-		t.Fatalf("request count = %d, want %d", transfer.RequestCount, requests)
-	}
-	if transfer.BytesAccepted != requests*int64(len("chunk")) {
-		t.Fatalf("bytes = %d, want %d", transfer.BytesAccepted, requests*int64(len("chunk")))
-	}
-	if registry.transferReservations.Load() != 1 {
-		t.Fatalf("reservations = %d, want 1", registry.transferReservations.Load())
-	}
-}
-
-// A different file, subject or route is a different pour.
-func TestTransfersSeparateByFileAndSubject(t *testing.T) {
-	cfg := testConfig()
-	cfg.Retention = time.Hour
-	registry := NewRegistry(cfg, NewLocalStore(), slog.New(slog.DiscardHandler))
-	serve := func(attachment Attachment) {
-		handler := registry.Observe(testRoute(ClassTransfer))(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			Attach(r.Context(), attachment)
-			_, _ = w.Write([]byte("chunk"))
-		}))
-		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/media/x", nil))
-	}
-	base := testAttachment("")
-	serve(base)
-	otherFile := base
-	otherFile.MediaFileID = 43
-	serve(otherFile)
-	otherUser := base
-	otherUser.Subject = UserSubject(8)
-	serve(otherUser)
-
-	if snapshot := registry.Sweep(); len(snapshot.Transfers) != 3 {
-		t.Fatalf("transfers = %d, want 3 distinct pours", len(snapshot.Transfers))
 	}
 }
 

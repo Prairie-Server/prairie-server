@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"strings"
 	"testing"
 
@@ -12,8 +13,10 @@ import (
 	"github.com/prairie-server/prairie-server/internal/nodepool/nodepooltest"
 
 	"github.com/prairie-server/prairie-server/internal/config"
+	"github.com/prairie-server/prairie-server/internal/directconn"
 	"github.com/prairie-server/prairie-server/internal/nodepool"
 	"github.com/prairie-server/prairie-server/internal/playback"
+	"github.com/prairie-server/prairie-server/internal/streamtoken"
 )
 
 // probeProxyStub is a pooled proxy whose /hw-capabilities lists features.
@@ -66,7 +69,7 @@ func TestPlaybackProbeRedirectPicksTheProxyThatServesProbes(t *testing.T) {
 		t.Run(string(egress), func(t *testing.T) {
 			handler := probeHandler(older, current)
 			for range 3 {
-				target, err := handler.PlaybackProbeRedirect(probePolicyContext(egress), 7, 1024)
+				target, err := handler.PlaybackProbeRedirect(probePolicyContext(egress), 7, 1024, "", "")
 				if err != nil {
 					t.Fatalf("probe redirect: %v", err)
 				}
@@ -84,7 +87,7 @@ func TestPlaybackProbeRedirectRefusesWhenNoProxyServesProbes(t *testing.T) {
 	for _, egress := range []config.PlaybackEgressPreference{config.PlaybackEgressProxyOnly, config.PlaybackEgressPreferProxy} {
 		t.Run(string(egress), func(t *testing.T) {
 			handler := probeHandler(probeProxyStub(t))
-			target, err := handler.PlaybackProbeRedirect(probePolicyContext(egress), 7, 1024)
+			target, err := handler.PlaybackProbeRedirect(probePolicyContext(egress), 7, 1024, "", "")
 			assertProbeUnavailable(t, target, err)
 		})
 	}
@@ -92,10 +95,73 @@ func TestPlaybackProbeRedirectRefusesWhenNoProxyServesProbes(t *testing.T) {
 
 func TestPlaybackProbeRedirectMeasuresTheAPIPathWithoutProxies(t *testing.T) {
 	handler := probeHandler()
-	target, err := handler.PlaybackProbeRedirect(probePolicyContext(config.PlaybackEgressPreferProxy), 7, 1024)
+	target, err := handler.PlaybackProbeRedirect(probePolicyContext(config.PlaybackEgressPreferProxy), 7, 1024, "", "")
 	if err != nil || target != "" {
 		t.Fatalf("probe redirect = %q, %v; want the API path", target, err)
 	}
-	target, err = handler.PlaybackProbeRedirect(probePolicyContext(config.PlaybackEgressProxyOnly), 7, 1024)
+	target, err = handler.PlaybackProbeRedirect(probePolicyContext(config.PlaybackEgressProxyOnly), 7, 1024, "", "")
 	assertProbeUnavailable(t, target, err)
+}
+
+// A direct_only device is never sent to a proxy: with a proxy that serves
+// probes and an egress that allows the API path, its probe measures the API
+// path. An automatic device on the same pool is sent to the proxy, so the check
+// can fail.
+func TestPlaybackProbeRedirectKeepsDirectOnlyDevicesOffProxies(t *testing.T) {
+	proxy := probeProxyStub(t, playback.TransportFeatureBandwidthProbeV1, playback.TransportFeatureConnectionReceiptV1)
+	for _, tc := range []struct {
+		policy    string
+		wantProxy bool
+	}{
+		{"automatic", true},
+		{directPolicyDirectOnlyV3, false},
+	} {
+		t.Run(tc.policy, func(t *testing.T) {
+			handler := probeHandler(proxy)
+			handler.DirectState = &directStateV3{enrolled: true, device: directconn.DeviceDirect{Policy: tc.policy}}
+			target, err := handler.PlaybackProbeRedirect(probePolicyContext(config.PlaybackEgressPreferProxy), 7, 1024, "tv-1", playback.MediaTransportDirectV3)
+			if err != nil {
+				t.Fatalf("probe redirect: %v", err)
+			}
+			if onProxy := strings.HasPrefix(target, proxy.URL+"/stream/bandwidth-probe/"); onProxy != tc.wantProxy {
+				t.Fatalf("probe target %q: on the proxy = %v, want %v", urlOriginV3(target), onProxy, tc.wantProxy)
+			}
+		})
+	}
+}
+
+// An enrolled device must send back the receipt of the proxy that served its
+// probe, so a proxy that sends none never serves it: the probe is refused
+// rather than measured on the API path or on that proxy. A device that is not
+// enrolled still uses it. The probe token names the device for the proxy's
+// receipt.
+func TestPlaybackProbeRedirectNeedsReceiptsOfProxiesForEnrolledDevices(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		features  []string
+		enrolled  bool
+		wantProxy bool
+	}{
+		{"enrolled device, old proxy", []string{playback.TransportFeatureBandwidthProbeV1}, true, false},
+		{"device not enrolled, old proxy", []string{playback.TransportFeatureBandwidthProbeV1}, false, true},
+		{"enrolled device, proxy that sends receipts", []string{playback.TransportFeatureBandwidthProbeV1, playback.TransportFeatureConnectionReceiptV1}, true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			proxy := probeProxyStub(t, tc.features...)
+			handler := probeHandler(proxy)
+			handler.DirectState = &directStateV3{enrolled: tc.enrolled, device: directconn.DeviceDirect{Policy: "automatic"}}
+			target, err := handler.PlaybackProbeRedirect(probePolicyContext(config.PlaybackEgressPreferProxy), 7, 1024, "tv-1", playback.MediaTransportRegularV3)
+			if !tc.wantProxy {
+				assertProbeUnavailable(t, urlOriginV3(target), err)
+				return
+			}
+			if err != nil || !strings.HasPrefix(target, proxy.URL+"/stream/bandwidth-probe/") {
+				t.Fatalf("probe redirect %q, %v; want the proxy", urlOriginV3(target), err)
+			}
+			claims, err := streamtoken.Verify(path.Base(strings.SplitN(target, "?", 2)[0]), handler.JWTSecret)
+			if err != nil || claims.ProbeDevice != "tv-1" || claims.UserID != 7 {
+				t.Fatalf("probe token device = %q user %d, %v; want tv-1 and 7", claims.ProbeDevice, claims.UserID, err)
+			}
+		})
+	}
 }

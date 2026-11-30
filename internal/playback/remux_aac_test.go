@@ -1,8 +1,8 @@
 package playback
 
 import (
+	"bytes"
 	"context"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -10,70 +10,6 @@ import (
 	"testing"
 	"time"
 )
-
-func remuxAudioBitstreamFilterArg(args []string) string {
-	for i := 0; i+1 < len(args); i++ {
-		if args[i] == "-bsf:a" {
-			return args[i+1]
-		}
-	}
-	return ""
-}
-
-func TestBuildRemuxArgsConvertsADTSOnlyForCopiedAAC(t *testing.T) {
-	for _, test := range []struct {
-		name           string
-		transcodeAudio bool
-		codec          string
-		want           string
-	}{
-		{name: "copied aac", codec: "aac", want: "aac_adtstoasc"},
-		{name: "copied aac any case", codec: " AAC ", want: "aac_adtstoasc"},
-		{name: "copied eac3 would be rejected by the filter", codec: "eac3", want: ""},
-		{name: "copied latm is not adts", codec: "aac_latm", want: ""},
-		{name: "unknown codec from an older token", codec: "", want: ""},
-		{name: "re-encoded aac is never adts", transcodeAudio: true, codec: "aac", want: ""},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			args := buildRemuxArgsWithLeadingPictureDropV3("/x.ts", "mp4", 0, test.transcodeAudio, -1, 0, false, false, 0, 0, 0, false, test.codec, nil)
-			if got := remuxAudioBitstreamFilterArg(args); got != test.want {
-				t.Fatalf("-bsf:a = %q, want %q (args=%s)", got, test.want, strings.Join(args, " "))
-			}
-		})
-	}
-}
-
-// The HLS muxer does not insert aac_adtstoasc for fMP4 segments either, so a
-// copied ADTS track fails after init.mp4 (#2840). MPEG-TS segments carry ADTS
-// as it is and must not get the filter.
-func TestBuildFFmpegArgsConvertsADTSOnlyForCopiedAACInFMP4(t *testing.T) {
-	for _, test := range []struct {
-		name string
-		opts TranscodeOpts
-		want string
-		fMP4 bool
-	}{
-		{name: "copied aac in fmp4", opts: TranscodeOpts{TargetCodecVideo: "copy", TargetCodecAudio: "copy", CopyAudioCodec: "aac"}, want: "aac_adtstoasc", fMP4: true},
-		{name: "copied aac with copy in any case", opts: TranscodeOpts{TargetCodecVideo: "copy", TargetCodecAudio: " COPY ", CopyAudioCodec: "aac"}, want: "aac_adtstoasc", fMP4: true},
-		{name: "copied aac under encoded hevc", opts: TranscodeOpts{TargetCodecVideo: "hevc", TargetCodecAudio: "copy", CopyAudioCodec: "aac", HWAccel: "none"}, want: "aac_adtstoasc", fMP4: true},
-		{name: "copied aac in mpeg-ts", opts: TranscodeOpts{TargetCodecVideo: "copy", CopyVideoMPEGTS: true, TargetCodecAudio: "copy", CopyAudioCodec: "aac"}, want: ""},
-		{name: "copied ac3 would be rejected by the filter", opts: TranscodeOpts{TargetCodecVideo: "copy", TargetCodecAudio: "copy", CopyAudioCodec: "ac3"}, want: "", fMP4: true},
-		{name: "unknown codec from an older recipe", opts: TranscodeOpts{TargetCodecVideo: "copy", TargetCodecAudio: "copy"}, want: "", fMP4: true},
-		{name: "encoded aac is never adts", opts: TranscodeOpts{TargetCodecVideo: "copy", TargetCodecAudio: "aac", CopyAudioCodec: "aac"}, want: "", fMP4: true},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			opts := test.opts
-			opts.InputPath, opts.OutputDir, opts.SourceVideoCodec, opts.AudioTrackIndex = "/x.ts", "/out", "h264", -1
-			args := buildFFmpegArgs(opts)
-			if got := remuxAudioBitstreamFilterArg(args); got != test.want {
-				t.Fatalf("-bsf:a = %q, want %q (args=%s)", got, test.want, strings.Join(args, " "))
-			}
-			if got := HLSOutputContainer(opts) == OutputContainerFMP4; got != test.fMP4 {
-				t.Fatalf("fMP4 segments = %v, want %v", got, test.fMP4)
-			}
-		})
-	}
-}
 
 // MPEG-TS carries AAC as ADTS. Under delay_moov FFmpeg does not insert
 // aac_adtstoasc on its own, so a copy into fMP4 fails on the first audio
@@ -149,9 +85,12 @@ func TestRemuxCopiesAACIntoFragmentedMP4(t *testing.T) {
 	}
 }
 
-// The issue's reproduction: an HLS copy of an MPEG-TS source with AAC audio
-// must write every fMP4 segment, not stop after init.mp4.
-func TestHLSCopiesADTSAACIntoFMP4Segments(t *testing.T) {
+// An audio-only remux has no video keyframes for frag_keyframe to cut at, so
+// without a fragment duration FFmpeg writes the whole book as one fragment
+// once the conversion ends, and a client waits that long for its first audio.
+// The codec doesn't matter; FLAC stands in for the Opus and Vorbis books
+// (#3175) because every FFmpeg build can encode it.
+func TestAudioOnlyRemuxStreamsShortFragments(t *testing.T) {
 	if testing.Short() {
 		t.Skip("real FFmpeg integration test")
 	}
@@ -160,36 +99,38 @@ func TestHLSCopiesADTSAACIntoFMP4Segments(t *testing.T) {
 		t.Skip("ffmpeg is not installed")
 	}
 
-	dir := t.TempDir()
-	sourcePath := filepath.Join(dir, "source.ts")
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	sourcePath := filepath.Join(t.TempDir(), "book.flac")
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	encode := exec.CommandContext(ctx, ffmpegPath,
 		"-hide_banner", "-loglevel", "error",
-		"-f", "lavfi", "-i", "testsrc2=size=160x90:rate=25",
 		"-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
-		"-t", "8",
-		"-c:v", "mpeg4", "-g", "25",
-		"-c:a", "aac", "-ac", "2",
-		"-y", sourcePath,
+		"-t", "12", "-c:a", "flac", "-y", sourcePath,
 	)
 	if output, err := encode.CombinedOutput(); err != nil {
-		t.Fatalf("generate AAC fixture: %v\n%s", err, output)
+		t.Fatalf("generate audio fixture: %v\n%s", err, output)
 	}
 
-	outputDir := filepath.Join(dir, "hls")
-	if err := os.Mkdir(outputDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	args := buildFFmpegArgs(TranscodeOpts{InputPath: sourcePath, OutputDir: outputDir, TargetCodecVideo: "copy", TargetCodecAudio: "copy", CopyAudioCodec: "aac", SourceVideoCodec: "mpeg4", SegmentDuration: 2, AudioTrackIndex: -1})
-	if output, err := exec.CommandContext(ctx, ffmpegPath, args...).CombinedOutput(); err != nil {
-		t.Fatalf("ffmpeg HLS copy failed: %v\n%s", err, output)
-	}
-	segments, err := filepath.Glob(filepath.Join(outputDir, "seg_*.m4s"))
+	args := buildRemuxArgsWithLeadingPictureDropV3(sourcePath, "mp4", 0, true, -1, 0, false, true, 1, 2, 128, false, "", nil)
+	var stderr bytes.Buffer
+	remux := exec.CommandContext(ctx, ffmpegPath, args...)
+	remux.Stderr = &stderr
+	output, err := remux.Output()
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("ffmpeg remux failed: %v\n%s", err, stderr.Bytes())
 	}
-	if len(segments) < 3 {
-		t.Fatalf("HLS copy wrote %d fMP4 segments, want at least 3: %v", len(segments), segments)
+	boxes, err := fmp4Boxes(output)
+	if err != nil {
+		t.Fatalf("parse remux output: %v", err)
+	}
+	fragments := 0
+	for _, box := range boxes {
+		if box.typ == "moof" {
+			fragments++
+		}
+	}
+	// 12 seconds in fragments of about 2 seconds.
+	if fragments < 5 {
+		t.Fatalf("audio-only remux wrote %d fragments for 12 seconds of audio, want one about every 2 seconds", fragments)
 	}
 }

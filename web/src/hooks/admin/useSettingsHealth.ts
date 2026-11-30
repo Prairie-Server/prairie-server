@@ -159,7 +159,7 @@ function legacySettingsRestartPending(status: AdminServerStatus): boolean {
  * without the list falls back to the coarse last-reason heuristic, which warns
  * for any settings save rather than missing a real one.
  */
-function settingsRestartPending(
+export function settingsRestartPending(
   status: AdminServerStatus | undefined,
   prefixes: readonly string[],
 ): boolean {
@@ -191,7 +191,7 @@ function tileAction(
 }
 
 /** Every health item, healthy or not, derived from already-fetched data. */
-export function buildSettingsHealth(input: SettingsHealthInput): SettingsHealthItem[] {
+function buildSettingsHealth(input: SettingsHealthInput): SettingsHealthItem[] {
   const { settings } = input;
   const configured = new Set(input.sensitiveConfigured ?? []);
 
@@ -351,7 +351,7 @@ export function buildSettingsHealth(input: SettingsHealthInput): SettingsHealthI
 }
 
 /** The health items that ask the admin to do something, and the page that does it. */
-export function settingsAttentionItems(items: readonly SettingsHealthItem[]): SettingsHealthItem[] {
+function settingsAttentionItems(items: readonly SettingsHealthItem[]): SettingsHealthItem[] {
   return items.filter((item) => item.action != null);
 }
 

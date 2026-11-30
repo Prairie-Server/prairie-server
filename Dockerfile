@@ -57,6 +57,32 @@ RUN --network=none go build \
     -ldflags "-X github.com/prairie-server/prairie-server/internal/buildinfo.revisionOverride=${BUILD_REVISION} -X github.com/prairie-server/prairie-server/internal/buildinfo.dirtyOverride=${BUILD_DIRTY} -X github.com/prairie-server/prairie-server/internal/buildinfo.buildNumberOverride=${BUILD_NUMBER} -X github.com/prairie-server/prairie-server/internal/buildinfo.builtAtOverride=${BUILD_DATE} -X github.com/prairie-server/prairie-server/internal/buildinfo.versionOverride=${BUILD_VERSION}" \
     -o /prairie ./cmd/prairie/
 
+# The macOS transcode node (darwin/arm64), cross-compiled on the build host.
+# The prairie_node tag leaves out libvips and the web app, so it needs no cgo and
+# links only system frameworks; the Go linker signs it ad hoc. A Mac copies it
+# out of the image so it matches this server (docs/architecture/transcode-nodes.md).
+FROM --platform=$BUILDPLATFORM golang:1.27 AS node_darwin
+ENV GOPROXY=https://proxy.golang.org,direct
+ENV GOPRIVATE=github.com/Prairie-Server/*
+ENV GONOSUMDB=github.com/Prairie-Server/*
+WORKDIR /app
+COPY go.mod go.sum ./
+COPY internal/compat/zishang520-webtransport-go/ internal/compat/zishang520-webtransport-go/
+RUN go mod download
+COPY internal/ internal/
+COPY migrations/ migrations/
+COPY contracts/ contracts/
+COPY cmd/ cmd/
+COPY web/embed.go web/embed_node.go web/
+RUN --network=none CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags prairie_node -trimpath -o /dev/null ./cmd/prairie/
+ARG BUILD_REVISION
+ARG BUILD_DIRTY=false
+ARG BUILD_NUMBER
+ARG BUILD_DATE
+RUN --network=none CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags prairie_node -trimpath \
+    -ldflags "-s -w -X github.com/prairie-server/prairie-server/internal/buildinfo.revisionOverride=${BUILD_REVISION} -X github.com/prairie-server/prairie-server/internal/buildinfo.dirtyOverride=${BUILD_DIRTY} -X github.com/prairie-server/prairie-server/internal/buildinfo.buildNumberOverride=${BUILD_NUMBER} -X github.com/prairie-server/prairie-server/internal/buildinfo.builtAtOverride=${BUILD_DATE}" \
+    -o /prairie-darwin-arm64 ./cmd/prairie/
+
 # Stage 3: Runtime
 # CI rebuilds this stage without the layer cache (no-cache-filters: runtime in
 # trusted-linux-build.yml) so every image picks up Debian security updates; the
@@ -136,7 +162,9 @@ RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
 ENV NODE_OPTIONS=--use-openssl-ca
 LABEL io.prairie.intel-qsv-runtime="${INTEL_QSV_RUNTIME}"
 COPY --from=build /prairie /usr/local/bin/prairie
-EXPOSE 8080 8096 13378
+# Not run here: a Mac copies it out to run a transcode node with VideoToolbox.
+COPY --from=node_darwin /prairie-darwin-arm64 /usr/share/prairie/nodes/prairie-darwin-arm64
+EXPOSE 8080 8096 13378 8094/udp
 # Prairie runs database migrations before its HTTP listener starts, and an
 # upgrade on a large library can migrate for many minutes. The start period
 # covers the default 20-minute migration budget (PRAIRIE_MIGRATE_TIMEOUT) so a

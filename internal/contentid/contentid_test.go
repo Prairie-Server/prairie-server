@@ -207,3 +207,28 @@ func TestProviderIDsUnknownProvider(t *testing.T) {
 		t.Fatalf("unknown provider lookup = %q, want empty", got)
 	}
 }
+
+func TestReanchorEpisodeID(t *testing.T) {
+	tests := []struct {
+		name              string
+		episode, from, to string
+		want              string
+		ok                bool
+	}{
+		{"tmdb to tvdb", "episode-tmdb-1399-1-5", "series-tmdb-1399", "series-tvdb-121361", "episode-tvdb-121361-1-5", true},
+		{"keeps original numbers", " episode-tmdb-1399-3-12 ", "series-tmdb-1399", "series-tmdb-1400", "episode-tmdb-1400-3-12", true},
+		{"from not anchored", "episode-tmdb-1399-1-5", "series-local", "series-tvdb-121361", "", false},
+		{"to not anchored", "episode-tmdb-1399-1-5", "series-tmdb-1399", "movie-tmdb-1", "", false},
+		{"other series", "episode-tmdb-1400-1-5", "series-tmdb-1399", "series-tvdb-121361", "", false},
+		{"no episode number", "episode-tmdb-1399-1", "series-tmdb-1399", "series-tvdb-121361", "", false},
+		{"non-numeric season", "episode-tmdb-1399-x-5", "series-tmdb-1399", "series-tvdb-121361", "", false},
+		{"non-numeric episode", "episode-tmdb-1399-1-y", "series-tmdb-1399", "series-tvdb-121361", "", false},
+	}
+	for _, tc := range tests {
+		got, ok := ReanchorEpisodeID(tc.episode, tc.from, tc.to)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("%s: ReanchorEpisodeID(%q, %q, %q) = (%q, %v), want (%q, %v)",
+				tc.name, tc.episode, tc.from, tc.to, got, ok, tc.want, tc.ok)
+		}
+	}
+}

@@ -119,7 +119,7 @@ func (p *pluginAccessResolver) resolve(r *http.Request) pluginAccess {
 		return pluginAccess{}
 	}
 	// Plugin launch tokens copy the role of the access token they were minted
-	// from, and a role change keeps the session, so admin access follows the
+	// from, and a demotion keeps the session, so admin access follows the
 	// account's current role rather than the token's.
 	// A remote-playback handoff only plays on its device; plugins are not
 	// part of that.
@@ -194,8 +194,9 @@ func (p *pluginAccessResolver) resolveAPIKey(r *http.Request, token string) plug
 		return pluginAccess{}
 	}
 	// Scoped keys are allowlist credentials for the routes their scopes
-	// name; plugin access is not on any scope's allowlist.
-	if len(apiKey.Scopes) > 0 {
+	// name; plugin access is not on any scope's allowlist. A profile-bound
+	// key is always scoped, and is refused by name in case one is not.
+	if len(apiKey.Scopes) > 0 || apiKey.ProfileID != "" {
 		return pluginAccess{}
 	}
 	user, err := p.users.GetByID(r.Context(), apiKey.UserID)

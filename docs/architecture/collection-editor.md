@@ -139,6 +139,13 @@ links, max titles and the schedule.
   pick filled; a field that still holds that value (or is blank) takes the next pick's value, and
   a field changed by hand stays and is named under Name ("Kept your name"). A search result brings
   only its own name and description, never a template's.
+- **Your MDBList lists.** When the scope reports `mdblist_account_lists`, the MDBList tab opens
+  on "Your lists": the lists of the account whose key the scope's syncs read with, private ones
+  tagged, which the search box filters by name even when MDBList search is off. "Browse MDBList"
+  switches to the popular picks and MDBList search; a pick made there reopens on it. A pick
+  brings only the list's name. The paste field says when a private list works.
+  A personal scope that reports `mdblist_account_lists_connectable` shows a note linking to
+  Settings › Watch providers instead.
 - **Only creatable templates show.** A template appears when its source is one of the scope's
   `import_sources` and it needs no profile; Discover and Franchise templates come only with Starter
   packs. Templates that ask for a link are left out, because the panel has its own link fields.
@@ -243,7 +250,10 @@ show it, from `listAdminCollectionSections`, and offers **Add as a row** (Home, 
 pages of the collection's own libraries, then the other libraries). The same rows give the header
 its "On Home and the _Kids_ page" (turned-off rows left out). Rows profiles add to their own Home
 are not listed, because the route reads the administrator page layouts only. When the collections
-capabilities don't report `section_references`, the list is left out and Add as a row stays.
+capabilities don't report `section_references`, the list is left out and Add as a row stays. A row
+of collections (`collection_posters`, see
+[Rows of collections](../catalog-api.md#rows-of-collections)) that lists the collection is listed
+like a collection row; its `collection_count` says how many collections it lists.
 
 - **Add as a row** goes to admin Sections with `?page=…&add=collection:library:<id>` and, from the
   editor, `?return=` set to the editor's own URL (see Links into the row pages). The List's Add to Home
@@ -264,11 +274,23 @@ capabilities don't report `section_references`, the list is left out and Add as 
   the collection still triggers the question, without naming pages. The switch stays part of the
   draft until Save.
 - **Deleting** a collection rows show lists them, each with Open row, and offers to delete the
-  rows and then the collection. Before any row goes, the editor (and the List) reads the collection
+  rows and then the collection. A row of collections that also lists other collections is not
+  deleted: the delete takes this collection out of its `collections` (`updateAdminSection`) and the
+  row keeps the rest, and the dialog says so under that row ("Removes it from the row …") with the
+  button reading "Delete it and change N rows". A row of collections that lists only this one is
+  deleted like a collection row. Deleting or changing a row moves the collection's revision (a
+  section write locks the collections it referenced before and after), so after a run that wrote
+  a row the collection is read once more and its `DELETE` sends that ETag
+  (`deleteAdminCollectionRows` returns it). The run also reads the collection before it touches a
+  row. When that read fails or no longer carries the ETag the delete would send, the run writes
+  no row. It returns the new ETag only when the two reads show the same collection (image URLs
+  aside, which are signed per read).
+  Otherwise someone else changed the collection during the run, the old ETag is sent, and the
+  `DELETE` answers `412`. Before any row goes, the editor (and the List) reads the collection
   again: when its ETag no longer matches the one the delete would send, nothing is deleted (the
   collection's `DELETE` would answer `412` after its rows were gone) and the new copy is taken,
-  so the next Delete sends the current token. Each row is read again for its ETag right before its `DELETE`; a
-  row that is already gone, or that now shows another collection, is left alone (the list of rows
+  so the next Delete sends the current token. Each row is read again for its ETag right before its `DELETE`
+  or `PATCH`; a row that is already gone, or that no longer shows the collection, is left alone (the list of rows
   can be stale, and the collection's own `DELETE` still refuses while any row uses it). The first
   row that fails stops the run before the collection is touched, and the dialog names the rows
   that still show it. When the rows list fails to load, the delete waits for Retry only if the
