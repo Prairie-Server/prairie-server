@@ -1316,7 +1316,9 @@ func TestSegmentRecoveryAfterFFmpegExits(t *testing.T) {
 	}{
 		{"clean exit ends the stream past its last segment", "h264", 0, "", false, false, 75, true, "past_end_of_stream"},
 		{"clean exit ends the stream during another request's restart", "h264", 0, "", true, false, 75, true, "past_end_of_stream"},
-		{"clean exit still restarts before its first segment", "h264", 0, "", false, false, 10, false, "transcode_not_running"},
+		// Prairie: an encoded session never restarts below its manifest window (the Tizen
+		// playlist-head probe guard, "before_start_segment"), so this runs on copy video.
+		{"clean exit still restarts before its first segment", "copy", 0, "", false, false, 10, false, "transcode_not_running"},
 		{"failed exit restarts past its last segment", "h264", 1, "", false, false, 75, false, "transcode_not_running"},
 		{"exit after a demux error restarts past its last segment", "h264", 0, demuxError, false, false, 75, false, "transcode_not_running"},
 		{"copy video restarts past its last segment", "copy", 0, "", false, false, 75, false, "transcode_not_running"},

@@ -649,7 +649,7 @@ func TestKnobsNeverWidenAuthority(t *testing.T) {
 
 func TestAPINodeKey(t *testing.T) {
 	// Independent RFC 5869 expansion for 32 ASCII 'A' bytes and the specified info.
-	raw, err := hex.DecodeString("b23c0256eefcf411039ce202b34efadfadd9f7b29e0aa23b96fe313d7a70b071")
+	raw, err := hex.DecodeString("e162cca6c739ceec5dbff2435336f618ca6094cf709bed0178c330e431d2bc2c")
 	if err != nil {
 		t.Fatal(err)
 	}

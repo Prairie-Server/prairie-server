@@ -13,7 +13,7 @@ func TestLoadDatabaseURLNeedsNoSecretKey(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://example.invalid/prairie")
 	t.Setenv("SECRET_KEY", "")
 	url, err := LoadDatabaseURL("")
-	if err != nil || url != "postgres://example.invalid/silo" {
+	if err != nil || url != "postgres://example.invalid/prairie" {
 		t.Fatalf("LoadDatabaseURL = %q, %v", url, err)
 	}
 	// The server itself still refuses to start without the key.

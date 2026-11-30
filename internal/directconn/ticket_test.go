@@ -213,7 +213,7 @@ func TestTicketKeyDerivation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const want = "1e2cc8d6f9fe8b133f62c904a6d280573e0b133938d0a97b408eb9c9e470d1c5"
+	const want = "7ffa467ae91bb0ad132f03dd32d6461fea7c1e69f0a7bc86030cf1f105279429"
 	if got := hex.EncodeToString(signer.key); got != want {
 		t.Fatal("ticket key differs from the independently derived HKDF-SHA256 value")
 	}

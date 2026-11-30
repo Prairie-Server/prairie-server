@@ -5500,8 +5500,13 @@ func TestTranscodeTimelineStartsATailResumeAtTheLastVideoSegment(t *testing.T) {
 			if timeline.seekSeconds != tc.wantSeek || timeline.startSegmentNumber != tc.wantSeg {
 				t.Fatalf("timeline = %#v, want seek %v at segment %d", timeline, tc.wantSeek, tc.wantSeg)
 			}
-			if plan.Timeline.SourceStartSeconds != tc.wantStart || plan.Timeline.PlayerStartSeconds != tc.wantStart {
-				t.Fatalf("plan timeline = %#v, want source and player start %v", plan.Timeline, tc.wantStart)
+			// Prairie: the synthetic manifest is a window that begins at the resume
+			// segment (the Tizen AVPlay fix in configureHLSTimelineV3), so player t=0
+			// is the window head and the stream origin carries the seek.
+			if plan.Timeline.SourceStartSeconds != tc.wantStart || plan.Timeline.PlayerStartSeconds != tc.wantStart-tc.wantSeek ||
+				plan.Timeline.StreamOriginSeconds != tc.wantSeek {
+				t.Fatalf("plan timeline = %#v, want source start %v, player start %v, stream origin %v",
+					plan.Timeline, tc.wantStart, tc.wantStart-tc.wantSeek, tc.wantSeek)
 			}
 		})
 	}
