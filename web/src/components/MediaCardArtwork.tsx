@@ -125,7 +125,6 @@ export default function MediaCardArtwork({
           alt={alt}
           className={cn(
             "h-full w-full object-cover",
-            !priority && "transition-opacity duration-300",
             priority || loaded ? "opacity-100" : "opacity-0",
             dimClass,
           )}

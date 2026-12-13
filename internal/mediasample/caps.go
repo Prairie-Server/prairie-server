@@ -21,9 +21,10 @@ import (
 const listingTimeout = 3 * time.Second
 
 // CapabilitiesTimeout bounds an uncached LoadCapabilities, which runs up to
-// five listings (filters, muxers, Chromaprint's options, the two concat
-// checks), each on listingTimeout.
-const CapabilitiesTimeout = 5 * listingTimeout
+// twelve listings (filters, muxers, Chromaprint's options, optional Prairie and
+// Jellyfin tone-map filter options, and the two concat checks), each on
+// listingTimeout.
+const CapabilitiesTimeout = 12 * listingTimeout
 
 // Capabilities is what an ffmpeg binary offers sampling runs. The zero value
 // offers nothing.
@@ -32,6 +33,27 @@ type Capabilities struct {
 	muxers  map[string]struct{}
 	// chromaprintRaw records that the chromaprint muxer offers fp_format raw.
 	chromaprintRaw bool
+	// prairieOpenCLToneMap records that prairie_tonemap_opencl advertises bt2390,
+	// apply_dovi, and format.
+	prairieOpenCLToneMap bool
+	// prairieCUDAToneMap records that prairie_tonemap_cuda advertises bt2390,
+	// apply_dovi, and format.
+	prairieCUDAToneMap bool
+	// prairieVTToneMap records that prairie_tonemap_vt advertises bt2390,
+	// apply_dovi, and format.
+	prairieVTToneMap bool
+	// prairieSoftwareToneMap records that prairie_tonemap advertises direct BT.709
+	// limited-range output options.
+	prairieSoftwareToneMap bool
+	// openCLToneMap records that tonemap_opencl advertises bt2390, apply_dovi,
+	// and peak.
+	openCLToneMap bool
+	// cudaToneMap records that tonemap_cuda advertises bt2390, apply_dovi,
+	// and peak.
+	cudaToneMap bool
+	// softwareBT2390 records that tonemapx advertises the Jellyfin options
+	// required for direct BT.709 limited-range YUV 4:2:0 output.
+	softwareBT2390 bool
 	// concatSamples records that the concat demuxer reads a Samples list
 	// from stdin; see checkConcatSamples.
 	concatSamples bool
@@ -226,11 +248,106 @@ func loadCapabilities(ffmpegPath string, list listFunc) (Capabilities, error) {
 		lower := bytes.ToLower(help)
 		caps.chromaprintRaw = bytes.Contains(lower, []byte("fp_format")) && bytes.Contains(lower, []byte("raw"))
 	}
+	if caps.HasFilter(tonemap.HardwareFilterPrairieOpenCL) {
+		ok, err := checkFilterOptions(run, tonemap.HardwareFilterPrairieOpenCL, "bt2390", "apply_dovi", "format")
+		if err != nil {
+			return Capabilities{}, err
+		}
+		caps.prairieOpenCLToneMap = ok
+	}
+	if caps.HasFilter(tonemap.HardwareFilterPrairieCUDA) {
+		ok, err := checkFilterOptions(run, tonemap.HardwareFilterPrairieCUDA, "bt2390", "apply_dovi", "format")
+		if err != nil {
+			return Capabilities{}, err
+		}
+		caps.prairieCUDAToneMap = ok
+	}
+	if caps.HasFilter(tonemap.HardwareFilterPrairieVideoToolbox) {
+		ok, err := checkFilterOptions(run, tonemap.HardwareFilterPrairieVideoToolbox, "bt2390", "apply_dovi", "format")
+		if err != nil {
+			return Capabilities{}, err
+		}
+		caps.prairieVTToneMap = ok
+	}
+	if caps.HasFilter(tonemap.SoftwareFilterPrairie) {
+		ok, err := checkFilterOptions(run, tonemap.SoftwareFilterPrairie,
+			"bt2390", "apply_dovi", "p", "t", "m", "r", "bt709", "tv", "format")
+		if err != nil {
+			return Capabilities{}, err
+		}
+		caps.prairieSoftwareToneMap = ok
+	}
+	if caps.HasFilter(tonemap.HardwareFilterOpenCL) {
+		ok, err := checkFilterOptions(run, tonemap.HardwareFilterOpenCL, "bt2390", "apply_dovi", "peak")
+		if err != nil {
+			return Capabilities{}, err
+		}
+		caps.openCLToneMap = ok
+	}
+	if caps.HasFilter(tonemap.HardwareFilterCUDA) {
+		ok, err := checkFilterOptions(run, tonemap.HardwareFilterCUDA, "bt2390", "apply_dovi", "peak")
+		if err != nil {
+			return Capabilities{}, err
+		}
+		caps.cudaToneMap = ok
+	}
+	if caps.HasFilter(tonemap.SoftwareFilterBT2390) {
+		ok, err := checkFilterOptions(run, tonemap.SoftwareFilterBT2390,
+			"bt2390", "apply_dovi", "peak", "p", "t", "m", "r", "bt709", "tv", "format")
+		if err != nil {
+			return Capabilities{}, err
+		}
+		caps.softwareBT2390 = ok
+	}
 	caps.concatSamples = checkConcatSamples(runWith)
 	if caps.concatSamples {
 		caps.relayedConcatSamples = checkRelayedConcatSamples(runWith)
 	}
 	return caps, nil
+}
+
+// checkFilterOptions probes `ffmpeg -h filter=<name>` and verifies that every
+// required AVOption or enum value name appears in the filter's AVOptions table.
+// Stock FFmpeg 6.1 lists tonemap_opencl without Jellyfin's bt2390/apply_dovi/peak
+// extensions, and older or custom tonemapx builds lacking direct BT.709 output
+// options fall back to Hable rather than failing at execution. Probe command
+// failures are returned so LoadCapabilities does not cache an incomplete inventory.
+func checkFilterOptions(run func(args ...string) ([]byte, error), filter string, required ...string) (bool, error) {
+	help, err := run(hideBanner, "-h", "filter="+filter)
+	if err != nil {
+		return false, fmt.Errorf("ffmpeg %s help failed: %w", filter, err)
+	}
+	options := parseFilterAVOptions(help)
+	for _, name := range required {
+		if _, ok := options[name]; !ok {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+// parseFilterAVOptions extracts option and enum-value names from the AVOptions
+// section of `ffmpeg -h filter=<name>`, ignoring description prose.
+func parseFilterAVOptions(help []byte) map[string]struct{} {
+	options := make(map[string]struct{})
+	inOptions := false
+	for _, line := range strings.Split(string(help), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if !inOptions {
+			if strings.HasSuffix(trimmed, "AVOptions:") {
+				inOptions = true
+			}
+			continue
+		}
+		if trimmed == "" || (!strings.HasPrefix(line, " ") && !strings.HasPrefix(line, "\t")) {
+			break
+		}
+		fields := strings.Fields(trimmed)
+		if len(fields) >= 2 {
+			options[strings.ToLower(fields[0])] = struct{}{}
+		}
+	}
+	return options
 }
 
 // relayedConcatCheckInput is a relay URL nothing listens on (the discard
@@ -283,9 +400,27 @@ func checkConcatSamples(run func(stdin []byte, args ...string) ([]byte, error)) 
 
 // FilterCapabilities returns the capabilities an `ffmpeg -filters` listing
 // shows: its filters, and no muxers or sampled inputs. It serves tests of
-// packages that give a Runner its capabilities.
+// packages that give a Runner its capabilities, assuming listed OpenCL/CUDA
+// and tonemapx filters include the Jellyfin options.
 func FilterCapabilities(listing []byte) Capabilities {
-	return Capabilities{filters: parseFilterList(listing)}
+	filters := parseFilterList(listing)
+	_, prairieOpenCL := filters[tonemap.HardwareFilterPrairieOpenCL]
+	_, prairieCUDA := filters[tonemap.HardwareFilterPrairieCUDA]
+	_, prairieVT := filters[tonemap.HardwareFilterPrairieVideoToolbox]
+	_, prairieSW := filters[tonemap.SoftwareFilterPrairie]
+	_, openCL := filters[tonemap.HardwareFilterOpenCL]
+	_, cuda := filters[tonemap.HardwareFilterCUDA]
+	_, bt2390 := filters[tonemap.SoftwareFilterBT2390]
+	return Capabilities{
+		filters:                filters,
+		prairieOpenCLToneMap:   prairieOpenCL,
+		prairieCUDAToneMap:     prairieCUDA,
+		prairieVTToneMap:       prairieVT,
+		prairieSoftwareToneMap: prairieSW,
+		openCLToneMap:          openCL,
+		cudaToneMap:            cuda,
+		softwareBT2390:         bt2390,
+	}
 }
 
 // parseFilterList reads `ffmpeg -filters`. Filter rows are a flags column,

@@ -14,8 +14,8 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/ai/llm"
 	aitranslate "github.com/prairie-server/prairie-server/internal/ai/translate"
+	"github.com/prairie-server/prairie-server/internal/lang"
 	"github.com/prairie-server/prairie-server/internal/playback"
-	"github.com/prairie-server/prairie-server/internal/subtitles"
 )
 
 const (
@@ -509,7 +509,7 @@ func normalizeDetectedLanguage(reported string) string {
 	if reported == "" {
 		return ""
 	}
-	if code, err := subtitles.NormalizeLanguageCode(reported); err == nil {
+	if code := lang.TranslationTag(reported); code != "" {
 		return code
 	}
 	return aitranslate.LanguageCodeFromName(reported)

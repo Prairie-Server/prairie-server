@@ -179,6 +179,7 @@ type Dependencies struct {
 	NotificationDestinationCreate  NotificationDestinationCreateService
 	AdminUnmatchedFiles            AdminUnmatchedFilesService
 	AdminCatalogItems              AdminCatalogItemsService
+	AdminMetadataItems             AdminMetadataItemsService
 	AdminCatalogImages             AdminCatalogImagesService
 	AdminCatalogMatch              AdminCatalogMatchService
 	AdminCatalogSplit              AdminCatalogSplitService
@@ -223,12 +224,15 @@ type Dependencies struct {
 	// cannot presign.
 	AdminBackupSigner *artworkurl.Signer
 	// ProfileTransfer exports and imports the acting profile's own data.
-	ProfileTransfer               ProfileTransferService
-	AdminDiagnosticReads          AdminDiagnosticReadsService
-	AdminDashboardInsights        AdminDashboardInsightsService
-	AdminInsights                 AdminInsightsService
-	AdminAPIClients               AdminAPIClientsService
-	AdminNodesRead                AdminNodesReadService
+	ProfileTransfer        ProfileTransferService
+	AdminDiagnosticReads   AdminDiagnosticReadsService
+	AdminDashboardInsights AdminDashboardInsightsService
+	AdminInsights          AdminInsightsService
+	AdminAPIClients        AdminAPIClientsService
+	AdminNodesRead         AdminNodesReadService
+	// NodePairings adds Macs as transcode nodes; nil answers 503 and the
+	// node capabilities report mac_pairing false.
+	NodePairings                  NodePairingService
 	AdminNodeCommands             AdminNodeCommandsService
 	AdminNodeDrain                AdminNodeDrainService
 	AdminNodeReload               AdminNodeReloadService
@@ -248,6 +252,7 @@ type Dependencies struct {
 	AdminPluginInventory          AdminPluginInventoryService
 	AdminPluginProvisionStatus    func(context.Context) ([]plugins.ProvisionStatus, error)
 	AdminPluginConfiguration      AdminPluginConfigurationService
+	AdminAuthGroupMappings        AdminAuthGroupMappingService
 	AdminPluginLifecycle          AdminPluginLifecycleService
 	AdminPluginUploads            AdminPluginUploadService
 	AdminTelemetryParity          AdminTelemetryParityService
@@ -319,6 +324,10 @@ type Dependencies struct {
 	// PermissionGates maps a permission name (policy.Permission* constants)
 	// to the gate that enforces it.
 	PermissionGates map[string]func(http.Handler) http.Handler
+	// PermissionLibraryGates maps a permission name to the gate an operation
+	// with Operation.LibraryScoped runs instead: it judges the caller with no
+	// target item and records the libraries the handler must hold to.
+	PermissionLibraryGates map[string]func(http.Handler) http.Handler
 	// DemoSettings reads the demo.enabled setting; nil means demo mode is
 	// never on.
 	DemoSettings apimw.DemoSettingsReader
@@ -532,6 +541,11 @@ type Dependencies struct {
 	uploadPartReadTimeout time.Duration
 	// testRegister registers probe operations; tests only.
 	testRegister func(*Registry)
+	// probeSchemas lets testRegister run against the shared base schemas,
+	// adding only the probes' own types, for tests that neither inspect nor
+	// mutate the schema map. Building every base schema again costs about
+	// 200 ms per handler.
+	probeSchemas bool
 }
 
 // sealedHandler is what NewHandler hands out: the finished router behind an
@@ -560,11 +574,14 @@ func newChiRouter(deps Dependencies) chi.Router {
 	r := chi.NewRouter()
 	r.Use(requestID)
 	r.Use(observe)
+	// SameOrigin operations are known once registration below finishes,
+	// before the router serves a request.
+	var sameOrigin func(string) bool
+	r.Use(crossOrigin(func(path string) bool { return sameOrigin(path) }))
 	r.Use(dropDelegationPattern)
 	r.Use(joinPreconditionFields)
 	r.Use(rejectMalformedDeviceHeader)
 	r.Use(withRequest)
-	r.Use(playbackMediaCORS)
 	if deps.ActingAdmin != nil {
 		r.Use(apimw.ProvideActingAdmin(deps.ActingAdmin))
 	}
@@ -572,7 +589,10 @@ func newChiRouter(deps Dependencies) chi.Router {
 
 	newConfig := runtimeHumaConfig
 	fromSnapshot := true
-	if deps.testRegister != nil {
+	switch {
+	case deps.testRegister != nil && deps.probeSchemas:
+		newConfig = probeHumaConfig
+	case deps.testRegister != nil:
 		// Test callbacks register extra routes and may inspect or mutate the
 		// schema map, so build them against a fresh uncached Huma registry and
 		// keep runtimeSchemaRegistry strictly read-only.
@@ -591,6 +611,7 @@ func newChiRouter(deps Dependencies) chi.Router {
 	if deps.testRegister != nil {
 		deps.testRegister(reg)
 	}
+	sameOrigin = reg.sameOriginPath
 	// After registration: the 405 answer names the methods the registry
 	// declared for the matched path, which is only known once every operation
 	// is in.
@@ -684,7 +705,7 @@ func nameMultipartForm(oapi *huma.OpenAPI, op *huma.Operation, media *huma.Media
 	if name == "" || media.Schema == nil || media.Schema.Ref != "" {
 		return
 	}
-	if reg, ok := oapi.Components.Schemas.(*runtimeSchemaRegistry); ok {
+	if reg, ok := oapi.Components.Schemas.(interface{ claimBaseFormSchema(string) bool }); ok {
 		if reg.claimBaseFormSchema(name) {
 			media.Schema = &huma.Schema{Ref: schemaRefPrefix + name}
 			return
@@ -830,17 +851,24 @@ func (b *bufferedWriter) Write(p []byte) (int, error) {
 // connection.
 func (b *bufferedWriter) Unwrap() http.ResponseWriter { return b.w }
 
-// discard drops the failed response and restores only the operation's declared
-// retirement values, captured before downstream middleware can replace them.
+// discard drops the failed response and restores only the listener's request
+// ID and cross-origin headers, so a page on another origin can still read the
+// problem, and the operation's declared retirement values, captured before
+// downstream middleware can replace them.
 func (b *bufferedWriter) discard() {
 	b.status = 0
 	b.body.Reset()
 	h := b.w.Header()
-	requestID := h[RequestIDHeader] //nolint:staticcheck // exact contract spelling
-	clear(h)
-	if len(requestID) > 0 {
-		h[RequestIDHeader] = requestID //nolint:staticcheck // exact contract spelling
+	// Indexed directly, not through Get, so the request ID keeps its exact
+	// contract spelling.
+	kept := make(http.Header)
+	for _, name := range []string{RequestIDHeader, "Access-Control-Allow-Origin", "Access-Control-Expose-Headers"} {
+		if values := h[name]; len(values) > 0 {
+			kept[name] = values
+		}
 	}
+	clear(h)
+	maps.Copy(h, kept)
 	maps.Copy(h, b.retirement)
 }
 
@@ -885,11 +913,6 @@ func (reg *Registry) methodNotAllowed(w http.ResponseWriter, r *http.Request) {
 	if len(methods) == 0 {
 		methods = pluginContentAllowedMethods(r.URL.Path)
 	}
-	// playbackMediaCORS answers OPTIONS on the media path before routing, so the
-	// registry does not declare it.
-	if isPlaybackMediaPath(r.URL.Path) {
-		methods = append(methods, http.MethodOptions)
-	}
 	if allow := strings.Join(methods, ", "); allow != "" {
 		p = p.WithHeader("Allow", allow)
 	}
@@ -931,14 +954,14 @@ type ProfileService interface {
 	ListHouseholdSessions(ctx context.Context, q handlers.HouseholdSessionsQuery) ([]handlers.PlaybackSessionView, error)
 	VerifyPIN(ctx context.Context, cmd handlers.ProfileVerifyPINCommand) (handlers.ProfileVerification, error)
 	UploadAvatar(ctx context.Context, up handlers.ProfileAvatarUpload) (handlers.ProfileView, error)
-	DeleteAvatar(ctx context.Context, userID int, profileID string) (handlers.ProfileView, error)
+	DeleteAvatar(ctx context.Context, cmd handlers.ProfileAvatarDeleteCommand) (handlers.ProfileView, error)
 }
 
 // ProfileSectionService is the slice of *handlers.SectionHandler the
 // profile section-override operations use.
 type ProfileSectionService interface {
 	ListProfileOverrides(ctx context.Context, q handlers.SectionOverridesQuery) ([]userstore.SectionOverride, error)
-	SaveProfileOverrides(ctx context.Context, q handlers.SectionOverridesQuery, writes []handlers.SectionOverrideWrite) error
+	SaveProfileOverrides(ctx context.Context, q handlers.SectionOverridesQuery, listed []string, writes []handlers.SectionOverrideWrite) error
 	ResetProfileOverrides(ctx context.Context, q handlers.SectionOverridesQuery) error
 	ResolveProfileSectionSettings(ctx context.Context, userID int, profileID, scope string, libraryID *int, filter mediacatalog.AccessFilter) ([]sections.ResolvedSection, error)
 	GetProfileSectionBaseline(ctx context.Context, userID int, scope string, libraryID *int) (handlers.ProfileSectionBaseline, error)
@@ -1085,7 +1108,7 @@ type HomeSectionService interface {
 // RecipeService is the slice of *handlers.RecipeHandler the section recipe
 // gallery reads use.
 type RecipeService interface {
-	Recipes() []handlers.RecipeCategoryView
+	Recipes(ctx context.Context) []handlers.RecipeCategoryView
 	RecipeCandidates(ctx context.Context, recipeType string) ([]handlers.Candidate, error)
 }
 

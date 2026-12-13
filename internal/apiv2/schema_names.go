@@ -8,6 +8,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/catalogseed"
 	"github.com/prairie-server/prairie-server/internal/collections/templates"
 	"github.com/prairie-server/prairie-server/internal/diagnostics"
+	"github.com/prairie-server/prairie-server/internal/nodesource"
 	"github.com/prairie-server/prairie-server/internal/onboarding"
 )
 
@@ -20,6 +21,7 @@ var domainSchemaNames = map[reflect.Type]string{
 	reflect.TypeFor[onboarding.Flow]():          "OnboardingFlow",
 	reflect.TypeFor[diagnostics.IngestResult](): "DiagnosticsIngestResult",
 	reflect.TypeFor[catalogseed.PathRewrite]():  "CatalogImportPathRewrite",
+	reflect.TypeFor[nodesource.PathMapping]():   "AdminNodePathMapping",
 }
 
 func nativeSchemaName(t reflect.Type, hint string) string {

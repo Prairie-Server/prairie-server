@@ -10,15 +10,24 @@ vi.mock("@/lib/thumbhash", () => ({
   decodeThumbhash: (thumbhash: string) => `data:image/png;base64,${thumbhash}`,
 }));
 
-vi.mock("@/hooks/useTitleArt", () => ({
-  useShowTitleArt: () => titleArt.show,
-}));
+// useTitleLogo reads useShowTitleArt inside its own module, so the profile's
+// choice is controlled one level down, at the setting read.
+vi.mock("@/hooks/queries/settingValues", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/queries/settingValues")>();
+  return {
+    ...actual,
+    useSettingValue: ((key: string, options?: object) =>
+      key === "ui.title_art"
+        ? { isPending: titleArt.show === undefined, value: titleArt.show }
+        : actual.useSettingValue(key as never, options)) as typeof actual.useSettingValue,
+  };
+});
+
+beforeEach(() => {
+  titleArt.show = true;
+});
 
 describe("DetailHero title", () => {
-  beforeEach(() => {
-    titleArt.show = true;
-  });
-
   it("holds a logo title without fetching art until the profile's choice loads", () => {
     titleArt.show = undefined;
     const { container, rerender } = render(
@@ -40,6 +49,21 @@ describe("DetailHero title", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Blade Runner" })).not.toHaveClass(
       "sr-only",
     );
+  });
+});
+
+describe("DetailHero title logo", () => {
+  it("falls back to the text title when the logo fails to load", () => {
+    const LOGO = "/api/v2/artwork/movie-logo.png";
+    render(<DetailHero title="Harbor Lights" logoUrl={LOGO} hidePoster />);
+    const logo = () => document.querySelector(`img[src="${LOGO}"]`);
+    const title = () => screen.getByRole("heading", { level: 1, name: "Harbor Lights" });
+    expect(title().classList.contains("sr-only")).toBe(true);
+
+    fireEvent.error(logo()!);
+
+    expect(logo()).toBeNull();
+    expect(title().classList.contains("sr-only")).toBe(false);
   });
 });
 

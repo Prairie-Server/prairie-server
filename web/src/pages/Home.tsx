@@ -8,7 +8,6 @@ import { LayoutDashboard } from "lucide-react";
 import HeroBanner from "@/components/HeroBanner";
 import { loadErrorDescription } from "@/components/loadErrorDescription";
 import SectionRow from "@/components/SectionRow";
-import TasteSeedBanner from "@/components/TasteSeedBanner";
 import LiveTVOnNowRow from "@/components/livetv/LiveTVOnNowRow";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { HomeSectionItemsResponse, ResolvedSection, ResolvedSectionLayout } from "@/api/types";
@@ -380,7 +379,6 @@ export default function Home() {
       <h1 className="sr-only">{t("web.home.page.title")}</h1>
       <div className={`space-y-10 ${hasHeroSlot ? "pb-2" : "pt-6 pb-2"}`}>
         {hasHeroSlot ? heroSlot : layout.length === 0 ? <HomeBrandHero /> : null}
-        <TasteSeedBanner />
         <LiveTVOnNowRow />
 
         {viewModel.rows.map((slot) => {
@@ -626,6 +624,7 @@ function renderHeroSlot(
     return (
       <HeroBanner
         items={hero.section.items}
+        libraryId={hero.section.library_id}
         maxSlides={hero.layout.item_limit}
         onRefreshItems={() => refreshSection(hero.layout.id)}
       />

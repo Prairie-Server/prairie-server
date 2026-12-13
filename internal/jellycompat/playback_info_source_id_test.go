@@ -12,7 +12,6 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/prairie-server/prairie-server/internal/catalog"
-	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/scanner"
 )
 
@@ -59,15 +58,6 @@ func newTwoVersionPlaybackInfoHandler(t *testing.T) (*PlaybackHandler, *recordin
 	handler.content = content
 	handler.codec.SetMediaSourceOwnerLookup(mediaSourceOwners{42: "movie-1", 43: "movie-1"})
 	return handler, content
-}
-
-type mediaSourceFiles map[int]*models.MediaFile
-
-func (files mediaSourceFiles) GetByID(_ context.Context, id int) (*models.MediaFile, error) {
-	if file := files[id]; file != nil {
-		return file, nil
-	}
-	return nil, scanner.ErrFileNotFound
 }
 
 // TestMediaSourceRouteMissingVersionIsNotFound: when the route names a version

@@ -20,6 +20,7 @@ var approvedDomainSchemaTypes = map[string]string{
 	"github.com/prairie-server/prairie-server/internal/jellycompat":           "ConnectInfo WebInstallerPrerequisite",
 	"github.com/prairie-server/prairie-server/internal/metadata":              "MatchCandidate TitleAlias",
 	"github.com/prairie-server/prairie-server/internal/models":                "AudioTrack VideoTrack",
+	"github.com/prairie-server/prairie-server/internal/nodesource":            "PathMapping",
 	"github.com/prairie-server/prairie-server/internal/onboarding":            "Flow SettingOption SettingSpec Step StepLink",
 	"github.com/prairie-server/prairie-server/internal/playback":              "AppliedQuirkV3 AudioClaimsV3 AudioPassthroughEntryV3 AudioPassthroughV3 AvailableQualityV3 ClientCapabilities ClientCodecCapabilitiesV3 ClientPlaybackContextV3 DegradationWarningV3 DeliveryCapabilityV3 DeliverySubtitleCapabilitiesV3 DetectedBackend DeviceContextV3 DolbyVisionProfileCapabilityV3 EffectiveRecipeV3 EmbeddedSubtitleV3 FailureV3 HDRCapabilitiesV3 HLSSubtitleRenditionV3 NativeEmbeddedSubtitleCapabilityV3 OutputContextV3 OutputDisplayV3 RenderDeviceInfo SelectedTracksV3 StreamV3 SubtitleArtifactV3 SubtitleClaimsV3 SubtitleDecisionV3 SubtitleInventoryHLSRenditionV3 SubtitleInventoryItemV3 TerminalV3 TimelineV3 TrackIdentityV3 TransformationV3 ValidationClaimsV3 VideoClaimsV3 VideoDecodeCapabilityV3",
 	"github.com/prairie-server/prairie-server/internal/policy":                "CompileIssue",

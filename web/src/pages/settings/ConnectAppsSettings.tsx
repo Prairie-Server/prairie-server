@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import type { Profile } from "@/api/types";
 import { PageHeader } from "@/components/page/PageHeader";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PathCode, PathText } from "@/components/PathText";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,6 +28,7 @@ import { useAccountIdentities } from "@/hooks/queries/account";
 import { useAuthProviders } from "@/hooks/queries/authProviders";
 import { useCompatConnectInfo } from "@/hooks/queries/compat";
 import { useProfiles } from "@/hooks/queries/profiles";
+import { usePublicServerURL } from "@/hooks/queries/serverConnections";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 import {
@@ -292,6 +294,9 @@ export default function ConnectAppsSettings() {
     isError: authProvidersFailed,
   } = useAuthProviders();
 
+  // A failed read leaves the page address in place, so it needs no error state.
+  const { data: publicURL, isLoading: publicURLLoading } = usePublicServerURL();
+
   const [kind, setKind] = useState<AppKind>("prairie");
   const [selectedProfileID, setSelectedProfileID] = useState<string | null>(null);
 
@@ -329,6 +334,24 @@ export default function ConnectAppsSettings() {
   }, [activeProfile?.id, jellyfinProfiles, selectedProfileID]);
 
   const prairieURL = typeof window === "undefined" ? "" : window.location.origin;
+  // Phones need the address the server publishes, which differs from the page
+  // address when this page was opened over a LAN address. That covers the
+  // Server field and the provider branch's TV-code link, which a phone user
+  // reads. The recovery links stay on prairieURL because they are opened in this
+  // browser, which already reaches the page address (the text tells the user
+  // to sign in on this website). The network-only sign-in stays on it too:
+  // that account signs in only through its provider's network.
+  const prairieServerURL = publicURL || prairieURL;
+  // The Server row of the password, directory and provider branches waits for
+  // the public-address read, so it never offers the page address to copy first.
+  const serverCopyValue = publicURLLoading ? undefined : prairieServerURL;
+  const serverValue = publicURLLoading ? (
+    <Skeleton className="h-5 w-48" />
+  ) : (
+    <code dir="ltr" className="font-mono">
+      <PathText path={prairieServerURL} />
+    </code>
+  );
   const compatEnabled = connectInfo?.jellyfin.enabled ?? false;
   const compatPendingRestart = connectInfo?.jellyfin.pending_restart ?? false;
   const compatURL = connectInfo?.jellyfin.public_url?.trim() || null;
@@ -539,9 +562,9 @@ export default function ConnectAppsSettings() {
                 label={t("web.settings.connectApps.field.server")}
                 icon={Server}
                 kind={kind}
-                copyValue={prairieURL}
+                copyValue={serverCopyValue}
               >
-                <code className="font-mono">{prairieURL}</code>
+                {serverValue}
               </FieldRow>
 
               <FieldRow
@@ -563,17 +586,24 @@ export default function ConnectAppsSettings() {
             </div>
 
             <div className="border-border/70 space-y-2 rounded-md border border-dashed px-3.5 py-2.5">
-              <p className="text-muted-foreground flex items-start gap-1.5 text-xs leading-relaxed">
+              {/* A div, not a p: the placeholder is a div, which a p cannot hold. */}
+              <div className="text-muted-foreground flex items-start gap-1.5 text-xs leading-relaxed">
                 <Tv className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>
-                  {t("web.settings.connectApps.provider.tvCode", {
-                    activate_url: `${prairieURL}/activate`,
-                    url: (chunks) => (
-                      <code className="text-foreground font-mono break-all">{chunks}</code>
-                    ),
-                  })}
-                </span>
-              </p>
+                {publicURLLoading ? (
+                  <Skeleton className="h-4 w-64 max-w-full" />
+                ) : (
+                  <span>
+                    {t("web.settings.connectApps.provider.tvCode", {
+                      activate_url: `${prairieServerURL}/activate`,
+                      url: (chunks) => (
+                        <PathCode className="text-foreground font-mono break-all">
+                          {chunks}
+                        </PathCode>
+                      ),
+                    })}
+                  </span>
+                )}
+              </div>
               <p className="text-muted-foreground text-xs leading-relaxed">
                 {t("web.settings.connectApps.profilePickerNote")}
               </p>
@@ -599,7 +629,7 @@ export default function ConnectAppsSettings() {
                     ? compatURLIsLoopback
                       ? undefined
                       : (compatURL ?? undefined)
-                    : prairieURL
+                    : serverCopyValue
                 }
                 hint={
                   isJellyfin
@@ -622,7 +652,7 @@ export default function ConnectAppsSettings() {
                     </span>
                   )
                 ) : (
-                  <code className="font-mono">{prairieURL}</code>
+                  serverValue
                 )}
               </FieldRow>
 

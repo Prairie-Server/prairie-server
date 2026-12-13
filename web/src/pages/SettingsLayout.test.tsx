@@ -13,6 +13,11 @@ vi.mock("@/hooks/queries/useRequests", () => ({
   useRequestFeatureStatus: () => mocks.requestStatus(),
 }));
 
+vi.mock("@/hooks/queries/personalApiKeys", () => ({
+  usePersonalApiKeyScopes: () => ({ data: undefined, isPending: false }),
+  usePersonalApiKeys: () => ({ data: undefined }),
+}));
+
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: (...args: unknown[]) => mocks.useAuth(...args),
   useOptionalAuth: (...args: unknown[]) => mocks.useAuth(...args),

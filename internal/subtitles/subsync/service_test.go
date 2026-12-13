@@ -16,8 +16,6 @@ import (
 	"github.com/prairie-server/prairie-server/internal/mediaartifact"
 	"github.com/prairie-server/prairie-server/internal/mediasample"
 	"github.com/prairie-server/prairie-server/internal/models"
-	"github.com/prairie-server/prairie-server/internal/nodeauth"
-	"github.com/prairie-server/prairie-server/internal/nodepool"
 	"github.com/prairie-server/prairie-server/internal/subtitles"
 )
 
@@ -177,16 +175,6 @@ func (f *fakeNotifier) SubtitleTimingChanged(_ context.Context, target subtitles
 type settingsMap map[string]string
 
 func (s settingsMap) Get(_ context.Context, key string) (string, error) { return s[key], nil }
-
-type nodeList []*nodepool.Node
-
-func (n nodeList) KeyedNodes() []*nodepool.Node { return n }
-
-type fakeRemote func(req mediasample.Request) (mediasample.Result, error)
-
-func (f fakeRemote) Run(_ context.Context, _ string, _ nodeauth.Keyring, req mediasample.Request) (mediasample.Result, error) {
-	return f(req)
-}
 
 // fixture is a two-hour film whose provider subtitle runs `truth` off.
 type fixture struct {

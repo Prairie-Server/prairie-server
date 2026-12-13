@@ -3,6 +3,7 @@ package catalog
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strconv"
@@ -39,35 +40,36 @@ var querySortAliases = map[string]string{
 }
 
 var queryFieldDefs = map[string]queryFieldDef{
-	"type":                      {columnSQL: "type", executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	filterFieldGenre:            {columnSQL: "genres", isArray: true, executable: true, validOps: map[string]bool{"is": true, "is_not": true, "contains": true}},
-	"year":                      {columnSQL: "year", executable: true, validOps: map[string]bool{"is": true, "is_not": true, "gt": true, "gte": true, "lt": true, "lte": true, "between": true}},
-	"rating_imdb":               {columnSQL: "rating_imdb", executable: true, validOps: map[string]bool{"gt": true, "gte": true, "lt": true, "lte": true, "between": true}},
-	"studio":                    {columnSQL: "studios", isArray: true, executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	"network":                   {columnSQL: "networks", isArray: true, executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	"country":                   {columnSQL: "countries", isArray: true, executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	filterFieldOriginalLanguage: {columnSQL: filterFieldOriginalLanguage, executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	"content_rating":            {columnSQL: "content_rating", executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	"added_at":                  {columnSQL: "created_at", executable: true, validOps: map[string]bool{"gt": true, "lt": true, "between": true, filterOpInLast: true}},
-	"release_date":              {columnSQL: "COALESCE(%s.release_date::text, NULLIF(BTRIM(%s.first_air_date), ''))", executable: true, validOps: map[string]bool{"gt": true, "lt": true, "between": true, filterOpInLast: true}},
-	"status":                    {columnSQL: "status", executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	"actor":                     {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	"director":                  {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	"writer":                    {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	"producer":                  {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	filterFieldAuthor:           {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	filterFieldNarrator:         {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	itemTypeSeries:              {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	displayFilterFieldWatched:   {executable: true, personalized: true, validOps: map[string]bool{"is": true}},
-	"favorited":                 {executable: true, personalized: true, validOps: map[string]bool{"is": true}},
-	"in_watchlist":              {executable: true, personalized: true, validOps: map[string]bool{"is": true}},
-	filterFieldInProgress:       {executable: true, personalized: true, validOps: map[string]bool{"is": true}},
-	filterFieldLastWatched:      {executable: true, personalized: true, validOps: map[string]bool{"gt": true, "gte": true, "lt": true, "lte": true, "between": true, filterOpInLast: true}},
-	filterFieldResolution:       {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
-	"hdr":                       {executable: true, validOps: map[string]bool{"is": true}},
-	filterFieldDolbyVision:      {executable: true, validOps: map[string]bool{"is": true}},
-	filterFieldBitrate:          {executable: true, validOps: map[string]bool{"gt": true, "gte": true, "lt": true, "lte": true, "between": true}},
-	filterFieldAudioLanguage:    {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"type":              {columnSQL: "type", executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"genre":             {columnSQL: "genres", isArray: true, executable: true, validOps: map[string]bool{"is": true, "is_not": true, "contains": true}},
+	"year":              {columnSQL: "year", executable: true, validOps: map[string]bool{"is": true, "is_not": true, "gt": true, "gte": true, "lt": true, "lte": true, "between": true}},
+	"rating_imdb":       {columnSQL: "rating_imdb", executable: true, validOps: map[string]bool{"gt": true, "gte": true, "lt": true, "lte": true, "between": true}},
+	"studio":            {columnSQL: "studios", isArray: true, executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"network":           {columnSQL: "networks", isArray: true, executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"country":           {columnSQL: "countries", isArray: true, executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	ruleFieldKeyword:    {columnSQL: columnKeywords, executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"original_language": {columnSQL: "original_language", executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"content_rating":    {columnSQL: "content_rating", executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"added_at":          {columnSQL: "created_at", executable: true, validOps: map[string]bool{"gt": true, "lt": true, "between": true, "in_last": true}},
+	"release_date":      {columnSQL: "COALESCE(%s.release_date::text, NULLIF(BTRIM(%s.first_air_date), ''))", executable: true, validOps: map[string]bool{"gt": true, "lt": true, "between": true, "in_last": true}},
+	"status":            {columnSQL: "status", executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"actor":             {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"director":          {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"writer":            {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"producer":          {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"author":            {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"narrator":          {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"series":            {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"watched":           {executable: true, personalized: true, validOps: map[string]bool{"is": true}},
+	"favorited":         {executable: true, personalized: true, validOps: map[string]bool{"is": true}},
+	"in_watchlist":      {executable: true, personalized: true, validOps: map[string]bool{"is": true}},
+	"in_progress":       {executable: true, personalized: true, validOps: map[string]bool{"is": true}},
+	"last_watched":      {executable: true, personalized: true, validOps: map[string]bool{"gt": true, "gte": true, "lt": true, "lte": true, "between": true, "in_last": true}},
+	"resolution":        {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
+	"hdr":               {executable: true, validOps: map[string]bool{"is": true}},
+	"dolby_vision":      {executable: true, validOps: map[string]bool{"is": true}},
+	"bitrate":           {executable: true, validOps: map[string]bool{"gt": true, "gte": true, "lt": true, "lte": true, "between": true}},
+	"audio_language":    {executable: true, validOps: map[string]bool{"is": true, "is_not": true}},
 	"subtitle_language": {
 		executable: true,
 		validOps:   map[string]bool{"is": true, "is_not": true},
@@ -97,6 +99,7 @@ const (
 	ruleOpBeginsWith             = "begins_with"
 	ruleOpEndsWith               = "ends_with"
 	ruleFieldDecade              = "decade"
+	ruleFieldKeyword             = "keyword"
 	ruleFieldShowTitle           = "show_title"
 	latestEpisodeAddedColumn     = "latest_episode_added_at"
 	latestAvailableAirDateColumn = "latest_available_episode_air_date_at"
@@ -134,9 +137,9 @@ func validateRuleValue(rule QueryRule) error {
 		return nil
 	}
 	switch rule.Field {
-	case querySortTitle, ruleFieldShowTitle:
+	case querySortTitle, ruleFieldShowTitle, ruleFieldKeyword:
 		// An empty value would make contains, begins_with and ends_with match
-		// every title.
+		// every title, and a keyword rule would match nothing.
 		if text, ok := rule.Value.(string); !ok || strings.TrimSpace(text) == "" {
 			return fmt.Errorf("%s requires a non-empty string", rule.Field)
 		}
@@ -541,16 +544,16 @@ func (q QueryDefinition) ValidateWithOptions(allowPersonalizedSorts, allowPerson
 		for j, rule := range group.Rules {
 			def, ok := queryFieldDefs[rule.Field]
 			if !ok {
-				return fmt.Errorf("groups[%d].rules[%d].field %q is not supported", i, j, rule.Field)
+				return fmt.Errorf("groups[%d].rules[%d].field is not supported", i, j)
 			}
 			if def.personalized && !allowPersonalizedFields {
-				return fmt.Errorf("groups[%d].rules[%d].field %q requires profile scope", i, j, rule.Field)
+				return fmt.Errorf("groups[%d].rules[%d].field requires profile scope", i, j)
 			}
-			if normalized.MediaScope == itemTypeEbook && rule.Field == filterFieldNarrator {
-				return fmt.Errorf("groups[%d].rules[%d].field %q is not supported for ebook media_scope", i, j, rule.Field)
+			if normalized.MediaScope == "ebook" && rule.Field == "narrator" {
+				return fmt.Errorf("groups[%d].rules[%d].field is not supported for ebook media_scope", i, j)
 			}
 			if !def.allows(rule.Op) {
-				return fmt.Errorf("groups[%d].rules[%d].op %q is not supported for field %q", i, j, rule.Op, rule.Field)
+				return fmt.Errorf("groups[%d].rules[%d].op is not supported for this field", i, j)
 			}
 			if err := validateRuleValue(rule); err != nil {
 				return fmt.Errorf("groups[%d].rules[%d]: %w", i, j, err)
@@ -561,13 +564,13 @@ func (q QueryDefinition) ValidateWithOptions(allowPersonalizedSorts, allowPerson
 	if normalized.Sort.Field != "" {
 		def, ok := querySortDefs[normalized.Sort.Field]
 		if !ok {
-			return fmt.Errorf("sort.field %q is not supported", normalized.Sort.Field)
+			return errors.New("sort.field is not supported")
 		}
 		if def.personalized && !allowPersonalizedSorts {
-			return fmt.Errorf("sort.field %q requires profile scope", normalized.Sort.Field)
+			return errors.New("sort.field requires profile scope")
 		}
-		if normalized.MediaScope == itemTypeEbook && normalized.Sort.Field == filterFieldNarrator {
-			return fmt.Errorf("sort.field %q is not supported for ebook media_scope", normalized.Sort.Field)
+		if normalized.MediaScope == "ebook" && normalized.Sort.Field == "narrator" {
+			return errors.New("sort.field is not supported for ebook media_scope")
 		}
 	}
 	if normalized.Sort.Order != "" && normalized.Sort.Order != "asc" && normalized.Sort.Order != "desc" {
@@ -654,7 +657,7 @@ func NormalizeLegacySectionFilter(config json.RawMessage) (QueryDefinition, erro
 	}
 	if len(config) > 0 {
 		if err := json.Unmarshal(config, &legacy); err != nil {
-			return QueryDefinition{}, err
+			return QueryDefinition{}, ConfigDecodeError(err, invalidQueryDefinitionText)
 		}
 	}
 
