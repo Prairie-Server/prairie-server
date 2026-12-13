@@ -21,6 +21,14 @@ func TestClassify(t *testing.T) {
 	normal := chromaFrame(90, 126.9, 170, 100, 128.2, 160)
 	blackAndWhite := chromaFrame(127, 128, 129, 127, 128, 129)
 	noChroma := mediasample.FrameStats{}
+	black := blackAndWhite
+	black.PBlack, black.YAvg = []uint8{100}, 16
+	nearlyBlack := black
+	nearlyBlack.PBlack = []uint8{blackCoverage - 1}
+	lit := normal
+	lit.PBlack = []uint8{3}
+	greenBlack := green
+	greenBlack.PBlack = []uint8{100}
 
 	tests := []struct {
 		name   string
@@ -40,6 +48,12 @@ func TestClassify(t *testing.T) {
 		{name: "no chroma at all", frames: []mediasample.FrameStats{noChroma, noChroma}},
 		{name: "flat plane near neutral is not tinted", frames: []mediasample.FrameStats{chromaFrame(110, 112, 114, 140, 142, 144)}},
 		{name: "one plane flat and far, other spread", frames: []mediasample.FrameStats{chromaFrame(0, 1, 2, 60, 128, 200)}},
+		{name: "black", frames: []mediasample.FrameStats{black, black, black}, issue: IssueBlack},
+		{name: "black where measured", frames: []mediasample.FrameStats{black, noChroma, black}, issue: IssueBlack},
+		{name: "one black frame is not enough", frames: []mediasample.FrameStats{black, noChroma}},
+		{name: "a dark scene among lit ones", frames: []mediasample.FrameStats{black, lit, black}},
+		{name: "nearly black is not black", frames: []mediasample.FrameStats{black, nearlyBlack, black}},
+		{name: "flat chroma wins over black", frames: []mediasample.FrameStats{greenBlack, greenBlack}, issue: IssueFlatChroma, tint: "green"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

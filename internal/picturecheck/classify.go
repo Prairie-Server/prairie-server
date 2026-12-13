@@ -19,6 +19,17 @@ const (
 	// from neutral in every sampled frame, so it plays as a solid green or
 	// magenta tint. A black and white film sits at neutral and is not flagged.
 	IssueFlatChroma Issue = "flat_chroma"
+	// IssueBlack is a picture that is black at every sampled point, as when
+	// an encode wrote no picture at all. Fades and dark scenes do not cover
+	// every sample point of a film.
+	IssueBlack Issue = "black"
+	// IssueTruncated is a file whose video ends well before its stated
+	// duration, as a copy or download cut short leaves it: it plays, then
+	// stops or jumps to the end.
+	IssueTruncated Issue = "truncated"
+	// IssueUnreadable is a file ffmpeg cannot demux or decode at all, or
+	// that has no video stream to decode.
+	IssueUnreadable Issue = "unreadable"
 )
 
 const (
@@ -33,13 +44,30 @@ const (
 	// to count as tinted. Zeroed planes average near 0 (green) and saturated
 	// ones near 255 (magenta).
 	flatChromaOffset = 40
+	// blackLuma is the luma level at or below which the stats graph counts a
+	// pixel as black; it is the loose black threshold credits detection uses.
+	blackLuma = 32
+	// blackCoverage is the share of a frame's pixels, in percent, that must be
+	// black for the frame to count as black.
+	blackCoverage = 98
+	// minBlackFrames is how many frames must carry black statistics before a
+	// file can be called black.
+	minBlackFrames = 2
 )
 
-// Classify inspects the stats of sampled frames. A file is flagged when more
-// than half of the frames that carried chroma statistics are flat; frames
-// without them are ignored, and a file none of whose frames carried them is
-// not flagged. detail describes the finding for an administrator.
+// Classify inspects the stats of sampled frames. A file has flat chroma when
+// more than half of the frames that carried chroma statistics are flat;
+// frames without them are ignored. Otherwise it is black when at least
+// minBlackFrames frames carried black statistics and every one of them is
+// black. detail describes the finding for an administrator.
 func Classify(frames []mediasample.FrameStats) (issue Issue, detail string) {
+	if issue, detail := classifyChroma(frames); issue != "" {
+		return issue, detail
+	}
+	return classifyBlack(frames)
+}
+
+func classifyChroma(frames []mediasample.FrameStats) (issue Issue, detail string) {
 	var readable, flat int
 	var uSum, vSum float64
 	for _, frame := range frames {
@@ -71,4 +99,24 @@ func isFlatChroma(frame mediasample.FrameStats) bool {
 	}
 	return math.Abs(float64(frame.UAvg)-neutralChroma) > flatChromaOffset ||
 		math.Abs(float64(frame.VAvg)-neutralChroma) > flatChromaOffset
+}
+
+func classifyBlack(frames []mediasample.FrameStats) (issue Issue, detail string) {
+	var measured int
+	var lumaSum float64
+	for _, frame := range frames {
+		if len(frame.PBlack) != 1 {
+			continue
+		}
+		measured++
+		if frame.PBlack[0] < blackCoverage {
+			return "", ""
+		}
+		lumaSum += float64(frame.YAvg)
+	}
+	if measured < minBlackFrames {
+		return "", ""
+	}
+	return IssueBlack, fmt.Sprintf("%d/%d sampled frames are black (luma avg %.1f)",
+		measured, measured, lumaSum/float64(measured))
 }
