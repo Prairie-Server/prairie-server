@@ -158,18 +158,18 @@ func TestResolveStoredBatchReportsServedKey(t *testing.T) {
 		revWithoutLarge = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
 	)
 	posterKey := func(variant, revision string) string {
-		return "tmdb/movies/550/poster/" + variant + "." + revision + ".webp"
+		return "tmdb/movies/550/backdrop/" + variant + "." + revision + ".webp"
 	}
 	linkExpiry := time.Now().Add(76 * time.Hour)
 	resolver := NewPluginImageResolver()
 	defer resolver.Close()
 	resolver.SetArtworkResolver(storedLinkResolver{expiry: linkExpiry})
-	// (Prairie's poster ladder tops out at w500, so w500 is the large rung.)
+	// (Prairie only grew its backdrop ladder, so w2560 is the added rung.)
 	// The first revision published the large rung; the second was cached before
 	// a ladder change added it.
 	resolver.SetArtworkAvailabilityReader(publishedKeys{
-		posterKey("original", revWithLarge):    {posterKey("original", revWithLarge), posterKey("w500", revWithLarge), posterKey("w300", revWithLarge), posterKey("w200", revWithLarge)},
-		posterKey("original", revWithoutLarge): {posterKey("original", revWithoutLarge), posterKey("w300", revWithoutLarge), posterKey("w200", revWithoutLarge)},
+		posterKey("original", revWithLarge):    {posterKey("original", revWithLarge), posterKey("w2560", revWithLarge), posterKey("w1920", revWithLarge), posterKey("w1280", revWithLarge), posterKey("w300", revWithLarge)},
+		posterKey("original", revWithoutLarge): {posterKey("original", revWithoutLarge), posterKey("w1920", revWithoutLarge), posterKey("w1280", revWithoutLarge), posterKey("w300", revWithoutLarge)},
 	})
 
 	for name, tc := range map[string]struct {
@@ -177,8 +177,8 @@ func TestResolveStoredBatchReportsServedKey(t *testing.T) {
 		wantKey   string
 		wantExact bool
 	}{
-		"published rung":  {posterKey("w500", revWithLarge), posterKey("w500", revWithLarge), true},
-		"ladder fallback": {posterKey("w500", revWithoutLarge), posterKey("w300", revWithoutLarge), false},
+		"published rung":  {posterKey("w2560", revWithLarge), posterKey("w2560", revWithLarge), true},
+		"ladder fallback": {posterKey("w2560", revWithoutLarge), posterKey("w1920", revWithoutLarge), false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			got := resolver.ResolveImageURLsWithExpiry(t.Context(), []string{tc.requested}, "")[tc.requested]

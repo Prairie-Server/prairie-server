@@ -438,7 +438,7 @@ func encodeBytes(data []byte, req CacheRequest) (*imageutil.VariantResult, strin
 }
 
 // storeEncoded is the storage half of CacheBytes: it records the revision
-// before and after uploading the variants encodeBytes made for req.
+// (full key list) before uploading the variants encodeBytes made for req.
 func (c *Cacher) storeEncoded(ctx context.Context, req CacheRequest, result *imageutil.VariantResult, thumbhash string) (*CacheResult, error) {
 	basePath := buildBasePath(req)
 	revision := result.Revision()
@@ -449,11 +449,6 @@ func (c *Cacher) storeEncoded(ctx context.Context, req CacheRequest, result *ima
 
 	uploadStats, err := c.uploadVariants(ctx, result, variantPaths)
 	if err != nil {
-		return nil, err
-	}
-	// Record again once the upload completed (upstream's pending then
-	// complete pair); Prairie's pending call already carries the full keys.
-	if err := c.trackRevision(ctx, req.ImageType, variantPaths); err != nil {
 		return nil, err
 	}
 	// The source bytes are not in hand here (the encode ran earlier, possibly

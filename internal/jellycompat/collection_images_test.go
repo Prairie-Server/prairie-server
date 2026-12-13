@@ -124,13 +124,13 @@ func TestBoxSetImageWithoutRenditions(t *testing.T) {
 	t.Run("a streaming install serves the smaller rung when it is stored", func(t *testing.T) {
 		f, original, routeID, tag := boxSetRoute(true)
 		rec := f.do(routeRequest{routeID: routeID, imageType: "Primary", query: tagQuery(tag)})
-		if want := artworkkey.Variant(original, "w300"); rec.Code != http.StatusOK || rec.Body.String() != want {
+		if want := artworkkey.Variant(original, "w200"); rec.Code != http.StatusOK || rec.Body.String() != want {
 			t.Fatalf("status = %d, body = %q, want 200 serving %s", rec.Code, rec.Body.String(), want)
 		}
 	})
 
 	t.Run("a streaming install serves the original when the rung is missing", func(t *testing.T) {
-		f, original, routeID, tag := boxSetRoute(true, "w300", "w500")
+		f, original, routeID, tag := boxSetRoute(true, "w200", "w300", "w500")
 		rec := f.do(routeRequest{routeID: routeID, imageType: "Primary", query: tagQuery(tag)})
 		if rec.Code != http.StatusOK || rec.Body.String() != original {
 			t.Fatalf("status = %d, body = %q, read keys = %v, want 200 serving %s", rec.Code, rec.Body.String(), f.store.gets, original)
@@ -146,7 +146,7 @@ func TestBoxSetImageWithoutRenditions(t *testing.T) {
 	})
 
 	t.Run("HEAD on a streaming install finds the original when the rung is missing", func(t *testing.T) {
-		f, original, routeID, tag := boxSetRoute(true, "w300", "w500")
+		f, original, routeID, tag := boxSetRoute(true, "w200", "w300", "w500")
 		rec := f.do(routeRequest{method: http.MethodHead, routeID: routeID, imageType: "Primary", query: tagQuery(tag)})
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, stats = %v, want 200 for %s", rec.Code, f.store.stats, original)
@@ -154,7 +154,7 @@ func TestBoxSetImageWithoutRenditions(t *testing.T) {
 	})
 
 	t.Run("a streaming install answers 404 when the original is missing too", func(t *testing.T) {
-		f, original, routeID, tag := boxSetRoute(true, "w300", "w500")
+		f, original, routeID, tag := boxSetRoute(true, "w200", "w300", "w500")
 		f.store.missing[original] = true
 		for _, method := range []string{http.MethodGet, http.MethodHead} {
 			rec := f.do(routeRequest{method: method, routeID: routeID, imageType: "Primary", query: tagQuery(tag)})
@@ -165,7 +165,7 @@ func TestBoxSetImageWithoutRenditions(t *testing.T) {
 	})
 
 	t.Run("a redirect install sends the original without reading the store", func(t *testing.T) {
-		f, original, routeID, tag := boxSetRoute(false, "w300", "w500")
+		f, original, routeID, tag := boxSetRoute(false, "w200", "w300", "w500")
 		rec := f.do(routeRequest{routeID: routeID, imageType: "Primary", query: tagQuery(tag)})
 		if want := "https://s3.example/" + original; rec.Code != http.StatusFound || rec.Header().Get("Location") != want {
 			t.Fatalf("status = %d, Location = %q, want 302 to %s", rec.Code, rec.Header().Get("Location"), want)
@@ -176,7 +176,7 @@ func TestBoxSetImageWithoutRenditions(t *testing.T) {
 	})
 
 	t.Run("a client that cannot follow redirects streams on a redirect install", func(t *testing.T) {
-		f, original, routeID, tag := boxSetRoute(false, "w300", "w500")
+		f, original, routeID, tag := boxSetRoute(false, "w200", "w300", "w500")
 		rec := f.do(routeRequest{routeID: routeID, imageType: "Primary", query: tagQuery(tag), userAgent: "Infuse-Direct/7.1"})
 		if rec.Code != http.StatusOK || rec.Body.String() != original {
 			t.Fatalf("status = %d, body = %q, want 200 serving %s", rec.Code, rec.Body.String(), original)

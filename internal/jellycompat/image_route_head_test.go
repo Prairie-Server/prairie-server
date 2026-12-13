@@ -38,7 +38,7 @@ func TestImageRouteHeadMatchesGet(t *testing.T) {
 	}
 
 	t.Run("a fallback original is revalidated", func(t *testing.T) {
-		f, original, routeID, tag := boxSetRoute(true, "w300", "w500")
+		f, original, routeID, tag := boxSetRoute(true, "w200", "w300", "w500")
 		head := f.do(routeRequest{method: http.MethodHead, routeID: routeID, imageType: "Primary", query: tagQuery(tag)})
 		if head.Code != http.StatusOK {
 			t.Fatalf("HEAD status = %d, want 200 for %s", head.Code, original)

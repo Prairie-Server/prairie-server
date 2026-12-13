@@ -400,7 +400,7 @@ func TestImageRouteExactness(t *testing.T) {
 
 		// A card with no size takes the small poster rung.
 		expectResponse(t, f.do(routeRequest{routeID: routeID, imageType: "Primary", query: tagQuery(posterTag)}),
-			http.StatusOK, routeCacheMonth, artworkkey.Variant(posterUpload, "w300"))
+			http.StatusOK, routeCacheMonth, artworkkey.Variant(posterUpload, "w200"))
 		// A backdrop with no size takes the original: no rendition reaches 80% of
 		// the medium backdrop rung.
 		expectResponse(t, f.do(routeRequest{routeID: routeID, imageType: "Backdrop", query: tagQuery(backdropTag)}),
@@ -411,7 +411,7 @@ func TestImageRouteExactness(t *testing.T) {
 			http.StatusOK, routeCacheMonth, artworkkey.Variant(posterUpload, "w500"))
 		// A request a session authorizes, with no tag, is not exact.
 		expectResponse(t, f.do(routeRequest{routeID: routeID, imageType: "Primary", session: collectionsTestSession()}),
-			http.StatusOK, routeNoCache, artworkkey.Variant(posterUpload, "w300"))
+			http.StatusOK, routeNoCache, artworkkey.Variant(posterUpload, "w200"))
 
 		// A key with no renditions is served as stored.
 		f, collection, routeID = newBoxSet("box-2", legacyUpload, "")

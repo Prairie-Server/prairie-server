@@ -1050,8 +1050,9 @@ func TestEncodeThenStoreMatchesCacheImageBytes(t *testing.T) {
 	if !slices.Equal(gotKeys, wantKeys) {
 		t.Fatalf("stored keys = %v, want %v", gotKeys, wantKeys)
 	}
-	if len(tracker.recorded()) != 2 {
-		t.Fatalf("tracked %d revisions, want pending and complete", len(tracker.recorded()))
+	// Prairie tracks the revision once, with the full key list, before upload.
+	if len(tracker.recorded()) != 1 {
+		t.Fatalf("tracked %d revisions, want 1 before upload", len(tracker.recorded()))
 	}
 }
 
