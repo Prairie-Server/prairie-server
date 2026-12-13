@@ -27,6 +27,18 @@ type FrameStats struct {
 	SatAvg  float32 `json:"sat_avg"`
 	SatHigh float32 `json:"sat_high"`
 	SatMax  float32 `json:"sat_max"`
+	// UMin, UAvg, UMax, VMin, VAvg and VMax are the chroma planes' minimum,
+	// average and maximum. Neutral chroma is 128; a picture whose chroma is
+	// flat near 0 plays as solid green. Chroma tells whether the log carried
+	// them.
+	UMin float32 `json:"u_min,omitempty"`
+	UAvg float32 `json:"u_avg,omitempty"`
+	UMax float32 `json:"u_max,omitempty"`
+	VMin float32 `json:"v_min,omitempty"`
+	VAvg float32 `json:"v_avg,omitempty"`
+	VMax float32 `json:"v_max,omitempty"`
+	// Chroma reports that every chroma value above was in the log.
+	Chroma bool `json:"chroma,omitempty"`
 }
 
 // statsKeys are the signalstats values every FrameStats needs, with where
@@ -44,6 +56,20 @@ var statsKeys = []struct {
 	{"lavfi.signalstats.SATAVG", func(f *FrameStats) *float32 { return &f.SatAvg }},
 	{"lavfi.signalstats.SATHIGH", func(f *FrameStats) *float32 { return &f.SatHigh }},
 	{"lavfi.signalstats.SATMAX", func(f *FrameStats) *float32 { return &f.SatMax }},
+}
+
+// chromaKeys are signalstats values a FrameStats records when the log has
+// them; a frame without them is still complete.
+var chromaKeys = []struct {
+	key   string
+	field func(*FrameStats) *float32
+}{
+	{"lavfi.signalstats.UMIN", func(f *FrameStats) *float32 { return &f.UMin }},
+	{"lavfi.signalstats.UAVG", func(f *FrameStats) *float32 { return &f.UAvg }},
+	{"lavfi.signalstats.UMAX", func(f *FrameStats) *float32 { return &f.UMax }},
+	{"lavfi.signalstats.VMIN", func(f *FrameStats) *float32 { return &f.VMin }},
+	{"lavfi.signalstats.VAVG", func(f *FrameStats) *float32 { return &f.VAvg }},
+	{"lavfi.signalstats.VMAX", func(f *FrameStats) *float32 { return &f.VMax }},
 }
 
 // The measuring filters of a stats chain.
@@ -197,6 +223,15 @@ func (p *statsParser) result() []FrameStats {
 			*stat.field(&frame) = float32(value)
 		}
 		if complete {
+			frame.Chroma = true
+			for _, stat := range chromaKeys {
+				value, ok := meta.Values[stat.key]
+				if !ok {
+					frame.Chroma = false
+					continue
+				}
+				*stat.field(&frame) = float32(value)
+			}
 			frames = append(frames, frame)
 			if p.sampled {
 				seen[meta.Sample] = struct{}{}
