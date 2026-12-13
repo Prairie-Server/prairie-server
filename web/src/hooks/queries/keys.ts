@@ -55,6 +55,8 @@ export const itemKeys = {
     ["items", "watchDetail", id, fileId ?? "default", libraryId ?? "default"] as const,
   watchTrickplay: (id: string, fileId: number) => ["items", "watchTrickplay", id, fileId] as const,
   markers: (id: string) => ["items", "markers", id] as const,
+  // Under the item's key, so a media refresh narrows it by item like markers().
+  fileMarkers: (id: string, fileId: number) => ["items", "markers", id, "file", fileId] as const,
   browse: (params: BrowseParams) => ["items", "browse", params] as const,
   infiniteBrowse: (params: InfiniteBrowseParams) => ["items", "infiniteBrowse", params] as const,
   filters: () => ["items", "filters"] as const,
@@ -104,7 +106,6 @@ export const catalogKeys = {
 export const favoriteKeys = {
   all: ["favorites"] as const,
   list: () => ["favorites", "list"] as const,
-  exists: () => ["favorites", "exists"] as const,
   check: (itemId: string) => ["favorites", "check", itemId] as const,
 };
 
@@ -442,6 +443,7 @@ export const adminKeys = {
   nodes: () => ["admin", "nodes"] as const,
   // Outside "nodes": every node write refreshes the list, not what the build supports.
   nodeCapabilities: () => ["admin", "nodeCapabilities"] as const,
+  nodePairing: (id: string) => ["admin", "nodePairing", id] as const,
   stats: () => ["admin", "stats"] as const,
   sessions: () => ["admin", "sessions"] as const,
   downloadPreparations: () => ["admin", "downloadPreparations"] as const,
@@ -539,6 +541,7 @@ export const adminKeys = {
     ["admin", "insights", "devices", params] as const,
   insightsBandwidth: (params: Record<string, unknown>) =>
     ["admin", "insights", "bandwidth", params] as const,
+  insightsAI: (params: Record<string, unknown>) => ["admin", "insights", "ai", params] as const,
   insightsTitles: (params: Record<string, unknown>) =>
     ["admin", "insights", "titles", params] as const,
   insightsLibrary: (params: Record<string, unknown>) =>

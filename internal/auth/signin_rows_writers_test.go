@@ -58,7 +58,7 @@ var signInRowWriters = map[string]string{
 	// then device sign-in requests and sessions (SET NULL).
 	"internal/plugins/installation.go:deleteOnce": "the uninstall",
 
-	"internal/auth/admin_users.go:MutateAdminAccount":                          identitiesFirst,
+	"internal/auth/admin_users.go:MutateAdminAccountIn":                        identitiesFirst,
 	"internal/auth/password_reset.go:revokeSignInsInTransaction":               identitiesFirst,
 	"internal/auth/device_login.go:withdrawDeviceSignInApprovalsInTransaction": identitiesFirst,
 	"internal/auth/session.go:RevokeAsAdmin":                                   identitiesFirst,
@@ -81,11 +81,11 @@ var signInRowWriters = map[string]string{
 	"internal/auth/session.go:UpdateLastSeen":                    oneRow,
 	"internal/auth/session.go:ExtendExpiresAt":                   oneRow,
 
-	// Inserts a new identity, which no uninstall can see yet, and gives it
-	// to the account's sessions that had none.
-	"internal/auth/account_resolution.go:linkIdentityTx":     noIdentityRows,
-	"internal/auth/owner.go:moveOwnership":                   noIdentityRows,
-	"internal/auth/repository.go:endImpersonationsInvolving": noIdentityRows,
+	// Only sessions without an identity change. The target identity is
+	// either newly inserted or locked FOR SHARE when break-glass ends.
+	"internal/auth/account_resolution.go:attachLocalSessions": noIdentityRows,
+	"internal/auth/owner.go:moveOwnership":                    noIdentityRows,
+	"internal/auth/repository.go:endImpersonationsInvolving":  noIdentityRows,
 
 	"internal/auth/session.go:DeleteExpired":      neverWaits,
 	"internal/auth/device_login.go:DeleteExpired": neverWaits,

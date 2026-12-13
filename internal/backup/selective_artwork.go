@@ -9,7 +9,6 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/imageutil"
-	"github.com/prairie-server/prairie-server/internal/metadata"
 )
 
 // Item artwork and branding, the collections section's items that restore
@@ -119,9 +118,8 @@ func (a *applier) applyArtwork(ctx context.Context, tx pgx.Tx, id string) (appli
 		return applied{}, stageErr
 	}
 	if err := catalog.PublishArtworkSelectionInTx(ctx, tx, catalog.ArtworkSelection{
-		TargetType: entry.TargetType, TargetContentID: entry.ContentID, ParentContentID: entry.ParentContentID,
+		TargetType: entry.TargetType, TargetContentID: entry.ContentID,
 		ImageType: entry.ImageType, StoredPath: entry.Path, SourcePath: entry.Source, Thumbhash: a.artworkThumbhash(*entry),
-		LockField: int(metadata.FieldImages),
 	}); err != nil {
 		return applied{}, err
 	}

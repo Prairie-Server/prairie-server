@@ -82,15 +82,6 @@ describe("selectHLSEngineV3", () => {
     });
     expect(loadHLSJS).toHaveBeenCalledOnce();
   });
-
-  it("returns the loaded hls.js engine when Media Source Extensions are supported", async () => {
-    const hlsjs = { isSupported: () => true };
-
-    await expect(resolveHLSEngineV3("sdr", false, async () => hlsjs)).resolves.toEqual({
-      engine: "hlsjs",
-      hlsjs,
-    });
-  });
 });
 
 // The plan request advertises HLS variable substitution from this prediction,

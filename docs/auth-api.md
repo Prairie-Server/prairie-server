@@ -15,8 +15,10 @@ answers `415 unsupported_media_type` before the operation runs.
 
 For `setupServer` the media-type rule is what stops a cross-site browser form or `no-cors`
 fetch from claiming the first administrator. A cross-origin JSON fetch requires a preflight,
-which the main API does not grant. Same-origin browser and native JSON setup keep the
-database-wide one-winner transaction. This does not add a setup secret or limit which
+which the API does not grant for `setupServer` (`Operation.SameOrigin`; see "Browser origins"
+in [api-contract](architecture/api-contract.md#browser-origins)), and a request whose
+`Sec-Fetch-Site` names another site is refused with `403 permission_denied`. Same-origin browser
+and native JSON setup keep the database-wide one-winner transaction. This does not add a setup secret or limit which
 networks may complete setup.
 
 ## Login sessions
@@ -487,6 +489,32 @@ Direct connections and requests through a network access provider, whose plugin 
 header itself, spend only the per-client budget. An exhausted budget answers 429 with
 `Retry-After`.
 
+Jellyfin clients such as Infuse can sign in several times at once every few minutes.
+Devices in one household often share an address. When the `login` budget or the proxy's
+share runs out, `POST /Users/AuthenticateByName` can still proceed if the server recognizes
+the device at that address for the sign-in name. The server uses the `DeviceId` in the
+`MediaBrowser` authorization and the `Username` in the request. For a name with a profile
+suffix it checks the part before the last `#`, such as `alice` for `alice#Kids`.
+
+A correct password makes the device known for the account's own sign-in names (username
+and email) for 30 days. This also covers the directory username used to sign in when
+no Prairie account answers to that name. The server checks the device as well as the
+address because several households can share an address.
+
+The same [address rules](#sign-in-attempts-per-name) apply as for known addresses.
+The server keeps the 32 most recent device and address pairs per name,
+separately from its 32 known addresses (`ratelimit.SignInTrustMaxAddresses`). Without
+Redis, a restart clears both histories. An account that takes over a deleted account's
+name within 30 days inherits the devices known for that name. The new account's password
+and [attempt budget](#sign-in-attempts-per-name) still apply, including the repeat rules.
+
+The request body must be one JSON object of at most 64 KiB with a single `Username`
+field, in any letter case. The exception excludes native sign-in and authenticated
+requests such as directory linking. Each check can require a lookup, so checks have
+their own limit per address of ten times the `login` budget. Behind a proxy the limit
+for the connection's address is ten times that again. The general per-address and
+global request budgets still apply.
+
 ### When the server is too busy to check a password
 
 Every bcrypt hash and comparison, for account passwords and profile PINs alike, runs
@@ -578,11 +606,75 @@ because it may check the password both with and without that part.
 Attempts are counted before the password is checked, so concurrent guesses cannot overrun
 the limit.
 
+Clients such as Infuse can send several copies of one sign-in at once and retry an old
+password every few minutes. To keep those copies from locking the name, each budget counts
+a distinct password check once per window. Up to 100 repeats per budget and window
+(`ratelimit.SignInMaxRepeats`) go uncounted. Later repeats count like new attempts.
+A locked budget refuses repeats like any other attempt.
+
+The server still checks the password on each admitted request. The operation returns its
+usual result, such as 401 for an incorrect sign-in password or 422 at
+`body.directory_password` for incorrect directory credentials during linking.
+A directory can count each check toward its own limits.
+
+The server identifies a check by a keyed hash of the budget name, the name as typed, the
+password, its role and the requested provider. The roles distinguish the full password,
+the fallback without its `#PIN` part and a directory password being linked. The provider
+is empty for automatic routing and identifies the installation for linking. A different
+typed name, role or requested provider therefore counts as a separate check.
+Jellyfin includes the profile suffix in this name. Audiobookshelf selects the profile
+separately and passes only the account name to the password check.
+
+The hash uses the typed name so the count does not reveal which accounts exist. If a name
+starts resolving to another account after a deletion or rename, its existing IDs still
+apply until the window ends or a successful sign-in clears them. The hash key derives
+from the server's token signing secret (`auth.jwt_secret`), which Redis never holds.
+The store keeps only the first 128 bits of each hash, at most one per counted attempt,
+until the budget resets or expires.
+
+During a rolling upgrade, older API servers still count every copy and reset only the
+original counter. A new window started by an older server can retain repeat history
+from the previous window. The new counting rules apply consistently once all API
+servers run the new version and those windows have expired or reset.
+
 A locked name answers 429 with `Retry-After` giving the seconds left:
 
 - Native: `rate_limited` problem, on `login` and `linkAccountIdentityWithCredentials`.
 - Jellyfin: `{"Error":"TooManyRequests",...}`, as for its other 429s.
 - Audiobookshelf: a plain-text 429.
+
+Every password sign-in that the server refuses, native, Jellyfin or Audiobookshelf, also
+writes one `password sign-in refused` record to the server log, so an admin can tell a
+person what to fix while the response stays the same for an unknown name and a wrong
+password. The record gives the client address (`client_ip`, as the request log gives it;
+on an overlay such as Tailscale, also `overlay_peer`, the address the network access
+provider vouched for) and a `reason`:
+
+- For a local password: `unknown name`, `wrong password`, `no local password`,
+  `account disabled`, or another refusal such as `local password sign-in turned off`.
+  The record also names the account the name found (`user_id`, `username`), except
+  when an admin changed or disabled the account while its sign-in was in progress; a
+  password changed in that window logs `invalid credentials`.
+- For a directory (LDAP) sign-in: `invalid credentials` for a name or password the
+  directory refused, which the directory does not tell apart, or another refusal such as
+  `no account on this server` (the directory knows the person, but no Prairie account
+  matches and account creation is off), `directory identity linked to another account`,
+  `account disabled` (in Prairie), `account disabled at the directory`,
+  `password expired at the directory`, `sign-in provider turned off`, or
+  `unknown or turned-off sign-in provider` (an ID the server has no enabled provider
+  for).
+- For a locked name: `too many attempts`, with `known_address` and
+  `retry_after_seconds` (as `Retry-After` gives it). The name is refused before its
+  password is checked, so this record names no account.
+- For an unexpected failure: `error`, at warning level, with the error.
+
+The record never holds the password, and only an unexpected failure's error text can hold
+a name. A request whose client hung up, a request missing its name or password (refused
+before any sign-in on every listener), an Audiobookshelf sign-in while its standalone
+login is off, and a 429 from the per-address `login` request budget write no such record.
+Neither does a Jellyfin or Audiobookshelf sign-in refused for its profile part: a
+`name#profile` the server can't read, or, after the password matched, an unknown profile
+or a missing or wrong PIN.
 
 The counts and known addresses live in Redis whenever the server has Redis configured,
 so every node and every listener share them, independent of `ratelimit.backend` and of
@@ -733,6 +825,16 @@ so the app signs in again. A token that names no profile works only while the ac
 has no profiles. The Socket.io connection checks the token the same way when it
 authenticates.
 
+On the Audiobookshelf listener, `PATCH /api/me/password` changes the account
+password under the server's password policy. Only the account's primary profile,
+signed in with a password, may call it; a household profile or an API key gets
+403. The change signs the account out everywhere, the calling client included.
+The listener offers no OpenID sign-in. The Audiobookshelf app replaces the
+provider's PKCE challenge with its own and redeems the provider's code itself,
+which an `auth_provider.v1` plugin, holding its own verifier and nonce, cannot
+complete. `/status` and the auth settings therefore advertise `local` only, and
+the `/auth/openid` routes answer as Audiobookshelf does with OpenID off.
+
 The count lives in Redis whenever the server has Redis configured, so every node
 shares it, independent of `ratelimit.backend` and of whether request rate limiting
 is enabled. Only a server without Redis keeps it in process memory, which is correct
@@ -818,10 +920,16 @@ linking rule whether or not `network_sign_in` is served.
 | `POST /auth/refresh` (`refreshSession`) | the refresh token | A session opened through the provider is re-checked with it when due (see below). A refused account ends the session (401 `session_expired`). Under the `fail_closed` outage policy, an unreachable provider answers 503 `provider_unavailable`; the session stays valid and the client retries later. A database that cannot be read answers 503 `dependency_unavailable` with `Retry-After` (see [When the server cannot check a session](#when-the-server-cannot-check-a-session)). A provider answer the server received but could not apply, where a retry would not help, is 401 `invalid_token`: a refusal that could not be applied, a role sync that rolled back, or a replacement refresh token that could not be stored (the provider may accept only that token now). A refusal whose revocation rolled back stays on record and ends the session at the next check, and an unapplied active answer stays due. Any other database failure after an active answer is the retryable 503 above. |
 | `POST /admin/users/{id}/identities` (`createAdminUserIdentity`) | acting admin | Links by `installation_id` and the exact `external_subject`. Turns local password sign-in off unless the account is break-glass or the installation is a network identity provider. |
 | `DELETE /admin/users/{id}/identities/{identity_id}` (`deleteAdminUserIdentity`) | acting admin | May leave the account without a sign-in method; setting a password with `updateAdminUser` turns its local password sign-in back on. |
-| `PUT /admin/users/{id}` (`updateAdminUser`) | acting admin | `break_glass` sets or clears the flag: admin accounts only, and only the server Owner may change it (403 `permission_denied`). The Owner has it by default (set at first-run setup and on every ownership move) and may clear it on its own account. A `password` also turns the account's local password sign-in back on, so an admin other than the Owner may not set its own while its local sign-in is off (403 `permission_denied`). Demoting, disabling or clearing the last usable break-glass admin while local sign-in is off is 409 `break_glass_required`; so is deleting it (`deleteAdminUser`) or turning `auth.local_password_login` off without one (`updateAdminSettings`, `updateAdminSetting`). |
+| `PUT /admin/users/{id}` (`updateAdminUser`) | acting admin | `break_glass` sets or clears the flag: admin accounts only, and only the server Owner may change it (403 `permission_denied`). The Owner has it by default (set at first-run setup and on every ownership move) and may clear it on its own account. Clearing the flag (including by demotion) turns off local password sign-in for an account with a [usable OIDC or LDAP link](architecture/external-sign-in.md#local-password-policy), unless it must replace a temporary password or the update sets a password. A `password` also turns the account's local password sign-in back on, so an admin other than the Owner may not set its own while its local sign-in is off (403 `permission_denied`). Demoting, disabling or clearing the last usable break-glass admin while local sign-in is off is 409 `break_glass_required`; so is deleting it (`deleteAdminUser`) or turning `auth.local_password_login` off without one (`updateAdminSettings`, `updateAdminSetting`). |
 | `GET /admin/sign-in/local-password-off/accounts` (`listAdminLocalPasswordOffAccounts`) | acting admin | Who loses their way in if `auth.local_password_login` is turned off: enabled accounts whose local password signs in today (password sign-in on and a password set), that are not break-glass and have no linked identity at an enabled OIDC or LDAP provider. A link counts only to a provider that can sign people in, as the switch-off check judges it: not to a network provider (once passwords are off it signs the account in only from that network), and not to an OpenID Connect provider while `server.public_url` is unset. Disabled and break-glass accounts are not listed. `group` (required) picks one group: `email_match`, the ordinary accounts with an email that email auto-match can link at their first provider sign-in (the provider must assert that email as verified), or `admin_link`, everyone else, whom nothing links until an administrator does. Each account carries `reason`: `email_match`, `email_match_off` (it would match, but `auth.email_auto_match` is off), `administrator` (an admin or the Owner, which auto-match never links) or `no_email`. `email_auto_match` (`true` or `false`, optional) answers as if the setting had that value, for an edit that changes both; the response's `email_auto_match` is the value used. `totals` counts both groups on every page. Ordered by username (an account without one sorts first), then ID, and paginated with `limit` and `cursor`; pages are live, not a snapshot. Advertised by `local_password_off_accounts` in `getExternalSignInCapabilities`. |
 | `POST /admin/plugins/installations/{id}/auth-binding/test` (`testAdminPluginAuthBinding`) | acting admin | Sends staged `config` entries (blank secrets keep the stored value only while the rest of that entry is unchanged and no secret in it is typed) to the plugin's `TestConnection`; answers `ok`, the plugin's `steps` and `callback_url`, the redirect URI to register at an OAuth provider. If the public URL is unset or the binding mode cannot be read, the response keeps the test results and leaves the URL empty. A plugin without a connection test, or a disabled installation, is 409. Not retried automatically. |
 | `PUT /admin/plugins/installations/{id}/auth-binding` (`updateAdminPluginAuthBinding`) | acting admin | Applies without a restart (`X-Prairie-Restart-Required: false`). `auto_provision` defaults to true. Enabling a second binding of the same kind is 409 `provider_already_enabled`; one network identity binding may be enabled beside the one OIDC or LDAP binding. |
+| `GET /admin/plugins/installations/{id}/group-mapping` (`getAdminPluginGroupMapping`) | acting admin | How the provider's groups set access groups ([Access groups from provider groups](architecture/external-sign-in.md#access-groups-from-provider-groups)): `state` (`off`, `on`, `releasing`), `fallback_access_group_id` (the server's default group before the first save), the ordered `rules`, `source` (the group namespace the rules were written for) and `current_source` (the one the provider reported last), `seen_groups` (groups reported for linked accounts under `current_source`, most common first, at most 500), `managed_accounts` and `pinned_accounts`. `supported` is false for a plugin that doesn't report groups; `provider_active` says the installation is the enabled sign-in provider. Answers an `ETag`. Advertised by `group_mapping` in `getAdminPluginCapabilities`. |
+| `PUT /admin/plugins/installations/{id}/group-mapping` (`updateAdminPluginGroupMapping`) | acting admin, `If-Match` | Replaces the mapping: `enabled`, `fallback_access_group_id`, `source` and up to 200 `rules` (`provider_group_id`, matched exactly, `provider_group_name`, `access_group_id`). Saving it on applies the rules at once to linked accounts whose groups the provider reported, and the next scheduled re-check asks the provider about the rest. Turning it off moves every account it placed to the fallback group before answering. Refusals: 412 `precondition_failed` (stale `If-Match`), 409 `conflict` (the plugin doesn't report groups, the provider is off, or a release is still moving accounts), 422 `validation_failed` (a duplicate or empty provider group, an unknown access group), 404. Not retried automatically. |
+| `GET /admin/plugins/installations/{id}/group-mapping/accounts` (`listAdminPluginGroupMappingAccounts`) | acting admin | The user accounts linked to the provider, in account ID order, paginated with `limit` and `cursor`: `access_group_id`, `pinned`, the provider's latest `groups` (null when it never reported any) and `groups_seen_at`, and `expected_access_group_id` with `reason` (`rule`, `no_match`, `unknown`, `stale`, `source_changed`), what the rules give the account now. `pinned` (`true` or `false`) narrows the list. |
+| `POST /admin/plugins/installations/{id}/group-mapping/adopt` (`adoptAdminPluginGroupMappingAccounts`) | acting admin | Hands the access group of `user_ids` (1 to 500) to the rules by unpinning them; admins, accounts not linked to the provider and accounts already unpinned are skipped. The rules apply as on a save. Answers `adopted`, the number unpinned. |
+| `GET /admin/users/{id}/access-group-management` (`getAdminUserAccessGroupManagement`) | acting admin | Who owns the account's access group: `pinned` (an administrator), `pending` (a rule's change failed and is retried), and `provider`, the linked provider with a mapping when there is one: `installation_id`, `plugin_id`, `mapping_state`, `managed` (its rules place the account now), `groups`, `groups_seen_at`, `expected_access_group_id` and `reason`. |
+| `PUT /admin/users/{id}/access-group-management` (`updateAdminUserAccessGroupManagement`) | acting admin | `pinned: true` keeps the current group; `false` hands it to the linked provider's rules, applied as on adoption. Changing `access_group_id` with `updateAdminUser` also pins the account. |
 | `GET /admin/plugins/installations` (`listAdminPluginInstallations`) | acting admin | Each OAuth auth binding carries `callback_url` (the callback to register at the provider) and `post_logout_redirect_url` (`/login`, to register for provider logout), both on `server.public_url`; empty without a public URL and for a password provider. The other operations that answer an installation carry them too. |
 
 An acting administrator can read deployment ownership on the installed sign-in

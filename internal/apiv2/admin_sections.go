@@ -8,6 +8,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/api/handlers"
 	catalogsvc "github.com/prairie-server/prairie-server/internal/catalog"
+	"github.com/prairie-server/prairie-server/internal/httpetag"
 	"github.com/prairie-server/prairie-server/internal/sections"
 )
 
@@ -153,7 +154,7 @@ func (reg *Registry) adminSectionRowMutationError(ctx context.Context, id ID, er
 		if readErr != nil {
 			return readErr
 		}
-		tag, _ := ParseEntityTag(current.ETag)
+		tag, _ := httpetag.Parse(current.ETag)
 		return StaleVersionProblem(tag)
 	}
 	return adminSectionError(err)
@@ -223,7 +224,7 @@ func (reg *Registry) adminSectionOrderMutationError(ctx context.Context, in Admi
 		if readErr != nil {
 			return readErr
 		}
-		tag, _ := ParseEntityTag(current.ETag)
+		tag, _ := httpetag.Parse(current.ETag)
 		return StaleVersionProblem(tag)
 	}
 	return adminSectionError(err)

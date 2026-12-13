@@ -6,7 +6,6 @@ import (
 	"sync"
 	"time"
 
-	apimw "github.com/prairie-server/prairie-server/internal/api/middleware"
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/userstore"
@@ -150,7 +149,7 @@ func (h *CatalogHandler) catalogItemResponses(ctx context.Context, v ItemViewer,
 		imageURLs   map[string]itemListImageURLs
 		sortMetrics map[string]*sortMetricsResponse
 	)
-	store, profileID, _ := h.itemsH.viewerUserStore(ctx, v.ProfileID)
+	store, profileID, _ := h.itemsH.viewerUserStore(ctx, v)
 	var responseWG sync.WaitGroup
 	responseWG.Add(2)
 	go func() {
@@ -166,7 +165,7 @@ func (h *CatalogHandler) catalogItemResponses(ctx context.Context, v ItemViewer,
 			accessFilter,
 			overlaySummaries,
 			store,
-			apimw.GetUserID(ctx),
+			v.accountID(ctx),
 			profileID,
 		)
 	}()

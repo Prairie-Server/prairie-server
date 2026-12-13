@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/prairie-server/prairie-server/internal/auditmutation"
+	"github.com/prairie-server/prairie-server/internal/database/pglock"
 	"github.com/prairie-server/prairie-server/internal/models"
 )
 
@@ -35,11 +36,18 @@ func (r *UserRepository) GetAdminSnapshot(ctx context.Context, id int) (AdminUse
 // validation and session revocation in the same transaction. A nil input deletes.
 // Group locking precedes account locking, matching group policy propagation.
 func (r *UserRepository) MutateAdminAccount(ctx context.Context, id int, revision int64, input *models.UpdateUserInput, validate func(*models.User, pgx.Tx) (bool, error)) (AdminUserSnapshot, error) {
+	return r.MutateAdminAccountIn(ctx, r.pool, id, revision, input, validate)
+}
+
+// MutateAdminAccountIn is MutateAdminAccount with its transaction begun on
+// session: a caller that holds a session-level lock passes that lock's
+// connection, so the account change and the lock share one connection.
+func (r *UserRepository) MutateAdminAccountIn(ctx context.Context, session pglock.Session, id int, revision int64, input *models.UpdateUserInput, validate func(*models.User, pgx.Tx) (bool, error)) (AdminUserSnapshot, error) {
 	passwordHash, err := hashUpdatePassword(ctx, input)
 	if err != nil {
 		return AdminUserSnapshot{}, err
 	}
-	tx, err := r.pool.Begin(ctx)
+	tx, err := session.Begin(ctx)
 	if err != nil {
 		return AdminUserSnapshot{}, err
 	}

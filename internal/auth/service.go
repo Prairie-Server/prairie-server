@@ -316,16 +316,20 @@ func (s *Service) CompatLoginWithLocalFallback(ctx context.Context, username, pa
 		budgetName = username
 	}
 	spend := s.newSignInSpend(ctx, budgetName, username)
-	if err = s.reserveSignIn(ctx, spend); err != nil {
+	if err = s.reserveSignIn(ctx, spend, s.signInAttemptID(spend, signInPasswordRole, "", password)); err != nil {
+		logRefusedSignIn(ctx, nil, err)
 		return nil, nil, false, err
 	}
-	defer func() { s.finishSignIn(ctx, spend, user, err) }()
+	defer func() {
+		logRefusedSignIn(ctx, user, err)
+		s.finishSignIn(ctx, spend, user, err)
+	}()
 	if fallback != "" {
 		// A fallback is a second password that may be checked, so it spends a
 		// second attempt up front, for every name: charging it only where the
 		// fallback runs (local accounts) would tell names apart by how soon
 		// they lock.
-		if err = s.reserveSignIn(ctx, spend); err != nil {
+		if err = s.reserveSignIn(ctx, spend, s.signInAttemptID(spend, signInFallbackRole, LocalProviderID, fallback)); err != nil {
 			return nil, nil, false, err
 		}
 	}
@@ -371,10 +375,14 @@ func (s *Service) LoginWithProvider(
 	ip string,
 ) (pair *TokenPair, user *models.User, err error) {
 	spend := s.newSignInSpend(ctx, username, "")
-	if err = s.reserveSignIn(ctx, spend); err != nil {
+	if err = s.reserveSignIn(ctx, spend, s.signInAttemptID(spend, signInPasswordRole, providerID, password)); err != nil {
+		logRefusedSignIn(ctx, nil, err)
 		return nil, nil, err
 	}
-	defer func() { s.finishSignIn(ctx, spend, user, err) }()
+	defer func() {
+		logRefusedSignIn(ctx, user, err)
+		s.finishSignIn(ctx, spend, user, err)
+	}()
 	if providerID == "" {
 		routed, err := s.routePasswordLogin(ctx, username)
 		if err != nil {
@@ -945,7 +953,7 @@ func (s *Service) loginWithProvider(
 ) (*TokenPair, *models.User, error) {
 	provider := s.passwordProviderByID(providerID)
 	if provider == nil {
-		return nil, nil, ErrInvalidCredentials
+		return nil, nil, &signInRefusalError{err: ErrInvalidCredentials, reason: "unknown or turned-off sign-in provider"}
 	}
 
 	creds := Credentials{Username: username, Password: password}

@@ -1589,6 +1589,12 @@ function RunsSection({ sourceId }: { sourceId: number }) {
                         </div>
                         <div>
                           <p className="font-medium">
+                            {t("web.admin.historyImport.runs.stat.ratings")}
+                          </p>
+                          <p>{numberText(run.ratings_imported)}</p>
+                        </div>
+                        <div>
+                          <p className="font-medium">
                             {t("web.admin.historyImport.runs.stat.watchlist")}
                           </p>
                           <p>{numberText(run.watchlist_added)}</p>
@@ -1834,7 +1840,8 @@ function AdminHistoryImportPage() {
 
 // PlexAdminImportLimits states what an admin-token Plex import cannot read. Plex
 // session history only records finished plays; resume points, titles marked
-// watched, and watchlists are per-user state that only the user's own sign-in reaches.
+// watched, watchlists, and ratings are per-user state that only the user's own
+// sign-in reaches.
 function PlexAdminImportLimits() {
   const t = useT();
   const headingId = useId();
@@ -1854,6 +1861,7 @@ function PlexAdminImportLimits() {
           <li>{t("web.admin.historyImport.plexLimits.resumePoints")}</li>
           <li>{t("web.admin.historyImport.plexLimits.markedWatched")}</li>
           <li>{t("web.admin.historyImport.plexLimits.watchlists")}</li>
+          <li>{t("web.admin.historyImport.plexLimits.ratings")}</li>
         </ul>
         <p>{t("web.admin.historyImport.plexLimits.outro")}</p>
       </div>

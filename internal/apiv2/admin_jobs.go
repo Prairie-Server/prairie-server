@@ -12,6 +12,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/adminjob"
 	apimw "github.com/prairie-server/prairie-server/internal/api/middleware"
+	"github.com/prairie-server/prairie-server/internal/httpetag"
 	"github.com/prairie-server/prairie-server/internal/models"
 )
 
@@ -187,7 +188,7 @@ func (reg *Registry) getLibraryJob(ctx context.Context, in *LibraryJobInput) (*L
 		return nil, err
 	}
 	out := libraryJobOutput(job)
-	tag, _ := ParseEntityTag(out.ETag)
+	tag, _ := httpetag.Parse(out.ETag)
 	if matched, p := EvaluateReadPreconditions(in.IfMatch, in.IfNoneMatch, tag); p != nil {
 		return nil, p
 	} else if matched {

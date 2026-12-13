@@ -1,3 +1,4 @@
+import type { SubtitleDynamicRange } from "@/lib/subtitleBrightness";
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import {
   Captions,
@@ -34,6 +35,7 @@ import {
 
 interface SubtitleMenuProps {
   tracks: PlayerSubtitleInfo[];
+  activeDynamicRange?: SubtitleDynamicRange;
   activeIndex: number | null;
   onSelect: (index: number | null) => void;
   delayMs: number;
@@ -68,6 +70,7 @@ function formatDelay(ms: number): string {
 
 export function SubtitleMenu({
   tracks,
+  activeDynamicRange,
   activeIndex,
   onSelect,
   delayMs,
@@ -426,7 +429,11 @@ export function SubtitleMenu({
         </PlayerMenuSurface>
       )}
 
-      <SubtitleAppearancePanel open={appearanceOpen} onClose={() => setAppearanceOpen(false)} />
+      <SubtitleAppearancePanel
+        open={appearanceOpen}
+        activeDynamicRange={activeDynamicRange}
+        onClose={() => setAppearanceOpen(false)}
+      />
 
       {searchOpen && mediaFileId && playerConfig && (
         <SubtitleSearchModal
@@ -435,6 +442,7 @@ export function SubtitleMenu({
           playerConfig={playerConfig}
           isOpen={searchOpen}
           onlineSearchEnabled={onlineSearchEnabled}
+          preferredLanguage={preferredSubtitleLanguage}
           onClose={() => setSearchOpen(false)}
           onDownloadStarted={() => {
             downloadSelectionGeneration.current = downloadGeneration.current;

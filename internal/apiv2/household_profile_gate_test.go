@@ -260,6 +260,7 @@ var householdGateExemptOperations = map[string]string{
 	"createPersonalAPIKey":             exemptAccount,
 	"applyAdminItemMatch":              exemptAdminCuration,
 	"getAdminItemMatchHints":           exemptAdminCuration,
+	"listAdminMetadataItems":           exemptAdminCuration,
 	"cancelAdminMetadataTranslation":   exemptAdminCuration,
 	"listAdminMetadataTranslationJobs": exemptAdminCuration,
 	"refreshAdminItemMetadata":         exemptAdminCuration,
@@ -324,14 +325,17 @@ var householdGateExemptOperations = map[string]string{
 	"getSubtitleSyncStatus":           exemptProbe,
 	"getUserLibraryCapabilities":      exemptProbe,
 
-	"getPlaybackManifest":      exemptPlaybackSession,
-	"getPlaybackMedia":         exemptPlaybackSession,
-	"getPlaybackSegment":       exemptPlaybackSession,
-	"getPlaybackSubtitle":      exemptPlaybackSession,
-	"getPlaybackSubtitleFonts": exemptPlaybackSession,
-	"headPlaybackManifest":     exemptPlaybackSession,
-	"headPlaybackMedia":        exemptPlaybackSession,
-	"headPlaybackSubtitle":     exemptPlaybackSession,
+	"getPlaybackManifest":             exemptPlaybackSession,
+	"getPlaybackManifestByReference":  exemptPlaybackSession,
+	"getPlaybackMedia":                exemptPlaybackSession,
+	"getPlaybackSegment":              exemptPlaybackSession,
+	"getPlaybackSegmentByReference":   exemptPlaybackSession,
+	"getPlaybackSubtitle":             exemptPlaybackSession,
+	"getPlaybackSubtitleFonts":        exemptPlaybackSession,
+	"headPlaybackManifest":            exemptPlaybackSession,
+	"headPlaybackManifestByReference": exemptPlaybackSession,
+	"headPlaybackMedia":               exemptPlaybackSession,
+	"headPlaybackSubtitle":            exemptPlaybackSession,
 
 	// Job polls read no catalog content. A declared profile is verified only
 	// so the acting-admin decision can see it; that decision already refuses

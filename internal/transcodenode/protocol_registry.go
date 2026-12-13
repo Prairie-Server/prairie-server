@@ -6,6 +6,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/prairie-server/prairie-server/internal/downloadstorage"
+	"github.com/prairie-server/prairie-server/internal/nodeauth"
 	"github.com/prairie-server/prairie-server/internal/nodemetrics"
 	"github.com/prairie-server/prairie-server/internal/playback"
 	"github.com/prairie-server/prairie-server/internal/workerprotocol"
@@ -32,7 +33,18 @@ func ProtocolReads(schemas huma.Registry) []workerprotocol.Operation {
 		workerprotocol.JSONRead[statusResponse](schemas, "transcode_node", "/status", "(*internal/transcodenode.Server).handleStatus", 401, 503),
 		artifactListOperation(schemas),
 		outputBoundOperation(schemas),
+		identifyOperation(schemas),
 	}
+}
+
+// paramInQuery places an operation parameter in the query string.
+const paramInQuery = "query"
+
+func identifyOperation(schemas huma.Registry) workerprotocol.Operation {
+	op := workerprotocol.JSONRead[IdentifyResponse](schemas, "transcode_node", nodeauth.IdentifyPath, "(*internal/transcodenode.Server).handleIdentify", 400, 401, 503)
+	op.Description = "Prove this node answers at the address the core reached it on. The core sends a fresh challenge c (16 to 128 characters), signed with this node's key like any request to it; the node answers with its id and proof = hex HMAC-SHA256 under HKDF(node key, \"prairie node identify v1\") over the length-prefixed challenge and node id, which only the key's holder can make. Used when a paired Mac reports its address (nodepairing)."
+	op.Parameters = []*huma.Param{{Name: "c", In: paramInQuery, Required: true, Schema: &huma.Schema{Type: huma.TypeString}, Description: "The core's challenge."}}
+	return op
 }
 
 func outputBoundOperation(schemas huma.Registry) workerprotocol.Operation {

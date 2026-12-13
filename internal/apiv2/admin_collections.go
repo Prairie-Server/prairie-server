@@ -9,6 +9,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/api/handlers"
 	catalogsvc "github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/collectionutil"
+	"github.com/prairie-server/prairie-server/internal/httpetag"
 	"github.com/prairie-server/prairie-server/internal/mdblist"
 	"github.com/prairie-server/prairie-server/internal/userstore"
 )
@@ -399,7 +400,7 @@ func (reg *Registry) reorderAdminCollections(ctx context.Context, in *AdminColle
 		if readErr != nil {
 			return nil, readErr
 		}
-		tag, _ := ParseEntityTag(now.ETag)
+		tag, _ := httpetag.Parse(now.ETag)
 		return nil, StaleVersionProblem(tag)
 	}
 	if e != nil {
@@ -435,7 +436,7 @@ func (reg *Registry) reorderAdminCollectionItems(ctx context.Context, in *AdminC
 		if readErr != nil {
 			return nil, readErr
 		}
-		tag, _ := ParseEntityTag(now.ETag)
+		tag, _ := httpetag.Parse(now.ETag)
 		return nil, StaleVersionProblem(tag)
 	}
 	if e != nil {

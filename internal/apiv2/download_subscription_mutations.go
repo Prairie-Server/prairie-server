@@ -10,6 +10,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/api/handlers"
 	catalogpkg "github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/downloads"
+	"github.com/prairie-server/prairie-server/internal/httpetag"
 )
 
 type DownloadSubscriptionMutationService interface {
@@ -170,7 +171,7 @@ func subscriptionPatchBoundsProblem(b DownloadSubscriptionPatchBody) *Problem {
 
 func subscriptionGuard(match, none string) func(*downloads.Subscription) error {
 	return func(row *downloads.Subscription) error {
-		tag, _ := ParseEntityTag(downloadSubscriptionOf(row).ETag)
+		tag, _ := httpetag.Parse(downloadSubscriptionOf(row).ETag)
 		if p := EvaluateGuardedPreconditions(match, none, tag); p != nil {
 			return p
 		}
