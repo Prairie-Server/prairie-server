@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/fspath"
 	"github.com/prairie-server/prairie-server/internal/mediasample"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/processmetrics"
@@ -74,6 +75,9 @@ type Checker struct {
 	pool   *pgxpool.Pool
 	batch  int
 	sample func(ctx context.Context, req mediasample.Request) (mediasample.Result, error)
+	// onDisk reports whether the file on disk is still the revision the
+	// candidate row describes.
+	onDisk func(ctx context.Context, file candidate) bool
 }
 
 // NewChecker returns a checker over pool that samples with ffmpegPath, or nil
@@ -83,7 +87,7 @@ func NewChecker(pool *pgxpool.Pool, ffmpegPath string) *Checker {
 		return nil
 	}
 	runner := mediasample.Runner{FFmpegPath: ffmpegPath, Workload: processmetrics.Analysis}
-	return &Checker{pool: pool, batch: checkBatchSize, sample: runner.Run}
+	return &Checker{pool: pool, batch: checkBatchSize, sample: runner.Run, onDisk: sameRevisionOnDisk}
 }
 
 type candidate struct {
@@ -249,6 +253,12 @@ func (c *Checker) checkFile(ctx context.Context, file candidate) (outcome, error
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return outcome{}, ctxErr
 	}
+	// The row guard below only proves the row did not change. A file replaced
+	// on disk before a scan notices would otherwise have its verdict recorded
+	// against the old revision and then skipped.
+	if !c.onDisk(ctx, file) {
+		return outcome{kind: outcomeChanged}, nil
+	}
 	if err != nil {
 		var sampleErr *mediasample.Error
 		if errors.As(err, &sampleErr) && sampleErr.Reason == mediasample.ReasonTimeout {
@@ -293,4 +303,14 @@ func (c *Checker) checkFile(ctx context.Context, file candidate) (outcome, error
 			"component", "picturecheck", "file_id", file.id, "path", file.path, "issue", issue, "detail", detail)
 	}
 	return result, nil
+}
+
+// sameRevisionOnDisk stats the file after it was read and compares its size
+// and modification time with the candidate row, as a scan would.
+func sameRevisionOnDisk(ctx context.Context, file candidate) bool {
+	info, err := fspath.StatContext(ctx, file.path)
+	if err != nil || info.Size() != file.size || file.modifiedAt == nil {
+		return false
+	}
+	return models.NormalizeFileModifiedAt(*file.modifiedAt).Equal(models.NormalizeFileModifiedAt(info.ModTime()))
 }

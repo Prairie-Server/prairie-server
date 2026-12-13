@@ -3,6 +3,7 @@ package tasks
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -60,24 +61,36 @@ func (t *CheckVideoPictureTask) DefaultTriggers() []taskmanager.TriggerConfig {
 	}
 }
 
+// claim takes the cluster-wide lock, or succeeds at once without one.
+func (t *CheckVideoPictureTask) claim(ctx context.Context) (release func(), acquired bool, err error) {
+	if t.lock == nil {
+		return func() {}, true, nil
+	}
+	return t.lock.TryAcquire(ctx)
+}
+
 func (t *CheckVideoPictureTask) Execute(ctx context.Context, progress taskmanager.ProgressReporter) error {
 	if t == nil || t.checker == nil {
 		progress.Report(100, "Video picture check is not configured")
 		return nil
 	}
-	if t.lock != nil {
-		release, acquired, err := t.lock.TryAcquire(ctx)
-		if err != nil {
-			return fmt.Errorf("claiming video picture check: %w", err)
-		}
-		if !acquired {
-			progress.Report(100, "Another server is checking video pictures")
-			return nil
-		}
-		defer release()
-	}
-
 	full := taskmanager.StartedManually(ctx)
+	release, acquired, err := t.claim(ctx)
+	if err != nil {
+		return fmt.Errorf("claiming video picture check: %w", err)
+	}
+	if !acquired {
+		// A scheduled pass covers recent files and runs again within the
+		// hour, but a manual full pass would not: fail it so the
+		// administrator knows to start it again.
+		if full {
+			return errors.New("another video picture check is running; start the full check again when it finishes")
+		}
+		progress.Report(100, "Another server is checking video pictures")
+		return nil
+	}
+	defer release()
+
 	progress.Report(0, "Sampling video frames")
 	result, err := t.checker.Run(ctx, full, func(r picturecheck.Result, percent float64) {
 		progress.Report(percent, checkVideoPictureMessage(r))

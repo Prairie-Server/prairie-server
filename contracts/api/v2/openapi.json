@@ -295534,6 +295534,9 @@
       "mediasample_FrameStats": {
         "additionalProperties": false,
         "properties": {
+          "chroma": {
+            "type": "boolean"
+          },
           "pblack": {
             "contentEncoding": "base64",
             "type": "string"
@@ -295556,6 +295559,30 @@
           },
           "seconds": {
             "format": "double",
+            "type": "number"
+          },
+          "u_avg": {
+            "format": "float",
+            "type": "number"
+          },
+          "u_max": {
+            "format": "float",
+            "type": "number"
+          },
+          "u_min": {
+            "format": "float",
+            "type": "number"
+          },
+          "v_avg": {
+            "format": "float",
+            "type": "number"
+          },
+          "v_max": {
+            "format": "float",
+            "type": "number"
+          },
+          "v_min": {
+            "format": "float",
             "type": "number"
           },
           "y_avg": {
