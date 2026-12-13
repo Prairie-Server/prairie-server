@@ -165,12 +165,6 @@ type PlaybackOriginalLanguageLookup interface {
 	GetOriginalLanguage(ctx context.Context, contentID string) (string, error)
 }
 
-// PlaybackLibraryLookup reads one library; the audio language fallback uses
-// its metadata language.
-type PlaybackLibraryLookup interface {
-	GetByID(ctx context.Context, id int) (*models.MediaFolder, error)
-}
-
 type copySeekAnchorResolver func(
 	ctx context.Context,
 	ffmpegPath string,
@@ -274,7 +268,7 @@ type PlaybackHandler struct {
 	OriginalLangLookup PlaybackOriginalLanguageLookup
 	// LibraryLookup is optional; its metadata language is the last fallback
 	// for a viewer with no audio language (fallbackAudioLanguage).
-	LibraryLookup      PlaybackLibraryLookup
+	LibraryLookup      libraryLookup
 	SettingsRepo       PlaybackSettingsReader     // optional; reads server settings (e.g., allow_4k_transcode)
 	FileVersionFetcher PlaybackFileVersionFetcher // optional; queries sibling file versions for 4K guard
 	ProbeEnsurer       PlaybackProbeEnsurer       // optional; repairs missing probe metadata on demand
