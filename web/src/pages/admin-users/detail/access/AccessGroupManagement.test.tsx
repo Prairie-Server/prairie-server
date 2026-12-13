@@ -49,6 +49,8 @@ it("shows a failed read with a retry instead of hiding the line", async () => {
   );
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-  expect(await screen.findByText("Set by prairie.auth.oidc’s group rules: Gold.")).toBeInTheDocument();
+  expect(
+    await screen.findByText("Set by prairie.auth.oidc’s group rules: Gold."),
+  ).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

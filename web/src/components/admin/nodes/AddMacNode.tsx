@@ -26,7 +26,8 @@ import {
   type NodePairing,
 } from "@/hooks/queries/admin/nodePairings";
 
-const PRAIRIE_NODE_MAC_RELEASES_URL = "https://github.com/Prairie-Server/prairie-node-mac/releases/latest";
+const PRAIRIE_NODE_MAC_RELEASES_URL =
+  "https://github.com/Prairie-Server/prairie-node-mac/releases/latest";
 
 // Examples, not text: an address reads the same in every language.
 const SERVER_ADDRESS_EXAMPLE = "http://192.168.1.10:8090";

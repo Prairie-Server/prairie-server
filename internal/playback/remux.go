@@ -615,7 +615,7 @@ func buildRemuxArgsWithLeadingPictureDropV3(filePath, outputFormat string, seekS
 		// follow moof-relative offsets: it plays the first fragment, then stalls
 		// with no audio (verified on a QN700B, Tizen 6.5, with the same copied
 		// HEVC + AAC 5.1 stream with and without the flag).
-		"-movflags", "delay_moov",
+		"-movflags", "frag_keyframe+delay_moov",
 		"-frag_duration", fragDuration,
 	)
 	args = append(args, "pipe:1")
@@ -626,7 +626,7 @@ func buildRemuxArgsWithLeadingPictureDropV3(filePath, outputFormat string, seekS
 // StartRemux starts an ffmpeg process that copies codecs to a new container.
 // When transcodeAudio is false the command is:
 //
-//	ffmpeg -i {input} -c copy -f {format} -movflags delay_moov -frag_duration 500000 pipe:1
+//	ffmpeg -i {input} -c copy -f {format} -movflags frag_keyframe+delay_moov -frag_duration 500000 pipe:1
 //
 // When transcodeAudio is true video is copied but audio is transcoded to AAC.
 // The caller must call Close() when done to clean up resources.
