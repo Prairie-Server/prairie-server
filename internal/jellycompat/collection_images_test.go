@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"testing"
 	"testing/fstest"
-	"time"
 
 	"github.com/prairie-server/prairie-server/internal/artworkkey"
 	"github.com/prairie-server/prairie-server/internal/models"
@@ -30,11 +29,9 @@ func TestServeCollectionImageServesBundledTemplatePoster(t *testing.T) {
 	}
 	tag := newImageTagSigner(secret).Tag(
 		imageTagSeed(routeID, "Primary", posterPath),
-		"",
 	)
 	h := &ImagesHandler{
 		codec:       codec,
-		images:      NewImageCache(time.Hour, time.Now),
 		imageTags:   newImageTagSigner(secret),
 		collections: &fakeCollectionSource{collections: []*models.LibraryCollection{collection}},
 		frontendFS: fstest.MapFS{

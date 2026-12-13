@@ -32,6 +32,7 @@ export function PrairieBrand({
   variant = "wordmark",
 }: PrairieBrandProps) {
   const isMark = variant === "mark";
+  const [markFailed, setMarkFailed] = useState(false);
   const { serverName, wordmarkUrl, markUrl } = useBranding();
   const customSrc = isMark ? markUrl : wordmarkUrl;
   // The bundled mark is the 128 px webp; a server that lacks it falls back to

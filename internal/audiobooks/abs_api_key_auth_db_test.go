@@ -20,7 +20,7 @@ import (
 func TestABSAPIKeySignsInAsThePrimaryProfileDB(t *testing.T) {
 	pool, _, user := absTestAccount(t)
 	ctx := t.Context()
-	keys := auth.NewAPIKeyRepository(pool)
+	keys := auth.NewAPIKeyRepository(pool, nil)
 	authenticator := &ABSAPIKeyAuthenticator{Keys: keys, Pool: pool}
 	unscoped, err := keys.Create(ctx, user.ID, "abs", nil)
 	if err != nil {

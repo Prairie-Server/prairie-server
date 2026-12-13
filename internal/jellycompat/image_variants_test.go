@@ -1,6 +1,7 @@
 package jellycompat
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -113,4 +114,23 @@ func TestCompatPresignSizesOnTheKeysOwnLadder(t *testing.T) {
 	if want := "tmdb/movies/1/backdrop/w1920.r1.webp"; resolver.path != want {
 		t.Errorf("backdrop = %q, want %q", resolver.path, want)
 	}
+}
+
+type recordingImageResolver struct {
+	path    string
+	variant string
+}
+
+func (r *recordingImageResolver) ResolveImageURL(_ context.Context, path string, variant string) string {
+	r.path = path
+	r.variant = variant
+	return "https://cdn.example.test/" + path
+}
+
+func (r *recordingImageResolver) ResolveImageURLs(ctx context.Context, paths []string, variant string) map[string]string {
+	out := make(map[string]string, len(paths))
+	for _, path := range paths {
+		out[path] = r.ResolveImageURL(ctx, path, variant)
+	}
+	return out
 }

@@ -4312,7 +4312,7 @@ func main() {
 			ArtworkSigner:  deps.ArtworkSigner,
 			SessionMgr:     sessionMgr,
 			SessionSyncer:  deps.SessionSyncer,
-			APIKeys:        auth.NewAPIKeyRepository(deps.DB),
+			APIKeys:        auth.NewAPIKeyRepository(deps.DB, apiKeyHashKey),
 			Users:          absUserRepo,
 			Stores:         userStoreProvider,
 			LibraryWatcher: func(context.Context) bool { return configWatcher.Config().Scanner.RealtimeMonitoring },

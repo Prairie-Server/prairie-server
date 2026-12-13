@@ -1102,3 +1102,14 @@ func TestDownloadExcludesBudgetWaitFromNetworkTimeout(t *testing.T) {
 		}
 	})
 }
+
+func (m *mockS3) setExisting(keys ...string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.existing == nil {
+		m.existing = make(map[string]bool)
+	}
+	for _, key := range keys {
+		m.existing[key] = true
+	}
+}

@@ -138,7 +138,7 @@ func checkAdminSessions(t *testing.T, store *ABSAccountAdminStore, pool *pgxpool
 func TestABSAdminAPIKeysDB(t *testing.T) {
 	pool, users, member := absTestAccount(t)
 	ctx := t.Context()
-	store := &ABSAccountAdminStore{Pool: pool, Keys: auth.NewAPIKeyRepository(pool), Users: users}
+	store := &ABSAccountAdminStore{Pool: pool, Keys: auth.NewAPIKeyRepository(pool, nil), Users: users}
 	// API keys: an unscoped account key is usable here, a scoped one is not;
 	// an admin other than the Owner may not delete another admin's key.
 	admin := adminTestAccount(t, pool, users, models.RoleAdmin, "")
