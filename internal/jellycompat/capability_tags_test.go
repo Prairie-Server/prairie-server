@@ -35,14 +35,15 @@ const (
 	capabilityPersonThumbhash  = "person-thumbhash"
 )
 
-// The tags the code on the Phase 1 tree signs for the fixtures above.
+// The tags the code signs for the fixtures above. Recomputed for the Prairie
+// signature domain (upstream pins them under its Silo domain).
 const (
-	capabilityLibraryTag        = "5dc23d82d934b1f2"
-	capabilityBoxSetPosterTag   = "38ed0c2f1406361d"
-	capabilityBoxSetBackdropTag = "20ebb82fea2e27c3"
-	capabilityCollageTag        = "00112233aabbccddf9fc2c6886a2ef19"
-	capabilityPersonTag         = "a2d9a566f711f0ac"
-	capabilityCollectionsTag    = "6bc75ed180ef6b35"
+	capabilityLibraryTag        = "448023b9bfc1dbce"
+	capabilityBoxSetPosterTag   = "f66085388329f0e0"
+	capabilityBoxSetBackdropTag = "8b4a5acdb9ffe973"
+	capabilityCollageTag        = "00112233aabbccddcfabb26bd625811a"
+	capabilityPersonTag         = "fb37a8f87d0db79f"
+	capabilityCollectionsTag    = "1b1ae3886de549fc"
 )
 
 type capabilityCase struct {

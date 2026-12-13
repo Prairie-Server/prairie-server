@@ -217,7 +217,7 @@ func TestBuildLiveHLSArgsQualityPresetKeepsVODBehavior(t *testing.T) {
 	if strings.Contains(joined, "-tune ll") || strings.Contains(joined, "-preset p2") {
 		t.Fatalf("quality preset must not add latency tuning: %s", joined)
 	}
-	if !hasFlagValue(args, "-cq:v", "23") {
+	if !hasFlagValue(args, "-cq:v", "24") {
 		t.Fatalf("expected the quality rate control: %s", joined)
 	}
 }

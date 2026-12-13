@@ -23,11 +23,11 @@ vi.mock("@/hooks/queries/settingValues", async (importOriginal) => {
   };
 });
 
-describe("DetailHero title", () => {
-  beforeEach(() => {
-    titleArt.show = true;
-  });
+beforeEach(() => {
+  titleArt.show = true;
+});
 
+describe("DetailHero title", () => {
   it("holds a logo title without fetching art until the profile's choice loads", () => {
     titleArt.show = undefined;
     const { container, rerender } = render(

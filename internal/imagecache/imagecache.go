@@ -451,6 +451,11 @@ func (c *Cacher) storeEncoded(ctx context.Context, req CacheRequest, result *ima
 	if err != nil {
 		return nil, err
 	}
+	// Record again once the upload completed (upstream's pending then
+	// complete pair); Prairie's pending call already carries the full keys.
+	if err := c.trackRevision(ctx, req.ImageType, variantPaths); err != nil {
+		return nil, err
+	}
 	// The source bytes are not in hand here (the encode ran earlier, possibly
 	// on another goroutine), so the in-process AVIF fallback encodes from the
 	// stored WebP original, as EnsureAVIFSiblings does.

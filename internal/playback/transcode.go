@@ -2550,6 +2550,10 @@ func appendCPUHEVCVideoArgs(args []string, opts TranscodeOpts, preset string, en
 	case TranscodePresetQuality:
 		crf, lookahead = "22", 20
 	}
+	x265Preset := "veryfast"
+	if opts.EncoderPreset == EncoderPresetLowLatency {
+		x265Preset = "ultrafast"
+	}
 	pools := max(1, encThreads)
 	asmParam := ""
 	if runtime.GOARCH == "amd64" {
@@ -2564,7 +2568,7 @@ func appendCPUHEVCVideoArgs(args []string, opts TranscodeOpts, preset string, en
 		"%sscenecut=0:open-gop=0:info=0:pools=%d:frame-threads=4:%src-lookahead=%d:bframes=4:aq-mode=2:rskip=2:rskip-edge-threshold=2:sao=0:strong-intra-smoothing=0:subme=3:merange=25:ctu=32:max-tu-size=32",
 		keyintParam, pools, asmParam, lookahead,
 	)
-	return append(args, "-c:v", "libx265", "-preset", "veryfast", "-crf", crf, "-pix_fmt", "yuv420p", "-x265-params", x265Params)
+	return append(args, "-c:v", "libx265", "-preset", x265Preset, "-crf", crf, "-pix_fmt", "yuv420p", "-x265-params", x265Params)
 }
 
 func appendCPUH264VideoArgs(args []string, opts TranscodeOpts, preset string) []string {
@@ -2579,6 +2583,14 @@ func appendCPUH264VideoArgs(args []string, opts TranscodeOpts, preset string) []
 		x264Preset, crf, lookahead = "superfast", "23", 10
 	case TranscodePresetQuality:
 		x264Preset, crf, lookahead = encoderPresetMedium, "21", 25
+	}
+	// Live sessions' EncoderPreset overrides the tier preset (Prairie): an
+	// encode that drifts below realtime never catches up with a broadcast.
+	switch opts.EncoderPreset {
+	case EncoderPresetLowLatency:
+		x264Preset = "ultrafast"
+	case EncoderPresetBalanced:
+		x264Preset = "veryfast"
 	}
 	x264Params := fmt.Sprintf("open-gop=0:mbtree=1:rc-lookahead=%d:trellis=1:aq-mode=2:aq-strength=0.8:deblock=-1,-1", lookahead)
 	return append(args,

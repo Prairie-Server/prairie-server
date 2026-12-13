@@ -71,7 +71,8 @@ const sha256Hex = 64
 // Variants of a collection upload, by image type. They are the widths the
 // collection handlers generate (collection_artwork.go), not the catalog ladder.
 var (
-	collectionPosterVariants   = []string{OriginalVariant, "w500", "w300"}
+	// Prairie's poster ladder keeps the w200 TV rung, so a poster upload writes it too.
+	collectionPosterVariants   = []string{OriginalVariant, "w500", "w300", "w200"}
 	collectionBackdropVariants = []string{OriginalVariant, "w1280", "w300"}
 )
 

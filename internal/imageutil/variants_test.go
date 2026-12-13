@@ -144,12 +144,18 @@ func TestEncodeWebPWidthMatchesVariantRung(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !bytes.Equal(got, variants.Variants[1].Data) {
-				t.Fatal("single-width encode differs from the w300 variant")
+			// The ladder encodes at its own WebP settings now, so the bytes
+			// differ; the contract is the rung's size.
+			rung, err := bimg.NewImage(variants.Variants[1].Data).Size()
+			if err != nil {
+				t.Fatal(err)
 			}
 			decoded, err := bimg.NewImage(got).Size()
 			if err != nil {
 				t.Fatal(err)
+			}
+			if decoded != rung {
+				t.Fatalf("single-width encode is %v, the w300 variant is %v", decoded, rung)
 			}
 			if want := min(size[0], 300); decoded.Width != want {
 				t.Fatalf("width = %d, want %d", decoded.Width, want)

@@ -184,7 +184,7 @@ func TestStoreBundledCollectionPosterIfS3Configured_UploadsTemplatePoster(t *tes
 	}
 	// Keys carry the revision of the encoded variants (issue #1258), so the
 	// stored path names the revision of the bytes that were stored.
-	variants, err := imageutil.GenerateVariants(testCollectionPosterJPEG(t), collectionPosterWidths)
+	variants, err := imageutil.GenerateVariants(testCollectionPosterJPEG(t), artworkkey.VariantWidths("poster"))
 	if err != nil {
 		t.Fatalf("GenerateVariants: %v", err)
 	}

@@ -42,7 +42,7 @@ func TestCacheControlAndURLWindow(t *testing.T) {
 		// and buildVariantPaths): artworkkey.Build over the base path.
 		{"movie poster", artworkkey.Build("tmdb/movies/550/poster", "w500", hexA, ".webp"), wantMonth, wantWindow},
 		{"season poster", artworkkey.Build("tmdb/tv/1399/seasons/2/poster", "original", hexA, ".webp"), wantMonth, wantWindow},
-		{"episode still", artworkkey.Build("tmdb/tv/1399/seasons/2/episodes/5/still", "w1280", hexA, ".webp"), wantMonth, wantWindow},
+		{"episode still", artworkkey.Build("tmdb/tv/1399/seasons/2/episodes/5/still", "w500", hexA, ".webp"), wantMonth, wantWindow},
 		{"localized poster", artworkkey.Build("tmdb/movies/550/localizations/fr/poster", "w300", hexA, ".webp"), wantMonth, wantWindow},
 		{"discriminator segment", artworkkey.Build("tmdb/movies/550/abcd1234/poster", "w500", hexA, ".webp"), wantMonth, wantWindow},
 		{"local sidecar", artworkkey.Build("local/movies/42/abcd1234/backdrop", "w1280", hexA, ".webp"), wantMonth, wantWindow},
@@ -304,7 +304,7 @@ func TestResponseRulesForKeys(t *testing.T) {
 	})
 
 	t.Run("collection_renditions", func(t *testing.T) {
-		poster, backdrop := []string{"w500", "w300"}, []string{"w1280", "w300"}
+		poster, backdrop := []string{"w500", "w300", "w200"}, []string{"w1280", "w300"}
 		const collage = "original.0123456789abcdef.webp"
 		for name, tc := range map[string]struct {
 			key  string

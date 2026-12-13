@@ -16,7 +16,11 @@ func (h *StreamHandler) rejectLiveStreamMismatch(w http.ResponseWriter, r *http.
 		writeDeniedPlaybackSession(w, r, h.PlanStoreV3, sessionID)
 		return true
 	}
-	if liveSession.UserID != userID {
+	if userID == 0 && liveSession.RequireMediaAuthorization {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "Authentication required")
+		return true
+	}
+	if userID != 0 && liveSession.UserID != userID {
 		writeError(w, http.StatusForbidden, "forbidden", "Session belongs to another user")
 		return true
 	}
@@ -30,7 +34,12 @@ func (h *StreamHandler) resolveLiveStreamSession(w http.ResponseWriter, r *http.
 	profileID := apimw.GetProfileID(r.Context())
 	profileMismatch := profileID != "" && liveSession.ProfileID != "" && profileID != liveSession.ProfileID
 	egressStatus := nativeAPIEgressStatusV3(liveSession.RoutingWorkload, liveSession.RoutingExecution, liveSession.RoutingEgress)
-	if (liveSession.UserID != userID || egressStatus != 0 || profileMismatch) &&
+	// A zero caller is a stream-token-authorized delivery request (Prairie):
+	// it may fetch the session's bytes unless the session negotiated
+	// header-authenticated media. A present identity must still own it.
+	userMismatch := (userID != 0 && liveSession.UserID != userID) ||
+		(userID == 0 && liveSession.RequireMediaAuthorization)
+	if (userMismatch || egressStatus != 0 || profileMismatch) &&
 		h.rejectLiveStreamMismatch(w, r, liveSession, sessionID, userID) {
 		return nil, nil, nil, false
 	}
