@@ -2249,3 +2249,6 @@
 # The person refresh sweep claims never-looked-up people by credit prominence
 # first; a newer id only breaks ties.
 ./internal/catalog TestClaimRefreshCandidatesRanksProminenceBeforeIDDB
+
+# Video picture check: per-revision verdicts and candidate selection.
+./internal/picturecheck TestCheckerRecordsPictureIssuesDB
