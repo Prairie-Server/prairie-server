@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -14,6 +16,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/mediasample"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/processmetrics"
+	"github.com/prairie-server/prairie-server/internal/scanner"
 )
 
 const (
@@ -31,6 +34,8 @@ const (
 	recentWindow = 72 * time.Hour
 	// maxReportedFiles caps the broken files listed in one pass's result.
 	maxReportedFiles = 50
+	// maxDetailLength caps a recorded issue detail, which can quote ffmpeg.
+	maxDetailLength = 400
 )
 
 // samplePoints are the shares of a file's duration sampled. The ends are
@@ -50,8 +55,10 @@ type BrokenFile struct {
 
 // Result counts what one pass did. OK and Broken are recorded on the file
 // together with the size and mtime they were found for, so the file is not
-// read again until it changes. Changed, Unreadable and TimedOut are read
-// again on the next pass that covers them.
+// read again until it changes; a file whose own data ffmpeg cannot demux or
+// decode is Broken (IssueUnreadable). Changed, Unreadable (a read that failed
+// for a reason outside the file, such as ffmpeg itself or the storage) and
+// TimedOut are read again on the next pass that covers them.
 type Result struct {
 	Checked    int          `json:"checked"`
 	OK         int          `json:"ok"`
@@ -78,6 +85,8 @@ type Checker struct {
 	// onDisk reports whether the file on disk is still the revision the
 	// candidate row describes.
 	onDisk func(ctx context.Context, file candidate) bool
+	// probe reads a file's video encoder and the video packets near its end.
+	probe func(ctx context.Context, path string, durationSeconds float64) (endProbe, error)
 }
 
 // NewChecker returns a checker over pool that samples with ffmpegPath, or nil
@@ -87,7 +96,11 @@ func NewChecker(pool *pgxpool.Pool, ffmpegPath string) *Checker {
 		return nil
 	}
 	runner := mediasample.Runner{FFmpegPath: ffmpegPath, Workload: processmetrics.Analysis}
-	return &Checker{pool: pool, batch: checkBatchSize, sample: runner.Run, onDisk: sameRevisionOnDisk}
+	ffprobePath := scanner.FFprobePathFromFFmpeg(ffmpegPath)
+	probe := func(ctx context.Context, path string, durationSeconds float64) (endProbe, error) {
+		return probeEnd(ctx, ffprobePath, path, durationSeconds)
+	}
+	return &Checker{pool: pool, batch: checkBatchSize, sample: runner.Run, probe: probe, onDisk: sameRevisionOnDisk}
 }
 
 type candidate struct {
@@ -231,8 +244,10 @@ func (c *Checker) loadCandidates(ctx context.Context, afterID int, full bool) (c
 }
 
 // checkFile returns an error only for a database failure or a canceled pass.
-// A file that cannot be read is an outcome and is not recorded: a broken
-// ffmpeg or unreachable storage must not mark the library.
+// A file that cannot be read is recorded as IssueUnreadable only when the
+// cause lies in the file's own data (mediasample.Reason.Permanent); any other
+// failed read is an outcome and is not recorded, so a broken ffmpeg or
+// unreachable storage does not mark the library.
 func (c *Checker) checkFile(ctx context.Context, file candidate) (outcome, error) {
 	if err := ctx.Err(); err != nil {
 		return outcome{}, err
@@ -244,7 +259,7 @@ func (c *Checker) checkFile(ctx context.Context, file candidate) (outcome, error
 	sampled, err := c.sample(ctx, mediasample.Request{
 		Input:         file.path,
 		Samples:       &mediasample.Samples{Seconds: seconds},
-		Stats:         &mediasample.StatsOutput{CropWidth: 1, CropHeight: 1, Width: 160},
+		Stats:         &mediasample.StatsOutput{CropWidth: 1, CropHeight: 1, Width: 160, BlackThresholds: []int{blackLuma}},
 		Attempts:      []mediasample.Attempt{{TimeoutSeconds: checkTimeoutSeconds}},
 		Threads:       1,
 		VideoBitDepth: mediasample.VideoBitDepthHint(models.NormalizeVideoBitDepth(file.track.BitDepth, file.track.PixelFormat, file.track.Profile)),
@@ -266,6 +281,9 @@ func (c *Checker) checkFile(ctx context.Context, file candidate) (outcome, error
 				"component", "picturecheck", "file_id", file.id, "path", file.path)
 			return outcome{kind: outcomeTimedOut}, nil
 		}
+		if reason := mediasample.Classify(err); reason.Permanent() {
+			return c.record(ctx, file, IssueUnreadable, fmt.Sprintf("%s: %v", reason, err))
+		}
 		slog.DebugContext(ctx, "picturecheck: could not read the picture",
 			"component", "picturecheck", "file_id", file.id, "path", file.path, "error", err)
 		return outcome{kind: outcomeUnreadable}, nil
@@ -274,6 +292,31 @@ func (c *Checker) checkFile(ctx context.Context, file candidate) (outcome, error
 		return outcome{kind: outcomeUnreadable}, nil
 	}
 	issue, detail := Classify(sampled.Frames)
+	// The end probe finds a file cut short, which seeks past its end land on
+	// its last keyframe without an error, and names the encoder of a broken
+	// file. A failed probe leaves the sampled verdict as it is.
+	probe, probeErr := c.probe(ctx, file.path, float64(file.duration))
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return outcome{}, ctxErr
+	}
+	if probeErr != nil {
+		slog.DebugContext(ctx, "picturecheck: could not probe the end of the file",
+			"component", "picturecheck", "file_id", file.id, "path", file.path, "error", probeErr)
+	} else {
+		if issue == "" && probe.truncated(float64(file.duration)) {
+			issue, detail = IssueTruncated, fmt.Sprintf("video ends near %s of %s",
+				formatClock(probe.LastSeconds), formatClock(float64(file.duration)))
+		}
+		if hint := encoderHint(probe.Encoder); issue != "" && hint != "" {
+			detail += "; " + hint
+		}
+	}
+	return c.record(ctx, file, issue, detail)
+}
+
+// record writes a verdict against the revision of the file that was read.
+func (c *Checker) record(ctx context.Context, file candidate, issue Issue, detail string) (outcome, error) {
+	detail = truncateDetail(detail)
 	result := outcome{kind: outcomeOK}
 	if issue != "" {
 		result = outcome{kind: outcomeBroken, issue: issue, detail: detail}
@@ -313,4 +356,24 @@ func sameRevisionOnDisk(ctx context.Context, file candidate) bool {
 		return false
 	}
 	return models.NormalizeFileModifiedAt(*file.modifiedAt).Equal(models.NormalizeFileModifiedAt(info.ModTime()))
+}
+
+// formatClock formats seconds as h:mm:ss.
+func formatClock(seconds float64) string {
+	total := max(0, int64(seconds))
+	return fmt.Sprintf("%d:%02d:%02d", total/3600, total/60%60, total%60)
+}
+
+// truncateDetail bounds a detail to maxDetailLength bytes on a rune boundary
+// and keeps it to one line.
+func truncateDetail(detail string) string {
+	detail = strings.Join(strings.Fields(detail), " ")
+	if len(detail) <= maxDetailLength {
+		return detail
+	}
+	cut := maxDetailLength
+	for cut > 0 && !utf8.RuneStart(detail[cut]) {
+		cut--
+	}
+	return detail[:cut] + "…"
 }

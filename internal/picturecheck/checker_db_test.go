@@ -2,6 +2,8 @@ package picturecheck
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -55,7 +57,7 @@ func newPictureCheckFixture(t *testing.T) *pictureCheckFixture {
 		_, _ = f.pool.Exec(context.WithoutCancel(ctx), `DELETE FROM media_files WHERE media_folder_id = $1`, f.folderID)
 		_, _ = f.pool.Exec(context.WithoutCancel(ctx), `DELETE FROM media_folders WHERE id = $1`, f.folderID)
 	})
-	f.checker = &Checker{pool: f.pool, batch: 2, sample: f.sample, onDisk: func(_ context.Context, file candidate) bool {
+	f.checker = &Checker{pool: f.pool, batch: 2, sample: f.sample, probe: probeFixture, onDisk: func(_ context.Context, file candidate) bool {
 		return !f.replaced[file.path]
 	}}
 	return f
@@ -72,13 +74,29 @@ func (f *pictureCheckFixture) sample(_ context.Context, req mediasample.Request)
 			return frames(goodFrame), nil
 		}
 		return frames(greenFrame), nil
-	case "/picturecheck/good.mkv", "/picturecheck/swapped.mkv":
+	case "/picturecheck/good.mkv", "/picturecheck/swapped.mkv", "/picturecheck/cut.mkv":
 		return frames(goodFrame), nil
 	case "/picturecheck/unreadable.mkv":
 		return mediasample.Result{}, &mediasample.Error{Reason: mediasample.ReasonExit}
+	case "/picturecheck/corrupt.mkv":
+		return mediasample.Result{}, &mediasample.Error{Reason: mediasample.ReasonExit, Attempts: []mediasample.AttemptError{{
+			Reason: mediasample.ReasonExit, StderrTail: "corrupt.mkv: Invalid data found when processing input",
+		}}}
 	}
 	f.t.Errorf("sampled %s, which is not a candidate", req.Input)
 	return mediasample.Result{}, nil
+}
+
+// probeFixture finds cut.mkv ending at 0:33:20 and names green.mkv's
+// hardware encoder; other files cannot be probed.
+func probeFixture(_ context.Context, path string, _ float64) (endProbe, error) {
+	switch path {
+	case "/picturecheck/cut.mkv":
+		return endProbe{LastSeconds: 2000, Encoder: "libx265"}, nil
+	case "/picturecheck/green.mkv":
+		return endProbe{LastSeconds: 5300, Encoder: "Lavc61.19.101 av1_nvenc"}, nil
+	}
+	return endProbe{}, errors.New("no probe for this file")
 }
 
 func (f *pictureCheckFixture) insert(path string, duration int, codec string) int {
@@ -110,6 +128,16 @@ func (f *pictureCheckFixture) read(id int) recordedPicture {
 	return r
 }
 
+// expectIssue fails unless file id was recorded with issue and a detail
+// containing want.
+func (f *pictureCheckFixture) expectIssue(id int, issue Issue, want string) {
+	f.t.Helper()
+	r := f.read(id)
+	if !r.checked || r.issue == nil || *r.issue != string(issue) || r.detail == nil || !strings.Contains(*r.detail, want) {
+		f.t.Fatalf("file %d recorded %+v, want %s with %q in its detail", id, r, issue, want)
+	}
+}
+
 func (f *pictureCheckFixture) run(name string) Result {
 	f.t.Helper()
 	result, err := f.checker.Run(f.t.Context(), true, nil)
@@ -130,18 +158,24 @@ func TestCheckerRecordsPictureIssuesDB(t *testing.T) {
 	swapped := f.insert("/picturecheck/swapped.mkv", 5400, "h264")
 	coverArt := f.insert("/picturecheck/cover.mkv", 5400, "mjpeg")
 	short := f.insert("/picturecheck/short.mkv", 30, "h264")
+	corrupt := f.insert("/picturecheck/corrupt.mkv", 5400, "h264")
+	cut := f.insert("/picturecheck/cut.mkv", 5400, "hevc")
 	f.replaced["/picturecheck/swapped.mkv"] = true
 
 	result := f.run("first pass")
-	if result.Broken != 1 || result.OK != 1 || result.Unreadable != 1 || result.Changed != 1 {
-		t.Fatalf("first pass = %+v, want 1 broken, 1 ok, 1 unreadable, 1 changed", result)
+	if result.Broken != 3 || result.OK != 1 || result.Unreadable != 1 || result.Changed != 1 {
+		t.Fatalf("first pass = %+v, want 3 broken, 1 ok, 1 unreadable, 1 changed", result)
 	}
-	if len(result.Files) != 1 || result.Files[0].ID != green || result.Files[0].Issue != IssueFlatChroma {
-		t.Fatalf("broken files = %+v, want only file %d as flat_chroma", result.Files, green)
+	issues := map[int]Issue{}
+	for _, file := range result.Files {
+		issues[file.ID] = file.Issue
 	}
-	if r := f.read(green); !r.checked || r.issue == nil || *r.issue != string(IssueFlatChroma) || r.detail == nil {
-		t.Fatalf("green file recorded %+v, want flat_chroma with a detail", r)
+	if len(issues) != 3 || issues[green] != IssueFlatChroma || issues[corrupt] != IssueUnreadable || issues[cut] != IssueTruncated {
+		t.Fatalf("broken files = %+v, want %d flat_chroma, %d unreadable, %d truncated", result.Files, green, corrupt, cut)
 	}
+	f.expectIssue(green, IssueFlatChroma, "av1_nvenc (hardware)")
+	f.expectIssue(corrupt, IssueUnreadable, "invalid_data")
+	f.expectIssue(cut, IssueTruncated, "0:33:20 of 1:30:00")
 	if r := f.read(good); !r.checked || r.issue != nil || r.detail != nil {
 		t.Fatalf("good file recorded %+v, want checked with no issue", r)
 	}
