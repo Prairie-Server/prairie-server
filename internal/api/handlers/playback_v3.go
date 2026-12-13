@@ -4527,7 +4527,14 @@ func (h *PlaybackHandler) preferredAudioTrackIndexV3(ctx context.Context, userID
 		// settings own the language and its scope precedence.
 		seriesPref.AudioLanguage = preferredLang
 	}
-	chosen := playback.SelectAudioTrack(file.AudioTracks, preferredLang, seriesPref)
+	// With no audio language saved, prefer the profile's own language over
+	// the file's default flag. The fallback ranks below a saved series track:
+	// it never becomes the series preference's language.
+	profileLang := preferredLang
+	if profileLang == "" {
+		profileLang = h.fallbackAudioLanguage(ctx, store, profileID, file.MediaFolderID)
+	}
+	chosen := playback.SelectAudioTrack(file.AudioTracks, profileLang, seriesPref)
 	return normalizeAudioTrackIndex(file, chosen), playback.SavedAudioTrackChosen(file.AudioTracks, seriesPref, chosen), nil
 }
 

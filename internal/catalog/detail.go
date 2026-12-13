@@ -4308,6 +4308,12 @@ type audioPrefResolver struct {
 	originalLang string
 
 	resolvedLang map[int]string
+
+	// fallback* memoize fallbackLanguage: the profile's own languages once,
+	// the result once per library.
+	fallbackProfileDone bool
+	fallbackProfileLang string
+	fallbackLang        map[int]string
 }
 
 func (r *audioPrefResolver) profileLanguage(ctx context.Context) string {
@@ -4330,6 +4336,7 @@ func (s *DetailService) newAudioPrefResolver(ctx context.Context, filter AccessF
 		deviceID:     filter.DeviceID,
 		contentID:    audioPreferenceContentID,
 		resolvedLang: map[int]string{},
+		fallbackLang: map[int]string{},
 	}
 	if s.userStoreProvider == nil || filter.UserID == 0 || filter.ProfileID == "" {
 		return r
@@ -4422,6 +4429,56 @@ func audioLanguageFromResolved(resolved []settingsresolve.Effective) string {
 	return strings.TrimSpace(language)
 }
 
+// fallbackLanguage is the language an unset playback.audio_language stands
+// for: the profile's app language, then its metadata language, then the
+// library's metadata language (mediatrack.FallbackAudioLanguage), matching
+// the playback start's fallback so the published effective track is the one
+// that plays. "" leaves the file's default flag to decide.
+func (r *audioPrefResolver) fallbackLanguage(ctx context.Context, libraryID int) string {
+	if lang, ok := r.fallbackLang[libraryID]; ok {
+		return lang
+	}
+	if !r.fallbackProfileDone {
+		r.fallbackProfileDone = true
+		r.fallbackProfileLang = r.svc.profileFallbackLanguage(ctx, r.store, r.profileID)
+	}
+	lang := r.fallbackProfileLang
+	if lang == "" && libraryID > 0 && r.svc.folderRepo != nil {
+		if folder, err := r.svc.folderRepo.GetByID(ctx, libraryID); err == nil && folder != nil {
+			lang = mediatrack.FallbackAudioLanguage(folder.MetadataLanguage)
+		}
+	}
+	r.fallbackLang[libraryID] = lang
+	return lang
+}
+
+// profileFallbackLanguage resolves the profile's ui.app_language and
+// catalog.metadata_language in one read and returns the first concrete one.
+func (s *DetailService) profileFallbackLanguage(ctx context.Context, store userstore.UserStore, profileID string) string {
+	if store == nil || profileID == "" {
+		return ""
+	}
+	resolved, err := s.settingsResolver().Resolve(ctx, store, settingsresolve.Context{ProfileID: profileID},
+		[]string{settingskeys.UiAppLanguage, settingskeys.CatalogMetadataLanguage}, nil)
+	if err != nil {
+		return ""
+	}
+	var appLang, metadataLang string
+	for _, value := range resolved {
+		var language string
+		if json.Unmarshal(value.Value, &language) != nil {
+			continue
+		}
+		switch value.Key {
+		case settingskeys.UiAppLanguage:
+			appLang = language
+		case settingskeys.CatalogMetadataLanguage:
+			metadataLang = language
+		}
+	}
+	return mediatrack.FallbackAudioLanguage(appLang, metadataLang)
+}
+
 func (r *audioPrefResolver) originalLanguage(ctx context.Context) string {
 	if !r.originalDone {
 		r.originalDone = true
@@ -4488,8 +4545,14 @@ func (s *DetailService) effectiveAudioSelectionWith(
 		// profile_series write made through /settings/values.
 		seriesPref.AudioLanguage = preferredLang
 	}
+	// With no audio language saved, prefer the profile's own language over
+	// the file's default flag; it ranks below a saved series track.
+	profileLang := preferredLang
+	if profileLang == "" {
+		profileLang = r.fallbackLanguage(ctx, file.MediaFolderID)
+	}
 
-	index := mediatrack.SelectAudioTrack(file.AudioTracks, preferredLang, seriesPref)
+	index := mediatrack.SelectAudioTrack(file.AudioTracks, profileLang, seriesPref)
 	return effectiveAudioSelection{
 		Index:    index,
 		Language: resolveSelectedAudioLanguage(file, index, originalLanguage, usesOriginal),
