@@ -165,6 +165,12 @@ type PlaybackOriginalLanguageLookup interface {
 	GetOriginalLanguage(ctx context.Context, contentID string) (string, error)
 }
 
+// PlaybackLibraryLookup reads one library; the audio language fallback uses
+// its metadata language.
+type PlaybackLibraryLookup interface {
+	GetByID(ctx context.Context, id int) (*models.MediaFolder, error)
+}
+
 type copySeekAnchorResolver func(
 	ctx context.Context,
 	ffmpegPath string,
@@ -266,6 +272,9 @@ type PlaybackHandler struct {
 	EpisodeLookup      PlaybackEpisodeLookup // optional; resolves episode files to their series
 	ExtraLookup        PlaybackExtraLookup   // optional; resolves extras files to their parent item
 	OriginalLangLookup PlaybackOriginalLanguageLookup
+	// LibraryLookup is optional; its metadata language is the last fallback
+	// for a viewer with no audio language (fallbackAudioLanguage).
+	LibraryLookup      PlaybackLibraryLookup
 	SettingsRepo       PlaybackSettingsReader     // optional; reads server settings (e.g., allow_4k_transcode)
 	FileVersionFetcher PlaybackFileVersionFetcher // optional; queries sibling file versions for 4K guard
 	ProbeEnsurer       PlaybackProbeEnsurer       // optional; repairs missing probe metadata on demand
@@ -1123,6 +1132,64 @@ func resolvedPlaybackAudioLanguage(ctx context.Context, store userstore.UserStor
 		return "", fmt.Errorf("decoding playback audio language: %w", err)
 	}
 	return strings.TrimSpace(language), nil
+}
+
+// fallbackAudioLanguage is the language an unset playback.audio_language
+// stands for: the profile's app language, then its metadata language, then the
+// library's metadata language (playback.FallbackAudioLanguage). "" leaves the
+// file's default flag to decide. A failed read only skips that source: the
+// viewer's explicit preference already resolved, and this is a convenience
+// default rather than a choice playback must honor.
+func (h *PlaybackHandler) fallbackAudioLanguage(ctx context.Context, store userstore.UserStore, profileID string, libraryID int) string {
+	appLang, metadataLang := profileLanguageSettings(ctx, store, profileID)
+	if lang := playback.FallbackAudioLanguage(appLang, metadataLang); lang != "" {
+		return lang
+	}
+	if h.LibraryLookup == nil || libraryID <= 0 {
+		return ""
+	}
+	folder, err := h.LibraryLookup.GetByID(ctx, libraryID)
+	if err != nil {
+		slog.WarnContext(ctx, "audio language fallback: library lookup failed", "component", "api", "library_id", libraryID, "error", err)
+		return ""
+	}
+	if folder == nil {
+		return ""
+	}
+	return playback.FallbackAudioLanguage(folder.MetadataLanguage)
+}
+
+// profileLanguageSettings resolves the profile's ui.app_language and
+// catalog.metadata_language in one canonical read, "" for each that is unset
+// or unreadable.
+func profileLanguageSettings(ctx context.Context, store userstore.UserStore, profileID string) (appLang, metadataLang string) {
+	if store == nil || profileID == "" {
+		return "", ""
+	}
+	contract, err := settingscontract.Load()
+	if err != nil {
+		slog.WarnContext(ctx, "audio language fallback: loading settings contract failed", "component", "api", "error", err)
+		return "", ""
+	}
+	resolved, err := settingsresolve.New(contract).Resolve(ctx, store, settingsresolve.Context{ProfileID: profileID},
+		[]string{settingskeys.UiAppLanguage, settingskeys.CatalogMetadataLanguage}, nil)
+	if err != nil {
+		slog.WarnContext(ctx, "audio language fallback: resolving profile languages failed", "component", "api", "profile_id", profileID, "error", err)
+		return "", ""
+	}
+	for _, value := range resolved {
+		var language string
+		if json.Unmarshal(value.Value, &language) != nil {
+			continue
+		}
+		switch value.Key {
+		case settingskeys.UiAppLanguage:
+			appLang = strings.TrimSpace(language)
+		case settingskeys.CatalogMetadataLanguage:
+			metadataLang = strings.TrimSpace(language)
+		}
+	}
+	return appLang, metadataLang
 }
 
 // --- Persistence helpers ---

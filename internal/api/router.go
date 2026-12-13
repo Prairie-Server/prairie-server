@@ -1594,6 +1594,9 @@ func newChiRouter(deps Dependencies) chi.Router {
 		playbackHandler.EpisodeLookup = episodeRepo
 		playbackHandler.ExtraLookup = extraRepo
 		playbackHandler.OriginalLangLookup = itemRepo
+		if deps.FolderRepo != nil {
+			playbackHandler.LibraryLookup = deps.FolderRepo
+		}
 		playbackHandler.FFmpegLogSink = deps.FFmpegLogSink
 		if deps.DirectState != nil {
 			playbackHandler.DirectState = deps.DirectState

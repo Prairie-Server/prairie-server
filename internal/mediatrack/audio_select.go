@@ -338,3 +338,22 @@ func AtmosAudioTrack(track models.AudioTrack) bool {
 	detail := strings.ToLower(track.Profile + " " + track.Layout)
 	return strings.Contains(detail, "atmos") || strings.Contains(detail, "joc")
 }
+
+// FallbackAudioLanguage returns the first candidate that names a concrete
+// language, for a viewer who saved no playback.audio_language. Callers pass
+// the profile's app language, then its metadata language, then the library's
+// metadata language: a non-power user who never opened the audio setting
+// hears the language they read the app in, not whichever track the file's
+// muxer flagged as default. The original-language sentinel and other
+// private-use tags name no concrete language and are skipped. "" leaves the
+// decision to the file's default flag.
+func FallbackAudioLanguage(candidates ...string) string {
+	for _, candidate := range candidates {
+		candidate = strings.TrimSpace(candidate)
+		if candidate == "" || IsOriginalLanguagePreference(candidate) || strings.HasPrefix(strings.ToLower(candidate), "x-") {
+			continue
+		}
+		return candidate
+	}
+	return ""
+}

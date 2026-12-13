@@ -268,3 +268,8 @@ func normalizeAudioCodecForRemux(codec string) string {
 		return normalized
 	}
 }
+
+// FallbackAudioLanguage is mediatrack.FallbackAudioLanguage.
+func FallbackAudioLanguage(candidates ...string) string {
+	return mediatrack.FallbackAudioLanguage(candidates...)
+}

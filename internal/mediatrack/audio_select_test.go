@@ -202,3 +202,40 @@ func undecodableFirstAudioTracks() []models.AudioTrack {
 		{Language: "zh", Codec: "aac", Channels: 2, Layout: "stereo"},
 	}
 }
+
+func TestFallbackAudioLanguage(t *testing.T) {
+	cases := []struct {
+		name       string
+		candidates []string
+		want       string
+	}{
+		{"none", nil, ""},
+		{"all empty", []string{"", "  "}, ""},
+		{"app language wins", []string{"en", "fr", "it"}, "en"},
+		{"skips unset app language", []string{"", "fr", "it"}, "fr"},
+		{"falls back to library", []string{"", "", "it"}, "it"},
+		{"skips original sentinel", []string{"x-silo-original", "en"}, "en"},
+		{"skips private-use tags", []string{"x-custom", "de"}, "de"},
+		{"trims", []string{"  ja "}, "ja"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := mediatrack.FallbackAudioLanguage(tc.candidates...); got != tc.want {
+				t.Fatalf("FallbackAudioLanguage(%q) = %q, want %q", tc.candidates, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSelectAudioTrackProfileLanguageBeatsDefaultFlag(t *testing.T) {
+	tracks := []models.AudioTrack{
+		{Language: "en", Codec: "dts"},
+		{Language: "it", Codec: "ac3", Default: true},
+	}
+	if got := mediatrack.SelectAudioTrack(tracks, mediatrack.FallbackAudioLanguage("", "en"), nil); got != 0 {
+		t.Fatalf("want English track 0, got %d", got)
+	}
+	if got := mediatrack.SelectAudioTrack(tracks, mediatrack.FallbackAudioLanguage(""), nil); got != 1 {
+		t.Fatalf("want default track 1 with no language, got %d", got)
+	}
+}
