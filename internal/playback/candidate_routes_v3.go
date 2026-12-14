@@ -58,10 +58,12 @@ func (p *candidatePlannerV3) remuxBase(video candidateVideoV3) PlanV3 {
 		plan.Claims.Video = VideoClaimsV3{DolbyVision: true, DolbyVisionReason: "server_profile7_to_profile81"}
 		plan.DegradationWarnings = append(plan.DegradationWarnings, DegradationWarningV3{Code: "dolby_vision_enhancement_layer_discarded", Message: "Dolby Vision Profile 7 is converted to Profile 8.1 base-layer Dolby Vision; enhancement-layer pixel data is discarded."})
 	case candidateServerStripV3:
-		plan.Transformations = append(plan.Transformations, TransformationV3{Name: TransformationServerDV7HDR10V3, Executor: ExecutorServerV3, RecipeVersion: TransformationServerDV7HDR10RecipeVersionV3, ValidatedClaims: DV7ToHDR10ClaimsV3()})
-		plan.EffectiveRecipe.DynamicRange = DynamicRangeHDR10V3
-		plan.Claims.Video = VideoClaimsV3{HDR10: true}
-		plan.DegradationWarnings = append(plan.DegradationWarnings, DegradationWarningV3{Code: degradationDVRemovedV3, Message: "Dolby Vision metadata is removed and the validated HDR10 base layer is preserved."})
+		// The candidate exists only when a strip target resolved.
+		target, _ := dolbyVisionStripTargetV3(p.source)
+		plan.Transformations = append(plan.Transformations, TransformationV3{Name: target.Name, Executor: ExecutorServerV3, RecipeVersion: target.RecipeVersion, ValidatedClaims: target.Claims})
+		plan.EffectiveRecipe.DynamicRange = target.Range
+		plan.Claims.Video = VideoClaimsV3{HDR10: target.Range == DynamicRangeHDR10V3, HLG: target.Range == DynamicRangeHLGV3}
+		plan.DegradationWarnings = append(plan.DegradationWarnings, DegradationWarningV3{Code: degradationDVRemovedV3, Message: dvStripWarningV3(target.Range)})
 	}
 	return plan
 }
@@ -406,4 +408,16 @@ func (p *candidatePlannerV3) sizeTranscode(setup *transcodeSetupV3, registry *Tr
 		return nil, refusalV3(terminalPlannerResultV3(TerminalNoAlternateVersionV3, terminalMessageLowerVersionServesV3, false))
 	}
 	return setup, nil
+}
+
+// dvStripWarningV3 names the base range a server strip leaves.
+func dvStripWarningV3(baseRange string) string {
+	switch baseRange {
+	case DynamicRangeHLGV3:
+		return "Dolby Vision metadata is removed and the validated HLG base layer is preserved."
+	case DynamicRangeSDRV3:
+		return "Dolby Vision metadata is removed and the validated SDR base layer is preserved."
+	default:
+		return "Dolby Vision metadata is removed and the validated HDR10 base layer is preserved."
+	}
 }

@@ -2128,7 +2128,9 @@ for SMPTE ST 2084, `HLG` for ARIB STD-B67, none for any other signaled
 transfer, such as Dolby Vision 8.2's SDR base layer. A track that signals no
 transfer is `PQ` when the copy keeps the Dolby Vision strip's HDR10 base layer
 or Dolby Vision in a `dvh1` sample entry (profile 5), and otherwise names
-none. HLS treats a variant without the attribute as SDR. The client
+none. A `server_dv8_to_base_layer` copy takes its range from the plan instead:
+`HLG` for a Profile 8.4 base, none for a Profile 8.2 SDR base. HLS treats a
+variant without the attribute as SDR. The client
 selects the rendition in the player's subtitle (legible) group and fetches no
 sidecar. A client that scopes its media credentials to the plan's URLs must
 admit `master.m3u8` with exactly one `prairie_rendition=video` or
@@ -2612,6 +2614,12 @@ A transformation is a named, versioned media operation with claims attached.
 | `hdr_to_sdr_tonemap` | `server` | `1` | limited-range BT.709 `sdr` output with HDR metadata removed | `hdr_metadata_removed`, `sdr_bt709_output` |
 | `server_dv7_to_hdr10` | `server` | `2` | `hdr10` output | `dolby_vision_metadata_removed`, `hdr10_base_layer_preserved`, `enhancement_layer_discarded` |
 | `server_dv7_to_dv81` | `server` | `1` | `dolby_vision` Profile 8.1 output | `profile7_rpu_converted_to_profile81`, `hdr10_base_layer_preserved`, `enhancement_layer_discarded` |
+| `server_dv8_to_base_layer` | `server` | `1` | the source's base range: `hlg` (Profile 8.4) or `sdr` (Profile 8.2) | `dolby_vision_metadata_removed`, `dolby_vision_base_layer_preserved` |
+
+`server_dv8_to_base_layer` runs the same copy filter chain as
+`server_dv7_to_hdr10` for a Profile 8 source whose DOVI compatibility id names
+an HLG (4) or SDR (2) base, and is offered only when the active output shows
+that range. Profile 8.1 keeps `server_dv7_to_hdr10`. See `dolby-vision.md`.
 
 `server_dv7_to_hdr10` recipe version 2 removes a single-track Profile 7
 enhancement layer (NAL unit type 63) with `filter_units` as well as the Dolby
@@ -2781,6 +2789,7 @@ tone-map smoke probe is lazy and cached by binary, backend, and device:
 | Transformation | Probe |
 | --- | --- |
 | `server_dv7_to_hdr10` | `ffmpeg -bsfs` contains `dovi_rpu` and `filter_units` |
+| `server_dv8_to_base_layer` | `ffmpeg -bsfs` contains `dovi_rpu` and `filter_units` |
 | `server_dv7_to_dv81` | `ffmpeg -bsfs` contains `filter_units` |
 | `audio_to_aac` | `ffmpeg -encoders` contains an `aac` encoder and bounded silent-frame smoke tests execute the exact timestamp-normalisation graph (stereo input) and stereo-downmix limiter graph (5.1 input) |
 | `audio_to_eac3`, `audio_to_ac3` | `ffmpeg -encoders` contains the `eac3` / `ac3` encoder and a bounded silent-frame smoke test encodes 48 kHz 5.1 at 640 kbps into fragmented MP4 |
