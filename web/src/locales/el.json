@@ -100770,12 +100770,6 @@
       "value": "Συμμετοχή με αυτόν τον κωδικό"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Εναλλακτικά, άνοιγμα με τον σύνδεσμο siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

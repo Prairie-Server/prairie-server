@@ -109188,12 +109188,6 @@
       "value": "Alăturați-vă cu acest cod"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Deschideți în schimb prin linkul siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

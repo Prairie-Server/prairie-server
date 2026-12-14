@@ -42,17 +42,21 @@ COPY migrations/ migrations/
 # manifest, so the binary carries the exact bytes it was built from. It lives
 # outside internal/ because clients vendor these files.
 COPY contracts/ contracts/
-RUN --network=none go build ./internal/... ./migrations/... ./contracts/...
+# Go's build cache lives in a cache mount, not in the layers: CI carries it
+# between runs (buildkit-cache-dance in docker.yml), so unchanged packages
+# are not recompiled and the exported layer cache stays small. Modules stay
+# in the go mod download layer because the builds below run offline; an
+# empty build cache only costs time.
+RUN --network=none --mount=type=cache,id=go-build,target=/root/.cache/go-build go build ./internal/... ./migrations/... ./contracts/...
 COPY cmd/ cmd/
 COPY web/embed.go web/embed.go
 COPY --from=frontend_dist / web/dist
-RUN --network=none go build -o /prairie ./cmd/prairie/
 ARG BUILD_REVISION
 ARG BUILD_DIRTY=false
 ARG BUILD_NUMBER
 ARG BUILD_DATE
 ARG BUILD_VERSION=
-RUN --network=none go build \
+RUN --network=none --mount=type=cache,id=go-build,target=/root/.cache/go-build go build \
     -ldflags "-X github.com/prairie-server/prairie-server/internal/buildinfo.revisionOverride=${BUILD_REVISION} -X github.com/prairie-server/prairie-server/internal/buildinfo.dirtyOverride=${BUILD_DIRTY} -X github.com/prairie-server/prairie-server/internal/buildinfo.buildNumberOverride=${BUILD_NUMBER} -X github.com/prairie-server/prairie-server/internal/buildinfo.builtAtOverride=${BUILD_DATE} -X github.com/prairie-server/prairie-server/internal/buildinfo.versionOverride=${BUILD_VERSION}" \
     -o /prairie ./cmd/prairie/
 
@@ -72,12 +76,12 @@ COPY migrations/ migrations/
 COPY contracts/ contracts/
 COPY cmd/ cmd/
 COPY web/embed.go web/embed_node.go web/
-RUN --network=none CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags prairie_node -trimpath -o /dev/null ./cmd/prairie/
 ARG BUILD_REVISION
 ARG BUILD_DIRTY=false
 ARG BUILD_NUMBER
 ARG BUILD_DATE
-RUN --network=none CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags prairie_node -trimpath \
+RUN --network=none --mount=type=cache,id=go-build,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags prairie_node -trimpath \
     -ldflags "-s -w -X github.com/prairie-server/prairie-server/internal/buildinfo.revisionOverride=${BUILD_REVISION} -X github.com/prairie-server/prairie-server/internal/buildinfo.dirtyOverride=${BUILD_DIRTY} -X github.com/prairie-server/prairie-server/internal/buildinfo.buildNumberOverride=${BUILD_NUMBER} -X github.com/prairie-server/prairie-server/internal/buildinfo.builtAtOverride=${BUILD_DATE}" \
     -o /prairie-darwin-arm64 ./cmd/prairie/
 

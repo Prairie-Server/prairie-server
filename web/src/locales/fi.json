@@ -100378,12 +100378,6 @@
       "value": "Liity tällä koodilla"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Avaa sen sijaan siloserver.org-linkillä"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,
