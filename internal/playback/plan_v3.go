@@ -922,13 +922,68 @@ func applySubtitleDecisionV3(plan *PlanV3, decision SubtitleDecisionV3) {
 	plan.Subtitle.Inventory = inventory
 }
 
-func canStripDolbyVisionToHDR10V3(source SourceDescriptorV3, request StartRequestV3, registry *TransformationRegistryV3) bool {
-	if source.DynamicRange != DynamicRangeDolbyVisionV3 || !clientSupportsHDR10V3(request, source) || registry == nil || !registry.Available(TransformationServerDV7HDR10V3) {
+// dvStripTargetV3 is the server strip for one Dolby Vision source: the
+// transformation that removes its RPUs and the range its base layer shows
+// once they are gone.
+type dvStripTargetV3 struct {
+	Name          string
+	RecipeVersion string
+	Claims        []string
+	Range         string
+}
+
+// dolbyVisionStripTargetV3 picks the server strip for a Dolby Vision source.
+// Profile 7 always carries an HDR10-viewable base layer. Profile 8 qualifies
+// only when its DOVI compatibility id names a standard base range: 1 (8.1)
+// keeps the HDR10 transformation, 4 (8.4, HLG) and 2 (8.2, SDR) take the
+// base-layer transformation. Any other profile or id fails closed.
+func dolbyVisionStripTargetV3(source SourceDescriptorV3) (dvStripTargetV3, bool) {
+	if source.DynamicRange != DynamicRangeDolbyVisionV3 {
+		return dvStripTargetV3{}, false
+	}
+	hdr10 := dvStripTargetV3{Name: TransformationServerDV7HDR10V3, RecipeVersion: TransformationServerDV7HDR10RecipeVersionV3, Claims: DV7ToHDR10ClaimsV3(), Range: DynamicRangeHDR10V3}
+	switch source.DVProfile {
+	case 7:
+		return hdr10, true
+	case 8:
+		baseRange, ok := dolbyVisionBaseLayerRangeV3(source.DVBLCompatID)
+		if !ok {
+			return dvStripTargetV3{}, false
+		}
+		if baseRange == DynamicRangeHDR10V3 {
+			return hdr10, true
+		}
+		return dvStripTargetV3{Name: TransformationServerDV8BaseLayerV3, RecipeVersion: TransformationServerDV8BaseLayerRecipeVersionV3, Claims: DV8BaseLayerClaimsV3(), Range: baseRange}, true
+	default:
+		return dvStripTargetV3{}, false
+	}
+}
+
+// clientSupportsStripRangeV3 reports whether the active output shows the
+// range a strip leaves. SDR needs no HDR support.
+func clientSupportsStripRangeV3(request StartRequestV3, source SourceDescriptorV3, target dvStripTargetV3) bool {
+	switch target.Range {
+	case DynamicRangeHDR10V3:
+		return clientSupportsHDR10V3(request, source)
+	case DynamicRangeHLGV3:
+		return clientSupportsHLGV3(request)
+	case DynamicRangeSDRV3:
+		return true
+	default:
 		return false
 	}
-	// Profile 7 always carries an HDR10-viewable base layer. Profile 8 is
-	// safe only when the DOVI compatibility id explicitly identifies HDR10.
-	return source.DVProfile == 7 || source.DVProfile == 8 && source.DVBLCompatID == 1
+}
+
+// stripEligibleV3 reports whether a server strip fits this source and client,
+// before any executor or per-source probe.
+func stripEligibleV3(source SourceDescriptorV3, request StartRequestV3) bool {
+	target, ok := dolbyVisionStripTargetV3(source)
+	return ok && clientSupportsStripRangeV3(request, source, target)
+}
+
+func canStripDolbyVisionV3(source SourceDescriptorV3, request StartRequestV3, registry *TransformationRegistryV3) bool {
+	target, ok := dolbyVisionStripTargetV3(source)
+	return ok && clientSupportsStripRangeV3(request, source, target) && registry != nil && registry.Available(target.Name)
 }
 
 // canServerConvertDV7ToDV81V3 reports whether an HLS copy can carry this

@@ -148,9 +148,7 @@ func (p *candidatePlannerV3) dolbyVisionFacts() bool {
 	f.clientDV81 = canClientTransformDV7ToDV81V3(source, request)
 	f.serverDV81 = hlsOK && canServerConvertDV7ToDV81V3(source, p.file, request, in.hlsRemuxRegistry)
 	f.clientHDR10 = canClientTransformDV7ToHDR10V3(source, request)
-	stripEligible := source.DynamicRange == DynamicRangeDolbyVisionV3 && clientSupportsHDR10V3(request, source) &&
-		(source.DVProfile == 7 || source.DVProfile == 8 && source.DVBLCompatID == 1)
-	if !stripEligible {
+	if !stripEligibleV3(source, request) {
 		return false
 	}
 	if f.originalRangeOK() || f.clientDV81 || f.clientHDR10 {
@@ -164,10 +162,10 @@ func (p *candidatePlannerV3) probeDVStripCapabilities() bool {
 	in, source, f := p.input, p.source, &p.video
 	request := in.Request
 	if deliveryAvailableV3(request, DeliveryClassProgressiveV3) {
-		f.stripProgressive = canStripDolbyVisionToHDR10V3(source, request, in.progressiveRemuxRegistry())
+		f.stripProgressive = canStripDolbyVisionV3(source, request, in.progressiveRemuxRegistry())
 	}
 	if deliveryAvailableV3(request, DeliveryClassHLSV3) {
-		f.stripHLS = canStripDolbyVisionToHDR10V3(source, request, in.hlsRemuxRegistry())
+		f.stripHLS = canStripDolbyVisionV3(source, request, in.hlsRemuxRegistry())
 	}
 	stripUnsupported := (f.stripProgressive || f.stripHLS) && !in.dvRPUStrippable()
 	if stripUnsupported {
@@ -186,7 +184,7 @@ func (p *candidatePlannerV3) resolveDeferredDVStrip() {
 		return
 	}
 	if p.probeDVStripCapabilities() {
-		f.base.DegradationWarnings = append(f.base.DegradationWarnings, DegradationWarningV3{Code: "dolby_vision_strip_unsupported_by_source", Message: "This source's Dolby Vision metadata cannot be removed cleanly, so the validated HDR10 route is unavailable for it."})
+		f.base.DegradationWarnings = append(f.base.DegradationWarnings, DegradationWarningV3{Code: "dolby_vision_strip_unsupported_by_source", Message: "This source's Dolby Vision metadata cannot be removed cleanly, so the validated base-layer route is unavailable for it."})
 	}
 	remuxRangeOK := f.rangeOK && p.source.DVProfile != 7 || f.serverDV81
 	f.remuxActive = !f.mustAdapt && !f.sourceFailsOnClient && (remuxRangeOK || f.stripProgressive || f.stripHLS) &&
@@ -219,7 +217,7 @@ func (p *candidatePlannerV3) videoBase(videoClaims VideoClaimsV3, passthrough, s
 		base.DegradationWarnings = append(base.DegradationWarnings, DegradationWarningV3{Code: "hdr_range_assumed_hdr10", Message: "The source is flagged HDR without precise range metadata; playback treats it as HDR10 unless the client resolves a more precise presentation."})
 	}
 	if stripUnsupported {
-		base.DegradationWarnings = append(base.DegradationWarnings, DegradationWarningV3{Code: "dolby_vision_strip_unsupported_by_source", Message: "This source's Dolby Vision metadata cannot be removed cleanly, so the validated HDR10 route is unavailable for it."})
+		base.DegradationWarnings = append(base.DegradationWarnings, DegradationWarningV3{Code: "dolby_vision_strip_unsupported_by_source", Message: "This source's Dolby Vision metadata cannot be removed cleanly, so the validated base-layer route is unavailable for it."})
 	}
 	f.base = base
 }
