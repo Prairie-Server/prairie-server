@@ -63,7 +63,7 @@ range.
 ## Profile 5 → HDR10 (design)
 
 Profile 5 has no backward-compatible base layer: the pixels are IPT-PQ-c2 and
-only the RPU's reshaping and colour matrices turn them into viewable video.
+only the RPU's reshaping and color matrices turn them into viewable video.
 A strip is impossible, so the only routes are tone-mapping to SDR (today) or
 reshaping to HDR10 PQ. HDR clients — including the 8K Tizen TV — currently get
 SDR for every Profile 5 title. The planner decision uses the client's reported

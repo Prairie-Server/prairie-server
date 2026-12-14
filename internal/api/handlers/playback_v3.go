@@ -8768,7 +8768,7 @@ func remuxDVModeForPlanV3(plan *playback.PlanV3) playback.RemuxDVMode {
 	}
 	for _, transformation := range plan.Transformations {
 		if playback.IsServerDVStripTransformationV3(transformation.Name) {
-			// The mode strips RPUs and leaves the base layer's own colour
+			// The mode strips RPUs and leaves the base layer's own color
 			// tags alone, so it serves the 8.4 HLG and 8.2 SDR base-layer
 			// strip too despite its HDR10 name.
 			return playback.RemuxDVStripToHDR10V3
