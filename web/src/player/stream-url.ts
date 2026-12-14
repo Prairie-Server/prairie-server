@@ -52,7 +52,8 @@ export function joinApiStreamPath(apiBaseUrl: string, streamPath: string): strin
  * cannot set an Authorization header, by appending the access token as a query
  * parameter.
  *
- * Only API-relative paths get the token. An absolute URL names a proxy node
+ * Only API-relative paths get the token, and not one whose path already
+ * carries the stream grant (see hasPathStreamGrant). An absolute URL names a proxy node
  * origin, which authorizes the request from the signed stream token already in
  * the URL and never reads the login token, so sending it would only hand the
  * viewer's credential to the node.
@@ -83,7 +84,21 @@ export function buildPlayerStreamUrl(
   const apiRoot = /^\/api\/v[12]\//.test(streamPath)
     ? apiBaseUrl.replace(/\/api\/v[12]\/?$/, "")
     : apiBaseUrl;
-  return appendAccessToken(`${apiRoot}${streamPath}`, token);
+  const url = `${apiRoot}${streamPath}`;
+  return hasPathStreamGrant(streamPath) ? url : appendAccessToken(url, token);
+}
+
+// A v3 HLS transcode carries its stream grant in the path,
+// /playback/transcode/{session_id}/st/{st}/master.m3u8, so the playlist's
+// relative URIs inherit it. The server echoes the manifest request's query
+// onto every one of those URIs, and it checks a `token` it is given before
+// the grant, so an appended access token would ride on every segment and 401
+// them once it expires mid-playback. Without one, the grant alone authorizes
+// the session's media while the login session that started playback is active.
+const PATH_STREAM_GRANT = /^[^?#]*\/playback\/transcode\/[^/?#]+\/st\/[^/?#]+\//;
+
+function hasPathStreamGrant(streamPath: string): boolean {
+  return PATH_STREAM_GRANT.test(streamPath);
 }
 
 function appendAccessToken(url: string, token: string | null): string {

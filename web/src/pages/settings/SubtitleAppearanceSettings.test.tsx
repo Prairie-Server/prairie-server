@@ -26,6 +26,11 @@ afterEach(() => {
 const brightnessKey = SETTING_KEYS.PLAYBACK_SUBTITLE_BRIGHTNESS;
 const appearanceKey = SETTING_KEYS.PLAYBACK_SUBTITLE_APPEARANCE;
 const resetLabel = "Reset subtitle appearance to the default";
+// Each of these waits sits behind a settings read or a reset's DELETEs and
+// refetch. Under coverage on a busy CI runner that can take longer than the
+// default 1 s, which failed "waits for playback.subtitle_brightness before
+// resetting both settings" with the reset still in flight.
+const settled = { timeout: 3_000 };
 
 function serveCustomizedSubtitles(
   revision: number,
@@ -98,10 +103,13 @@ it.each([appearanceKey, brightnessKey])(
     );
 
     finishRead();
-    await waitFor(() => expect(reset).toBeEnabled());
+    await waitFor(() => expect(reset).toBeEnabled(), settled);
     fireEvent.click(reset);
 
-    await waitFor(() => expect(screen.queryByRole("button", { name: resetLabel })).toBeNull());
+    await waitFor(
+      () => expect(screen.queryByRole("button", { name: resetLabel })).toBeNull(),
+      settled,
+    );
     expect(rows).toEqual([]);
   },
 );
@@ -112,10 +120,13 @@ it("allows appearance reset when the server does not support brightness", async 
   render(<SubtitleAppearanceSettings />, { wrapper });
 
   const reset = await screen.findByRole("button", { name: resetLabel });
-  await waitFor(() => expect(reset).toBeEnabled());
+  await waitFor(() => expect(reset).toBeEnabled(), settled);
   fireEvent.click(reset);
 
-  await waitFor(() => expect(screen.queryByRole("button", { name: resetLabel })).toBeNull());
+  await waitFor(
+    () => expect(screen.queryByRole("button", { name: resetLabel })).toBeNull(),
+    settled,
+  );
   expect(v2Mock).not.toHaveBeenCalledWith(
     "DELETE /api/v2/settings/values/{key}",
     expect.objectContaining({ path: { key: brightnessKey } }),
@@ -137,7 +148,7 @@ it.each([appearanceKey, brightnessKey])(
     const reset = await screen.findByRole("button", { name: resetLabel });
     expect(reset).toBeDisabled();
     fireEvent.click(retry);
-    await waitFor(() => expect(reset).toBeEnabled());
+    await waitFor(() => expect(reset).toBeEnabled(), settled);
   },
 );
 
@@ -146,7 +157,7 @@ it("discards unsaved brightness when the active profile changes with an identica
   const { wrapper } = createHarness();
   const { rerender } = render(<SubtitleAppearanceSettings />, { wrapper });
   const hdr = await screen.findByRole("spinbutton", { name: "HDR brightness" });
-  await waitFor(() => expect(hdr).toBeEnabled());
+  await waitFor(() => expect(hdr).toBeEnabled(), settled);
   fireEvent.change(hdr, { target: { value: "45" } });
   fireEvent.blur(hdr);
   expect(hdr).toHaveValue(45);
@@ -156,7 +167,7 @@ it("discards unsaved brightness when the active profile changes with an identica
   rerender(<SubtitleAppearanceSettings />);
 
   const newHdr = await screen.findByRole("spinbutton", { name: "HDR brightness" });
-  await waitFor(() => expect(newHdr).toBeEnabled());
+  await waitFor(() => expect(newHdr).toBeEnabled(), settled);
   expect(newHdr).toHaveValue(100);
   const save = screen.getByRole("button", { name: "Save" });
   expect(save).toBeDisabled();
@@ -181,7 +192,10 @@ it.each([
   const { wrapper } = createHarness();
   render(<SubtitleAppearanceSettings />, { wrapper });
 
-  await waitFor(() => expect(screen.getByRole("button", { name: resetLabel })).toBeEnabled());
+  await waitFor(
+    () => expect(screen.getByRole("button", { name: resetLabel })).toBeEnabled(),
+    settled,
+  );
   const note = screen.queryByText(/saved only on this device/);
   if (override) expect(note).toBeInTheDocument();
   else expect(note).not.toBeInTheDocument();

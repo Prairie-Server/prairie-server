@@ -52,6 +52,30 @@ it.each([
     "https://silo.example.test/base/api/v2/playback/transcode/session/master.m3u8?st=opaque&token=access",
   ],
   ["/api/v1", "/stream/session", "/api/v2/stream/session?token=access"],
+  // A grant in the path authorizes the whole playlist; the server would echo an
+  // appended access token onto every segment URI.
+  [
+    "/api/v1",
+    "/api/v2/playback/transcode/session/st/opaque/master.m3u8",
+    "/api/v2/playback/transcode/session/st/opaque/master.m3u8",
+  ],
+  [
+    "https://silo.example.test/base/api/v1",
+    "/api/v2/playback/transcode/session/st/opaque/master.m3u8?tm=gen1",
+    "https://silo.example.test/base/api/v2/playback/transcode/session/st/opaque/master.m3u8?tm=gen1",
+  ],
+  [
+    "/api/v1",
+    "/playback/transcode/session/st/opaque/master.m3u8",
+    "/api/v2/playback/transcode/session/st/opaque/master.m3u8",
+  ],
+  // An `st` segment that is not the transcode grant route still gets the token.
+  ["/api/v1", "/api/v2/stream/st/x/file", "/api/v2/stream/st/x/file?token=access"],
+  [
+    "/api/v1",
+    "/api/v2/stream/session?next=/playback/transcode/a/st/b/",
+    "/api/v2/stream/session?next=/playback/transcode/a/st/b/&token=access",
+  ],
   // Absolute URLs name a proxy node that authorizes from the signed token in
   // the URL; the login token must never be sent there.
   [
