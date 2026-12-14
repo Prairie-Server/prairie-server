@@ -118997,12 +118997,6 @@
       "value": "Присоединиться с этим кодом"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Открыть через ссылку siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

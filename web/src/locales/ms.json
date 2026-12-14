@@ -91781,12 +91781,6 @@
       "value": "Sertai dengan kod ini"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Buka dengan pautan siloserver.org sebagai ganti"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

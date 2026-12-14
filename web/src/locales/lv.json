@@ -110389,12 +110389,6 @@
       "value": "Pievienoties ar šo kodu"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Tā vietā atvērt ar siloserver.org saiti"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

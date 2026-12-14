@@ -10587,7 +10587,6 @@ export type MessageKey =
   | "web.auth.appCode.title"
   | "web.auth.appCode.typeInstructions"
   | "web.auth.appCode.typeTitle"
-  | "web.auth.appCode.webLink"
   | "web.auth.card.rememberedIt"
   | "web.auth.choosePassword.changeFailed"
   | "web.auth.choosePassword.description"

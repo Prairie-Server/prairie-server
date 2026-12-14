@@ -100666,12 +100666,6 @@
       "value": "Tham gia bằng mã này"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Thay vào đó, mở bằng liên kết siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

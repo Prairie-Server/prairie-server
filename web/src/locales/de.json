@@ -100126,12 +100126,6 @@
       "value": "Mit diesem Code beitreten"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Stattdessen mit dem Link auf siloserver.org öffnen"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

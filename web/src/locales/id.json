@@ -91829,12 +91829,6 @@
       "value": "Bergabung dengan kode ini"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Buka dengan tautan siloserver.org sebagai gantinya"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

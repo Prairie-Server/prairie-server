@@ -109356,12 +109356,6 @@
       "value": "Entrar com este código"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Em alternativa, abrir com o link de siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

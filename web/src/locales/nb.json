@@ -100314,12 +100314,6 @@
       "value": "Bli med ved hjelp av denne koden"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Åpne med siloserver.org-lenken i stedet"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

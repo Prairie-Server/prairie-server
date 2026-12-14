@@ -118616,12 +118616,6 @@
       "value": "Dołącz za pomocą tego kodu"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Zamiast tego otwórz za pomocą linku siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

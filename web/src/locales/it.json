@@ -108884,12 +108884,6 @@
       "value": "Unisciti con questo codice"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Apri invece con il link siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

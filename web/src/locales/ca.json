@@ -109116,12 +109116,6 @@
       "value": "Uneix-te amb aquest codi"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Obre amb l’enllaç de siloserver.org en lloc d’això"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,
