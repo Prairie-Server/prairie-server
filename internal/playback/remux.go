@@ -907,6 +907,12 @@ type RemuxServeOptions struct {
 	// route the client is still being fed. Callers that serve a session pass
 	// SessionManager.WatchTransportStop's channel.
 	Abort <-chan struct{}
+	// SourceDurationSeconds is the source's probed runtime. An MP4 remux
+	// writes the output's expected length into the moov from it (see
+	// fmp4DurationReader), since FFmpeg's fragmented moov says 0 and Tizen
+	// ends playback on that. Zero (older tokens, unknown runtime) leaves the
+	// moov as FFmpeg wrote it.
+	SourceDurationSeconds float64
 }
 
 // RemuxContentType returns the override required for an audio-only fMP4.
@@ -999,9 +1005,13 @@ func ServeRemuxWithOptions(w http.ResponseWriter, r *http.Request, filePath, out
 	w.WriteHeader(http.StatusOK)
 
 	// Stream ffmpeg output to the HTTP response.
+	var out io.Reader = session
+	if outputFormat == "mp4" {
+		out = newFMP4DurationReader(session, RemuxOutputDurationSeconds(opts.SourceDurationSeconds, seekSeconds, opts.StreamOriginSeconds))
+	}
 	buf := make([]byte, 32*1024) // 32 KB buffer
 	for {
-		n, readErr := session.Read(buf)
+		n, readErr := out.Read(buf)
 		if n > 0 {
 			if _, writeErr := w.Write(buf[:n]); writeErr != nil {
 				return nil // Client disconnected.

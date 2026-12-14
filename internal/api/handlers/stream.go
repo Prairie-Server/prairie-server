@@ -244,8 +244,9 @@ func (h *StreamHandler) HandleStream(w http.ResponseWriter, r *http.Request) {
 			TargetAudioChannels:       session.TargetAudioChannels,
 			TargetAudioBitrateKbps:    session.TargetAudioBitrateKbps,
 			// For a copied track the planned codec is the source's.
-			CopyAudioCodec: session.TargetAudioCodec,
-			Abort:          abort,
+			CopyAudioCodec:        session.TargetAudioCodec,
+			Abort:                 abort,
+			SourceDurationSeconds: file.DurationSeconds(),
 		}); err != nil {
 			h.handleTransportStartFailure(r.Context(), session, file, err)
 		}
