@@ -1156,15 +1156,15 @@ func validateDolbyVisionPQOpts(opts TranscodeOpts) error {
 	}
 	switch {
 	case opts.ToneMapMode != "" || opts.ToneMapPolicy != "" || opts.ToneMapRecipeVersion != "":
-		return fmt.Errorf("the Dolby Vision PQ conversion cannot combine with tone mapping")
+		return errors.New("the Dolby Vision PQ conversion cannot combine with tone mapping")
 	case !strings.EqualFold(opts.TargetCodecVideo, transcodeCodecHEVC):
-		return fmt.Errorf("the Dolby Vision PQ conversion requires HEVC output")
+		return errors.New("the Dolby Vision PQ conversion requires HEVC output")
 	case opts.HWAccel != transcodeHWNVENC || opts.SoftwareVideoDecode || opts.softwareEncode:
 		return fmt.Errorf("%w: the Dolby Vision PQ conversion requires NVENC with CUDA decode", ErrToneMapExecutorUnavailable)
 	case opts.SubtitleBurnIn && opts.SubtitleTrackIndex >= 0:
-		return fmt.Errorf("the Dolby Vision PQ conversion cannot burn in subtitles")
+		return errors.New("the Dolby Vision PQ conversion cannot burn in subtitles")
 	case opts.VideoBitstreamFilter != "":
-		return fmt.Errorf("the Dolby Vision PQ conversion cannot use a bitstream filter")
+		return errors.New("the Dolby Vision PQ conversion cannot use a bitstream filter")
 	}
 	return nil
 }
@@ -1177,7 +1177,7 @@ func ResolveDolbyVisionPQExecutor(ctx context.Context, opts TranscodeOpts) (Tran
 		return opts, nil
 	}
 	if opts.ToneMapMode != "" || opts.ToneMapRecipeVersion != "" || (opts.ToneMapPolicy != "" && opts.ToneMapPolicy != tonemap.PolicyNone) {
-		return opts, fmt.Errorf("the Dolby Vision PQ conversion cannot combine with tone mapping")
+		return opts, errors.New("the Dolby Vision PQ conversion cannot combine with tone mapping")
 	}
 	opts.ToneMapPolicy = ""
 	backend := ResolveHWAccelWithFFmpegContext(ctx, opts.HWAccel, opts.FFmpegPath, opts.HWDevice)
