@@ -1189,6 +1189,7 @@ func (s *Server) serveRemuxClaims(w http.ResponseWriter, r *http.Request, claims
 		TargetAudioChannels:       claims.TargetAudioChannels,
 		TargetAudioBitrateKbps:    claims.TargetAudioBitrateKbps,
 		CopyAudioCodec:            claims.CopyAudioCodec,
+		SourceDurationSeconds:     claims.TotalDuration,
 	})
 }
 

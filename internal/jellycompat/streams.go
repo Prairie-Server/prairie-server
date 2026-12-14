@@ -773,12 +773,13 @@ func (h *PlaybackHandler) HandleVideoStream(w http.ResponseWriter, r *http.Reque
 			defer release()
 		}
 		_ = playback.ServeRemuxWithOptions(w, r, file.FilePath, "mp4", seekSeconds, source.TranscodeAudio, audioTrackIndex, file.PrimaryDVProfile(), playback.RemuxServeOptions{
-			ContentType:         playback.RemuxContentType(file.IsAudioOnly()),
-			AudioOnly:           file.IsAudioOnly(),
-			FFmpegPath:          h.FFmpegPath,
-			SourceAudioChannels: sourceAudioChannels,
-			CopyAudioCodec:      copyAudioCodec,
-			Abort:               abort,
+			ContentType:           playback.RemuxContentType(file.IsAudioOnly()),
+			AudioOnly:             file.IsAudioOnly(),
+			FFmpegPath:            h.FFmpegPath,
+			SourceAudioChannels:   sourceAudioChannels,
+			CopyAudioCodec:        copyAudioCodec,
+			Abort:                 abort,
+			SourceDurationSeconds: file.DurationSeconds(),
 		})
 	default:
 		_ = playback.ServeDirectPlay(w, r, file.FilePath)

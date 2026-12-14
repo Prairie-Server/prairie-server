@@ -3668,6 +3668,7 @@ func (h *PlaybackHandler) prepareIdentityTransportV3(r *http.Request, session *p
 		card.InputPath = file.FilePath
 		card.DVProfile = file.PrimaryDVProfile()
 		card.AudioOnly = file.IsAudioOnly()
+		setRemuxSourceDurationV3(&card, file)
 		if err := h.putRequiredNodeRecipeV3(r.Context(), transportID, card); err != nil {
 			h.deleteNodeRecipeV3(r.Context(), transportID)
 			authorityErr := &transportErrorV3{
@@ -3899,6 +3900,7 @@ func (h *PlaybackHandler) identityGrantStreamURLWithPriorV3(ctx context.Context,
 	card.InputPath = file.FilePath
 	card.DVProfile = file.PrimaryDVProfile()
 	card.AudioOnly = file.IsAudioOnly()
+	setRemuxSourceDurationV3(&card, file)
 	card.RoutingEgressNodeID = proxyNode.ID
 	prior, stored := h.putProxyGrantV3(ctx, s.ID, card, fetchPrior)
 	if !stored {
@@ -4325,6 +4327,15 @@ func identityStreamBitrateKbpsV3(result playback.PlannerResultV3) int {
 	return 0
 }
 
+// setRemuxSourceDurationV3 freezes the source runtime into a remux recipe:
+// the executor that serves it writes the output's length into the MP4 moov,
+// which Tizen otherwise reads as zero and ends playback on.
+func setRemuxSourceDurationV3(card *playback.RecipeCard, file *models.MediaFile) {
+	if card.PlayMethod == playback.PlayRemux {
+		card.TotalDuration = file.DurationSeconds()
+	}
+}
+
 // identityStreamURLV3 builds the stream URL for a direct-play or
 // progressive-remux session: an absolute proxy URL when one was planned,
 // otherwise the API-local path.
@@ -4355,6 +4366,7 @@ func (h *PlaybackHandler) identityStreamURLV3(s *playback.Session, file *models.
 	}
 	card := identityRecipeCard(s)
 	card.InputPath = file.FilePath
+	setRemuxSourceDurationV3(&card, file)
 	card.RoutingEgressNodeID = proxyNode.ID
 	claims := card.ToClaims()
 	claims.DVProfile = file.PrimaryDVProfile()

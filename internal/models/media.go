@@ -363,6 +363,15 @@ func (f *MediaFile) IsAudioOnly() bool {
 	return f.AudioOnlyProbeFacts().IsAudioOnly()
 }
 
+// DurationSeconds returns the probed runtime, preferring the fractional
+// precise_duration over the whole-second duration. Zero means unknown.
+func (f *MediaFile) DurationSeconds() float64 {
+	if f.PreciseDuration > 0 {
+		return f.PreciseDuration
+	}
+	return float64(f.Duration)
+}
+
 // NormalizeVideoBitDepth returns an explicit probe value when available and
 // otherwise derives the bit depth from stable ffprobe fields. FFprobe commonly
 // omits bits_per_raw_sample for HEVC even though the pixel format and profile
