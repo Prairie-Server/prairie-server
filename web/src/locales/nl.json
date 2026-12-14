@@ -100026,12 +100026,6 @@
       "value": "Lid worden met deze code"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "In plaats daarvan openen met de link van siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

@@ -69,8 +69,8 @@ func (e *svtEncoder) encodeUnlocked(ctx context.Context, imageBytes []byte) ([]b
 		"-hide_banner", "-loglevel", "error", "-y",
 		"-threads", "1",
 		"-filter_threads", "1",
-		"-i", inPath,
 	}
+	args = append(args, imageInputArgs(inPath)...)
 	if vf := svtPrepareFilter(imageBytes); vf != "" {
 		args = append(args, "-vf", vf)
 	}

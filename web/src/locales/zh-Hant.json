@@ -92779,12 +92779,6 @@
       "value": "使用此代碼加入"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "改用 siloserver.org 連結開啟"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

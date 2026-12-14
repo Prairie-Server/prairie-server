@@ -105,12 +105,8 @@ jobs:
           # Merge-base / changed-package lint needs history vs origin/<base>.
           fetch-depth: 100
 
-      # github.com/h2non/bimg binds libvips through cgo and pkg-config (silo
-      # imageutil); nothing under ./... compiles without the headers.
       - name: Install libvips
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libvips-dev
+        uses: ./.github/actions/install-libvips
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -144,7 +140,7 @@ jobs:
       - name: Install golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.15.0
+          version: v2.16.0
           install-only: true
 
       - name: golangci-lint
@@ -184,9 +180,7 @@ jobs:
           persist-credentials: false
 
       - name: Install libvips
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libvips-dev
+        uses: ./.github/actions/install-libvips
 
       - name: Set up Go
         uses: ./.github/actions/setup-go
@@ -286,9 +280,7 @@ jobs:
           persist-credentials: false
 
       - name: Install libvips
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libvips-dev
+        uses: ./.github/actions/install-libvips
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -331,9 +323,7 @@ jobs:
           persist-credentials: false
 
       - name: Install libvips
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libvips-dev
+        uses: ./.github/actions/install-libvips
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -356,9 +346,7 @@ jobs:
           persist-credentials: false
 
       - name: Install libvips
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libvips-dev
+        uses: ./.github/actions/install-libvips
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -454,9 +442,7 @@ jobs:
           persist-credentials: false
 
       - name: Install libvips
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libvips-dev
+        uses: ./.github/actions/install-libvips
 
       - name: Set up Go
         uses: actions/setup-go@v7

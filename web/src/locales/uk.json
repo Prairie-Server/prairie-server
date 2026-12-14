@@ -117835,12 +117835,6 @@
       "value": "Приєднатися за цим кодом"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Натомість відкрити за посиланням siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

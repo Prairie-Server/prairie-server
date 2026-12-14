@@ -2939,3 +2939,15 @@ func TestReconstructOptsDefaultsLegacyPresetToBalanced(t *testing.T) {
 		t.Fatalf("explicit card reconstructOpts preset = %q, want %q", explicit.TranscodePreset, playback.TranscodePresetSpeed)
 	}
 }
+
+// A fresh Dolby Vision PQ start carries no tone-map mode, so the node must
+// still treat it as a tone-map recipe and resolve its executor before encoding.
+func TestToneMapRecipeRequestedIncludesDolbyVisionPQ(t *testing.T) {
+	opts := playback.TranscodeOpts{TargetCodecVideo: "hevc", DolbyVisionToPQ: true}
+	if !toneMapRecipeRequested(opts) {
+		t.Fatal("a Dolby Vision PQ start must resolve the node's tone-map executor")
+	}
+	if toneMapRecipeRequested(playback.TranscodeOpts{TargetCodecVideo: "hevc"}) {
+		t.Fatal("a plain HEVC encode must not resolve a tone-map executor")
+	}
+}

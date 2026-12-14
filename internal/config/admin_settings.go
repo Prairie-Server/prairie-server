@@ -1378,8 +1378,8 @@ func (c RedisConfig) Database() (int, bool) {
 	} else {
 		db = options.DB
 	}
-	// go-redis accepts a negative number in a URL and leaves the connection
-	// on database 0.
+	// go-redis 9.24 rejects a negative number in a URL; older releases left
+	// the connection on database 0. Keep that reading as a guard.
 	return max(db, 0), true
 }
 

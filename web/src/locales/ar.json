@@ -132515,12 +132515,6 @@
       "value": "الانضمام بهذا الرمز"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "الفتح عبر رابط siloserver.org بدلًا من ذلك"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

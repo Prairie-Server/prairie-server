@@ -119011,12 +119011,6 @@
       "value": "Prisijungti su šiuo kodu"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Vietoj to atidaryti per siloserver.org nuorodą"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

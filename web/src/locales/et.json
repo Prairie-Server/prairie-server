@@ -101126,12 +101126,6 @@
       "value": "Liitu selle koodiga"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Ava hoopis siloserver.org lingiga"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

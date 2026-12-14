@@ -108716,12 +108716,6 @@
       "value": "Rejoindre avec ce code"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Ouvrir plutôt avec le lien siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

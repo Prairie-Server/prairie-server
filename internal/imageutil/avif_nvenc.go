@@ -75,7 +75,9 @@ func (e *nvencEncoder) encodeNVENC(ctx context.Context, imageBytes []byte) ([]by
 	qp := qualityToNVENCQP(e.quality)
 	args := []string{
 		"-hide_banner", "-loglevel", "error", "-y",
-		"-i", inPath,
+	}
+	args = append(args, imageInputArgs(inPath)...)
+	args = append(args,
 		"-frames:v", "1",
 		"-c:v", "av1_nvenc",
 		"-preset", "p4",
@@ -85,7 +87,7 @@ func (e *nvencEncoder) encodeNVENC(ctx context.Context, imageBytes []byte) ([]by
 		"-pix_fmt", "yuv420p",
 		"-an",
 		outPath,
-	}
+	)
 	cmd := fspath.CommandContext(ctx, e.ffmpeg, args...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr

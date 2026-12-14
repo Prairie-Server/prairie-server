@@ -91937,12 +91937,6 @@
       "value": "このコードで参加"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "代わりにsiloserver.orgのリンクで開く"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

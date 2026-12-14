@@ -118154,12 +118154,6 @@
       "value": "Pripojte sa pomocou tohto kódu"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Namiesto toho otvoriť cez odkaz siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

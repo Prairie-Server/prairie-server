@@ -108263,12 +108263,6 @@
       "value": "הצטרפות עם הקוד הזה"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "פתיחה דרך הקישור של siloserver.org במקום זאת"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

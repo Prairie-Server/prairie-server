@@ -105434,12 +105434,6 @@
       "value": "\u200F\u202EJoin with this code\u202C"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "\u200F\u202EOpen with the siloserver.org link instead\u202C"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

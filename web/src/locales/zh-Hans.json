@@ -92633,12 +92633,6 @@
       "value": "使用此代码加入"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "改用siloserver.org链接打开"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

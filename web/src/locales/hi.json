@@ -99978,12 +99978,6 @@
       "value": "इस कोड से शामिल हों"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "इसके बजाय siloserver.org लिंक से खोलें"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

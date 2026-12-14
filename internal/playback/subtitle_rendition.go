@@ -946,7 +946,10 @@ func validCopyHLSVideoRange(opts TranscodeOpts) bool {
 	switch opts.VideoRange {
 	case "":
 		return true
-	case HLSVideoRangePQ, HLSVideoRangeHLG:
+	case HLSVideoRangePQ:
+		return strings.EqualFold(opts.TargetCodecVideo, "copy") ||
+			(opts.DolbyVisionToPQ && strings.EqualFold(opts.TargetCodecVideo, transcodeCodecHEVC))
+	case HLSVideoRangeHLG:
 		return strings.EqualFold(opts.TargetCodecVideo, "copy")
 	}
 	return false

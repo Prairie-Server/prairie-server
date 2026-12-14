@@ -117907,12 +117907,6 @@
       "value": "Pridružite se s to kodo"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Raje odpri s povezavo siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

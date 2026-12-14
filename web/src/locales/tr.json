@@ -99590,12 +99590,6 @@
       "value": "Bu kodla katılın"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Bunun yerine siloserver.org bağlantısıyla aç"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

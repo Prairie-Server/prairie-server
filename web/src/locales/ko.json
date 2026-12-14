@@ -92429,12 +92429,6 @@
       "value": "이 코드로 가입"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "대신 siloserver.org 링크로 열기"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

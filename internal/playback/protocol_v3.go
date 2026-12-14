@@ -494,14 +494,23 @@ const (
 // Server transformation names. A plan names the transformations its serving
 // executor must run; the registry keys availability by the same names.
 const (
-	TransformationAudioToAACV3      = "audio_to_aac"
-	TransformationAudioToEAC3V3     = "audio_to_eac3"
-	TransformationAudioToAC3V3      = "audio_to_ac3"
-	TransformationVideoToH264V3     = "video_to_h264"
-	TransformationVideoToHEVCV3     = "video_to_hevc"
-	TransformationServerDV7HDR10V3  = "server_dv7_to_hdr10"
-	TransformationServerDV7DV81V3   = "server_dv7_to_dv81"
-	TransformationHDRToSDRToneMapV3 = "hdr_to_sdr_tonemap"
+	TransformationAudioToAACV3     = "audio_to_aac"
+	TransformationAudioToEAC3V3    = "audio_to_eac3"
+	TransformationAudioToAC3V3     = "audio_to_ac3"
+	TransformationVideoToH264V3    = "video_to_h264"
+	TransformationVideoToHEVCV3    = "video_to_hevc"
+	TransformationServerDV7HDR10V3 = "server_dv7_to_hdr10"
+	TransformationServerDV7DV81V3  = "server_dv7_to_dv81"
+	// TransformationServerDV8BaseLayerV3 strips the RPUs from a Profile 8
+	// source whose base layer is HLG (8.4) or SDR (8.2), leaving that base
+	// range. Profile 8.1 keeps TransformationServerDV7HDR10V3, whose claims
+	// promise HDR10.
+	TransformationServerDV8BaseLayerV3 = "server_dv8_to_base_layer"
+	TransformationHDRToSDRToneMapV3    = "hdr_to_sdr_tonemap"
+	// TransformationServerDV5HDR10V3 re-encodes a Profile 5 source (IPT-PQ-c2
+	// with no compatible base layer) to HDR10: the RPU reshaping is applied
+	// on the GPU and the output is PQ BT.2020 HEVC Main 10.
+	TransformationServerDV5HDR10V3 = "server_dv5_to_hdr10"
 
 	TransformationVideoToH264RecipeVersionV3     = "2"
 	TransformationVideoToHEVCRecipeVersionV3     = "1"
@@ -516,6 +525,13 @@ const (
 	// TransformationServerDV7DV81RecipeVersionV3 names the bytes dovirpu
 	// writes; bump it whenever the converted RPUs or segments change.
 	TransformationServerDV7DV81RecipeVersionV3 = "1"
+	// TransformationServerDV8BaseLayerRecipeVersionV3 runs the same filter
+	// chain as the DV7 strip (DV7ToHDR10BitstreamFilter); the enhancement
+	// layer removal is a no-op on single-layer Profile 8.
+	TransformationServerDV8BaseLayerRecipeVersionV3 = "1"
+	// TransformationServerDV5HDR10RecipeVersionV3 names the tonemap_cuda
+	// apply_dovi PQ graph and the hevc_nvenc Main 10 output tags.
+	TransformationServerDV5HDR10RecipeVersionV3 = "1"
 )
 
 // Transformation executors: who runs the transformation. A "server"
@@ -534,16 +550,39 @@ const (
 	ClaimHEVCDecodeV3                 = "hevc_decode"
 	ClaimDolbyVisionMetadataRemovedV3 = "dolby_vision_metadata_removed"
 	ClaimHDR10BaseLayerPreservedV3    = "hdr10_base_layer_preserved"
+	ClaimDVBaseLayerPreservedV3       = "dolby_vision_base_layer_preserved"
 	ClaimEnhancementLayerDiscardedV3  = "enhancement_layer_discarded"
 	ClaimProfile7RPUToProfile81V3     = "profile7_rpu_converted_to_profile81"
 	ClaimHDRMetadataRemovedV3         = "hdr_metadata_removed"
 	ClaimSDRBT709OutputV3             = "sdr_bt709_output"
+	ClaimDolbyVisionReshapedToPQV3    = "dolby_vision_reshaped_to_pq"
+	ClaimHDR10OutputV3                = "hdr10_output"
 )
+
+// DV5ToHDR10ClaimsV3 returns the claims the server Profile 5→HDR10
+// transformation asserts: no RPUs remain, the RPU reshaping was applied, and
+// the pixels are PQ BT.2020.
+func DV5ToHDR10ClaimsV3() []string {
+	return []string{ClaimDolbyVisionMetadataRemovedV3, ClaimDolbyVisionReshapedToPQV3, ClaimHDR10OutputV3}
+}
 
 // DV7ToHDR10ClaimsV3 returns the claims the server DV7→HDR10 transformation
 // asserts. A fresh slice keeps callers from mutating the shared contract.
 func DV7ToHDR10ClaimsV3() []string {
 	return []string{ClaimDolbyVisionMetadataRemovedV3, ClaimHDR10BaseLayerPreservedV3, ClaimEnhancementLayerDiscardedV3}
+}
+
+// IsServerDVStripTransformationV3 reports whether name is a server
+// transformation that removes Dolby Vision RPUs in a copy: both run
+// DV7ToHDR10BitstreamFilter and the strip remux mode.
+func IsServerDVStripTransformationV3(name string) bool {
+	return name == TransformationServerDV7HDR10V3 || name == TransformationServerDV8BaseLayerV3
+}
+
+// DV8BaseLayerClaimsV3 returns the claims the server Profile 8.4/8.2 strip
+// asserts: the RPUs are gone and the HLG or SDR base layer is copied as is.
+func DV8BaseLayerClaimsV3() []string {
+	return []string{ClaimDolbyVisionMetadataRemovedV3, ClaimDVBaseLayerPreservedV3}
 }
 
 // DV7ToDV81ClaimsV3 returns the claims the server DV7→DV8.1 transformation

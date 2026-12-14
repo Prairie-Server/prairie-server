@@ -23,8 +23,10 @@ import (
 // compatDVStripCandidate reports whether a version's primary video is Dolby
 // Vision with an HDR10 base layer that survives the strip: every profile 7
 // stream (the enhancement layer is dropped by stream mapping) and profile 8
-// streams whose compatibility id identifies HDR10. It mirrors the native
-// planner's canStripDolbyVisionToHDR10V3.
+// streams whose compatibility id identifies HDR10. It mirrors the HDR10 half
+// of the native planner's canStripDolbyVisionV3; the native planner also
+// strips Profile 8.4 (HLG) and 8.2 (SDR) to their base layer, which this
+// compatibility layer does not offer yet (docs/architecture/dolby-vision.md).
 func compatDVStripCandidate(version catalog.FileVersion) bool {
 	video := compatPrimaryVideoTrack(version)
 	switch strings.ToLower(strings.TrimSpace(video.Codec)) {

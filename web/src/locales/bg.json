@@ -100714,12 +100714,6 @@
       "value": "Присъединяване с този код"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Отваряне чрез връзката на siloserver.org вместо това"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

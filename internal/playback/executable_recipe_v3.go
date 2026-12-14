@@ -85,6 +85,10 @@ type ExecutableRecipeV3 struct {
 	// version 5 so a binary that predates it rejects the recipe instead of
 	// reopening the transport as fMP4.
 	CopyVideoMPEGTS bool `json:"copy_video_mpegts,omitempty"`
+	// DolbyVisionToPQ freezes the server_dv5_to_hdr10 executor. It raises the
+	// recipe to version 7 so a binary that predates it rejects the recipe
+	// instead of encoding the Profile 5 base layer with wrong colors.
+	DolbyVisionToPQ bool `json:"dolby_vision_to_pq,omitempty"`
 }
 
 const (
@@ -94,6 +98,7 @@ const (
 	executableRecipeVersionSubtitleRenditionV3 = 4
 	executableRecipeVersionCopyMPEGTSV3        = 5
 	executableRecipeVersionRenditionTracksV3   = 6
+	executableRecipeVersionDolbyVisionPQV3     = 7
 )
 
 // FreezeExecutableRecipeV3 captures the byte-affecting facts from a planner result.
@@ -151,6 +156,7 @@ func FreezeExecutableRecipeV3(result PlannerResultV3) ExecutableRecipeV3 {
 		SubtitleRenditionTracks:       slices.Clone(result.SubtitleRenditionTracks),
 		SubtitleRenditionSource:       result.SubtitleRenditionSource,
 		CopyVideoMPEGTS:               copyVideoMPEGTS,
+		DolbyVisionToPQ:               result.DolbyVisionToPQ,
 	}
 	if recipe.hasVersion2Fields() {
 		recipe.Version = executableRecipeVersionV3
@@ -166,6 +172,9 @@ func FreezeExecutableRecipeV3(result PlannerResultV3) ExecutableRecipeV3 {
 	}
 	if recipe.hasVersion6Fields() {
 		recipe.Version = executableRecipeVersionRenditionTracksV3
+	}
+	if recipe.hasVersion7Fields() {
+		recipe.Version = executableRecipeVersionDolbyVisionPQV3
 	}
 	return recipe
 }
@@ -199,19 +208,28 @@ func (r ExecutableRecipeV3) hasVersion6Fields() bool {
 	return len(r.SubtitleRenditionTracks) > 0 || !r.SubtitleRenditionSource.IsZero()
 }
 
+func (r ExecutableRecipeV3) hasVersion7Fields() bool {
+	return r.DolbyVisionToPQ
+}
+
 // Valid reports whether an executable recipe is complete and internally consistent.
 func (r ExecutableRecipeV3) Valid() bool {
-	if r.Version < executableRecipeVersionLegacyV3 || r.Version > executableRecipeVersionRenditionTracksV3 || r.PlanID == "" || r.SourceAudioChannels < 0 {
+	if r.Version < executableRecipeVersionLegacyV3 || r.Version > executableRecipeVersionDolbyVisionPQV3 || r.PlanID == "" || r.SourceAudioChannels < 0 {
 		return false
 	}
 	if (r.Version == executableRecipeVersionLegacyV3 && r.hasVersion2Fields()) ||
 		(r.Version < executableRecipeVersionSourceAudioV3 && r.hasVersion3Fields()) ||
 		(r.Version < executableRecipeVersionSubtitleRenditionV3 && r.hasVersion4Fields()) ||
 		(r.Version < executableRecipeVersionCopyMPEGTSV3 && r.hasVersion5Fields()) ||
-		(r.Version < executableRecipeVersionRenditionTracksV3 && r.hasVersion6Fields()) {
+		(r.Version < executableRecipeVersionRenditionTracksV3 && r.hasVersion6Fields()) ||
+		(r.Version < executableRecipeVersionDolbyVisionPQV3 && r.hasVersion7Fields()) {
 		return false
 	}
 	if r.CopyVideoMPEGTS && (r.PlayMethod != PlayRemux || r.TargetVideoCodec != codecCopyV3) {
+		return false
+	}
+	if r.DolbyVisionToPQ && (r.PlayMethod != PlayTranscode || r.TargetVideoCodec != transcodeCodecHEVC || r.SubtitleBurnIn ||
+		r.ToneMapPolicy != "" || r.ToneMapMode != "" || r.ToneMapRecipeVersion != "") {
 		return false
 	}
 	hlsRemux := r.PlayMethod == PlayRemux && r.TargetVideoCodec == codecCopyV3
@@ -234,7 +252,19 @@ func (r ExecutableRecipeV3) Valid() bool {
 }
 
 func (r ExecutableRecipeV3) ValidFor(plan PlanV3) bool {
-	return r.Valid() && r.PlanID == plan.PlanID && r.CopyVideoMPEGTS == PlanCopiesVideoAsMPEGTSV3(plan)
+	return r.Valid() && r.PlanID == plan.PlanID && r.CopyVideoMPEGTS == PlanCopiesVideoAsMPEGTSV3(plan) &&
+		r.DolbyVisionToPQ == PlanConvertsDolbyVisionToPQV3(plan)
+}
+
+// PlanConvertsDolbyVisionToPQV3 reports whether a plan carries the
+// server_dv5_to_hdr10 transformation (TranscodeOpts.DolbyVisionToPQ).
+func PlanConvertsDolbyVisionToPQV3(plan PlanV3) bool {
+	for _, transformation := range plan.Transformations {
+		if transformation.Name == TransformationServerDV5HDR10V3 {
+			return true
+		}
+	}
+	return false
 }
 
 // PlanCopiesVideoAsMPEGTSV3 reports whether an HLS copy-remux plan is packaged
@@ -312,6 +342,7 @@ func (r ExecutableRecipeV3) PlannerResult(plan *PlanV3) PlannerResultV3 {
 		ToneMapRecipeVersion:          r.ToneMapRecipeVersion,
 		ToneMapPreflightRequired:      r.ToneMapPreflightRequired,
 		ToneMapSourceRevision:         r.ToneMapSourceRevision,
+		DolbyVisionToPQ:               r.DolbyVisionToPQ,
 		FrozenSourceMetadata: &SourceExecutionMetadataV3{
 			VideoCodec:                 r.SourceVideoCodec,
 			VideoProfile:               r.SourceVideoProfile,

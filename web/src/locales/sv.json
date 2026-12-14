@@ -100246,12 +100246,6 @@
       "value": "Gå med via den här koden"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Öppna med länken på siloserver.org i stället"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,
