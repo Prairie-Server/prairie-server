@@ -16,6 +16,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/metadata"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/netguard"
+	"github.com/prairie-server/prairie-server/internal/scanner"
 )
 
 // nfoThumb is a Kodi <thumb> artwork reference: a URL, or a path relative to
@@ -182,7 +183,7 @@ func (r artResolver) source(ref string) string {
 		path = filepath.Join(r.nfoDir, path)
 	}
 	path = filepath.Clean(path)
-	if !slices.Contains(localArtworkExtensions, strings.ToLower(filepath.Ext(path))) || !r.contains(path) {
+	if scanner.SkippedFileName(path) || !slices.Contains(localArtworkExtensions, strings.ToLower(filepath.Ext(path))) || !r.contains(path) {
 		return ""
 	}
 	return r.finder.usableSource(path)
