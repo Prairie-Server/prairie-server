@@ -126,7 +126,9 @@ export class FFmpegAudioDecoder {
         channels,
         sampleRate: this.module._sad_frame_sample_rate(this.handle),
         channelMask: high * 2 ** 32 + low,
-        timestampUs: pts < 0 ? null : pts,
+        // The bridge reports a missing pts as exactly -1; a real pts may be
+        // negative (Matroska codec delay starts ac3/eac3 a few ms early).
+        timestampUs: pts === -1 ? null : pts,
       });
     }
     return frames;
