@@ -23,6 +23,21 @@ while IFS=$'\t' read -r path min pattern why || [[ -n "${path:-}" ]]; do
     failures=$((failures + 1))
   fi
 done < "$manifest"
+
+# Locale strings come from prairie-translations, which rebrands upstream Silo's strings on
+# import. A Silo mention here means a string skipped that; fix it in prairie-translations and
+# rerun scripts/sync-translations, never by editing these generated files. The one allowed
+# mention is the silo-download-artifacts folder name Silo's downloader creates.
+checked=$((checked + 1))
+silo=$(grep -HoiE 'silo(-download-artifacts)?' web/src/locales/*.json web/src/locales/keys.ts \
+  | grep -viE ':silo-download-artifacts$' | sort | uniq -c || true)
+if [[ -n "$silo" ]]; then
+  while read -r n match; do
+    echo "::error file=${match%%:*}::Prairie invariant: ${match#*:} appears $n time(s) in locale strings (fix in prairie-translations)"
+  done <<< "$silo"
+  failures=$((failures + 1))
+fi
+
 if (( failures > 0 )); then
   echo "$failures of $checked Prairie invariants failed. If an upstream sync dropped this code, restore it; do not delete the invariant." >&2
   exit 1
