@@ -1,0 +1,56 @@
+name: Install libvips
+description: Installs libvips-dev from apt, reusing the downloaded packages from the Actions cache.
+
+# github.com/h2non/bimg binds libvips through cgo and pkg-config (imageutil);
+# nothing under ./... compiles without the headers. The install pulls about
+# 170 packages, and the runner's Ubuntu mirror has served them at ~100 kB/s
+# (9 minutes for 57 MB), so the .deb files are cached. The key follows the
+# runner image version: a new image starts a fresh cache, and apt downloads
+# only what changed since the newest earlier copy.
+
+runs:
+  using: composite
+  steps:
+    # ImageOS and ImageVersion are runner machine variables, which the env
+    # expression context does not see.
+    - name: Compute libvips cache key
+      id: key
+      shell: bash
+      run: |
+        prefix="libvips-debs-${RUNNER_OS}-${RUNNER_ARCH}-${ImageOS:-unknown}-"
+        echo "prefix=${prefix}" >> "$GITHUB_OUTPUT"
+        echo "key=${prefix}${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+    - name: Restore libvips packages
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/libvips-debs/*.deb
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: |
+          ${{ steps.key.outputs.prefix }}
+
+    - name: Install libvips-dev
+      shell: bash
+      env:
+        DEBS: ${{ runner.temp }}/libvips-debs
+      run: |
+        mkdir -p "$DEBS/partial"
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          -o Dir::Cache::archives="$DEBS" \
+          -o APT::Sandbox::User=root \
+          libvips-dev
+        # Drop packages no longer installable so the cache does not grow
+        # across runner image updates, and make the files readable for saving.
+        sudo apt-get autoclean -o Dir::Cache::archives="$DEBS"
+        sudo rm -rf "$DEBS/partial" "$DEBS/lock"
+        sudo chown -R "$(id -u):$(id -g)" "$DEBS"
+
+    - name: Save libvips packages
+      if: steps.restore.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/libvips-debs/*.deb
+        key: ${{ steps.restore.outputs.cache-primary-key }}
