@@ -383,8 +383,8 @@ const redisHostNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTU
 // connection selected, so installs that share one Redis server on different
 // database numbers would otherwise receive each other's events. Database 0
 // keeps the bare name, which is the name every node used before channels were
-// scoped. So does a negative number: go-redis accepts one in a URL and leaves
-// the connection on database 0.
+// scoped. So does a negative number, which go-redis before 9.24 accepted in a
+// URL and left on database 0; it is kept as a guard.
 func redisChannel(channel string, db int) string {
 	if db <= 0 {
 		return channel

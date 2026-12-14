@@ -66,7 +66,6 @@ func TestRedisEventBusSendsScopedChannelToRedis(t *testing.T) {
 		{"database 3", "/3", "", []string{"SUBSCRIBE silo:admin@db3 on database 3", "PUBLISH silo:admin@db3 on database 3"}, false},
 		{"database 0", "/0", "", bare, false},
 		{"no database number", "", "", bare, false},
-		{"negative database number", "/-1", "", bare, false},
 		{"redis.db replaces the number in the URL", "/3", "5", db5, false},
 		{"redis.db on a URL without a number", "", "5", db5, false},
 		{"redis.db 0 replaces the number in the URL", "/3", "0", bare, false},
@@ -94,6 +93,22 @@ func TestRedisEventBusSendsScopedChannelToRedis(t *testing.T) {
 				t.Errorf("Redis received %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// go-redis 9.24 rejects a negative database number when it reads the URL, so
+// the event bus fails to start instead of falling back to database 0.
+func TestRedisEventBusRejectsNegativeDatabaseNumberInURL(t *testing.T) {
+	server := startRESPTestServer(t, nil, respTestRedis)
+	bus := newRedisEventBus(config.RedisConfig{URL: "redis://" + server.addr + "/-1"})
+	t.Cleanup(func() { _ = bus.Close() })
+
+	err := bus.Subscribe(t.Context(), ChannelAdmin, func(Event) {})
+	if err == nil || !strings.Contains(err.Error(), "invalid database number") {
+		t.Fatalf("subscribe error = %v, want invalid database number", err)
+	}
+	if got := server.pubsub(); len(got) != 0 {
+		t.Errorf("Redis received %q, want nothing", got)
 	}
 }
 
