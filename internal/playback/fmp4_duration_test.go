@@ -12,7 +12,7 @@ import (
 func testBox(typ string, parts ...[]byte) []byte {
 	body := bytes.Join(parts, nil)
 	out := make([]byte, 8, 8+len(body))
-	binary.BigEndian.PutUint32(out, uint32(8+len(body))) //nolint:gosec // test fixture
+	binary.BigEndian.PutUint32(out, uint32(8+len(body)))
 	copy(out[4:], typ)
 	return append(out, body...)
 }
