@@ -99,6 +99,11 @@ const DefaultTTL = playback.MaxTokenTTL
 const (
 	toneMapEnvelopeVersion     = 1
 	audioRecipeEnvelopeVersion = 2
+	// dolbyVisionRecipeEnvelopeVersion wraps any card that reshapes Dolby
+	// Vision profile 5 to PQ. A reader that predates the executor rejects the
+	// version instead of re-encoding the P5 stream as plain HEVC, which would
+	// give wrong colors.
+	dolbyVisionRecipeEnvelopeVersion = 3
 )
 
 type toneMapEnvelope struct {
@@ -113,6 +118,13 @@ type toneMapEnvelope struct {
 type audioRecipeEnvelope struct {
 	Version int                 `json:"version"`
 	Recipe  playback.RecipeCard `json:"audio_recipe"`
+}
+
+// dolbyVisionRecipeEnvelope carries the whole card, audio fields included, so
+// it takes precedence over both older envelopes.
+type dolbyVisionRecipeEnvelope struct {
+	Version int                 `json:"version"`
+	Recipe  playback.RecipeCard `json:"dolby_vision_recipe"`
 }
 
 // putNodeRecipeScript reads the node generation and writes the legacy-readable
@@ -492,6 +504,12 @@ func (s *Store) currentNodeAuthorityGeneration(ctx context.Context, authorityKey
 }
 
 func marshalCard(card playback.RecipeCard) ([]byte, error) {
+	if card.DolbyVisionToPQ {
+		if !audioRecipeCard(card) {
+			card.SourceAudioChannels = 0
+		}
+		return json.Marshal(dolbyVisionRecipeEnvelope{Version: dolbyVisionRecipeEnvelopeVersion, Recipe: card})
+	}
 	// Audio takes precedence when a card also tone-maps: a v1 tone-map-aware
 	// reader understands that envelope but not the byte-affecting audio field.
 	if audioRecipeCard(card) {
@@ -509,22 +527,30 @@ func marshalCard(card playback.RecipeCard) ([]byte, error) {
 
 func unmarshalCard(data []byte) (playback.RecipeCard, bool) {
 	var header struct {
-		Version       int             `json:"version"`
-		ToneMapRecipe json.RawMessage `json:"tone_map_recipe"`
-		AudioRecipe   json.RawMessage `json:"audio_recipe"`
+		Version           int             `json:"version"`
+		ToneMapRecipe     json.RawMessage `json:"tone_map_recipe"`
+		AudioRecipe       json.RawMessage `json:"audio_recipe"`
+		DolbyVisionRecipe json.RawMessage `json:"dolby_vision_recipe"`
 	}
 	if err := json.Unmarshal(data, &header); err != nil {
 		return playback.RecipeCard{}, false
 	}
 	var card playback.RecipeCard
-	if header.Version != 0 || len(header.ToneMapRecipe) != 0 || len(header.AudioRecipe) != 0 {
+	if header.Version != 0 || len(header.ToneMapRecipe) != 0 || len(header.AudioRecipe) != 0 || len(header.DolbyVisionRecipe) != 0 {
 		switch header.Version {
 		case toneMapEnvelopeVersion:
-			if len(header.ToneMapRecipe) == 0 || len(header.AudioRecipe) != 0 || json.Unmarshal(header.ToneMapRecipe, &card) != nil || !toneMapCard(card) {
+			if len(header.ToneMapRecipe) == 0 || len(header.AudioRecipe) != 0 || len(header.DolbyVisionRecipe) != 0 ||
+				json.Unmarshal(header.ToneMapRecipe, &card) != nil || !toneMapCard(card) || card.DolbyVisionToPQ {
 				return playback.RecipeCard{}, false
 			}
 		case audioRecipeEnvelopeVersion:
-			if len(header.AudioRecipe) == 0 || len(header.ToneMapRecipe) != 0 || json.Unmarshal(header.AudioRecipe, &card) != nil || !audioRecipeCard(card) {
+			if len(header.AudioRecipe) == 0 || len(header.ToneMapRecipe) != 0 || len(header.DolbyVisionRecipe) != 0 ||
+				json.Unmarshal(header.AudioRecipe, &card) != nil || !audioRecipeCard(card) || card.DolbyVisionToPQ {
+				return playback.RecipeCard{}, false
+			}
+		case dolbyVisionRecipeEnvelopeVersion:
+			if len(header.DolbyVisionRecipe) == 0 || len(header.ToneMapRecipe) != 0 || len(header.AudioRecipe) != 0 ||
+				json.Unmarshal(header.DolbyVisionRecipe, &card) != nil || !card.DolbyVisionToPQ {
 				return playback.RecipeCard{}, false
 			}
 		default:
@@ -541,7 +567,8 @@ func unmarshalCard(data []byte) (playback.RecipeCard, bool) {
 func toneMapCard(card playback.RecipeCard) bool {
 	return card.ToneMapPolicy != "" || card.ToneMapMode != "" || card.ToneMapSourceKind != "" ||
 		card.ToneMapRecipeVersion != "" || card.ToneMapPreflightRequired || !card.ToneMapSourceRevision.IsZero() ||
-		card.ToneMapDVConfigPresent || card.ToneMapDVBLCompatIDPresent || card.ToneMapDVBLPresent || card.ToneMapDVRPUPresent
+		card.ToneMapDVConfigPresent || card.ToneMapDVBLCompatIDPresent || card.ToneMapDVBLPresent || card.ToneMapDVRPUPresent ||
+		card.DolbyVisionToPQ
 }
 
 func audioRecipeCard(card playback.RecipeCard) bool {

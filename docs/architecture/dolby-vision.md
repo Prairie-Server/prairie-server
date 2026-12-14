@@ -23,7 +23,7 @@ stream untouched (direct play or copy remux). Otherwise:
 | Profile 8.2 | 2 | SDR | strip RPUs, copy SDR base | `server_dv8_to_base_layer` |
 | Profile 8.x, any other id | — | — | no strip (fails closed); transcode | — |
 | Profile 5 (IPT-PQ-c2, no compatible base) | 0 | SDR only | full transcode, RPU tone-map to BT.709 | `hdr_to_sdr_tonemap` (`dolby_vision` source kind) |
-| Profile 5 | 0 | HDR10 | full transcode, RPU reshaping to PQ BT.2020 (`tonemap_cuda`, else libplacebo) | `server_dv5_to_hdr10` (designed below, not yet built) |
+| Profile 5 | 0 | HDR10 | full transcode, RPU reshaping to PQ BT.2020 (`tonemap_cuda` + `hevc_nvenc` Main 10) | `server_dv5_to_hdr10` |
 
 A strip never re-encodes: the copy runs `DV7ToHDR10BitstreamFilter`
 (`dovi_rpu=strip=1,filter_units=remove_types=63`). The enhancement-layer
@@ -60,7 +60,7 @@ clients for 8.4/8.2 sources keep transcoding. Adding the base-layer strip there
 is a follow-up; it needs the compat stream URL to carry the recipe name and the
 range.
 
-## Profile 5 → HDR10 (design)
+## Profile 5 → HDR10
 
 Profile 5 has no backward-compatible base layer: the pixels are IPT-PQ-c2 and
 only the RPU's reshaping and color matrices turn them into viewable video.
@@ -71,10 +71,11 @@ HDR10 support: HDR10 for HDR clients, SDR (existing tone-map) otherwise.
 
 ### Executors (both verified)
 
-Two GPU routes exist on the NVIDIA nodes. The native CUDA route is preferred:
-it keeps decode, reshaping and encode on the GPU and needs no Vulkan setup.
-The libplacebo route is the fallback for nodes where `tonemap_cuda` is
-missing, and it is also the route a future Intel/AMD Vulkan node would use.
+Two GPU routes exist on the NVIDIA nodes. The native CUDA route is the one
+built: it keeps decode, reshaping and encode on the GPU and needs no Vulkan
+setup. The libplacebo route is verified but deferred: it is the fallback for
+nodes where `tonemap_cuda` is missing and the route a future Intel/AMD Vulkan
+node would use, and it needs the image change described below first.
 `prairie_tonemap_cuda` cannot serve here: it writes only 8-bit `nv12`/`yuv420p`.
 
 **Native NVIDIA (CUDA):**
@@ -135,20 +136,53 @@ The image must ship that manifest (or set `VK_DRIVER_FILES` /
 including `graphics` (prod uses `all`). Without it the transformation is simply
 not advertised.
 
-### Planned shape
+### Implementation
 
 - Transformation `server_dv5_to_hdr10`, recipe 1, executor `server`, promised
   range `hdr10`, claims `dolby_vision_metadata_removed`,
   `dolby_vision_reshaped_to_pq`, `hdr10_output`.
-- Executor probe, in order: (1) `tonemap_cuda` present and a bounded
-  one-frame Profile 5 fixture CUDA decode → `tonemap_cuda` PQ p010 →
-  `hevc_nvenc` main10 encode succeeds; else (2) `libplacebo` present, a Vulkan
-  device initialises, and the same fixture through libplacebo succeeds. The
-  node advertises the transformation with the first backend that passed; a
-  node where neither passes does not advertise it.
-- Planner: a Profile 5 source, a client that supports HDR10 and HEVC Main 10,
-  and an executor that advertises the transformation → transcode with
-  `server_dv5_to_hdr10`, ranked ahead of the SDR tone-map. Otherwise today's
-  SDR tone-map path is unchanged.
-- HLS `VIDEO-RANGE=PQ` for the transcode variant; HDR10 static metadata is not
-  invented (libplacebo can compute MaxCLL from the RPU later).
+- Executor probe (`tonemap.Probe`, mode `dolby_vision_pq`): `tonemap_cuda`
+  present and a bounded one-frame Profile 5 fixture through CUDA upload →
+  `tonemap_cuda=apply_dovi=1` PQ p010 → `hevc_nvenc` Main 10 succeeds on every
+  configured device. The probe is optional: a failure only withholds the
+  capability. A node without it does not advertise the transformation, and the
+  executor (`ResolveDolbyVisionPQExecutor`) refuses a frozen recipe that asks
+  for it. The libplacebo route is not probed yet.
+- Planner (`dv5ToHDR10EligibleV3`): a Profile 5 source, a policy that allows
+  hardware, no subtitle burn-in, the registry advertises the transformation, and
+  an active output that reports HDR10 and an HEVC Main 10 decoder → transcode
+  to HEVC with `server_dv5_to_hdr10`, ahead of the SDR tone-map. Otherwise the
+  existing SDR tone-map path is unchanged, and the H.264 fallback in the replan
+  chain always tone-maps to SDR.
+- The plan, recipe card, stream token (`dvpq`), node recipe and rehome request
+  carry the flag. The executable recipe is version 7; an older version, a
+  non-HEVC target, any tone-map field or burn-in makes it invalid.
+- HLS `VIDEO-RANGE=PQ` for the transcode variant.
+
+### Known limits
+
+- **Level-bound HEVC decoders.** No `-level:v` is pinned on the encode, so an
+  output that lists HEVC decoder levels is not offered the HEVC Main 10 route
+  and falls back to SDR, like the existing HEVC SDR route. If the Tizen TV
+  reports levels, Profile 5 titles stay SDR there until a level is pinned.
+- **No static metadata.** NVENC writes BT.2020 / PQ color tags but no HDR10
+  mastering display or MaxCLL/MaxFALL SEI. Players fall back to their defaults
+  (usually 1000 nit). Computing MaxCLL from the RPU is a follow-up.
+- **Rolling upgrade.** A binary from before this change ignores the flag. Only
+  nodes that pass the new probe advertise the transformation, rehome validates
+  node advertisements, the version 7 recipe is refused by older readers, and the
+  node recipe store wraps every DV5 card in its own envelope (version 3, audio
+  fields included) that older readers reject. The stream token's `dvpq` claim
+  has no such guard: an older API instance that reconstructs from a token
+  during a deploy would encode the P5 stream as plain HEVC until it is
+  replaced.
+- **Remote start.** The node resolves the DV PQ executor on a fresh start as
+  well as on reconstruction, so a node whose probe no longer passes answers
+  with the tone-map executor-unavailable error, not a generic failure.
+- **Source revision.** Unlike the tone-map recipes, the DV PQ recipe does not
+  freeze `ToneMapSourceRevision` or require a source preflight. A source file
+  replaced mid-session is re-encoded under the old plan on restart. The P5
+  check is a property of the stream, so a replacement that is not P5 still runs
+  the reshape; pinning the revision is a follow-up.
+- **Throughput.** Measured only at nice 19 next to prod load (5 s of 4K in 9 s).
+  It must be measured on an idle GPU before relying on it for many streams.

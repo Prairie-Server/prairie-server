@@ -88,11 +88,14 @@ type TranscodeStartRequest struct {
 	ToneMapDVBLCompatIDPresent bool                   `json:"tone_map_dv_bl_compat_id_present,omitempty"`
 	ToneMapDVBLPresent         bool                   `json:"tone_map_dv_bl_present,omitempty"`
 	ToneMapDVRPUPresent        bool                   `json:"tone_map_dv_rpu_present,omitempty"`
-	VideoBitstreamFilter       string                 `json:"video_bitstream_filter,omitempty"`
-	VideoSampleEntry           string                 `json:"video_sample_entry,omitempty"`
-	VideoRange                 string                 `json:"video_range,omitempty"`
-	CopyVideoMPEGTS            bool                   `json:"copy_video_mpegts,omitempty"`
-	KeyframePlaylist           bool                   `json:"keyframe_playlist,omitempty"`
+	// DolbyVisionToPQ runs the server_dv5_to_hdr10 executor: CUDA decode,
+	// tonemap_cuda apply_dovi to PQ BT.2020, and an HDR10 HEVC Main10 encode.
+	DolbyVisionToPQ      bool   `json:"dolby_vision_to_pq,omitempty"`
+	VideoBitstreamFilter string `json:"video_bitstream_filter,omitempty"`
+	VideoSampleEntry     string `json:"video_sample_entry,omitempty"`
+	VideoRange           string `json:"video_range,omitempty"`
+	CopyVideoMPEGTS      bool   `json:"copy_video_mpegts,omitempty"`
+	KeyframePlaylist     bool   `json:"keyframe_playlist,omitempty"`
 	// KeyframePlanResume asks a resume to serve the keyframe plan an
 	// earlier start of its session served (see playback.TranscodeOpts).
 	KeyframePlanResume     bool    `json:"keyframe_plan_resume,omitempty"`
@@ -1495,8 +1498,10 @@ func existingDownloadPrepareResult(outputPath string, req downloadprepare.Reques
 
 // toneMapRecipeRequested reports whether any transported field claims that the
 // request carries a tone-map recipe, including partial recipes that must fail.
+// The Dolby Vision PQ executor counts too: a fresh start must probe this node's
+// tonemap_cuda before it encodes, the same as reconstruction does.
 func toneMapRecipeRequested(opts playback.TranscodeOpts) bool {
-	return downloadprepare.NewRequest("", opts).ToneMapRequested()
+	return opts.DolbyVisionToPQ || downloadprepare.NewRequest("", opts).ToneMapRequested()
 }
 
 // resolveToneMapRecipe validates the frozen selection against this node's live
@@ -2158,6 +2163,7 @@ func (s *Server) handleStart(w http.ResponseWriter, r *http.Request) {
 		ToneMapDVBLCompatIDPresent: req.ToneMapDVBLCompatIDPresent,
 		ToneMapDVBLPresent:         req.ToneMapDVBLPresent,
 		ToneMapDVRPUPresent:        req.ToneMapDVRPUPresent,
+		DolbyVisionToPQ:            req.DolbyVisionToPQ,
 		VideoBitstreamFilter:       req.VideoBitstreamFilter,
 		VideoSampleEntry:           req.VideoSampleEntry,
 		VideoRange:                 req.VideoRange,

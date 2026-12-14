@@ -177,6 +177,46 @@ func TestStereoDownmixRecipeEnvelopeFailsClosedOnLegacyReader(t *testing.T) {
 	}
 }
 
+// A Dolby Vision PQ card must not ride in an envelope an older reader accepts:
+// that reader would drop the reshape and encode the P5 stream as plain HEVC.
+func TestDolbyVisionPQRecipeEnvelopeFailsClosedOnOlderReaders(t *testing.T) {
+	for _, card := range []playback.RecipeCard{
+		{
+			SessionID: "sid", PlayMethod: playback.PlayTranscode,
+			InputPath: "/media/movie.mkv", SegmentDuration: 4, TargetCodecVideo: "hevc",
+			DolbyVisionToPQ: true,
+		},
+		{
+			SessionID: "sid", PlayMethod: playback.PlayTranscode, TranscodeAudio: true,
+			InputPath: "/media/movie.mkv", SegmentDuration: 4, TargetCodecVideo: "hevc",
+			TargetCodecAudio: "aac", SourceAudioChannels: 6, TargetAudioChannels: 2, DolbyVisionToPQ: true,
+		},
+	} {
+		data, err := marshalCard(card)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var header map[string]json.RawMessage
+		if err := json.Unmarshal(data, &header); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := header["audio_recipe"]; ok {
+			t.Fatalf("Dolby Vision PQ card used the audio envelope an older reader accepts: %s", data)
+		}
+		if _, ok := header["tone_map_recipe"]; ok {
+			t.Fatalf("Dolby Vision PQ card used the tone-map envelope: %s", data)
+		}
+		var version int
+		if err := json.Unmarshal(header["version"], &version); err != nil || version != dolbyVisionRecipeEnvelopeVersion {
+			t.Fatalf("envelope version = %s, want %d", header["version"], dolbyVisionRecipeEnvelopeVersion)
+		}
+		decoded, ok := unmarshalCard(data)
+		if !ok || !reflect.DeepEqual(decoded, card) {
+			t.Fatalf("current decode = (%+v, %v), want original card", decoded, ok)
+		}
+	}
+}
+
 func TestOrdinaryRecipeRemainsLegacyFlatJSON(t *testing.T) {
 	for _, card := range []playback.RecipeCard{
 		{SessionID: "sid", PlayMethod: playback.PlayTranscode, InputPath: "/media/movie.mkv", SegmentDuration: 4, TargetCodecVideo: "h264"},

@@ -230,8 +230,13 @@ type TranscodeOpts struct {
 	ToneMapDVBLCompatIDPresent bool
 	ToneMapDVBLPresent         bool
 	ToneMapDVRPUPresent        bool
-	SubtitleTrackIndex         int // -1 = no subtitles
-	SubtitleBurnIn             bool
+	// DolbyVisionToPQ runs the server_dv5_to_hdr10 recipe: CUDA decode,
+	// tonemap_cuda applies the Dolby Vision Profile 5 RPU and writes PQ BT.2020
+	// P010, and hevc_nvenc encodes HEVC Main10 tagged as HDR10. It never
+	// combines with the HDR-to-SDR ToneMap fields.
+	DolbyVisionToPQ    bool
+	SubtitleTrackIndex int // -1 = no subtitles
+	SubtitleBurnIn     bool
 	// SubtitleCodec is the probed codec of the burn-in track (e.g. "subrip",
 	// "hdmv_pgs_subtitle"). Bitmap codecs (PGS/DVD/DVB) select the overlay
 	// filter_complex pipeline; text codecs use the libass subtitles filter.
@@ -725,6 +730,10 @@ func StartTranscode(ctx context.Context, opts TranscodeOpts) (*TranscodeSession,
 		releaseHWDevice()
 		return nil, encoderErr
 	}
+	if err := validateDolbyVisionPQOpts(opts); err != nil {
+		releaseHWDevice()
+		return nil, err
+	}
 	if err := validateToneMapSource(ctx, opts); err != nil {
 		releaseHWDevice()
 		return nil, err
@@ -1080,6 +1089,9 @@ func normalizeTranscodeOptsContext(ctx context.Context, opts TranscodeOpts) Tran
 // validateToneMapOpts rejects partial, contradictory, or unsupported frozen
 // recipes before any FFmpeg process can be started.
 func validateToneMapOpts(opts TranscodeOpts) error {
+	if err := validateDolbyVisionPQOpts(opts); err != nil {
+		return err
+	}
 	if opts.ToneMapMode == "" {
 		if opts.ToneMapPolicy != "" || opts.ToneMapSourceKind != "" || opts.ToneMapFilter != "" || opts.ToneMapRecipeVersion != "" || opts.ToneMapPreflightRequired || !opts.ToneMapSourceRevision.IsZero() || opts.ToneMapDVConfigPresent || opts.ToneMapDVBLCompatIDPresent || opts.ToneMapDVBLPresent || opts.ToneMapDVRPUPresent {
 			return fmt.Errorf("incomplete tone-map recipe")
@@ -1132,10 +1144,64 @@ func validateToneMapOpts(opts TranscodeOpts) error {
 	return nil
 }
 
+// validateDolbyVisionPQOpts rejects a Dolby Vision to PQ recipe that cannot
+// run as frozen: it needs CUDA decode, the CUDA graph and hevc_nvenc, so any
+// fallback (CPU decode, software encode, another backend or codec, subtitle
+// burn-in, tone mapping to SDR) fails the start instead of silently writing a
+// stream that is not the promised HDR10. It is checked before and after the
+// encoder, device and subtitle resolution, so none of them can move it.
+func validateDolbyVisionPQOpts(opts TranscodeOpts) error {
+	if !opts.DolbyVisionToPQ {
+		return nil
+	}
+	switch {
+	case opts.ToneMapMode != "" || opts.ToneMapPolicy != "" || opts.ToneMapRecipeVersion != "":
+		return fmt.Errorf("the Dolby Vision PQ conversion cannot combine with tone mapping")
+	case !strings.EqualFold(opts.TargetCodecVideo, transcodeCodecHEVC):
+		return fmt.Errorf("the Dolby Vision PQ conversion requires HEVC output")
+	case opts.HWAccel != transcodeHWNVENC || opts.SoftwareVideoDecode || opts.softwareEncode:
+		return fmt.Errorf("%w: the Dolby Vision PQ conversion requires NVENC with CUDA decode", ErrToneMapExecutorUnavailable)
+	case opts.SubtitleBurnIn && opts.SubtitleTrackIndex >= 0:
+		return fmt.Errorf("the Dolby Vision PQ conversion cannot burn in subtitles")
+	case opts.VideoBitstreamFilter != "":
+		return fmt.Errorf("the Dolby Vision PQ conversion cannot use a bitstream filter")
+	}
+	return nil
+}
+
+// ResolveDolbyVisionPQExecutor validates a frozen server_dv5_to_hdr10 recipe
+// against the current FFmpeg binary and device and pins the NVENC backend. A
+// node whose probe did not pass the tonemap_cuda apply_dovi smoke refuses it.
+func ResolveDolbyVisionPQExecutor(ctx context.Context, opts TranscodeOpts) (TranscodeOpts, error) {
+	if !opts.DolbyVisionToPQ {
+		return opts, nil
+	}
+	if opts.ToneMapMode != "" || opts.ToneMapRecipeVersion != "" || (opts.ToneMapPolicy != "" && opts.ToneMapPolicy != tonemap.PolicyNone) {
+		return opts, fmt.Errorf("the Dolby Vision PQ conversion cannot combine with tone mapping")
+	}
+	opts.ToneMapPolicy = ""
+	backend := ResolveHWAccelWithFFmpegContext(ctx, opts.HWAccel, opts.FFmpegPath, opts.HWDevice)
+	if backend != transcodeHWNVENC {
+		return opts, fmt.Errorf("%w: the Dolby Vision PQ conversion requires NVENC, node has %q", ErrToneMapExecutorUnavailable, backend)
+	}
+	capabilities, err := tonemap.Probe(ctx, ResolveFFmpegPath(opts.FFmpegPath), backend, ToneMapProbeDevice(opts.HWDevice, backend))
+	if err != nil {
+		return opts, fmt.Errorf("%w: probe Dolby Vision PQ executor: %w", ErrToneMapExecutorUnavailable, err)
+	}
+	if !capabilities.Supports(tonemap.ModeDolbyVisionPQ, tonemap.SourceDolbyVision) {
+		return opts, fmt.Errorf("%w: the Dolby Vision PQ executor is not validated", ErrToneMapExecutorUnavailable)
+	}
+	opts.HWAccel = transcodeHWNVENC
+	return opts, nil
+}
+
 // ResolveToneMapExecutor validates a frozen tone-map recipe against the
 // current FFmpeg binary and device, then fills the environment-specific
 // backend and filter. The selected mode is never changed here.
 func ResolveToneMapExecutor(ctx context.Context, opts TranscodeOpts) (TranscodeOpts, error) {
+	if opts.DolbyVisionToPQ {
+		return ResolveDolbyVisionPQExecutor(ctx, opts)
+	}
 	if (opts.ToneMapPolicy == "" || opts.ToneMapPolicy == tonemap.PolicyNone) && opts.ToneMapMode == "" && opts.ToneMapSourceKind == "" && opts.ToneMapRecipeVersion == "" {
 		opts.ToneMapPolicy = ""
 		return opts, nil
@@ -1913,7 +1979,7 @@ func appendHWAccelArgs(args []string, opts TranscodeOpts) []string {
 		if hwDevice := strings.TrimSpace(opts.HWDevice); hwDevice != "" {
 			args = append(args, "-hwaccel_device", hwDevice)
 		}
-		if opts.ToneMapMode == "" {
+		if opts.ToneMapMode == "" && !opts.DolbyVisionToPQ {
 			if !opts.preparedFileEncode &&
 				(!opts.SubtitleBurnIn || opts.SubtitleTrackIndex < 0) &&
 				NormalizeTranscodePreset(opts.TranscodePreset) == TranscodePresetSpeed {
@@ -2223,6 +2289,9 @@ func appendVideoArgs(args []string, opts TranscodeOpts) []string {
 	}
 
 	hasBitrateCap := opts.TargetBitrateKbps > 0
+	if opts.DolbyVisionToPQ {
+		return appendDolbyVisionPQVideoArgs(args, opts, hasBitrateCap)
+	}
 	if opts.ToneMapMode != "" {
 		args = appendToneMapVideoArgs(args, opts, codec, hasBitrateCap)
 		args = append(args,
@@ -2456,6 +2525,22 @@ func appendNVENCH264VideoArgs(args []string, opts TranscodeOpts, preset string, 
 		)
 	}
 	return args
+}
+
+// appendDolbyVisionPQVideoArgs encodes the PQ P010 CUDA frames of the
+// Dolby Vision to PQ graph as HEVC Main10 tagged HDR10, with the same rate
+// control as the NVENC tone-map route.
+func appendDolbyVisionPQVideoArgs(args []string, opts TranscodeOpts, hasBitrateCap bool) []string {
+	args = append(args, "-c:v", tonemap.DolbyVisionPQEncoder, "-rc:v", "vbr")
+	if !opts.preparedFileEncode {
+		args = append(args, "-preset", "p2", "-rc-lookahead", "0")
+	}
+	if hasBitrateCap {
+		args = appendToneMapCappedVBRArgs(args, opts.TargetBitrateKbps)
+	} else {
+		args = append(args, "-cq:v", "28", "-b:v", "0")
+	}
+	return append(args, tonemap.DolbyVisionPQOutputArgs()...)
 }
 
 func appendNVENCHEVCVideoArgs(args []string, opts TranscodeOpts, preset string, hasBitrateCap bool) []string {
@@ -2724,9 +2809,13 @@ func appendVideoToolboxRateControl(args []string, opts TranscodeOpts) []string {
 // in only one of them silently ships wrong cached artifacts).
 func appendVideoFilterArgs(args []string, opts TranscodeOpts) []string {
 	start := len(args)
-	if opts.ToneMapMode != "" {
+	switch {
+	case opts.DolbyVisionToPQ:
+		height, _ := scaleTargetHeight(opts.TargetResolution)
+		args = append(args, videoFilterOption, tonemap.DolbyVisionPQCUDAFilter(height))
+	case opts.ToneMapMode != "":
 		args = appendToneMapFilterArgs(args, opts)
-	} else {
+	default:
 		args = appendSDRVideoFilterArgs(args, opts)
 		args = appendSDRDeinterlaceFilter(args, start, opts)
 	}

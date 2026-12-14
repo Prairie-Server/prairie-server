@@ -371,7 +371,8 @@ func softwareCommandBudget() int {
 func hardwareCommandBudgetPerDevice(backend string) int {
 	switch backend {
 	case BackendNVENC:
-		return len(smokeKindsForFilter(HardwareFilterPrairieCUDA)) + len(smokeKindsForFilter(HardwareFilterCUDA))
+		// The trailing 1 is the Dolby Vision to PQ smoke.
+		return len(smokeKindsForFilter(HardwareFilterPrairieCUDA)) + len(smokeKindsForFilter(HardwareFilterCUDA)) + 1
 	case BackendQSV, BackendVAAPI:
 		return len(smokeKindsForFilter(HardwareFilterPrairieOpenCL)) + len(smokeKindsForFilter(HardwareFilterOpenCL))
 	case BackendVideoToolbox:
@@ -488,7 +489,7 @@ func probeInventory(
 	}
 	defer cleanupFixture()
 
-	capabilities := make(Capabilities, 0, 2)
+	capabilities := make(Capabilities, 0, 3)
 	if swCap, ok := probeSoftwareCapability(ctx, run, ffmpegPath, fixturePath, filters, encoders); ok {
 		capabilities = append(capabilities, swCap)
 	}
@@ -497,6 +498,9 @@ func probeInventory(
 	hwCap, verdict, hwOK = probeHardwareCapability(ctx, run, ffmpegPath, fixturePath, backend, devices, filters, encoders, verdict)
 	if hwOK {
 		capabilities = append(capabilities, hwCap)
+		if dvCap, ok := probeDolbyVisionPQCapability(ctx, run, ffmpegPath, fixturePath, backend, devices, filters, encoders); ok {
+			capabilities = append(capabilities, dvCap)
+		}
 	}
 	return capabilities, verdict
 }

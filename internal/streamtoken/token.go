@@ -176,6 +176,7 @@ type Claims struct {
 	ToneMapDVBLCompatIDPresent bool    `json:"tmdbci,omitempty"`
 	ToneMapDVBLPresent         bool    `json:"tmdb,omitempty"`
 	ToneMapDVRPUPresent        bool    `json:"tmdr,omitempty"`
+	DolbyVisionToPQ            bool    `json:"dvpq,omitempty"`
 	VideoBitstreamFilter       string  `json:"vbsf,omitempty"`
 	VideoSampleEntry           string  `json:"vse,omitempty"`
 	VideoRange                 string  `json:"vrg,omitempty"`

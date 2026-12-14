@@ -135,6 +135,7 @@ type RecipeCard struct {
 	ToneMapDVBLCompatIDPresent bool                   `json:"tone_map_dv_bl_compat_id_present,omitempty"`
 	ToneMapDVBLPresent         bool                   `json:"tone_map_dv_bl_present,omitempty"`
 	ToneMapDVRPUPresent        bool                   `json:"tone_map_dv_rpu_present,omitempty"`
+	DolbyVisionToPQ            bool                   `json:"dolby_vision_to_pq,omitempty"`
 	VideoBitstreamFilter       string                 `json:"video_bitstream_filter,omitempty"`
 	VideoSampleEntry           string                 `json:"video_sample_entry,omitempty"`
 	VideoRange                 string                 `json:"video_range,omitempty"`
@@ -312,6 +313,7 @@ func NewRecipeCard(userID int, profileID string, mediaFileID int, transcodeNodeU
 		ToneMapDVBLCompatIDPresent: opts.ToneMapDVBLCompatIDPresent,
 		ToneMapDVBLPresent:         opts.ToneMapDVBLPresent,
 		ToneMapDVRPUPresent:        opts.ToneMapDVRPUPresent,
+		DolbyVisionToPQ:            opts.DolbyVisionToPQ,
 		VideoBitstreamFilter:       opts.VideoBitstreamFilter,
 		VideoSampleEntry:           opts.VideoSampleEntry,
 		VideoRange:                 opts.VideoRange,
@@ -431,6 +433,7 @@ func (c RecipeCard) TranscodeOpts(outputDir, ffmpegPath string, logSink FFmpegLo
 		ToneMapDVBLCompatIDPresent: c.ToneMapDVBLCompatIDPresent,
 		ToneMapDVBLPresent:         c.ToneMapDVBLPresent,
 		ToneMapDVRPUPresent:        c.ToneMapDVRPUPresent,
+		DolbyVisionToPQ:            c.DolbyVisionToPQ,
 		VideoBitstreamFilter:       c.VideoBitstreamFilter,
 		VideoSampleEntry:           c.VideoSampleEntry,
 		VideoRange:                 c.VideoRange,
@@ -572,6 +575,7 @@ func (c RecipeCard) ToClaims() streamtoken.Claims {
 		ToneMapDVBLCompatIDPresent: c.ToneMapDVBLCompatIDPresent,
 		ToneMapDVBLPresent:         c.ToneMapDVBLPresent,
 		ToneMapDVRPUPresent:        c.ToneMapDVRPUPresent,
+		DolbyVisionToPQ:            c.DolbyVisionToPQ,
 		VideoBitstreamFilter:       c.VideoBitstreamFilter,
 		VideoSampleEntry:           c.VideoSampleEntry,
 		VideoRange:                 c.VideoRange,
@@ -715,6 +719,7 @@ func RecipeCardFromClaims(c *streamtoken.Claims) RecipeCard {
 		ToneMapDVBLCompatIDPresent:    c.ToneMapDVBLCompatIDPresent,
 		ToneMapDVBLPresent:            c.ToneMapDVBLPresent,
 		ToneMapDVRPUPresent:           c.ToneMapDVRPUPresent,
+		DolbyVisionToPQ:               c.DolbyVisionToPQ,
 		VideoBitstreamFilter:          c.VideoBitstreamFilter,
 		VideoSampleEntry:              c.VideoSampleEntry,
 		VideoRange:                    c.VideoRange,
