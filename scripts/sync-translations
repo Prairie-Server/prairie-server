@@ -26,6 +26,17 @@ BASE_URL=${PRAIRIE_TRANSLATIONS_BASE_URL:-https://github.com/$REPO/releases/down
 
 die() { echo "sync-translations: $*" >&2; exit 1; }
 
+# fetch <file> <dest>: downloads a release file. The repository is private, so the GitHub
+# download goes through gh (and its login) when it is installed; a custom
+# PRAIRIE_TRANSLATIONS_BASE_URL is always fetched with curl.
+fetch() {
+  if [ -z "${PRAIRIE_TRANSLATIONS_BASE_URL:-}" ] && command -v gh >/dev/null 2>&1; then
+    gh release download "v$version" --repo "$REPO" --pattern "$1" --output "$2" --clobber
+  else
+    curl -fsSL -o "$2" "$BASE_URL/v$version/$1"
+  fi
+}
+
 sha256() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
   else shasum -a 256 "$1" | cut -d' ' -f1; fi
@@ -66,8 +77,8 @@ else
   [ -n "$version" ] || die "no version pinned; pass --version <v>"
   case $version in local-*) die "pinned to a local build ($version); rerun with --local <checkout> or --version <release>" ;; esac
   asset=prairie-translations-$platform-$version.tar.gz
-  curl -fsSL -o "$tmp/$asset" "$BASE_URL/v$version/$asset"
-  [ -n "$sha" ] || curl -fsSL -o "$tmp/SHA256SUMS" "$BASE_URL/v$version/SHA256SUMS"
+  fetch "$asset" "$tmp/$asset"
+  [ -n "$sha" ] || fetch SHA256SUMS "$tmp/SHA256SUMS"
   if [ -z "$sha" ]; then
     sha=$(awk -v f="$asset" '$2 == f || $2 == "*" f { print $1 }' "$tmp/SHA256SUMS")
     [ -n "$sha" ] || die "SHA256SUMS of v$version has no entry for $asset"
