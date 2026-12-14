@@ -250,6 +250,10 @@ linters:
     gomoddirectives:
       # Allow local replace directives.
       replace-local: true
+      # Shunpike forks pinned on purpose; Renovate bumps them.
+      replace-allow-list:
+        - github.com/quic-go/quic-go
+        - tailscale.com
 
     # tagliatelle: 1046 findings; inactive.
     # tagliatelle:
