@@ -13,7 +13,7 @@ use image::imageops::FilterType;
 use image::{DynamicImage, GenericImageView, ImageBuffer, ImageFormat, Rgba, RgbaImage};
 use ravif::{Encoder as AvifEncoder, Img, RGBA8};
 use resvg::tiny_skia;
-use resvg::usvg::{Options as UsvgOptions, Tree};
+use resvg::usvg::{Options as UsvgOptions, Resolvers as UsvgResolvers, Tree};
 use serde::Serialize;
 use zenwebp::{EncodeRequest, LossyConfig, PixelLayout};
 
@@ -356,7 +356,8 @@ fn looks_like_svg(data: &[u8]) -> bool {
 
 fn rasterize_svg(data: &[u8]) -> Result<DynamicImage, String> {
     let opt = UsvgOptions::default();
-    let tree = Tree::from_data(data, &opt).map_err(|e| format!("parse svg: {e}"))?;
+    let resolvers = UsvgResolvers::default();
+    let tree = Tree::from_data(data, &opt, &resolvers).map_err(|e| format!("parse svg: {e}"))?;
     let size = tree.size().to_int_size();
     let mut width = size.width().max(1);
     let mut height = size.height().max(1);
