@@ -93105,12 +93105,6 @@
       "value": "เข้าร่วมด้วยรหัสนี้"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "เปิดด้วยลิงก์ siloserver.org แทน"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

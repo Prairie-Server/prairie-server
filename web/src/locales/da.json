@@ -100254,12 +100254,6 @@
       "value": "Deltag med denne kode"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Åbn med linket til siloserver.org i stedet"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

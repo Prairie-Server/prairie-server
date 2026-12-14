@@ -108920,12 +108920,6 @@
       "value": "Únete con este código"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Abrir con el enlace de siloserver.org en su lugar"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

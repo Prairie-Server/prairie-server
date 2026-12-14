@@ -100118,12 +100118,6 @@
       "value": "Csatlakozás ezzel a kóddal"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Megnyitás inkább a siloserver.org linkkel"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,

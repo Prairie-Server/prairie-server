@@ -109158,12 +109158,6 @@
       "value": "Pridružite se ovim kôdom"
     }
   ],
-  "web.auth.appCode.webLink": [
-    {
-      "type": 0,
-      "value": "Otvori putem poveznice siloserver.org"
-    }
-  ],
   "web.auth.card.rememberedIt": [
     {
       "type": 0,
