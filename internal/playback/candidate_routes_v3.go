@@ -206,9 +206,12 @@ func (p *candidatePlannerV3) applyRenditionsV3(plan *PlanV3, presentation candid
 
 // transcodeSetupV3 is what every encode candidate shares, settled once.
 type transcodeSetupV3 struct {
-	tone          resolvedToneMapRecipeV3
-	h264, hevc    QualityResultV3
-	useHEVC       bool
+	tone       resolvedToneMapRecipeV3
+	h264, hevc QualityResultV3
+	useHEVC    bool
+	// dv5HDR10 sends the HEVC encode through server_dv5_to_hdr10; the H.264
+	// fallback keeps the SDR tone-map.
+	dv5HDR10      bool
 	audioChannels int
 	audioKbps     int
 }
@@ -226,7 +229,8 @@ func (p *candidatePlannerV3) transcodeCandidate(c candidateV3) (*PlannerResultV3
 	if hevc {
 		quality, codec = setup.hevc, transcodeCodecHEVC
 	}
-	plan := p.encodePlan(setup, codec, quality)
+	dv5HDR10 := hevc && setup.dv5HDR10
+	plan := p.encodePlan(setup, codec, quality, dv5HDR10)
 	if !deliverySupportsPlanV3(request, DeliveryClassHLSV3, plan) {
 		message := "The HLS delivery cannot decode the planned transcode recipe."
 		if setup.useHEVC && !hevc {
@@ -247,14 +251,16 @@ func (p *candidatePlannerV3) transcodeCandidate(c candidateV3) (*PlannerResultV3
 		return nil, nil
 	}
 	result := &PlannerResultV3{SubtitleRendition: renditions.carried, SubtitleRenditionTracks: renditions.tracks, SubtitleRenditionSource: renditions.source, Plan: &plan, PlayMethod: PlayTranscode, TranscodeAudio: true, TargetVideoCodec: codec, TargetAudioCodec: audioCodecAACV3, SourceAudioChannels: stereoDownmixSourceChannelsV3(p.source.AudioChannels, setup.audioChannels, true), TargetAudioChannels: setup.audioChannels, TargetAudioBitrateKbps: setup.audioKbps, TargetResolution: quality.Label, TargetBitrateKbps: quality.BitrateKbps, SubtitleTrackIndex: sub.SelectedIndex, SubtitleTransportTrackIndex: sub.TransportIndex, SubtitleBurnIn: sub.RequiresBurn, SubtitleCodec: sub.Codec, DownloadedSubtitleID: sub.DownloadedSubtitleID}
-	if tone := setup.tone; tone.ok {
+	if tone := setup.tone; dv5HDR10 {
+		result.DolbyVisionToPQ = true
+	} else if tone.ok {
 		result.ToneMapPolicy, result.ToneMapMode, result.ToneMapSourceKind = tone.policy, tone.mode, tone.resolution.Kind
 		result.ToneMapRecipeVersion, result.ToneMapPreflightRequired, result.ToneMapSourceRevision = TransformationHDRToSDRToneMapRecipeVersionV3, tone.resolution.PreflightRequired, tone.revision
 	}
 	return result, nil
 }
 
-func (p *candidatePlannerV3) encodePlan(setup *transcodeSetupV3, codec string, quality QualityResultV3) PlanV3 {
+func (p *candidatePlannerV3) encodePlan(setup *transcodeSetupV3, codec string, quality QualityResultV3, dv5HDR10 bool) PlanV3 {
 	f := &p.video
 	plan := cloneRemuxPlanCandidateV3(f.base)
 	plan.Delivery = DeliveryTranscodeHLSV3
@@ -270,7 +276,10 @@ func (p *candidatePlannerV3) encodePlan(setup *transcodeSetupV3, codec string, q
 	plan.EffectiveRecipe.AudioLayout = audioLayoutForChannelsV3(setup.audioChannels)
 	plan.Transformations = append(plan.Transformations, videoTransformationForTargetV3(codec),
 		TransformationV3{Name: TransformationAudioToAACV3, Executor: ExecutorServerV3, RecipeVersion: TransformationAudioToAACRecipeVersionV3, ValidatedClaims: []string{ClaimAudioDecodeV3}})
-	if setup.tone.ok {
+	if dv5HDR10 {
+		plan.Transformations = append(plan.Transformations, TransformationV3{Name: TransformationServerDV5HDR10V3, Executor: ExecutorServerV3, RecipeVersion: TransformationServerDV5HDR10RecipeVersionV3, ValidatedClaims: DV5ToHDR10ClaimsV3()})
+		plan.DegradationWarnings = append(plan.DegradationWarnings, DegradationWarningV3{Code: degradationDVRemovedV3, Message: "Dolby Vision Profile 5 is converted to HDR10; the dynamic Dolby Vision metadata is applied once and not presented."})
+	} else if setup.tone.ok {
 		plan.Transformations = append(plan.Transformations, TransformationV3{Name: TransformationHDRToSDRToneMapV3, Executor: ExecutorServerV3, RecipeVersion: TransformationHDRToSDRToneMapRecipeVersionV3, ValidatedClaims: []string{ClaimHDRMetadataRemovedV3, ClaimSDRBT709OutputV3}})
 		plan.DegradationWarnings = append(plan.DegradationWarnings, DegradationWarningV3{Code: DegradationWarningHDRToneMappedV3, Message: "HDR video is tone-mapped to SDR for this playback route."})
 	}
@@ -287,6 +296,10 @@ func (p *candidatePlannerV3) encodePlan(setup *transcodeSetupV3, codec string, q
 	}
 	plan.EffectiveRecipe.DynamicRange = DynamicRangeSDRV3
 	plan.Claims.Video = VideoClaimsV3{}
+	if dv5HDR10 {
+		plan.EffectiveRecipe.DynamicRange = DynamicRangeHDR10V3
+		plan.Claims.Video = VideoClaimsV3{HDR10: true}
+	}
 	return plan
 }
 
@@ -401,6 +414,9 @@ func (p *candidatePlannerV3) sizeTranscode(setup *transcodeSetupV3, registry *Tr
 		}
 		if hlsHEVCOutputSupportedV3(in.Request, setup.hevc, source) {
 			setup.useHEVC, chosen = true, setup.hevc
+		}
+		if dv5ToHDR10EligibleV3(in, source, setup.tone, registry, setup.hevc, p.video.hlsSubtitle.RequiresBurn) {
+			setup.useHEVC, setup.dv5HDR10, chosen = true, true, setup.hevc
 		}
 	}
 	// Decided on the encode the device takes.

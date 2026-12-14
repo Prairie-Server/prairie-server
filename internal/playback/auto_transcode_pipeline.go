@@ -79,6 +79,7 @@ func newAutoTranscodePipeline(ctx context.Context, opts TranscodeOpts, cache *au
 	pipeline := &AutoTranscodePipeline{base: opts, cache: cache}
 	if !strings.EqualFold(strings.TrimSpace(opts.HWAccel), hwAccelAuto) ||
 		opts.ToneMapMode != "" ||
+		opts.DolbyVisionToPQ ||
 		strings.EqualFold(opts.TargetCodecVideo, "copy") {
 		return pipeline
 	}

@@ -507,6 +507,10 @@ const (
 	// promise HDR10.
 	TransformationServerDV8BaseLayerV3 = "server_dv8_to_base_layer"
 	TransformationHDRToSDRToneMapV3    = "hdr_to_sdr_tonemap"
+	// TransformationServerDV5HDR10V3 re-encodes a Profile 5 source (IPT-PQ-c2
+	// with no compatible base layer) to HDR10: the RPU reshaping is applied
+	// on the GPU and the output is PQ BT.2020 HEVC Main 10.
+	TransformationServerDV5HDR10V3 = "server_dv5_to_hdr10"
 
 	TransformationVideoToH264RecipeVersionV3     = "2"
 	TransformationVideoToHEVCRecipeVersionV3     = "1"
@@ -525,6 +529,9 @@ const (
 	// chain as the DV7 strip (DV7ToHDR10BitstreamFilter); the enhancement
 	// layer removal is a no-op on single-layer Profile 8.
 	TransformationServerDV8BaseLayerRecipeVersionV3 = "1"
+	// TransformationServerDV5HDR10RecipeVersionV3 names the tonemap_cuda
+	// apply_dovi PQ graph and the hevc_nvenc Main 10 output tags.
+	TransformationServerDV5HDR10RecipeVersionV3 = "1"
 )
 
 // Transformation executors: who runs the transformation. A "server"
@@ -548,7 +555,16 @@ const (
 	ClaimProfile7RPUToProfile81V3     = "profile7_rpu_converted_to_profile81"
 	ClaimHDRMetadataRemovedV3         = "hdr_metadata_removed"
 	ClaimSDRBT709OutputV3             = "sdr_bt709_output"
+	ClaimDolbyVisionReshapedToPQV3    = "dolby_vision_reshaped_to_pq"
+	ClaimHDR10OutputV3                = "hdr10_output"
 )
+
+// DV5ToHDR10ClaimsV3 returns the claims the server Profile 5→HDR10
+// transformation asserts: no RPUs remain, the RPU reshaping was applied, and
+// the pixels are PQ BT.2020.
+func DV5ToHDR10ClaimsV3() []string {
+	return []string{ClaimDolbyVisionMetadataRemovedV3, ClaimDolbyVisionReshapedToPQV3, ClaimHDR10OutputV3}
+}
 
 // DV7ToHDR10ClaimsV3 returns the claims the server DV7→HDR10 transformation
 // asserts. A fresh slice keeps callers from mutating the shared contract.

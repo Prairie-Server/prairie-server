@@ -297440,6 +297440,9 @@
           "disable_progress_persistence": {
             "type": "boolean"
           },
+          "dolby_vision_to_pq": {
+            "type": "boolean"
+          },
           "dv_profile": {
             "format": "int64",
             "type": "integer"
@@ -298161,6 +298164,9 @@
             "type": "boolean"
           },
           "copy_video_mpegts": {
+            "type": "boolean"
+          },
+          "dolby_vision_to_pq": {
             "type": "boolean"
           },
           "hw_accel": {
