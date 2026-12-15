@@ -144,7 +144,9 @@ function AccountCode({
       </h2>
       <CurrentAccountOnServer />
       {!issued && (
-        <p className="text-muted-foreground text-sm">{t("web.settings.openInPrairie.description")}</p>
+        <p className="text-muted-foreground text-sm">
+          {t("web.settings.openInPrairie.description")}
+        </p>
       )}
       {showDevicesLink ? (
         <div className="flex flex-wrap items-center gap-3">

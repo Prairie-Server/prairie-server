@@ -62,7 +62,10 @@ describe("For You load failures", () => {
           if (failure !== "offline") {
             const headers = new Headers();
             if (failure !== "missing")
-              headers.set("X-Prairie-Discover-Scope", failure === "same" ? "scope-one" : "scope-two");
+              headers.set(
+                "X-Prairie-Discover-Scope",
+                failure === "same" ? "scope-one" : "scope-two",
+              );
             return Response.json(
               { type: "about:blank", status: 503, title: "Unavailable" },
               { status: 503, headers },

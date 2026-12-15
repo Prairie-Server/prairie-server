@@ -228,6 +228,7 @@
         "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
+        "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
         "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",

@@ -18,7 +18,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AuthBackground } from "@/components/auth/AuthBackground";
 import { AuthLanguagePicker } from "@/components/auth/AuthLanguagePicker";
 import { clearHouseholdSetupDone } from "@/lib/onboarding";
-import { buildInviteDeepLink, detectMobilePlatform } from "@/lib/appDeepLink";
 import { Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { invalidEmailMessage, isValidEmail } from "@/lib/email";
@@ -168,19 +167,6 @@ function ClaimForm({ token }: { token: string }) {
       : (picked ?? "choose");
   // Shown under the confirmation field while the two differ.
   const mismatched = confirmPassword !== "" && password !== confirmPassword;
-
-  // On Android, offer to continue in the native app — the app registers
-  // prairie://invite and has the full claim flow. A user-tapped custom-scheme
-  // link is the one context where prairie:// works reliably; we never fire it
-  // automatically (there is no installed-check, and a miss shows an OS
-  // error). iOS joins once the Apple app registers the scheme. A link
-  // invitation stays in the browser: released app builds cannot ask for the
-  // email address it needs, and the page cannot tell which build is installed.
-  const platform = detectMobilePlatform(navigator.userAgent);
-  const appLink =
-    platform === "android" && !invitation.email_required && path === "password" && !joinOff
-      ? buildInviteDeepLink(window.location.origin, token)
-      : null;
 
   function reloadLookup() {
     if (busy.current) return;
@@ -340,25 +326,6 @@ function ClaimForm({ token }: { token: string }) {
           )}
         </CardHeader>
         <CardContent>
-          {appLink && (
-            <div className="mb-6 space-y-3">
-              <Button asChild size="lg" className="h-12 w-full text-base font-semibold">
-                <a href={appLink}>
-                  <Smartphone className="me-2 h-5 w-5" /> {t("web.auth.openInApp")}
-                </a>
-              </Button>
-              <p className="text-muted-foreground text-center text-xs">
-                {t("web.auth.invite.appMissing")}
-              </p>
-              <div className="flex items-center gap-3">
-                <div className="border-border flex-1 border-t" />
-                <span className="text-muted-foreground text-xs uppercase">
-                  {t("web.auth.invite.orBrowser")}
-                </span>
-                <div className="border-border flex-1 border-t" />
-              </div>
-            </div>
-          )}
           {joinOff ? (
             <p role="alert">
               {invitation.inviter_name

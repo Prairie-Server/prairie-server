@@ -155,7 +155,9 @@ it.each([
   await act(async () => {
     void router.navigate("/login");
   });
-  expect(await screen.findByRole("alertdialog")).not.toHaveTextContent("the code for the Prairie app");
+  expect(await screen.findByRole("alertdialog")).not.toHaveTextContent(
+    "the code for the Prairie app",
+  );
 });
 
 it("rechecks a stale disabled response when the single-use link returns a code", async () => {
