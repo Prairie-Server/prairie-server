@@ -77,6 +77,7 @@ export function buildPlaybackInfoSections({
     (currentSourceVersion
       ? pickAudioTrack(currentSourceVersion, plan.selected_tracks.audio?.index)
       : undefined);
+  const plannerNotes = formatPlannerNotes(plan);
   const requestedSource =
     requestedVersion &&
     currentSourceVersion &&

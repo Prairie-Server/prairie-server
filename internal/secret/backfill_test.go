@@ -39,7 +39,6 @@ func (f *fakeRows) Values() ([]any, error)                       { return nil, n
 func (f *fakeRows) RawValues() [][]byte                          { return nil }
 func (f *fakeRows) TypeMap() *pgtype.Map                         { return pgtype.NewMap() }
 func (f *fakeRows) Conn() *pgx.Conn                              { return nil }
-func (f *fakeRows) TypeMap() *pgtype.Map                         { return nil }
 
 type capturedExec struct {
 	args []any

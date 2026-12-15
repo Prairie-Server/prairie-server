@@ -553,6 +553,8 @@ export interface HistoryImportUserMapping {
   silo_profile_id: string;
   silo_username?: string;
   silo_profile_name?: string;
+  prairie_username?: string;
+  prairie_profile_name?: string;
   last_imported_at?: string;
   created_at: string;
   updated_at: string;
