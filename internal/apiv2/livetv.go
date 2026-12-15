@@ -229,7 +229,7 @@ func registerLiveTV(reg *Registry) {
 		opDeleteLiveTVSeriesRule:  "Delete a series recording rule this profile owns; administrators may delete any.",
 	}
 	op := func(method, path, id string) Operation {
-		operation := Operation{Operation: humaOp(method, Prefix+"/livetv"+path, id, liveTVTag, summaries[id]), Class: ClassProfileScoped, ServiceBacked: true}
+		operation := Operation{Operation: humaOp(method, Prefix+"/livetv"+path, id, liveTVTag, summaries[id]), Class: ClassProfileScoped, ServiceBacked: true, Origins: grantedLiveTV}
 		operation.Errors = []int{http.StatusConflict, http.StatusNotFound, http.StatusUnprocessableEntity}
 		if method == http.MethodGet {
 			// Guide reads mirror the v1 group: profile optional, narrowed for

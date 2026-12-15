@@ -149,6 +149,7 @@ const (
 	reasonSubtitleRead   = "reading subtitles"
 	reasonSettingsRead   = "reading settings and preferences"
 	reasonPlayback       = "starting playback and playing its own streams"
+	reasonLiveTV         = "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
 	reasonProfileState   = "the profile's own state, which the person allowed the app to keep"
 	reasonInboxState     = "the profile's own inbox: reading it and marking it read"
 	reasonEventsSocket   = "the events socket carries the profile's own changes"
@@ -217,6 +218,7 @@ var (
 	grantedSubtitleRead   = grantedApp(decideAllowed(reasonSubtitleRead))
 	grantedSettingsRead   = grantedApp(decideAllowed(reasonSettingsRead))
 	grantedPlayback       = grantedApp(decideAllowed(reasonPlayback))
+	grantedLiveTV         = grantedApp(decideAllowed(reasonLiveTV))
 	grantedProfileState   = grantedApp(decideAllowed(reasonProfileState))
 	grantedInbox          = grantedApp(decideAllowed(reasonInboxState))
 	grantedEvents         = grantedApp(decideAllowed(reasonEventsSocket))

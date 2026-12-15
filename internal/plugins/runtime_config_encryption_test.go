@@ -50,7 +50,6 @@ func (r *runtimeConfigBackfillRows) Values() ([]any, error)                     
 func (r *runtimeConfigBackfillRows) RawValues() [][]byte                          { return nil }
 func (r *runtimeConfigBackfillRows) TypeMap() *pgtype.Map                         { return pgtype.NewMap() }
 func (r *runtimeConfigBackfillRows) Conn() *pgx.Conn                              { return nil }
-func (r *runtimeConfigBackfillRows) TypeMap() *pgtype.Map                         { return nil }
 
 type runtimeConfigBackfillExec struct {
 	row        runtimeConfigBackfillRows

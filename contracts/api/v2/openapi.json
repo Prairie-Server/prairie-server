@@ -215273,6 +215273,12 @@
         "tags": [
           "diagnostics"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "refused",
+            "reason": "refused by decision: a diagnostics upload spends a per-account quota"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "non_retryable"
       }
@@ -242523,6 +242529,12 @@
         "tags": [
           "livetv"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
@@ -242730,6 +242742,12 @@
         "tags": [
           "livetv"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "non_retryable",
@@ -242920,6 +242938,12 @@
         "tags": [
           "livetv"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
@@ -243086,6 +243110,12 @@
         "tags": [
           "livetv"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
@@ -243255,6 +243285,12 @@
         "tags": [
           "livetv"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       },
@@ -243446,6 +243482,12 @@
         "tags": [
           "livetv"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "non_retryable",
@@ -243615,6 +243657,12 @@
         "tags": [
           "livetv"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "natural_idempotent",
@@ -243769,6 +243817,12 @@
         "tags": [
           "livetv"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       },
@@ -243960,6 +244014,12 @@
         "tags": [
           "livetv"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "non_retryable",
@@ -244122,6 +244182,12 @@
         "tags": [
           "livetv"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "natural_idempotent",
@@ -244284,6 +244350,12 @@
         "tags": [
           "livetv"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "natural_idempotent",
@@ -244446,6 +244518,12 @@
         "tags": [
           "livetv"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "reading and managing Live TV for the acting profile, whose sessions and recording schedule are profile-scoped"
+          }
+        },
         "x-silo-class": "profile_scoped",
         "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "natural_idempotent",
@@ -258021,6 +258099,12 @@
         "tags": [
           "playback"
         ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "starting playback and playing its own streams"
+          }
+        },
         "x-silo-class": "authenticated"
       }
     },

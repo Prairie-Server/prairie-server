@@ -91,7 +91,7 @@ func (l *clientEventLimiter) allow(userID int, now time.Time) bool {
 // Nothing is persisted: this is not the consent-gated report upload.
 func registerClientDiagnosticEvents(reg *Registry) {
 	limiter := &clientEventLimiter{}
-	op := Operation{Operation: humaOp(http.MethodPost, Prefix+"/diagnostics/client-events", opReportClientDiagnosticEvents, "diagnostics", "Log a short batch of client diagnostic breadcrumbs for this profile and device. Never retried automatically; a 429 means drop the batch."), Class: ClassProfileScoped, RetrySafety: RetrySafetyNonRetryable, MaxBodyBytes: clientEventsMaxBodyBytes}
+	op := Operation{Operation: humaOp(http.MethodPost, Prefix+"/diagnostics/client-events", opReportClientDiagnosticEvents, "diagnostics", "Log a short batch of client diagnostic breadcrumbs for this profile and device. Never retried automatically; a 429 means drop the batch."), Class: ClassProfileScoped, RetrySafety: RetrySafetyNonRetryable, MaxBodyBytes: clientEventsMaxBodyBytes, Origins: grantedRefusedDiagnosticsQuota}
 	op.DefaultStatus = http.StatusAccepted
 	op.Errors = []int{http.StatusUnprocessableEntity, http.StatusTooManyRequests}
 	Register(reg, op, func(ctx context.Context, in *ClientDiagnosticEventsInput) (*ClientDiagnosticEventsOutput, error) {
