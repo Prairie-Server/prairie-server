@@ -131,7 +131,11 @@ func TestKeyCreatingRoutesPassTheCheckedProfile(t *testing.T) {
 			if keys.acting.ID != "p-primary-locked" {
 				t.Fatalf("the operation got profile %q, want the one the route checked", keys.acting.ID)
 			}
-			keys = &fakeAppKeys{enabled: true, acting: auth.ActingProfile{ID: "unset"}}
+			keys = &fakeAppKeys{
+				enabled: true, acting: auth.ActingProfile{ID: "unset"},
+				err: auth.ErrActingProfileChanged, pendingErr: auth.ErrActingProfileChanged,
+				appCodeErr: auth.ErrActingProfileChanged,
+			}
 			do(t, NewHandler(appKeyDeps(keys)), route.method, Prefix+route.path, route.body, bearer(adminToken))
 			if keys.calls != 1 || keys.acting != (auth.ActingProfile{}) {
 				t.Fatalf("with no profile named: calls %d, profile %+v", keys.calls, keys.acting)

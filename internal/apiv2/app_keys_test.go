@@ -505,11 +505,11 @@ func TestAppKeyOriginRule(t *testing.T) {
 	}{
 		{name: "public address, its origin", host: "media.example.test", signed: "https://media.example.test"},
 		{name: "public address, another origin", host: "media.example.test", signed: "https://evil.example.test", refused: true},
-		{name: "provider path, its origin", host: "anything.example.test", provider: "stub", signed: "https://silo.overlay.example.test"},
+		{name: "provider path, its origin", host: "anything.example.test", provider: "stub", signed: "https://prairie.overlay.example.test"},
 		{name: "provider path, the public origin", host: "media.example.test", provider: "stub", signed: "https://media.example.test", refused: true},
 		{name: "LAN address", host: "192.168.1.20:8080", signed: "https://evil.example.test"},
 		{name: "second installation, its origin", host: "anything.example.test", provider: "stub", installation: 8, signed: "https://other.overlay.example.test"},
-		{name: "second installation, the first one's origin", host: "anything.example.test", provider: "stub", installation: 8, signed: "https://silo.overlay.example.test", refused: true},
+		{name: "second installation, the first one's origin", host: "anything.example.test", provider: "stub", installation: 8, signed: "https://prairie.overlay.example.test", refused: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest(http.MethodPost, "https://"+tc.host+"/api/v2/auth/keys/sign-in", nil)

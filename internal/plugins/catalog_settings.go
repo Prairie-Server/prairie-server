@@ -29,6 +29,9 @@ func (s *RepositoryStore) ReconcileManaged(ctx context.Context) (ManagedReposito
 		return ManagedRepositoryReconcileResult{}, fmt.Errorf("begin managed plugin repository reconciliation: %w", err)
 	}
 	defer tx.Rollback(ctx)
+	if err := lockCatalogInstallationRows(ctx, tx); err != nil {
+		return ManagedRepositoryReconcileResult{}, err
+	}
 
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO server_settings (key, value)
@@ -99,6 +102,9 @@ func (s *RepositoryStore) SetIncludeApprovedCommunityConditional(ctx context.Con
 		return CatalogSettings{}, fmt.Errorf("begin approved community plugin setting update: %w", err)
 	}
 	defer tx.Rollback(ctx)
+	if err := lockCatalogInstallationRows(ctx, tx); err != nil {
+		return CatalogSettings{}, err
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO server_settings (key,value) VALUES ($1,'false') ON CONFLICT (key) DO NOTHING`, IncludeApprovedCommunityPluginsSetting); err != nil {
 		return CatalogSettings{}, err
 	}
@@ -134,7 +140,29 @@ type catalogSettingsQuerier interface {
 
 type catalogSettingsExecutor interface {
 	catalogSettingsQuerier
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	Exec(ctx context.Context, sql string, arguments ...any) (pgconn.CommandTag, error)
+}
+
+// lockCatalogInstallationRows takes the rows that repository reconciliation
+// may reassign before either caller takes the server-settings lock. Keep the
+// scan ordered to match the installation lock order used by sign-in guards.
+func lockCatalogInstallationRows(ctx context.Context, executor catalogSettingsExecutor) error {
+	rows, err := executor.Query(ctx, `SELECT id FROM plugin_installations ORDER BY id FOR UPDATE`)
+	if err != nil {
+		return fmt.Errorf("lock plugin installations for catalog reconciliation: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return fmt.Errorf("read locked plugin installation: %w", err)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("read locked plugin installations: %w", err)
+	}
+	return nil
 }
 
 func readIncludeApprovedCommunity(ctx context.Context, querier catalogSettingsQuerier) (bool, error) {

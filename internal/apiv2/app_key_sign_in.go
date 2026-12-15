@@ -367,6 +367,9 @@ func (reg *Registry) localRoute() *ServerLocalRoute {
 // session tokens builds its plaintext here, so a signed_in answer always
 // carries the pinned local route.
 func (reg *Registry) sealAppKeyAnswer(answer *handlers.AppKeyAnswer) (*SealedReplyOutput, error) {
+	if answer == nil || answer.Result == nil {
+		return nil, NewProblem(TypeInternalError, "An unexpected error occurred.")
+	}
 	result := answer.Result
 	reply := appKeyReply{Status: result.Status, DeviceID: result.DeviceID}
 	if result.Status == appkeys.ReplySignedIn {

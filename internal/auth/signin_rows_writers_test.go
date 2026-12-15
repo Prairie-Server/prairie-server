@@ -89,7 +89,12 @@ var installationRowLockers = map[string]string{
 	// One row, no key update: plugin writes, before the bindings guard's
 	// settings lock (plugins.signInGuard).
 	"internal/plugins/provision_ownership.go:lockPluginInstallation": beforeSettings,
-	"internal/plugins/installation.go:updateInstallationRow":         alreadyHeld,
+	// Catalog reconciliation locks every installation in ID order before it
+	// takes the settings row; these helpers only reassign already-locked rows.
+	"internal/plugins/catalog_settings.go:lockCatalogInstallationRows": beforeSettings,
+	"internal/plugins/catalog_settings.go:mergeLegacyCatalogURLs":      alreadyHeld,
+	"internal/plugins/catalog_settings.go:mergeRepositoryURLInto":      alreadyHeld,
+	"internal/plugins/installation.go:updateInstallationRow":           alreadyHeld,
 	// Its delete makes the row lock FOR UPDATE, which also waits for the
 	// key-share lock an identity insert takes through its foreign key; no
 	// transaction that inserts an identity takes the settings lock.
