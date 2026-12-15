@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	evt "github.com/prairie-server/prairie-server/internal/events"
+	"github.com/prairie-server/prairie-server/internal/mediatrack"
 	"github.com/prairie-server/prairie-server/internal/settingscontract"
 	"github.com/prairie-server/prairie-server/internal/settingskeys"
 	"github.com/prairie-server/prairie-server/internal/userstore"
@@ -27,6 +28,15 @@ func NewAudioPrefHandler(provider userstore.UserStoreProvider) *AudioPrefHandler
 // --- Request/Response types ---
 
 // --- Handler methods ---
+
+// Preference endpoints use empty to clear an override. Represent a stored
+// null with the equivalent tag so clients can send the value back unchanged.
+func audioOverrideTag(value string) string {
+	if value == "" {
+		return mediatrack.OriginalLanguageTag
+	}
+	return value
+}
 
 // GetAudioPreferenceCanonical keeps the legacy track identity and overlays the
 // canonical series language for v2. An absent canonical row clears the language;
@@ -59,7 +69,7 @@ func (h *AudioPrefHandler) GetAudioPreferenceCanonical(ctx context.Context, user
 		}
 		pref.AudioLanguage = ""
 		if language != nil {
-			pref.AudioLanguage = *language
+			pref.AudioLanguage = audioOverrideTag(*language)
 		}
 		pref.UpdatedAt = newestUpdatedAt(pref.UpdatedAt, languageAt)
 

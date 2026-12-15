@@ -107,6 +107,8 @@ func TestWithDatabase(t *testing.T) {
 		{name: "path", in: "postgres://prairie@db/live?sslmode=disable", live: "live",
 			out: "postgres://prairie@db/other?sslmode=disable"},
 		{name: "query", in: "postgres://prairie@db?dbname=live", live: "live", out: "postgres://prairie@db/other"},
+		{name: "options and literal plus", in: "postgres://prairie@db?dbname=live+one&options=-c%20jit%3Don&application_name=a+b", live: "live+one",
+			out: "postgres://prairie@db/other?application_name=a%2Bb&options=-c%20jit%3Don"},
 		{name: "query overrides path", in: "postgres://prairie@db/path?dbname=live&host=db2", live: "live",
 			out: "postgres://prairie@db/other?host=db2"},
 		{name: "key value", in: "host=db dbname=first dbname='live one'", live: "live one",

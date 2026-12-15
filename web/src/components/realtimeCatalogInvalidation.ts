@@ -7,6 +7,7 @@ import {
   episodeKeys,
   libraryKeys,
   profileKeys,
+  recKeys,
   requestKeys,
   sectionKeys,
 } from "@/hooks/queries/keys";
@@ -81,6 +82,8 @@ export function invalidateAccessDependentState(
   queryClient: QueryClient,
   options: Pick<CatalogInvalidationOptions, "allowDashboardRefetch">,
 ) {
+  // A failed refresh may otherwise keep rows from the previous access rules.
+  void queryClient.resetQueries({ queryKey: recKeys.discover() });
   // Lists showing titles the viewer may no longer see refresh now, without
   // waiting for a page still on its first read.
   invalidateCatalogState(queryClient, {

@@ -15,7 +15,7 @@ func (s *PostgresUserStore) WithPreferenceSettingsSnapshot(ctx context.Context, 
 		return fmt.Errorf("beginning preference snapshot: %w", err)
 	}
 	defer tx.Rollback(context.WithoutCancel(ctx)) //nolint:errcheck
-	if err := fn(&preferenceSettingsTx{exec: tx, userID: s.userID}); err != nil {
+	if err := fn(&preferenceSettingsTx{exec: tx, userID: s.userID, defaults: s.adminDefaults}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

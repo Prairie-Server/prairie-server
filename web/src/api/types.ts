@@ -240,6 +240,7 @@ export interface JellyfinCompatWebInstallRequest {
 // Profiles
 export interface Profile {
   id: string;
+  sync_id?: string | null;
   name: string;
   avatar: string;
   avatar_url?: string;
@@ -566,6 +567,7 @@ export interface CreateHistoryImportMappingRequest {
 }
 
 export interface UpdateHistoryImportMappingRequest {
+  expected_profile_name?: string;
   silo_user_id?: number;
   silo_profile_id?: string;
 }
@@ -1170,7 +1172,7 @@ export interface MarkerSegment {
 
 /** Response shape from GET/PUT /markers/{items,files}/{id}. */
 export interface FileMarkersResponse {
-  file_id: number;
+  file_id: string;
   intro: MarkerSegment;
   credits: MarkerSegment;
   recap: MarkerSegment;
@@ -2222,6 +2224,7 @@ export interface MediaRequest {
   state?: RequestUserState;
   /** Why the request was declined or cancelled, when a reason was given. */
   outcome_reason?: string;
+  requested_by_app?: string;
   requested_by_user_id?: number;
   requested_by_profile_id?: string;
   is_anime?: boolean;
@@ -2748,6 +2751,11 @@ export interface AdminUser {
    * it off (auth.local_password_login).
    */
   break_glass: boolean;
+  /**
+   * The server lets the account sign in with a local password now, by password
+   * sign-in's server-and-account-state rule: a sign-in link can be made for it.
+   */
+  local_password_allowed: boolean;
   effective_policy: AdminUserEffectivePolicy;
   created_at: string;
   updated_at: string;

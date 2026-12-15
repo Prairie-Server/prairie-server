@@ -126,7 +126,7 @@ func (r *fakeHistoryRows) RawValues() [][]byte {
 }
 
 func (r *fakeHistoryRows) TypeMap() *pgtype.Map {
-	return nil
+	return pgtype.NewMap()
 }
 
 func (r *fakeHistoryRows) Conn() *pgx.Conn {

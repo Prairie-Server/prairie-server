@@ -165,6 +165,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/watchlist"
 	"github.com/prairie-server/prairie-server/internal/watchstate"
 	"github.com/prairie-server/prairie-server/internal/watchsync"
+	"github.com/prairie-server/prairie-server/internal/watchtogether"
 	"github.com/prairie-server/prairie-server/internal/worker"
 	"github.com/prairie-server/prairie-server/internal/workmetrics"
 	"github.com/prairie-server/prairie-server/migrations"
@@ -992,6 +993,7 @@ func main() {
 	// PRAIRIE_DB_MAX_CONNECTIONS sizes it.
 	isPrimaryNode := bc.Mode == postgresTuneModeIntegrated || bc.Mode == "api" || bc.Mode == ""
 	var envSettings config.EnvSettings
+	var syncEnabled bool
 	// The deployment document (PRAIRIE_CONFIG or PRAIRIE_CONFIG_FILE) is read with
 	// them: its AI providers are stored with the environment's settings, and
 	// its plugins section goes to the provisioning writer once plugins load.
@@ -999,6 +1001,10 @@ func main() {
 	var declaredAIProviders deploymentAIProviders
 	if isPrimaryNode && !*migrateOnly && !*migrateStatus && *migrateDownTo < 0 {
 		envSettings, err = config.ReadEnvSettings(envutil.Getenv, serversettings.SensitiveSettingKeys)
+		if err != nil {
+			log.Fatalf("%v", err)
+		}
+		syncEnabled, err = config.ReadSyncEnabled(os.Getenv)
 		if err != nil {
 			log.Fatalf("%v", err)
 		}
@@ -1177,7 +1183,12 @@ func main() {
 	if err != nil {
 		log.Fatalf("building config: %v", err)
 	}
-	normalizeLoadedConfig(cfg)
+	// Keep the process's startup choice through every database reload.
+	normalizeServerConfig := func(c *config.Config) {
+		normalizeLoadedConfig(c)
+		c.SyncEnabled = syncEnabled
+	}
+	normalizeServerConfig(cfg)
 
 	// Step 7: Apply bootstrap overrides
 	applyBootstrapOverrides(cfg, bc)
@@ -1525,7 +1536,7 @@ func main() {
 		RedisURL:    bc.RedisURL,
 		Settings:    envSettings.Values(config.EnvScopeProcess),
 	})
-	configWatcher.OnLoad(normalizeLoadedConfig)
+	configWatcher.OnLoad(normalizeServerConfig)
 	if err := configWatcher.Start(appCtx); err != nil {
 		log.Fatalf("config watcher start: %v", err)
 	}
@@ -2887,10 +2898,16 @@ func main() {
 				DataDir:     "/var/lib/prairie/userdb",
 			}
 			pool := userdb.NewUserDBPool(poolConfig)
-			userStoreProvider = userdb.NewSQLiteProvider(pool)
+			sqlite := userdb.NewSQLiteProvider(pool).WithProfileDefaults(settingsRepo)
+			if deps.DB != nil {
+				sqlite.WithPartyCleanup(appCtx, watchtogether.NewRepository(deps.DB))
+			}
+			userStoreProvider = sqlite
 			slog.Info("user store initialized", "backend", "sqlite", "max_open", poolConfig.MaxOpen)
 		default: // "postgres"
-			userStoreProvider = pgstore.NewPostgresProvider(deps.DB)
+			// The stores judge a setting edit on the effective value the
+			// settings routes answer, administrator defaults included.
+			userStoreProvider = pgstore.NewPostgresProvider(deps.DB).WithAdminDefaults(adminDefaults)
 			slog.Info("user store initialized", "backend", "postgres")
 		}
 		defer func() { _ = userStoreProvider.Close() }()
@@ -2984,6 +3001,7 @@ func main() {
 		)
 		userStoreProvider = notifications.WrapUserStoreProvider(userStoreProvider, notificationSystem)
 		deps.Notifications = notificationSystem
+		deps.ProfileEditsWaker = notificationSystem.WakeProfileSetDevices
 		if pluginService != nil {
 			notificationSystem.SetPluginChannelHost(pluginChannelHost{plugins: pluginService})
 		}
@@ -3062,12 +3080,17 @@ func main() {
 			slog.Warn("redis client init failed; node delivery will not keep playback sessions alive", "error", deliveryRedisErr)
 		} else if deliveryRedisClient != nil {
 			defer func() { _ = cache.CloseRedisClient(deliveryRedisClient) }()
-			sessionMgr.SetDeliveryActivityReader(func(ctx context.Context, sessions []playback.Session) (map[string]time.Time, error) {
+			sessionMgr.SetDeliveryActivityReader(func(ctx context.Context, sessions []playback.Session) (map[string]playback.NodeDelivery, error) {
 				ids := make([]string, len(sessions))
 				for i := range sessions {
 					ids[i] = sessions[i].ID
 				}
-				return nodesessions.RecentDeliveries(ctx, deliveryRedisClient, ids)
+				recent, err := nodesessions.RecentDeliveries(ctx, deliveryRedisClient, ids)
+				deliveries := make(map[string]playback.NodeDelivery, len(recent))
+				for id, delivery := range recent {
+					deliveries[id] = playback.NodeDelivery(delivery)
+				}
+				return deliveries, err
 			})
 		}
 	}
@@ -3529,9 +3552,14 @@ func main() {
 	// shares one budget per profile even with ratelimit.backend at its memory
 	// default, and is process-local only on a Redis-less deployment.
 	deps.ProfilePINAttempts = ratelimit.NewProfilePINAttemptLimiter(apiRedisClient)
+	// A session another app's key opened counts its PIN attempts apart, on
+	// the same terms.
+	deps.GrantedAppPINAttempts = ratelimit.NewGrantedAppPINAttemptLimiter(apiRedisClient)
 	// The Quick Connect code budget per account follows the same rule, and
 	// the native approval routes and Jellyfin's Authorize share it.
 	deps.QuickConnectCodeAttempts = ratelimit.NewQuickConnectCodeAttemptLimiter(apiRedisClient)
+	// So does the wrong-secret budget of each pre-approved device sign-in.
+	deps.DevicePreapprovalAttempts = ratelimit.NewDevicePreapprovalAttemptLimiter(apiRedisClient)
 	// The per-name password sign-in budget follows the same rule. One
 	// limiter serves the native, Jellyfin and Audiobookshelf auth services,
 	// so no listener gets its own allowance.
@@ -3893,6 +3921,9 @@ func main() {
 		}
 		maintenanceSteps = append(maintenanceSteps, tasks.NewActivityLogCleanupTask(deps.DB, settingsRepo, activityPM))
 		taskMgr.Register(tasks.NewOperationalLogCleanupTask(deps.DB, settingsRepo, opsPM))
+		// Registered on its own, not as a maintenance step, so its hourly
+		// trigger applies: challenges live two minutes.
+		taskMgr.Register(tasks.NewAppKeyChallengeCleanupTask(auth.NewKeyChallenges(deps.DB), auth.NewAppKeyRepository(deps.DB)))
 		taskMgr.Register(tasks.NewSummarizeAPIUsageTask(deps.APIUsage))
 		maintenanceSteps = append(maintenanceSteps,
 			tasks.NewTaskHistoryCleanupTask(historyRepo, settingsRepo),
@@ -4663,6 +4694,7 @@ func main() {
 			ClientIPResolver:     ipResolver,
 			IngressTokens:        networkAccess.Registry,
 			ActivityLogWriter:    deps.ActivityLogWriter,
+			ProfileEditsWaker:    deps.ProfileEditsWaker,
 			NodeID:               deps.NodeID,
 			StreamTelemetry:      streamTelemetryRegistry,
 			NodePlanner:          deps.NodePlanner,

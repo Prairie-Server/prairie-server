@@ -20,6 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/bookid"
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/metadata"
 	"github.com/prairie-server/prairie-server/internal/models"
@@ -1014,7 +1015,7 @@ func filterMangaProviderIDs(providerIDs map[string]string) map[string]string {
 			continue
 		}
 		provider = strings.ToLower(provider)
-		if isMangaASINProvider(provider) || isInternalMangaProvider(provider) {
+		if bookid.IsASINProvider(provider) || isInternalMangaProvider(provider) {
 			continue
 		}
 		filtered[provider] = providerID
@@ -1052,12 +1053,7 @@ func normalizeMangaStatus(raw string) string {
 	}
 }
 
-func isMangaASINProvider(provider string) bool {
-	normalized := strings.ReplaceAll(strings.ReplaceAll(provider, "_", ""), "-", "")
-	return normalized == "asin" || normalized == "audibleasin"
-}
-
-// isInternalMangaProvider filters Silo-internal identity providers out of the
+// isInternalMangaProvider filters Prairie-internal identity providers out of the
 // metadata flow. The scanner stamps every manga series with a manga_series
 // identity row for idempotency; passing it to the plugin made the
 // search-skip-when-already-matched guard treat every item as matched, so
