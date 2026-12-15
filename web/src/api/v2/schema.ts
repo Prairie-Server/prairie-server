@@ -22049,18 +22049,18 @@ export interface components {
        * @example 1
        */
       id: string;
+      prairie_profile_name?: string;
+      prairie_username?: string;
       /**
        * @description Opaque identifier
        * @example 1
        */
       silo_profile_id: string;
-      prairie_profile_name?: string;
       /**
        * @description Opaque identifier
        * @example 1
        */
       silo_user_id: string;
-      prairie_username?: string;
       /**
        * @description Opaque identifier
        * @example 1
@@ -126188,16 +126188,16 @@ export interface operations {
     parameters: {
       query?: never;
       header?: {
-        /** @description Optional. When present, it must name a profile of the authenticated account. */
-        "X-Profile-Id"?: string;
-        /** @description Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked */
-        "X-Profile-Token"?: string;
         /** @description The client's stable device identifier, recorded on the login session this sign-in opens */
         "X-Prairie-Device-Id"?: string;
         /** @description Optional device name recorded on the login session (first 120 characters) */
         "X-Prairie-Device-Name"?: string;
         /** @description Optional platform recorded on the login session (first 40 characters) */
         "X-Prairie-Device-Platform"?: string;
+        /** @description Optional. When present, it must name a profile of the authenticated account. */
+        "X-Profile-Id"?: string;
+        /** @description Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked */
+        "X-Profile-Token"?: string;
       };
       path?: never;
       cookie?: never;

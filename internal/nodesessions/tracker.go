@@ -101,16 +101,16 @@ type trackedSession struct {
 // rdb may be nil, in which case all operations are no-ops.
 func NewTracker(rdb *redis.Client, nodeURL, nodeName, nodeType string) *Tracker {
 	return &Tracker{
-		rdb:       rdb,
-		nodeURL:   nodeURL,
-		nodeName:  nodeName,
-		nodeType:  nodeType,
-		nodeHash:  nodeHash(nodeURL),
-		sessions:  make(map[string]*trackedSession),
-		touched:   make(map[string]time.Time),
-		delivered: make(map[string]time.Time),
+		rdb:         rdb,
+		nodeURL:     nodeURL,
+		nodeName:    nodeName,
+		nodeType:    nodeType,
+		nodeHash:    nodeHash(nodeURL),
+		sessions:    make(map[string]*trackedSession),
+		touched:     make(map[string]time.Time),
+		delivered:   make(map[string]time.Time),
 		recentMedia: make(map[string]*recentMedia),
-		lingering: make(map[string][]byte),
+		lingering:   make(map[string][]byte),
 	}
 }
 
