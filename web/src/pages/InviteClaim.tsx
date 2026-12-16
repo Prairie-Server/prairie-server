@@ -18,6 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AuthBackground } from "@/components/auth/AuthBackground";
 import { AuthLanguagePicker } from "@/components/auth/AuthLanguagePicker";
 import { clearHouseholdSetupDone } from "@/lib/onboarding";
+import { Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { invalidEmailMessage, isValidEmail } from "@/lib/email";
 import { useLinkToken } from "@/hooks/useLinkToken";
@@ -28,7 +29,11 @@ import {
   passwordErrorMessage,
   refusedPasswordMember,
 } from "@/lib/newPassword";
+import { InviteAppJoin } from "@/components/appKeys/InviteAppJoin";
 import { useT } from "@/i18n";
+
+/** How the invitee claims the invitation: through the Prairie app or a password. */
+type JoinPath = "app" | "password";
 
 export default function InviteClaim() {
   const token = useLinkToken();
@@ -72,6 +77,8 @@ function ClaimForm({ token }: { token: string }) {
   // was created and the invitation is unspent, so the invitee can try again.
   const [refusal, setRefusal] = useState<string | null>(null);
   const [createdUsername, setCreatedUsername] = useState<string | null>(null);
+  // The path the invitee picked; null until they pick, when both are offered.
+  const [picked, setPicked] = useState<JoinPath | null>(null);
   const busy = useRef(false);
   const lifetime = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -149,18 +156,17 @@ function ClaimForm({ token }: { token: string }) {
   }
 
   const invitation = lookup.data;
+  // The lookup says which paths this server offers; with local passwords off
+  // it offers neither, and the page says why.
+  const appJoin = invitation.app_join && invitation.acceptance_available;
+  const joinOff = !invitation.password_join && !invitation.app_join;
+  const path: JoinPath | "choose" = !appJoin
+    ? "password"
+    : !invitation.password_join
+      ? "app"
+      : (picked ?? "choose");
   // Shown under the confirmation field while the two differ.
   const mismatched = confirmPassword !== "" && password !== confirmPassword;
-
-  // Upstream leads this page with an "open in the app" button on Android.
-  // Deliberately not rendered here: prairie-android registers the prairie://
-  // scheme for the device, item, play and downloads hosts only, with no invite
-  // handling anywhere in that repo. The button would fire a link the installed
-  // app cannot answer, and a custom-scheme miss surfaces an OS error rather
-  // than falling through — worse than not offering it.
-  //
-  // lib/appDeepLink.ts already emits the correct prairie://invite URL, so
-  // enabling this is a one-line change once the app registers the host.
 
   function reloadLookup() {
     if (busy.current) return;
@@ -196,6 +202,7 @@ function ClaimForm({ token }: { token: string }) {
       busy.current ||
       recovery ||
       localLoginDisabled ||
+      !invitation.password_join ||
       createdUsername ||
       !invitation.acceptance_available ||
       getAccessToken()
@@ -290,7 +297,7 @@ function ClaimForm({ token }: { token: string }) {
     <div className="auth-shell">
       <AuthBackground />
       <AuthLanguagePicker />
-      <Card className="auth-card glass panel-border w-full max-w-sm border-0">
+      <Card className="auth-card glass panel-border w-full max-w-sm border-0 wrap-anywhere">
         <CardHeader>
           {invitation.inviter_name && (
             <p className="text-muted-foreground font-mono text-[0.6875rem] font-semibold tracking-[0.1em] uppercase">
@@ -301,9 +308,11 @@ function ClaimForm({ token }: { token: string }) {
             {t("web.auth.invite.title", { server: invitation.server_name })}
           </CardTitle>
           <CardDescription className="mt-2 text-sm leading-6">
-            {invitation.email_required
-              ? t("web.auth.invite.descriptionEmailRequired")
-              : t("web.auth.invite.description")}
+            {appJoin && path !== "password"
+              ? t("web.auth.invite.descriptionWithApp")
+              : invitation.email_required
+                ? t("web.auth.invite.descriptionEmailRequired")
+                : t("web.auth.invite.description")}
           </CardDescription>
           {invitation.note && (
             <blockquote className="border-border mt-4 border-s-2 py-1 ps-3 text-sm leading-relaxed">
@@ -317,7 +326,54 @@ function ClaimForm({ token }: { token: string }) {
           )}
         </CardHeader>
         <CardContent>
-          {createdUsername ? (
+          {joinOff ? (
+            <p role="alert">
+              {invitation.inviter_name
+                ? t("web.auth.invite.localLoginDisabled", { inviter: invitation.inviter_name })
+                : t("web.auth.invite.localLoginDisabledNoInviter")}
+            </p>
+          ) : path === "choose" ? (
+            <div className="space-y-3">
+              <Button
+                type="button"
+                size="lg"
+                className="h-auto min-h-12 w-full text-base font-semibold whitespace-normal"
+                onClick={() => setPicked("app")}
+              >
+                <Smartphone className="me-2 h-5 w-5" /> {t("web.auth.invite.joinWithApp")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-auto min-h-9 w-full whitespace-normal"
+                onClick={() => setPicked("password")}
+              >
+                {t("web.auth.invite.usePassword")}
+              </Button>
+            </div>
+          ) : path === "app" ? (
+            <div className="space-y-4">
+              <InviteAppJoin
+                token={token}
+                invitation={invitation}
+                onDisabled={() => {
+                  // A restart may have closed enrollment since the lookup.
+                  // Keep this invitation usable without spending it again.
+                  setLookup({ data: { ...invitation, app_join: false }, pending: false });
+                }}
+              />
+              {invitation.password_join && (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-auto min-h-9 w-full whitespace-normal"
+                  onClick={() => setPicked("password")}
+                >
+                  {t("web.auth.invite.usePassword")}
+                </Button>
+              )}
+            </div>
+          ) : createdUsername ? (
             <div role="status" className="space-y-4">
               <p>{t("web.auth.invite.created", { username: createdUsername })}</p>
               <Button asChild className="w-full">
@@ -435,6 +491,16 @@ function ClaimForm({ token }: { token: string }) {
                     : t("web.auth.createAccount")}
                 </Button>
               </form>
+              {appJoin && !submitting && !recovery && !localLoginDisabled && (
+                <Button
+                  type="button"
+                  variant="link"
+                  className="mt-2 h-auto min-h-9 w-full whitespace-normal"
+                  onClick={() => setPicked("app")}
+                >
+                  {t("web.auth.invite.joinWithAppInstead")}
+                </Button>
+              )}
             </>
           )}
           <p className="text-muted-foreground mt-4 text-center text-sm">

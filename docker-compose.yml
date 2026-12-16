@@ -57,6 +57,7 @@ services:
       JF_PORT: "8096"
       ABS_PORT: "13378"
       PRAIRIE_NET_DIRECT_UDP_PORT: ${PRAIRIE_NET_DIRECT_UDP_PORT:-8094}
+      PRAIRIE_SYNC_ENABLED: ${PRAIRIE_SYNC_ENABLED:-false}
       # The account that runs Prairie, owns /config/prairie, and reads the media.
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}

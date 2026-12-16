@@ -1,0 +1,20 @@
+{
+  "revision": "1b13895aa0a4e58a0b4ad7024453b94eebfd59d856d66a4702b3153e99244448",
+  "state": "available",
+  "protocol": "prairie-sync-v1",
+  "server_id": "3f2a9d5e-6b1c-4c7e-9a0d-2f4b8c1e7a35",
+  "introduce": true,
+  "sign_in": true,
+  "enroll": true,
+  "app_codes": true,
+  "grants": true,
+  "sign_in_links": true,
+  "profile_set": true,
+  "profile_set_v2": true,
+  "signature_suites": [
+    "ES256"
+  ],
+  "sealed_reply_suites": [
+    "P256-HKDF-SHA256-AES256GCM"
+  ]
+}

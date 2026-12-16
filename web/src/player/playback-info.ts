@@ -73,7 +73,10 @@ export function buildPlaybackInfoSections({
 }: BuildPlaybackInfoSectionsInput): PlaybackInfoSection[] {
   const videoTrack = currentSourceVersion ? pickVideoTrack(currentSourceVersion) : undefined;
   const audioTrack =
-    activeAudioTrack ?? (currentSourceVersion ? pickAudioTrack(currentSourceVersion) : undefined);
+    activeAudioTrack ??
+    (currentSourceVersion
+      ? pickAudioTrack(currentSourceVersion, plan.selected_tracks.audio?.index)
+      : undefined);
   const plannerNotes = formatPlannerNotes(plan);
   const requestedSource =
     requestedVersion &&
@@ -613,8 +616,15 @@ function pickVideoTrack(version: PlayerFileVersion): PlayerVideoTrack | undefine
   return version.video_tracks?.[0];
 }
 
-function pickAudioTrack(version: PlayerFileVersion): PlayerAudioTrack | undefined {
-  return version.audio_tracks?.find((track) => track.default) ?? version.audio_tracks?.[0];
+// The track the plan plays, which is often not the file's default (an
+// original-language track over a default dub, say).
+function pickAudioTrack(
+  version: PlayerFileVersion,
+  selectedIndex?: number,
+): PlayerAudioTrack | undefined {
+  const tracks = version.audio_tracks;
+  if (selectedIndex != null && tracks?.[selectedIndex]) return tracks[selectedIndex];
+  return tracks?.find((track) => track.default) ?? tracks?.[0];
 }
 
 function displayValue(value?: string): string {

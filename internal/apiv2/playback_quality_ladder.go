@@ -39,7 +39,7 @@ type PlaybackQualityLadderOutput struct {
 // client renders the same rungs instead of keeping its own drifting copy. It
 // answers from the build alone, so it needs no profile and no service.
 func registerPlaybackQualityLadder(reg *Registry) {
-	op := Operation{Operation: humaOp(http.MethodGet, Prefix+"/playback/quality-ladder", opGetPlaybackQualityLadder, playbackTag, "Read the transcode quality ladder clients render in their quality picker, optionally limited to a source height."), Class: ClassAuthenticated}
+	op := Operation{Operation: humaOp(http.MethodGet, Prefix+"/playback/quality-ladder", opGetPlaybackQualityLadder, playbackTag, "Read the transcode quality ladder clients render in their quality picker, optionally limited to a source height."), Class: ClassAuthenticated, Origins: grantedPlayback}
 	Register(reg, op, func(_ context.Context, in *PlaybackQualityLadderInput) (*PlaybackQualityLadderOutput, error) {
 		options := playback.QualityOptionsFor(in.SourceHeight)
 		body := PlaybackQualityLadder{Rungs: mapSlice(options.Rungs, func(r playback.QualityRung) PlaybackQualityRung { return PlaybackQualityRung(r) }), Modes: append([]string{}, options.Modes...), SourceHeight: options.SourceHeight}

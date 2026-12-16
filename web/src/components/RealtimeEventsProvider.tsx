@@ -74,6 +74,7 @@ import {
   historyImportKeys,
   libraryKeys,
   notInterestedKeys,
+  recKeys,
   requestKeys,
   sectionKeys,
 } from "@/hooks/queries/keys";
@@ -1203,6 +1204,7 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
     };
     let closedByEffect = false;
     let activeSocket: WebSocket | null = null;
+    let reconnectingAfterAccessChange = false;
     // Reconnects since a socket last got its hello; the wait grows with it.
     let reconnectFailures = 0;
 
@@ -1215,6 +1217,7 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
 
     // retryAfterMs is a refused mint's Retry-After, when it sent one.
     const scheduleReconnect = (retryAfterMs = 0) => {
+      if (reconnectFailures > 0) reconnectingAfterAccessChange = false;
       if (closedByEffect || reconnectTimerRef.current !== undefined) {
         return;
       }
@@ -1276,6 +1279,7 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
       const handleAccessChanged = () => {
         if (accessChangeHandled) return;
         accessChangeHandled = true;
+        reconnectingAfterAccessChange = true;
         invalidateAccessDependentState(queryClient, {
           allowDashboardRefetch: allowDashboardRealtimeUpdatesRef.current,
         });
@@ -1288,6 +1292,16 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
         if (closedByEffect || socketRef.current !== socket || !authorityActive()) {
           return;
         }
+        // An access change already discarded the old rows and started a read.
+        // Let that first read finish. Other reconnects can have missed a change.
+        void queryClient.resetQueries({
+          queryKey: recKeys.discover(),
+          predicate: (query) =>
+            !reconnectingAfterAccessChange ||
+            query.state.fetchStatus !== "fetching" ||
+            query.state.data !== undefined,
+        });
+        reconnectingAfterAccessChange = false;
         updateConnectionState("live");
       };
 

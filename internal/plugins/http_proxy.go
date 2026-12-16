@@ -9,14 +9,18 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 
+	"golang.org/x/net/http/httpguts"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	pluginv1 "github.com/prairie-server/prairie-plugin-sdk/pkg/pluginproto/prairie/plugin/v1"
 
 	"github.com/prairie-server/prairie-server/internal/clientip"
+	"github.com/prairie-server/prairie-server/internal/httpetag"
+	"github.com/prairie-server/prairie-server/internal/httpstream"
 	"github.com/prairie-server/prairie-server/internal/pluginhost"
 )
 
@@ -222,11 +226,58 @@ func writePluginRouteResponse(w http.ResponseWriter, r *http.Request, installati
 	for key, value := range headers {
 		w.Header().Set(key, value)
 	}
+	setWebAssetValidator(w.Header(), r, status)
 	// A plugin answers with its own Content-Type; the browser must not
 	// reinterpret the body as something else (script, HTML) on Prairie's origin.
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(status)
 	_, _ = w.Write(response.GetBody())
+}
+
+// A plugin's strong tag names its original bytes. Keep the opaque value for
+// If-None-Match, but let the listener negotiate a coding under a weak tag.
+// A 304 can omit Content-Type and needs the same Vary as the negotiated 200.
+func setWebAssetValidator(h http.Header, r *http.Request, status int) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead ||
+		status != http.StatusOK && status != http.StatusNotModified ||
+		r.Header.Get("Range") != "" || r.Header.Get("If-Range") != "" ||
+		httpguts.HeaderValuesContainsToken(h.Values("Cache-Control"), "no-transform") ||
+		httpguts.HeaderValuesContainsToken(r.Header.Values("Cache-Control"), "no-transform") {
+		return
+	}
+	media, _, _ := strings.Cut(h.Get("Content-Type"), ";")
+	media = strings.ToLower(strings.TrimSpace(media))
+	if !matchesWebAsset(path.Ext(r.URL.Path), media, status) {
+		return
+	}
+	if tag, err := httpetag.Parse(strings.TrimSpace(h.Get("ETag"))); err == nil && !tag.Weak {
+		tag.Weak = true
+		// A route ending in .js can also return JSON. Without a media
+		// type, only weaken a tag the client already received as weak.
+		if media == "" {
+			tags, _, _ := httpetag.ParseList(r.Header.Get("If-None-Match"))
+			if !slices.Contains(tags, tag) {
+				return
+			}
+		}
+		h.Set("ETag", tag.String())
+	}
+	if status == http.StatusNotModified {
+		httpstream.AddVary(h, "Accept-Encoding")
+	}
+}
+
+func matchesWebAsset(ext, media string, status int) bool {
+	omitted := status == http.StatusNotModified && media == ""
+	switch strings.ToLower(ext) {
+	case ".wasm":
+		return omitted || media == "application/wasm"
+	case ".js", ".mjs":
+		return omitted || media == "text/javascript" || media == "application/javascript" || media == "application/x-javascript"
+	case ".css":
+		return omitted || media == "text/css"
+	}
+	return false
 }
 
 // pluginRPCMaxMessageBytes is the gRPC default receive limit (4 MiB). The

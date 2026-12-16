@@ -37,8 +37,8 @@ func (f *fakeRows) CommandTag() pgconn.CommandTag                { return pgconn
 func (f *fakeRows) FieldDescriptions() []pgconn.FieldDescription { return nil }
 func (f *fakeRows) Values() ([]any, error)                       { return nil, nil }
 func (f *fakeRows) RawValues() [][]byte                          { return nil }
+func (f *fakeRows) TypeMap() *pgtype.Map                         { return pgtype.NewMap() }
 func (f *fakeRows) Conn() *pgx.Conn                              { return nil }
-func (f *fakeRows) TypeMap() *pgtype.Map                         { return nil }
 
 type capturedExec struct {
 	args []any

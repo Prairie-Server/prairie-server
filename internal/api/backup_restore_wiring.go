@@ -14,6 +14,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/adminjob"
 	"github.com/prairie-server/prairie-server/internal/api/handlers"
+	"github.com/prairie-server/prairie-server/internal/auth"
 	"github.com/prairie-server/prairie-server/internal/backup"
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/models"
@@ -124,6 +125,12 @@ func applyRestoredSettings(ctx context.Context, tx pgx.Tx, admin *handlers.Admin
 			guard = func(s handlers.AdminSettingsSnapshot) error { return check(s.Stored) }
 		}
 		result, publish, err := admin.ApplyAdminSettingsInTx(ctx, tx, rest, guard)
+		if errors.Is(err, auth.ErrOwnershipChanging) {
+			// The settings page's "Save again" is not what someone restoring
+			// does.
+			return nil, nil, fmt.Errorf("the server's ownership was being moved while these settings were restored; "+
+				"restore them again once the move has finished: %w", auth.ErrOwnershipChanging)
+		}
 		if err != nil {
 			return nil, nil, err
 		}

@@ -86,7 +86,7 @@ function AudiobookAxisTabs({
     <div
       role="radiogroup"
       aria-label={t("web.library.browse.axisLabel")}
-      className="surface-panel inline-flex max-w-full [scrollbar-width:none] items-center gap-1 overflow-x-auto rounded-full p-1 [&::-webkit-scrollbar]:hidden"
+      className="surface-panel inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {AUDIOBOOK_BROWSE_AXES.map((axis) => {
         const isActive = axis === value;
@@ -472,6 +472,8 @@ export default function LibraryBrowse({
         />
       ) : (
         <div
+          // The library header reserves the same 3.5rem for the two-column
+          // rail at the end of its tab strip (app.css, .library-marquee-header).
           className={
             reservesLetterBar ? (letterBarColumns === 1 ? "pe-6 sm:pe-9" : "pe-14") : undefined
           }
