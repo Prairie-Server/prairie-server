@@ -136,9 +136,10 @@ test-go: embed-stub
 # DATABASE_URL=<url> SECRET_KEY=<32+ chars> go run ./cmd/prairie/ --migrate-only.
 DB_PINS := scripts/ci/db-pins.txt
 DB_CONTRACTS := scripts/ci/db-contracts.txt
+DB_PINS_SHARD ?= all
 test-db-pins: embed-stub
 	PRAIRIE_SUBTITLE_STORAGE_TEST_DATABASE_URL="$${PRAIRIE_SUBTITLE_STORAGE_TEST_DATABASE_URL:-$$PRAIRIE_TEST_DATABASE_URL}" \
-		go run ./scripts/ci/dbpins -list $(DB_PINS) -list $(DB_CONTRACTS)
+		go run ./scripts/ci/dbpins -list $(DB_PINS) -list $(DB_CONTRACTS) -shard "$(DB_PINS_SHARD)"
 
 .PHONY: test-db-contracts
 # Existing database boundary tests own assertions retired from unit tests.
