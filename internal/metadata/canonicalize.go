@@ -130,7 +130,7 @@ func (s *MetadataService) reanchorContentID(
 // to a new, currently-free id. With withSeriesChildren it also moves the
 // series' season and episode ids that were composed from `from` to the same
 // composition under `to` (see seriesChildRenames). FK children follow via ON
-// UPDATE CASCADE; prairie_rename_content_ids also sweeps the unconstrained soft
+// UPDATE CASCADE; silo_rename_content_ids also sweeps the unconstrained soft
 // references. Everything moves in one transaction.
 func (s *MetadataService) renameContentID(ctx context.Context, from, to string, withSeriesChildren bool) error {
 	if s.dbPool == nil {
@@ -174,7 +174,7 @@ func (s *MetadataService) renameContentID(ctx context.Context, from, to string, 
 	if err != nil {
 		return fmt.Errorf("rename content_id %s -> %s: %w", from, to, err)
 	}
-	if _, err := tx.Exec(ctx, `SELECT prairie_rename_content_ids($1, $2)`, sources, targets); err != nil {
+	if _, err := tx.Exec(ctx, `SELECT silo_rename_content_ids($1, $2)`, sources, targets); err != nil {
 		return fmt.Errorf("rename content_id %s -> %s: %w", from, to, err)
 	}
 	if err := catalog.EnqueueSearchIndexRename(ctx, tx, from, to); err != nil {
