@@ -188,7 +188,7 @@ func TestLocalSidecarRepositoryDB(t *testing.T) {
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `DELETE FROM media_items WHERE content_id = $1`, renamed)
 	})
-	exec(`SELECT prairie_rename_content_ids($1::text[], $2::text[])`, []string{series}, []string{renamed})
+	exec(`SELECT silo_rename_content_ids($1::text[], $2::text[])`, []string{series}, []string{renamed})
 	if moved, err := repo.Get(ctx, folderID, RefreshTargetItem, []string{renamed}); err != nil || moved[renamed].Fingerprint != "fp2" || moved[renamed].ItemID != renamed {
 		t.Fatalf("records after rename = %+v, %v", moved, err)
 	}

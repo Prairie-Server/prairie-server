@@ -320,7 +320,7 @@ func (r *NextUpRepository) listNextUpBatch(
 // available_at only for an episode that arrived after its library's first
 // full scan and whose file is new, so initial scans, imported history, late
 // metadata matches and files that come back never move a series; an episode
-// that lands later does. A content-ID merge (prairie_rename_content_ids) can
+// that lands later does. A content-ID merge (silo_rename_content_ids) can
 // give a row an earlier available_at from a row it absorbed, which is no
 // longer a release time, so the two must still match.
 const nextUpReleaseLateral = `LEFT JOIN LATERAL (

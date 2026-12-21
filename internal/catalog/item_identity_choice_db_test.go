@@ -40,7 +40,7 @@ func TestIdentityChoiceSurvivesUpsertAndRenameDB(t *testing.T) {
 		t.Fatalf("IdentityChosen after upsert = %v, %v; want true", chosen, err)
 	}
 
-	if _, err := pool.Exec(ctx, `SELECT prairie_rename_content_ids($1, $2)`, []string{contentID}, []string{renamed}); err != nil {
+	if _, err := pool.Exec(ctx, `SELECT silo_rename_content_ids($1, $2)`, []string{contentID}, []string{renamed}); err != nil {
 		t.Fatalf("rename: %v", err)
 	}
 	if chosen, err := repo.IdentityChosen(ctx, renamed); err != nil || !chosen {
