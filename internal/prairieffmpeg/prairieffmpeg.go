@@ -30,7 +30,7 @@ const MacOSArchiveURL = "https://github.com/Prairie-Server/prairie-ffmpeg/releas
 
 // MacOSArchiveSHA256 is the tarball's SHA-256, from the release's
 // SHA256SUMS.txt.
-const MacOSArchiveSHA256 = "8d4de17e535333b12b824a8445fe65a7f63ed37eb136c3d0954221caf8d655a4"
+const MacOSArchiveSHA256 = "8f8b3cd8fea579e0f0aefb455b124c862df57ea08baa15bcc05195e3497c7dcc"
 
 // maxArchiveBytes and maxUnpackedBytes bound the download and what it unpacks
 // to; the release is a few tens of MB either way.
