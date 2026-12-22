@@ -64,7 +64,7 @@ const REQUIRED_ACCOUNT = [{ key: "account", title: "Account", json_schema: "{}",
 
 describe("pluginPresentation", () => {
   it("encodes plugin IDs into page paths", () => {
-    expect(pluginPagePath("silo.mdblist")).toBe("/admin/plugins/silo.mdblist");
+    expect(pluginPagePath("prairie.mdblist")).toBe("/admin/plugins/prairie.mdblist");
     expect(pluginPagePath("a/b?c#d")).toBe("/admin/plugins/a%2Fb%3Fc%23d");
     expect(pluginPagePath("silo.example", { repositoryId: 7, version: "2.0+beta" })).toBe(
       "/admin/plugins/silo.example?repository=7&version=2.0%2Bbeta",

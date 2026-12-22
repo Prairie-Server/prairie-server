@@ -123,9 +123,9 @@ const PRESENTATION = {
   description_markdown: "Fills in ratings other providers leave empty.",
   setup_markdown: "Create a **free API key**, then add it below. <script>alert(1)</script>",
   homepage_url: "",
-  source_url: "https://github.com/Silo-Server/silo-plugin-metadata-mdblist",
+  source_url: "https://github.com/Prairie-Server/prairie-plugin-metadata-mdblist",
   support_url: "",
-  changelog_url: "https://github.com/Silo-Server/silo-plugin-metadata-mdblist/releases",
+  changelog_url: "https://github.com/Prairie-Server/prairie-plugin-metadata-mdblist/releases",
   publisher_name: "Prairie",
   publisher_url: "",
   license_spdx: "AGPL-3.0-only",
@@ -135,7 +135,7 @@ function makeInstallation(overrides: Partial<PluginInstallation> = {}): PluginIn
   return {
     id: 7,
     repository_id: 1,
-    plugin_id: "silo.mdblist",
+    plugin_id: "prairie.mdblist",
     version: "0.1.0",
     install_path: "/plugins/mdblist",
     enabled: true,
@@ -171,7 +171,7 @@ function makeInstallation(overrides: Partial<PluginInstallation> = {}): PluginIn
 function makeCatalogEntry(overrides: Partial<PluginCatalogEntry> = {}): PluginCatalogEntry {
   return {
     repository_id: 1,
-    plugin_id: "silo.manga-metadata",
+    plugin_id: "prairie.manga-metadata",
     version: "0.1.1",
     archive_url: "https://example.com/manga",
     source_kind: "prairie",
@@ -199,7 +199,7 @@ function LocationProbe() {
   return <p data-testid="location">{`${location.pathname}${location.search}`}</p>;
 }
 
-function renderPage(pluginID = "silo.mdblist", search = "") {
+function renderPage(pluginID = "prairie.mdblist", search = "") {
   return render(
     <MemoryRouter initialEntries={[`/admin/plugins/${encodeURIComponent(pluginID)}${search}`]}>
       <Routes>
@@ -326,7 +326,7 @@ describe("AdminPluginDetail", () => {
       }),
     ]);
     catalogQuery = query([
-      makeCatalogEntry({ plugin_id: "silo.mdblist", repository_name: "Prairie plugins" }),
+      makeCatalogEntry({ plugin_id: "prairie.mdblist", repository_name: "Prairie plugins" }),
     ]);
     renderPage();
     expect(screen.queryByText("Prairie plugins")).not.toBeInTheDocument();

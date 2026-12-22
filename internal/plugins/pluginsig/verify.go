@@ -59,7 +59,7 @@ type Policy struct {
 	// GitHub Actions workflow.
 	SignerIdentity string
 	// SourceRepository is the exact Source Repository URI the certificate
-	// must carry, such as https://github.com/Prairie-Server/silo-plugin-metadata-tmdb.
+	// must carry, such as https://github.com/Prairie-Server/prairie-plugin-metadata-tmdb.
 	SourceRepository string
 	// SourceRef is the exact Source Repository Ref, such as refs/tags/v1.2.3.
 	SourceRef string
