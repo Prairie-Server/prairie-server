@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	tmdbRepo    = "https://github.com/Prairie-Server/silo-plugin-metadata-tmdb"
+	tmdbRepo    = "https://github.com/Prairie-Server/prairie-plugin-metadata-tmdb"
 	tmdbVersion = "1.2.3"
 )
 

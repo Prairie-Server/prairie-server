@@ -18,7 +18,7 @@ import (
 
 const (
 	tmdbID      = "prairie.tmdb"
-	tmdbRepoURL = "https://github.com/Prairie-Server/silo-plugin-metadata-tmdb"
+	tmdbRepoURL = "https://github.com/Prairie-Server/prairie-plugin-metadata-tmdb"
 	thirdRepo   = "https://github.com/someone/prairie-plugin-example"
 )
 
