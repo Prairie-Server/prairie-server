@@ -493,7 +493,7 @@ func (s *Service) ScanTuner(ctx context.Context, tunerID string) error {
 	if err != nil {
 		return err
 	}
-	s.finishReleasedSessions(ctx, released, "livetv released session on encrypted channel")
+	s.finishReleasedSessions(ctx, released, "channel encrypted")
 	return nil
 }
 
@@ -1526,15 +1526,15 @@ func (s *Service) ReclaimStaleSessions(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	s.finishReleasedSessions(ctx, released, "livetv reclaimed stale session")
+	s.finishReleasedSessions(ctx, released, "stale")
 	return len(released), nil
 }
 
 // finishReleasedSessions tears down what the server still holds for sessions
 // the store has already marked released.
-func (s *Service) finishReleasedSessions(ctx context.Context, released []LiveSession, message string) {
+func (s *Service) finishReleasedSessions(ctx context.Context, released []LiveSession, reason string) {
 	for _, session := range released {
-		slog.InfoContext(ctx, message,
+		slog.InfoContext(ctx, "livetv released session", "reason", reason,
 			"session_id", session.ID, "channel_id", session.ChannelID, "tuner_index", session.TunerIndex)
 		s.stopBridge(ctx, session.PlaybackSessionID)
 		s.forgetTouch(session)
