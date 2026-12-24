@@ -62,11 +62,14 @@ export default function LiveTV() {
   // Legacy deep-link from older On now cards: send straight into the watch player.
   useEffect(() => {
     if (!shouldAutoWatch || !channelFromUrl) return;
-    if (channels.length > 0 && !channels.some((ch) => ch.id === channelFromUrl)) return;
+    // Wait for the lineup: an encrypted channel must stay on this page.
+    if (channelsQuery.isLoading) return;
+    const target = channels.find((ch) => ch.id === channelFromUrl);
+    if (channels.length > 0 && (!target || target.encrypted)) return;
     void navigate(buildLiveWatchHref(channelFromUrl, "/livetv"), {
       replace: true,
     });
-  }, [shouldAutoWatch, channelFromUrl, channels, navigate]);
+  }, [shouldAutoWatch, channelFromUrl, channels, channelsQuery.isLoading, navigate]);
 
   // Refresh the guide window periodically so "now" stays accurate.
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -297,6 +300,7 @@ function ChannelListRow({
                 </span>
                 <span className="truncate">{channel.callsign || channel.name}</span>
                 {channel.hd ? <Badge variant="outline">HD</Badge> : null}
+                {channel.encrypted ? <Badge variant="outline">Encrypted</Badge> : null}
               </p>
               <p className="text-muted-foreground truncate text-xs">
                 {slot.now?.title ?? "No guide data"}
@@ -311,7 +315,7 @@ function ChannelListRow({
           </div>
         </button>
         <div className="flex flex-wrap gap-2 sm:shrink-0">
-          <Button type="button" size="sm" onClick={onWatch}>
+          <Button type="button" size="sm" disabled={channel.encrypted} onClick={onWatch}>
             <Play />
             Watch
           </Button>
@@ -319,7 +323,7 @@ function ChannelListRow({
             type="button"
             size="sm"
             variant="outline"
-            disabled={!slot.now || recordBusy}
+            disabled={channel.encrypted || !slot.now || recordBusy}
             onClick={() => slot.now && onRecordNow(slot.now.id)}
           >
             <Circle />
@@ -329,7 +333,7 @@ function ChannelListRow({
             type="button"
             size="sm"
             variant="outline"
-            disabled={!slot.next || recordBusy}
+            disabled={channel.encrypted || !slot.next || recordBusy}
             onClick={() => slot.next && onRecordNext(slot.next.id)}
           >
             <Circle />

@@ -1156,12 +1156,13 @@ func (s *memoryStore) ReplaceChannelsForTuner(_ context.Context, tunerID string,
 			existing[channelKey(ch.Number, ch.Callsign, ch.StreamURL)] = ch
 		}
 	}
+	matches := matchExistingChannels(existing, channels)
 	kept := map[string]struct{}{}
 	for i := range channels {
 		ch := channels[i]
 		ch.TunerID = tunerID
-		key := channelKey(ch.Number, ch.Callsign, ch.StreamURL)
-		if prev, ok := existing[key]; ok {
+		if key, ok := matches[i]; ok {
+			prev := existing[key]
 			ch.ID = prev.ID
 			ch.NumberOverride = prev.NumberOverride
 			ch.Enabled = prev.Enabled

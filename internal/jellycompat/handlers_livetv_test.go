@@ -322,6 +322,16 @@ func TestLiveTVHandleChannelsMapping(t *testing.T) {
 	}
 }
 
+func TestLiveTVEncryptedChannelIsNotPlayable(t *testing.T) {
+	t.Parallel()
+	h := newTestLiveTVHandler(newLivetvTestStore())
+	open := h.channelDTO(livetv.Channel{ID: "ch1", Number: "133.1", Name: "Open", Enabled: true})
+	locked := h.channelDTO(livetv.Channel{ID: "ch2", Number: "104.1", Name: "Locked", Enabled: true, Encrypted: true})
+	if open.PlayAccess != "Full" || locked.PlayAccess != "None" {
+		t.Fatalf("PlayAccess open=%q locked=%q, want Full/None", open.PlayAccess, locked.PlayAccess)
+	}
+}
+
 func TestLiveTVHandlePrograms(t *testing.T) {
 	t.Parallel()
 	store := newLivetvTestStore()

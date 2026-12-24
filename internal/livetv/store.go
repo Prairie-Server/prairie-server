@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -193,11 +194,12 @@ func (s *PgStore) ReplaceChannelsForTuner(ctx context.Context, tunerID string, c
 
 	// Upsert matched channels in place so programs/sessions/recordings that
 	// reference kept IDs are not CASCADE-deleted by a wipe-and-reinsert.
+	matches := matchExistingChannels(existing, channels)
 	kept := map[string]struct{}{}
 	for i := range channels {
 		ch := channels[i]
-		key := channelKey(ch.Number, ch.Callsign, ch.StreamURL)
-		if prev, ok := existing[key]; ok {
+		if key, ok := matches[i]; ok {
+			prev := existing[key]
 			ch.ID = prev.ID
 			ch.NumberOverride = prev.NumberOverride
 			ch.Enabled = prev.Enabled
@@ -209,9 +211,11 @@ func (s *PgStore) ReplaceChannelsForTuner(ctx context.Context, tunerID string, c
 			_, err := tx.Exec(ctx, `
 				UPDATE livetv_channels SET
 					number = $2, callsign = $3, name = $4, logo_url = $5, hd = $6,
-					stream_url = $7, sort_key = $8, updated_at = now()
+					stream_url = $7, sort_key = $8, video_codec = $9, audio_codec = $10,
+					encrypted = $11, updated_at = now()
 				WHERE id = $1`,
-				ch.ID, ch.Number, ch.Callsign, ch.Name, ch.LogoURL, ch.HD, ch.StreamURL, sortKey(ch.Number, i))
+				ch.ID, ch.Number, ch.Callsign, ch.Name, ch.LogoURL, ch.HD, ch.StreamURL, sortKey(ch.Number, i),
+				ch.VideoCodec, ch.AudioCodec, ch.Encrypted)
 			if err != nil {
 				return fmt.Errorf("replace channels: update: %w", err)
 			}
@@ -226,9 +230,10 @@ func (s *PgStore) ReplaceChannelsForTuner(ctx context.Context, tunerID string, c
 			ch.ID = id
 		}
 		_, err := tx.Exec(ctx, `
-			INSERT INTO livetv_channels (id, tuner_id, number, number_override, callsign, name, logo_url, hd, enabled, stream_url, guide_station_id, sort_key)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-			ch.ID, tunerID, ch.Number, ch.NumberOverride, ch.Callsign, ch.Name, ch.LogoURL, ch.HD, ch.Enabled, ch.StreamURL, ch.GuideStationID, sortKey(ch.Number, i))
+			INSERT INTO livetv_channels (id, tuner_id, number, number_override, callsign, name, logo_url, hd, enabled, stream_url, guide_station_id, sort_key, video_codec, audio_codec, encrypted)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+			ch.ID, tunerID, ch.Number, ch.NumberOverride, ch.Callsign, ch.Name, ch.LogoURL, ch.HD, ch.Enabled, ch.StreamURL, ch.GuideStationID, sortKey(ch.Number, i),
+			ch.VideoCodec, ch.AudioCodec, ch.Encrypted)
 		if err != nil {
 			return fmt.Errorf("replace channels: insert: %w", err)
 		}
@@ -248,7 +253,7 @@ func (s *PgStore) ReplaceChannelsForTuner(ctx context.Context, tunerID string, c
 }
 
 func (s *PgStore) ListChannels(ctx context.Context, tunerID string) ([]Channel, error) {
-	sqlText := `SELECT id, tuner_id, number, number_override, callsign, name, logo_url, hd, enabled, stream_url, guide_station_id FROM livetv_channels`
+	sqlText := `SELECT id, tuner_id, number, number_override, callsign, name, logo_url, hd, enabled, stream_url, guide_station_id, video_codec, audio_codec, encrypted FROM livetv_channels`
 	args := []any{}
 	if tunerID != "" {
 		sqlText += ` WHERE tuner_id = $1`
@@ -272,7 +277,7 @@ func (s *PgStore) ListChannels(ctx context.Context, tunerID string) ([]Channel, 
 }
 
 func (s *PgStore) GetChannel(ctx context.Context, id string) (*Channel, error) {
-	ch, err := scanChannel(s.db.QueryRow(ctx, `SELECT id, tuner_id, number, number_override, callsign, name, logo_url, hd, enabled, stream_url, guide_station_id FROM livetv_channels WHERE id = $1`, id))
+	ch, err := scanChannel(s.db.QueryRow(ctx, `SELECT id, tuner_id, number, number_override, callsign, name, logo_url, hd, enabled, stream_url, guide_station_id, video_codec, audio_codec, encrypted FROM livetv_channels WHERE id = $1`, id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -291,7 +296,7 @@ func (s *PgStore) UpdateChannel(ctx context.Context, id string, patch ChannelPat
 			logo_url = CASE WHEN $7::boolean THEN $8 ELSE logo_url END,
 			updated_at = now()
 		WHERE id = $1
-		RETURNING id, tuner_id, number, number_override, callsign, name, logo_url, hd, enabled, stream_url, guide_station_id`,
+		RETURNING id, tuner_id, number, number_override, callsign, name, logo_url, hd, enabled, stream_url, guide_station_id, video_codec, audio_codec, encrypted`,
 		id, patch.Enabled, patch.NumberOverride != nil, valueOrEmpty(patch.NumberOverride),
 		patch.GuideStationID != nil, valueOrEmpty(patch.GuideStationID),
 		patch.LogoURL != nil, valueOrEmpty(patch.LogoURL))
@@ -811,7 +816,8 @@ func scanTuner(row scanner) (Tuner, error) {
 func scanChannel(row scanner) (Channel, error) {
 	var ch Channel
 	var override sql.NullString
-	if err := row.Scan(&ch.ID, &ch.TunerID, &ch.Number, &override, &ch.Callsign, &ch.Name, &ch.LogoURL, &ch.HD, &ch.Enabled, &ch.StreamURL, &ch.GuideStationID); err != nil {
+	if err := row.Scan(&ch.ID, &ch.TunerID, &ch.Number, &override, &ch.Callsign, &ch.Name, &ch.LogoURL, &ch.HD, &ch.Enabled, &ch.StreamURL, &ch.GuideStationID,
+		&ch.VideoCodec, &ch.AudioCodec, &ch.Encrypted); err != nil {
 		return Channel{}, err
 	}
 	ch.NumberOverride = nullStringPtr(override)
@@ -942,6 +948,55 @@ func nonNilStringSlice(values []string) []string {
 
 func channelKey(number, callsign, streamURL string) string {
 	return strings.ToLower(strings.TrimSpace(number) + "|" + strings.TrimSpace(callsign) + "|" + strings.TrimSpace(streamURL))
+}
+
+// matchExistingChannels pairs each scanned channel with the stored row it
+// updates, keyed by index into incoming. Unpaired channels are new.
+//
+// The stream URL is part of a channel's identity, but an encrypted channel has
+// none. A broadcaster turning encryption on or off (or firmware starting to
+// report it) would otherwise look like one channel vanishing and another
+// appearing, and cascade away the row's guide mapping, logo and recordings. So
+// a second pass pairs leftovers on number and callsign when exactly one side
+// has no URL.
+func matchExistingChannels(existing map[string]Channel, incoming []Channel) map[int]string {
+	matches := make(map[int]string, len(incoming))
+	claimed := make(map[string]struct{}, len(incoming))
+	for i, ch := range incoming {
+		key := channelKey(ch.Number, ch.Callsign, ch.StreamURL)
+		if _, ok := existing[key]; ok {
+			matches[i] = key
+			claimed[key] = struct{}{}
+		}
+	}
+
+	// Sorted so a lineup with several candidate rows always picks the same one.
+	leftover := make([]string, 0, len(existing))
+	for key := range existing {
+		if _, ok := claimed[key]; !ok {
+			leftover = append(leftover, key)
+		}
+	}
+	sort.Strings(leftover)
+	for i, ch := range incoming {
+		if _, ok := matches[i]; ok {
+			continue
+		}
+		identity := channelKey(ch.Number, ch.Callsign, "")
+		for _, key := range leftover {
+			prev := existing[key]
+			if _, taken := claimed[key]; taken || channelKey(prev.Number, prev.Callsign, "") != identity {
+				continue
+			}
+			if (strings.TrimSpace(prev.StreamURL) == "") == (strings.TrimSpace(ch.StreamURL) == "") {
+				continue
+			}
+			matches[i] = key
+			claimed[key] = struct{}{}
+			break
+		}
+	}
+	return matches
 }
 
 func isUniqueViolation(err error) bool {

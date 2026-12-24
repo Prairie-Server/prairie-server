@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -33,11 +34,36 @@ type LiveRecordOpts struct {
 	InputURL   string
 	OutputPath string
 	FFmpegPath string
+	// SourceAudioCodec is the broadcast audio codec. Only "ac4" changes the
+	// recording; see buildLiveRecordArgs.
+	SourceAudioCodec string
 	// StopAt cancels the recording when reached (optional; zero = run until Close).
 	StopAt time.Time
 }
 
-// StartLiveRecord launches ffmpeg to copy InputURL into OutputPath as MPEG-TS.
+// buildLiveRecordArgs copies the broadcast untouched, except for AC-4 audio.
+// FFmpeg has no MPEG-TS mapping for AC-4: copied, it becomes an unidentified
+// data stream and the recording is silent. It is encoded to AC-3 instead, which
+// keeps 5.1 and is what every other broadcast recording carries.
+func buildLiveRecordArgs(opts LiveRecordOpts) []string {
+	args := []string{
+		"-hide_banner", "-loglevel", "error",
+		"-y",
+		"-i", opts.InputURL,
+	}
+	if strings.EqualFold(strings.TrimSpace(opts.SourceAudioCodec), "ac4") {
+		args = append(args,
+			"-map", "0:v", "-map", "0:a",
+			"-c:v", "copy",
+			"-c:a", "ac3", "-b:a", "448k",
+		)
+	} else {
+		args = append(args, "-map", "0", "-c", "copy")
+	}
+	return append(args, "-f", "mpegts", opts.OutputPath)
+}
+
+// StartLiveRecord launches ffmpeg to record InputURL into OutputPath as MPEG-TS.
 func StartLiveRecord(parent context.Context, opts LiveRecordOpts) (*LiveRecordSession, error) {
 	if opts.ID == "" {
 		return nil, errors.New("live record: id required")
@@ -64,16 +90,7 @@ func StartLiveRecord(parent context.Context, opts LiveRecordOpts) (*LiveRecordSe
 	}
 
 	bin := ResolveFFmpegPath(opts.FFmpegPath)
-	args := []string{
-		"-hide_banner", "-loglevel", "error",
-		"-y",
-		"-i", opts.InputURL,
-		"-map", "0",
-		"-c", "copy",
-		"-f", "mpegts",
-		opts.OutputPath,
-	}
-	cmd := fspath.CommandContext(ctx, bin, args...)
+	cmd := fspath.CommandContext(ctx, bin, buildLiveRecordArgs(opts)...)
 	// Own process group: Stop signals -pid to reach ffmpeg's children too.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	stderr, err := cmd.StderrPipe()

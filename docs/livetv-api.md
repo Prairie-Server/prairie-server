@@ -31,7 +31,9 @@ caller's profile; administrators may see and act on all of them.
 | `deleteLiveTVSeriesRule` | DELETE `/api/v2/livetv/series-rules/{rule_id}` | 204 | DELETE `/api/v1/livetv/series-rules/{ruleId}` |
 
 Channels never carry an upstream tuner URL; a client plays a channel by
-starting a session. The guide takes repeated `channel_id` query parameters
+starting a session. A channel with `encrypted: true` (omitted otherwise) is copy-protected: it stays
+listed with its guide, but it cannot be watched or recorded, so a client should
+label it and not offer either. The guide takes repeated `channel_id` query parameters
 (at most 500) and optional `start` and `end` (RFC 3339). It defaults to now
 through 12 hours later; `end` must be after `start` and the window at most 7
 days. Recordings filter on `status`: `scheduled`, `recording`, `completed`,
@@ -68,6 +70,15 @@ later without a contract change. Stop the session when playback ends; a
 session neither fetched nor heartbeated for `stale_after_seconds` is reclaimed.
 
 A start with no free tuner is `409 conflict`; an unknown channel is `404`.
+Starting or scheduling a recording on an encrypted channel is also
+`409 conflict`. Series rules skip encrypted channels, so an episode that also
+airs on an open channel is recorded from that one.
+
+ATSC 3.0 channels carry HEVC video and AC-4 audio. Both are always re-encoded
+for live playback (to H.264 and AAC), whatever `client_capabilities` declares.
+The one exception is a server set to always copy, which keeps the HEVC video and
+re-encodes only the audio. Recordings keep the HEVC video and store the audio as
+AC-3.
 
 ## Administrator operations
 

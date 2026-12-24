@@ -11,6 +11,17 @@ Candidates are verified over HTTP before you click **Add**. Existing tuners are 
 
 Manual add takes a single **tuner URL** (base URL or host). Prairie probes the usual `discover.json` locations, including Dispatcharr’s `/hdhr/` path, then stores the device identity and base URL from the response. You do not need a separate discover URL or device ID.
 
+## ATSC 3.0 and encrypted channels
+
+A scan stores the codecs an HDHomeRun reports for each channel and whether the
+channel is encrypted. Unencrypted ATSC 3.0 channels can be watched and recorded;
+this needs an FFmpeg build with an AC-4 decoder, which the Prairie image has.
+Encrypted channels are listed with an **Encrypted** label and cannot be played.
+
+Tuners added before this was supported need one **Rescan** from **Admin → Live TV →
+Tuners**. A channel that becomes encrypted, or stops being encrypted, also
+changes on the next scan.
+
 ## Docker: enable LAN UDP discovery
 
 Default `docker-compose.yml` runs Prairie in **bridge** networking. Bridge mode typically **cannot** send SiliconDust discovery broadcasts to your LAN, so **Discover on LAN** returns no devices (URL probe still works).

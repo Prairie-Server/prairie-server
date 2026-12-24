@@ -15,7 +15,7 @@ import { buildLiveWatchHref } from "@/lib/liveTVWatch";
 
 /**
  * Home-row teaser for currently airing Live TV programmes.
- * Hidden when the server has no enabled channels.
+ * Hidden when the server has no enabled channels it can play.
  *
  * Guide window bounds are pinned to a minute-bucketed clock so the React Query
  * key stays stable across renders (a fresh Date.now() ISO string every paint
@@ -24,7 +24,7 @@ import { buildLiveWatchHref } from "@/lib/liveTVWatch";
 export default function LiveTVOnNowRow() {
   const channelsQuery = useLiveTVChannels();
   const channels = useMemo(
-    () => (channelsQuery.data ?? []).filter((ch) => ch.enabled).slice(0, 24),
+    () => (channelsQuery.data ?? []).filter((ch) => ch.enabled && !ch.encrypted).slice(0, 24),
     [channelsQuery.data],
   );
   const channelIds = useMemo(() => channels.map((ch) => ch.id), [channels]);

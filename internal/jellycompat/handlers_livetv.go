@@ -1067,6 +1067,10 @@ func (h *LiveTVHandler) closeLiveStream(ctx context.Context, liveStreamID string
 func (h *LiveTVHandler) channelDTO(ch livetv.Channel) baseItemDTO {
 	id := h.codec.EncodeStringID(EncodedIDLiveTVChannel, ch.ID)
 	number := channelNumber(ch)
+	playAccess := "Full"
+	if ch.Encrypted {
+		playAccess = "None"
+	}
 	return baseItemDTO{
 		ID:            id,
 		ServerID:      h.serverID,
@@ -1084,7 +1088,7 @@ func (h *LiveTVHandler) channelDTO(ch livetv.Channel) baseItemDTO {
 			Key:    ch.ID,
 			ItemID: id,
 		},
-		PlayAccess: "Full",
+		PlayAccess: playAccess,
 	}
 }
 
@@ -1278,7 +1282,7 @@ func writeLiveTVCompatError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusBadRequest, "BadRequest", err.Error())
 	case errors.Is(err, livetv.ErrNoTuner):
 		writeError(w, http.StatusConflict, "Conflict", err.Error())
-	case errors.Is(err, livetv.ErrLimitExceeded):
+	case errors.Is(err, livetv.ErrLimitExceeded), errors.Is(err, livetv.ErrChannelEncrypted):
 		writeError(w, http.StatusConflict, "Conflict", err.Error())
 	case errors.Is(err, livetv.ErrNotImplemented):
 		writeError(w, http.StatusNotImplemented, "NotImplemented", err.Error())

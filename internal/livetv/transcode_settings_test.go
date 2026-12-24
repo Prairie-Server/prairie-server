@@ -10,7 +10,7 @@ func browserPlan() StreamPlan {
 }
 
 func TestSettingsForceCopy(t *testing.T) {
-	plan := TranscodeSettings{PlayMethod: PlayMethodCopy}.applyTo(browserPlan())
+	plan := TranscodeSettings{PlayMethod: PlayMethodCopy}.applyTo(browserPlan(), BroadcastSourceCodecs)
 
 	if plan.VideoCodec != "copy" || plan.AudioCodec != "copy" {
 		t.Fatalf("plan = %+v, want copy/copy", plan)
@@ -30,7 +30,7 @@ func TestSettingsForceTranscode(t *testing.T) {
 		t.Fatal("precondition: a native client should plan a copy")
 	}
 
-	plan := TranscodeSettings{PlayMethod: PlayMethodTranscode}.applyTo(nativePlan)
+	plan := TranscodeSettings{PlayMethod: PlayMethodTranscode}.applyTo(nativePlan, BroadcastSourceCodecs)
 	if plan.VideoCodec != "h264" || plan.AudioCodec != "aac" {
 		t.Fatalf("plan = %+v, want h264/aac", plan)
 	}
@@ -41,7 +41,7 @@ func TestSettingsForceTranscode(t *testing.T) {
 
 func TestSettingsAutoLeavesPlanAlone(t *testing.T) {
 	original := browserPlan()
-	plan := TranscodeSettings{PlayMethod: PlayMethodAuto}.applyTo(original)
+	plan := TranscodeSettings{PlayMethod: PlayMethodAuto}.applyTo(original, BroadcastSourceCodecs)
 
 	if plan != original {
 		t.Fatalf("plan = %+v, want %+v", plan, original)
@@ -50,21 +50,21 @@ func TestSettingsAutoLeavesPlanAlone(t *testing.T) {
 
 // An operator ceiling only ever lowers the client's request.
 func TestSettingsResolutionCeiling(t *testing.T) {
-	capped := TranscodeSettings{MaxResolution: "720p"}.applyTo(browserPlan())
+	capped := TranscodeSettings{MaxResolution: "720p"}.applyTo(browserPlan(), BroadcastSourceCodecs)
 	if capped.MaxResolution != "720p" {
 		t.Fatalf("max resolution = %q, want 720p", capped.MaxResolution)
 	}
 
 	clientWantsLess := browserPlan()
 	clientWantsLess.MaxResolution = "480p"
-	stillLess := TranscodeSettings{MaxResolution: "720p"}.applyTo(clientWantsLess)
+	stillLess := TranscodeSettings{MaxResolution: "720p"}.applyTo(clientWantsLess, BroadcastSourceCodecs)
 	if stillLess.MaxResolution != "480p" {
 		t.Fatalf("max resolution = %q, want the client's smaller 480p", stillLess.MaxResolution)
 	}
 
 	// "source" and anything at or above broadcast must not rescale.
 	for _, setting := range []string{"source", "", "1080p", "2160p"} {
-		plan := TranscodeSettings{MaxResolution: setting}.applyTo(browserPlan())
+		plan := TranscodeSettings{MaxResolution: setting}.applyTo(browserPlan(), BroadcastSourceCodecs)
 		if plan.MaxResolution != "" {
 			t.Fatalf("max resolution for %q = %q, want no scaling", setting, plan.MaxResolution)
 		}
@@ -78,7 +78,7 @@ func TestSettingsResolutionCeilingIgnoredForCopy(t *testing.T) {
 		CodecsAudio: []string{"ac3"},
 	}, BroadcastSourceCodecs)
 
-	plan := TranscodeSettings{MaxResolution: "720p"}.applyTo(nativePlan)
+	plan := TranscodeSettings{MaxResolution: "720p"}.applyTo(nativePlan, BroadcastSourceCodecs)
 	if plan.MaxResolution != "" {
 		t.Fatalf("max resolution = %q, want none on a copy session", plan.MaxResolution)
 	}

@@ -307,6 +307,7 @@ function ChannelsTab() {
                       {channel.callsign || channel.name}
                     </span>
                     {channel.hd ? <Badge variant="secondary">HD</Badge> : null}
+                    {channel.encrypted ? <Badge variant="outline">Encrypted</Badge> : null}
                     {mapped ? (
                       <Badge variant="outline">guide {channel.guide_station_id}</Badge>
                     ) : (

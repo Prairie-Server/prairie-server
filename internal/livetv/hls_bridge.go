@@ -136,6 +136,8 @@ type LiveStreamRequest struct {
 	ProfileID string
 	// Plan is the per-stream copy-or-encode decision for this client.
 	Plan StreamPlan
+	// Source is what the channel broadcasts. Blank codecs mean ATSC 1.0.
+	Source SourceCodecs
 }
 
 func (b *HLSBridge) StartLiveStream(
@@ -149,7 +151,14 @@ func (b *HLSBridge) StartLiveStream(
 		return "", "", err
 	}
 	settings := b.currentSettings(ctx)
-	plan := settings.applyTo(req.Plan)
+	source := req.Source
+	if source.Video == "" {
+		source.Video = BroadcastSourceCodecs.Video
+	}
+	if source.Audio == "" {
+		source.Audio = BroadcastSourceCodecs.Audio
+	}
+	plan := settings.applyTo(req.Plan, source)
 	if plan.VideoCodec == "" {
 		plan.VideoCodec = "copy"
 	}
@@ -182,8 +191,8 @@ func (b *HLSBridge) StartLiveStream(
 		AudioCodec:       plan.AudioCodec,
 		AudioChannels:    plan.AudioChannels,
 		TargetResolution: plan.MaxResolution,
-		SourceVideoCodec: BroadcastSourceCodecs.Video,
-		SourceAudioCodec: BroadcastSourceCodecs.Audio,
+		SourceVideoCodec: source.Video,
+		SourceAudioCodec: source.Audio,
 		HWAccel:          settings.HWAccel,
 		HWDecode:         settings.HWDecode,
 		EncoderPreset:    settings.EncoderPreset,

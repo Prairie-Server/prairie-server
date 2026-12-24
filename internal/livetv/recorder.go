@@ -107,6 +107,9 @@ func (r *Recorder) startRecording(ctx context.Context, rec *Recording) error {
 	if err != nil {
 		return err
 	}
+	if ch != nil && ch.Encrypted {
+		return ErrChannelEncrypted
+	}
 	if ch == nil || strings.TrimSpace(ch.StreamURL) == "" {
 		return fmt.Errorf("channel stream unavailable")
 	}
@@ -116,11 +119,12 @@ func (r *Recorder) startRecording(ctx context.Context, rec *Recording) error {
 
 	outPath := r.outputPath(rec)
 	sess, err := playback.StartLiveRecord(ctx, playback.LiveRecordOpts{
-		ID:         rec.ID,
-		InputURL:   ch.StreamURL,
-		OutputPath: outPath,
-		FFmpegPath: r.ffmpegPath,
-		StopAt:     rec.Stop.Add(15 * time.Second),
+		ID:               rec.ID,
+		InputURL:         ch.StreamURL,
+		OutputPath:       outPath,
+		FFmpegPath:       r.ffmpegPath,
+		SourceAudioCodec: sourceCodecsFor(*ch).Audio,
+		StopAt:           rec.Stop.Add(15 * time.Second),
 	})
 	if err != nil {
 		return err

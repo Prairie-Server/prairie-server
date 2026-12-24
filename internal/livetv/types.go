@@ -107,6 +107,14 @@ type Channel struct {
 	// private tuner addresses.
 	StreamURL      string `json:"-"`
 	GuideStationID string `json:"guide_station_id"`
+	// VideoCodec and AudioCodec are what the tuner says the channel broadcasts,
+	// in the tuner's own spelling. Empty until a scan on firmware that reports
+	// them. Internal: they steer the stream plan and are not part of the API.
+	VideoCodec string `json:"-"`
+	AudioCodec string `json:"-"`
+	// Encrypted marks a channel the broadcaster protects with DRM. The tuner
+	// refuses to stream it, so it can be listed but not watched or recorded.
+	Encrypted bool `json:"encrypted"`
 }
 
 // MarshalJSON keeps stream_url in the wire shape while redacting the upstream URL.

@@ -1,4 +1,5 @@
 import type { LiveTVChannel, LiveTVProgram } from "@/api/types";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   buildGuideWindow,
@@ -91,6 +92,7 @@ export function LiveTVGuideGrid({
                     {channelDisplayNumber(channel)}
                   </span>
                   <span className="truncate">{channel.callsign || channel.name}</span>
+                  {channel.encrypted ? <Badge variant="outline">Encrypted</Badge> : null}
                 </span>
                 <span className="text-muted-foreground truncate text-xs">
                   {laid.find((p) => p.isNow)?.title ?? "No guide data"}
@@ -129,7 +131,7 @@ export function LiveTVGuideGrid({
                         </p>
                       </div>
                       <div className="flex shrink-0 gap-1">
-                        {program.isNow ? (
+                        {program.isNow && !channel.encrypted ? (
                           <Button
                             type="button"
                             size="sm"
@@ -146,7 +148,7 @@ export function LiveTVGuideGrid({
                             <Play />
                           </Button>
                         ) : null}
-                        {program.canRecord ? (
+                        {program.canRecord && !channel.encrypted ? (
                           <Button
                             type="button"
                             size="sm"

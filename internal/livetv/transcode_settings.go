@@ -84,13 +84,19 @@ func (s TranscodeSettings) resolutionCap() string {
 }
 
 // applyTo folds operator policy into a capability-derived plan.
-func (s TranscodeSettings) applyTo(plan StreamPlan) StreamPlan {
+func (s TranscodeSettings) applyTo(plan StreamPlan, source SourceCodecs) StreamPlan {
 	switch strings.ToLower(strings.TrimSpace(s.PlayMethod)) {
 	case PlayMethodCopy:
 		plan.VideoCodec = "copy"
+		plan.MaxResolution = ""
+		// AC-4 has no MPEG-TS mapping, so copying it would drop the sound.
+		if strings.EqualFold(source.Audio, "ac4") {
+			plan.AudioCodec = "aac"
+			plan.AudioChannels = max(plan.AudioChannels, 2)
+			return plan
+		}
 		plan.AudioCodec = "copy"
 		plan.AudioChannels = 0
-		plan.MaxResolution = ""
 		return plan
 	case PlayMethodTranscode:
 		plan.VideoCodec = "h264"

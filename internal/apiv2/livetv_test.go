@@ -62,6 +62,11 @@ func TestLiveTVV2ChannelsAndSessionStart(t *testing.T) {
 		t.Fatalf("channels body %s tuner=%q", body, fake.tunerID)
 	}
 
+	fake.channels[0].Encrypted = true
+	if body := do(t, h, http.MethodGet, Prefix+"/livetv/channels", "", viewerHeaders()).Body.String(); !strings.Contains(body, `"encrypted":true`) {
+		t.Fatalf("encrypted channel not labelled: %s", body)
+	}
+
 	rec = do(t, h, http.MethodPost, Prefix+"/livetv/channels/ch-1/sessions", `{"client_capabilities":{"codecs_video":["h264"],"max_audio_channels":6}}`, viewerHeaders())
 	if rec.Code != 200 && rec.Code != 201 {
 		t.Fatalf("start: %d %s", rec.Code, rec.Body.String())
@@ -84,6 +89,8 @@ func TestLiveTVV2ChannelsAndSessionStart(t *testing.T) {
 		t.Fatalf("start without body: %d %s", rec.Code, rec.Body.String())
 	}
 	fake.startErr = livetv.ErrNoTuner
+	requireProblem(t, do(t, h, http.MethodPost, Prefix+"/livetv/channels/ch-1/sessions", "", viewerHeaders()), TypeConflict)
+	fake.startErr = livetv.ErrChannelEncrypted
 	requireProblem(t, do(t, h, http.MethodPost, Prefix+"/livetv/channels/ch-1/sessions", "", viewerHeaders()), TypeConflict)
 	fake.startErr = livetv.ErrNotFound
 	requireProblem(t, do(t, h, http.MethodPost, Prefix+"/livetv/channels/ch-1/sessions", "", viewerHeaders()), TypeNotFound)
