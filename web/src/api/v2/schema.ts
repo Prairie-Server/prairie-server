@@ -37625,6 +37625,8 @@ export interface components {
     LiveTVChannel: {
       callsign: string;
       enabled: boolean;
+      /** @description True when the broadcaster encrypts the channel, so it cannot be watched or recorded. Omitted when it does not */
+      encrypted?: boolean;
       guide_station_id: string;
       hd: boolean;
       /**

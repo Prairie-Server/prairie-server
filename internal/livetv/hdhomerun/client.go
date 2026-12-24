@@ -44,6 +44,13 @@ type LineupChannel struct {
 	URL         string
 	HD          bool
 	Favorite    bool
+	// VideoCodec and AudioCodec are the device's own names ("MPEG2", "HEVC",
+	// "AC3", "AC4"), empty on firmware that does not report them.
+	VideoCodec string
+	AudioCodec string
+	// DRM marks a channel the broadcaster encrypts. The device lists it without
+	// a URL and refuses to stream it over HTTP.
+	DRM bool
 }
 
 type discoverJSON struct {
@@ -134,11 +141,16 @@ type lineupJSON struct {
 	// HD marks high-definition channels.
 	// Favorite marks channels favorited on the HDHomeRun device; Prairie stores
 	// all discovered channels and may use this as a future default filter.
+	// VideoCodec and AudioCodec name the broadcast codecs.
+	// DRM marks encrypted ATSC 3.0 channels, which carry no URL.
 	GuideNumber string     `json:"GuideNumber"`
 	GuideName   string     `json:"GuideName"`
 	URL         string     `json:"URL"`
 	HD          lineupBool `json:"HD"`
 	Favorite    lineupBool `json:"Favorite"`
+	VideoCodec  string     `json:"VideoCodec"`
+	AudioCodec  string     `json:"AudioCodec"`
+	DRM         lineupBool `json:"DRM"`
 }
 
 func (c *Client) Discover(ctx context.Context, discoverURL, deviceID string) (*DeviceInfo, error) {
@@ -197,6 +209,9 @@ func (c *Client) FetchLineup(ctx context.Context, baseURL string) ([]LineupChann
 			URL:         strings.TrimSpace(ch.URL),
 			HD:          bool(ch.HD),
 			Favorite:    bool(ch.Favorite),
+			VideoCodec:  strings.TrimSpace(ch.VideoCodec),
+			AudioCodec:  strings.TrimSpace(ch.AudioCodec),
+			DRM:         bool(ch.DRM),
 		})
 	}
 	return channels, nil

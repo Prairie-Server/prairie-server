@@ -147607,6 +147607,12 @@
       "value": "No se pudo actualizar la lista para ver"
     }
   ],
+  "web.livetv.encrypted": [
+    {
+      "type": 0,
+      "value": "Encrypted"
+    }
+  ],
   "web.markers.dialog.clearLabel": [
     {
       "type": 0,

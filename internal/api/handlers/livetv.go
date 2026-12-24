@@ -687,6 +687,8 @@ func writeLiveTVError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusConflict, "limit_exceeded", err.Error())
 	case errors.Is(err, livetv.ErrNoTuner):
 		writeError(w, http.StatusConflict, "no_tuner", err.Error())
+	case errors.Is(err, livetv.ErrChannelEncrypted):
+		writeError(w, http.StatusConflict, "channel_encrypted", err.Error())
 	case errors.Is(err, livetv.ErrNotImplemented):
 		writeError(w, http.StatusNotImplemented, "not_implemented", err.Error())
 	default:

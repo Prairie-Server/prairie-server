@@ -27,6 +27,7 @@ import {
   useUpdateLiveTVGuideSource,
 } from "@/hooks/queries/useLiveTV";
 import type { LiveTVLineup } from "@/api/types";
+import { useT } from "@/i18n";
 import { LiveTVTranscodingTab } from "@/pages/livetv/LiveTVTranscodingTab";
 
 const LIVETV_TABS = ["tuners", "channels", "guide", "recordings", "transcoding"] as const;
@@ -256,6 +257,7 @@ function TunersTab() {
 }
 
 function ChannelsTab() {
+  const t = useT();
   const channels = useLiveTVChannels();
   const patchChannel = usePatchLiveTVChannel();
   const [editingStation, setEditingStation] = useState<string | null>(null);
@@ -307,6 +309,9 @@ function ChannelsTab() {
                       {channel.callsign || channel.name}
                     </span>
                     {channel.hd ? <Badge variant="secondary">HD</Badge> : null}
+                    {channel.encrypted ? (
+                      <Badge variant="outline">{t("web.livetv.encrypted")}</Badge>
+                    ) : null}
                     {mapped ? (
                       <Badge variant="outline">guide {channel.guide_station_id}</Badge>
                     ) : (

@@ -1,3 +1,18 @@
 {
-  "approvals": []
+  "approvals": [
+    {
+      "operation_id": "listLiveTVChannels",
+      "change_id": "response-optional-property-added",
+      "fingerprint": "099bd9240de77e15d6436a497afba519993a7f41c0ced7b36cd3a7ce060b178a",
+      "reason": "Adds the optional encrypted flag to Live TV channels; it is omitted when false, so existing channels are unchanged.",
+      "approved_in": "#288"
+    },
+    {
+      "operation_id": "updateAdminLiveTVChannel",
+      "change_id": "response-optional-property-added",
+      "fingerprint": "47ce39dcc9942594e9b25926cac4e4287ad21aeeb07242e74d59ee290bcd5e02",
+      "reason": "Adds the optional encrypted flag to the updated Live TV channel; it is omitted when false, so existing channels are unchanged.",
+      "approved_in": "#288"
+    }
+  ]
 }

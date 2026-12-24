@@ -1156,12 +1156,13 @@ func (s *memoryStore) ReplaceChannelsForTuner(_ context.Context, tunerID string,
 			existing[channelKey(ch.Number, ch.Callsign, ch.StreamURL)] = ch
 		}
 	}
+	matches := matchExistingChannels(existing, channels)
 	kept := map[string]struct{}{}
 	for i := range channels {
 		ch := channels[i]
 		ch.TunerID = tunerID
-		key := channelKey(ch.Number, ch.Callsign, ch.StreamURL)
-		if prev, ok := existing[key]; ok {
+		if key, ok := matches[i]; ok {
+			prev := existing[key]
 			ch.ID = prev.ID
 			ch.NumberOverride = prev.NumberOverride
 			ch.Enabled = prev.Enabled
@@ -1455,6 +1456,22 @@ func (s *memoryStore) ReleaseSessionsLastSeenBefore(_ context.Context, cutoff ti
 	return released, nil
 }
 
+func (s *memoryStore) ReleaseEncryptedChannelSessions(_ context.Context, tunerID string) ([]LiveSession, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var released []LiveSession
+	for key, session := range s.sessions {
+		ch := s.channels[session.ChannelID]
+		if session.Status != "active" || ch.TunerID != tunerID || !ch.Encrypted {
+			continue
+		}
+		session.Status = "released"
+		s.sessions[key] = session
+		released = append(released, session)
+	}
+	return released, nil
+}
+
 func (s *memoryStore) ListRecordings(_ context.Context, status string) ([]Recording, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -1524,7 +1541,7 @@ func (s *memoryStore) ListActiveRecordingPairs(context.Context) (map[string]stru
 	defer s.mu.Unlock()
 	out := map[string]struct{}{}
 	for _, rec := range s.recordings {
-		if rec.Status == "cancelled" {
+		if rec.Status == "cancelled" || (rec.Status == "failed" && rec.LastError == ErrChannelEncrypted.Error()) {
 			continue
 		}
 		out[recordingPairKey(rec.ProgramID, rec.SeriesRuleID)] = struct{}{}

@@ -2537,3 +2537,6 @@
 ./internal/userstore/pgstore TestPartyHistoryAndProfileRemovalDB
 ./internal/watchtogether TestPartyHistoryRemovalOrdersPendingCheckpointPG
 ./internal/watchtogether TestPendingSQLiteRemovalCannotResurfacePG
+
+# Encrypted Live TV channels keep their row, end their sessions and free their recordings.
+./internal/livetv TestEncryptedChannelStoreDB

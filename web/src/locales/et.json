@@ -136935,6 +136935,12 @@
       "value": "Vaatamisloendi värskendamine ebaõnnestus"
     }
   ],
+  "web.livetv.encrypted": [
+    {
+      "type": 0,
+      "value": "Encrypted"
+    }
+  ],
   "web.markers.dialog.clearLabel": [
     {
       "type": 0,

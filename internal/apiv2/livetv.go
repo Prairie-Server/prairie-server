@@ -62,6 +62,7 @@ type LiveTVChannel struct {
 	LogoURL        string  `json:"logo_url" format:"uri-reference"`
 	HD             bool    `json:"hd"`
 	Enabled        bool    `json:"enabled"`
+	Encrypted      bool    `json:"encrypted,omitempty" doc:"True when the broadcaster encrypts the channel, so it cannot be watched or recorded. Omitted when it does not"`
 	GuideStationID string  `json:"guide_station_id"`
 }
 
@@ -475,7 +476,7 @@ func liveTVProblem(err error) *Problem {
 		return NewProblem(TypeNotFound, "The Live TV resource was not found.")
 	case errors.Is(err, livetv.ErrInvalidArgument):
 		return validationProblem("body", "invalid", liveTVDetail(err))
-	case errors.Is(err, livetv.ErrLimitExceeded), errors.Is(err, livetv.ErrNoTuner):
+	case errors.Is(err, livetv.ErrLimitExceeded), errors.Is(err, livetv.ErrNoTuner), errors.Is(err, livetv.ErrChannelEncrypted):
 		return NewProblem(TypeConflict, liveTVDetail(err))
 	case errors.Is(err, livetv.ErrNotImplemented):
 		return NewProblem(TypeCapabilityUnsupported, liveTVDetail(err))
@@ -505,7 +506,7 @@ func liveTVInstant(t time.Time) *Instant {
 }
 
 func liveTVChannelOf(c livetv.Channel) LiveTVChannel {
-	return LiveTVChannel{ID: ID(c.ID), TunerID: ID(c.TunerID), Number: c.Number, NumberOverride: c.NumberOverride, Callsign: c.Callsign, Name: c.Name, LogoURL: c.LogoURL, HD: c.HD, Enabled: c.Enabled, GuideStationID: c.GuideStationID}
+	return LiveTVChannel{ID: ID(c.ID), TunerID: ID(c.TunerID), Number: c.Number, NumberOverride: c.NumberOverride, Callsign: c.Callsign, Name: c.Name, LogoURL: c.LogoURL, HD: c.HD, Enabled: c.Enabled, Encrypted: c.Encrypted, GuideStationID: c.GuideStationID}
 }
 
 func liveTVProgramOf(p livetv.Program) LiveTVProgram {

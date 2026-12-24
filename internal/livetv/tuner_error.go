@@ -88,6 +88,9 @@ func tunerRefusalError(statusCode int, errorHeader string) error {
 	case "802", "803":
 		// Resource locked / in use by another client or recording.
 		return fmt.Errorf("%w: all tuners are in use", ErrNoTuner)
+	case "811":
+		// Content Protection Required: encrypted since the last channel scan.
+		return ErrChannelEncrypted
 	}
 	if message != "" {
 		return fmt.Errorf("%w: tuner refused the channel: %s", ErrNotFound, message)

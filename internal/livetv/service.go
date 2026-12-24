@@ -26,7 +26,10 @@ var (
 	ErrNoTuner            = errors.New("livetv: no tuner available")
 	ErrTunerIndexConflict = errors.New("livetv: tuner index conflict")
 	ErrNotImplemented     = errors.New("livetv: not implemented")
-	ErrNotConfigured      = errors.New("livetv service not configured")
+	// ErrChannelEncrypted means the broadcaster protects the channel with DRM,
+	// so no tuner will hand Prairie a stream for it.
+	ErrChannelEncrypted = errors.New("livetv: this channel is encrypted and can't be watched or recorded")
+	ErrNotConfigured    = errors.New("livetv service not configured")
 )
 
 type HDHomeRunClient interface {
@@ -58,6 +61,13 @@ type PlaybackBridge interface {
 // remux processes when a Live TV session is released.
 type PlaybackBridgeStopper interface {
 	StopLiveStream(ctx context.Context, playbackSessionID string) error
+}
+
+// PlaybackBridgeCodecs is an optional extension reporting the codecs a stream
+// actually delivers. Admin settings can override the requested plan, so only
+// the bridge knows.
+type PlaybackBridgeCodecs interface {
+	LiveStreamCodecs(playbackSessionID string) (video, audio string)
 }
 
 // SessionHistoryEntry is one finished Live TV view, for admin playback history.
@@ -462,16 +472,29 @@ func (s *Service) ScanTuner(ctx context.Context, tunerID string) error {
 	channels := make([]Channel, 0, len(lineup))
 	for _, ch := range lineup {
 		channels = append(channels, Channel{
-			TunerID:   tuner.ID,
-			Number:    ch.GuideNumber,
-			Callsign:  ch.GuideName,
-			Name:      ch.GuideName,
-			HD:        ch.HD,
-			Enabled:   true,
-			StreamURL: ch.URL,
+			TunerID:    tuner.ID,
+			Number:     ch.GuideNumber,
+			Callsign:   ch.GuideName,
+			Name:       ch.GuideName,
+			HD:         ch.HD,
+			Enabled:    true,
+			StreamURL:  ch.URL,
+			VideoCodec: ch.VideoCodec,
+			AudioCodec: ch.AudioCodec,
+			Encrypted:  ch.DRM,
 		})
 	}
-	return s.store.ReplaceChannelsForTuner(ctx, tuner.ID, channels)
+	if err := s.store.ReplaceChannelsForTuner(ctx, tuner.ID, channels); err != nil {
+		return err
+	}
+	// Nothing more will arrive for a viewer whose channel just became encrypted;
+	// free the tuner instead of waiting for the client to give up.
+	released, err := s.store.ReleaseEncryptedChannelSessions(ctx, tuner.ID)
+	if err != nil {
+		return err
+	}
+	s.finishReleasedSessions(ctx, released, "channel encrypted")
+	return nil
 }
 
 func (s *Service) DeleteTuner(ctx context.Context, id string) error {
@@ -1356,6 +1379,9 @@ func (s *Service) StartChannelSession(
 	if channel == nil || !channel.Enabled {
 		return nil, ErrNotFound
 	}
+	if channel.Encrypted {
+		return nil, ErrChannelEncrypted
+	}
 	tuner, err := s.store.GetTuner(ctx, channel.TunerID)
 	if err != nil {
 		return nil, err
@@ -1387,7 +1413,8 @@ func (s *Service) StartChannelSession(
 	transport := "mpegts"
 	note := ""
 	if s.playbackBridge != nil {
-		plan := PlanLiveStream(caps, BroadcastSourceCodecs)
+		source := sourceCodecsFor(*channel)
+		plan := PlanLiveStream(caps, source)
 		var err error
 		playbackID, streamURL, err = s.playbackBridge.StartLiveStream(ctx, LiveStreamRequest{
 			ChannelID: channel.ID,
@@ -1395,10 +1422,11 @@ func (s *Service) StartChannelSession(
 			UserID:    userID,
 			ProfileID: profileID,
 			Plan:      plan,
+			Source:    source,
 		})
 		if err != nil {
-			// Capacity errors are the caller's to act on, not a generic 500.
-			if errors.Is(err, ErrLimitExceeded) {
+			// Capacity and encryption are the caller's to act on, not a generic 500.
+			if errors.Is(err, ErrLimitExceeded) || errors.Is(err, ErrChannelEncrypted) {
 				return nil, err
 			}
 			return nil, fmt.Errorf("start playback bridge: %w", err)
@@ -1448,6 +1476,9 @@ func (s *Service) StartChannelSession(
 	session.HLSURL = streamURL
 	session.Note = note
 	session.Transport = transport
+	if reporter, ok := s.playbackBridge.(PlaybackBridgeCodecs); ok {
+		session.VideoCodec, session.AudioCodec = reporter.LiveStreamCodecs(playbackID)
+	}
 	return session, nil
 }
 
@@ -1495,14 +1526,20 @@ func (s *Service) ReclaimStaleSessions(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	s.finishReleasedSessions(ctx, released, "stale")
+	return len(released), nil
+}
+
+// finishReleasedSessions tears down what the server still holds for sessions
+// the store has already marked released.
+func (s *Service) finishReleasedSessions(ctx context.Context, released []LiveSession, reason string) {
 	for _, session := range released {
-		slog.InfoContext(ctx, "livetv reclaimed stale session",
+		slog.InfoContext(ctx, "livetv released session", "reason", reason,
 			"session_id", session.ID, "channel_id", session.ChannelID, "tuner_index", session.TunerIndex)
 		s.stopBridge(ctx, session.PlaybackSessionID)
 		s.forgetTouch(session)
 		s.recordSessionHistory(ctx, session)
 	}
-	return len(released), nil
 }
 
 func (s *Service) forgetTouch(session LiveSession) {
@@ -1629,6 +1666,13 @@ func (s *Service) ScheduleRecording(ctx context.Context, rec *Recording) (*Recor
 	}
 	if rec.ChannelID == "" || rec.Start.IsZero() || rec.Stop.IsZero() {
 		return nil, fmt.Errorf("%w: channel_id, start, and stop are required", ErrInvalidArgument)
+	}
+	channel, err := s.store.GetChannel(ctx, rec.ChannelID)
+	if err != nil {
+		return nil, err
+	}
+	if channel != nil && channel.Encrypted {
+		return nil, ErrChannelEncrypted
 	}
 	rec.ID = ""
 	rec.Path = ""
@@ -1787,6 +1831,14 @@ func (s *Service) ApplySeriesRules(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	channels, err := s.store.ListChannels(ctx, "")
+	if err != nil {
+		return err
+	}
+	encrypted := map[string]bool{}
+	for _, ch := range channels {
+		encrypted[ch.ID] = ch.Encrypted
+	}
 	byChannel := map[string][]Program{}
 	for _, p := range programs {
 		byChannel[p.ChannelID] = append(byChannel[p.ChannelID], p)
@@ -1800,7 +1852,8 @@ func (s *Service) ApplySeriesRules(ctx context.Context) error {
 			candidates = byChannel[*rule.ChannelID]
 		}
 		for _, p := range candidates {
-			if !matchesRule(rule, p) {
+			// A simulcast on an encrypted channel must not use up the rule.
+			if encrypted[p.ChannelID] || !matchesRule(rule, p) {
 				continue
 			}
 			key := recordingPairKey(p.ID, rule.ID)

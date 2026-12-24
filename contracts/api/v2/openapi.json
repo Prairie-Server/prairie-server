@@ -50693,6 +50693,10 @@
           "enabled": {
             "type": "boolean"
           },
+          "encrypted": {
+            "description": "True when the broadcaster encrypts the channel, so it cannot be watched or recorded. Omitted when it does not",
+            "type": "boolean"
+          },
           "guide_station_id": {
             "type": "string"
           },

@@ -41,6 +41,32 @@ type SourceCodecs struct {
 // that can decode them keeps the zero-cost copy.
 var BroadcastSourceCodecs = SourceCodecs{Video: "mpeg2video", Audio: "ac3", Channels: 6}
 
+// sourceCodecsFor translates the codec names a tuner reports for a channel into
+// FFmpeg's. A name the tuner did not report keeps the broadcast assumption.
+func sourceCodecsFor(channel Channel) SourceCodecs {
+	source := BroadcastSourceCodecs
+	switch video := strings.ToLower(strings.TrimSpace(channel.VideoCodec)); video {
+	case "", "mpeg2":
+	default:
+		source.Video = video
+	}
+	if audio := strings.ToLower(strings.TrimSpace(channel.AudioCodec)); audio != "" {
+		source.Audio = audio
+	}
+	return source
+}
+
+// mustEncodeLive reports whether a source codec cannot be delivered by copy to
+// any client, whatever it claims to decode.
+//
+// Live segments are MPEG-TS. FFmpeg has no MPEG-TS mapping for AC-4 and writes
+// it as an unidentified data stream, so the copy is silent. HEVC does copy, but
+// Apple players and browsers only accept HEVC in fragmented MP4, and clients
+// report codecs without saying which container they mean.
+func mustEncodeLive(codec string) bool {
+	return strings.EqualFold(codec, "ac4") || strings.EqualFold(codec, "hevc")
+}
+
 // StreamPlan is the per-stream copy-or-encode decision for one live session.
 type StreamPlan struct {
 	// VideoCodec is "copy" or a target codec such as "h264".
@@ -72,18 +98,18 @@ func (p StreamPlan) TranscodesVideo() bool {
 // decode; everything else is copied so native TV players keep the cheap path.
 func PlanLiveStream(caps ClientCapabilities, source SourceCodecs) StreamPlan {
 	plan := StreamPlan{VideoCodec: "copy", AudioCodec: "copy"}
-	if !caps.Declared() {
-		return plan
-	}
+	// A client that said nothing is a native player that decodes the broadcast
+	// codecs, so only streams nobody can take as a copy are encoded for it.
+	declared := caps.Declared()
 
-	if !supportsCodec(caps.CodecsVideo, source.Video) {
+	if mustEncodeLive(source.Video) || (declared && !supportsCodec(caps.CodecsVideo, source.Video)) {
 		plan.VideoCodec = "h264"
 		plan.MaxResolution = liveDownscaleResolution(caps.MaxResolution)
 	}
 
 	audioSupported := supportsCodec(caps.CodecsAudio, source.Audio) ||
 		supportsCodec(caps.AudioPassthroughCodecs, source.Audio)
-	if !audioSupported {
+	if mustEncodeLive(source.Audio) || (declared && !audioSupported) {
 		plan.AudioCodec = "aac"
 		plan.AudioChannels = plannedAudioChannels(caps, source)
 	}

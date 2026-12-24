@@ -147199,6 +147199,12 @@
       "value": "Impossible de mettre à jour la liste à voir"
     }
   ],
+  "web.livetv.encrypted": [
+    {
+      "type": 0,
+      "value": "Encrypted"
+    }
+  ],
   "web.markers.dialog.clearLabel": [
     {
       "type": 0,

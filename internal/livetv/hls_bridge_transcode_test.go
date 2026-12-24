@@ -187,6 +187,7 @@ func TestHLSBridgeAppliesSettingsPerTune(t *testing.T) {
 	settings.PlayMethod = PlayMethodCopy
 	second, _, err := bridge.StartLiveStream(ctx, LiveStreamRequest{
 		ChannelID: "ch1", SourceURL: "http://127.0.0.1/auto/v4.1", Plan: browserPlan,
+		Source: SourceCodecs{Video: "hevc", Audio: "ac4", Channels: 6},
 	})
 	if err != nil {
 		t.Fatalf("StartLiveStream after settings change: %v", err)
@@ -198,6 +199,9 @@ func TestHLSBridgeAppliesSettingsPerTune(t *testing.T) {
 	}
 	if strings.Contains(args, "libx264") {
 		t.Fatalf("forced copy must not encode: %s", args)
+	}
+	if video, audio := bridge.LiveStreamCodecs(second); video != "hevc" || audio != "aac" {
+		t.Fatalf("delivered codecs = %q/%q, want the copied hevc and the encoded aac", video, audio)
 	}
 }
 
