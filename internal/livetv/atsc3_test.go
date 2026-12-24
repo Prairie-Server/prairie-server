@@ -186,3 +186,42 @@ func TestApplySeriesRulesSkipsEncryptedSimulcast(t *testing.T) {
 		}
 	}
 }
+
+// A rescan that finds a channel newly encrypted must end its viewers' sessions,
+// and only theirs.
+func TestScanTunerEndsSessionsOnNewlyEncryptedChannel(t *testing.T) {
+	store := newMemoryStore()
+	store.tuners["t1"] = Tuner{ID: "t1", Type: TunerTypeHDHomeRun, DeviceID: "d1", BaseURL: "http://192.0.2.10", TunerCount: 4, Status: "ready"}
+	locked := false
+	svc := NewServiceWithStore(store)
+	svc.hdhr = fakeHDHRClient{lineup: func(context.Context, string) ([]hdhomerun.LineupChannel, error) {
+		turning := hdhomerun.LineupChannel{GuideNumber: "104.1", GuideName: "TURNING", URL: "http://192.0.2.10/auto/v104.1"}
+		if locked {
+			turning.URL, turning.DRM = "", true
+		}
+		return []hdhomerun.LineupChannel{turning, {GuideNumber: "133.1", GuideName: "OPEN", URL: "http://192.0.2.10/auto/v133.1"}}, nil
+	}}
+	var stopped []string
+	svc.SetPlaybackBridge(failingStopBridge{onStop: func(id string) { stopped = append(stopped, id) }})
+	ctx := context.Background()
+	if err := svc.ScanTuner(ctx, "t1"); err != nil {
+		t.Fatalf("ScanTuner: %v", err)
+	}
+	for id, ch := range store.channels {
+		store.sessions[ch.Number] = LiveSession{ID: ch.Number, ChannelID: id, TunerID: "t1", Status: "active", PlaybackSessionID: "play-" + ch.Number}
+	}
+
+	locked = true
+	if err := svc.ScanTuner(ctx, "t1"); err != nil {
+		t.Fatalf("rescan: %v", err)
+	}
+	if got := store.sessions["104.1"].Status; got != "released" {
+		t.Errorf("session on the encrypted channel is %q, want released", got)
+	}
+	if got := store.sessions["133.1"].Status; got != "active" {
+		t.Errorf("session on the open channel is %q, want active", got)
+	}
+	if len(stopped) != 1 || stopped[0] != "play-104.1" {
+		t.Errorf("stopped bridges = %v, want only play-104.1", stopped)
+	}
+}

@@ -63,6 +63,13 @@ type PlaybackBridgeStopper interface {
 	StopLiveStream(ctx context.Context, playbackSessionID string) error
 }
 
+// PlaybackBridgeCodecs is an optional extension reporting the codecs a stream
+// actually delivers. Admin settings can override the requested plan, so only
+// the bridge knows.
+type PlaybackBridgeCodecs interface {
+	LiveStreamCodecs(playbackSessionID string) (video, audio string)
+}
+
 // SessionHistoryEntry is one finished Live TV view, for admin playback history.
 type SessionHistoryEntry struct {
 	SessionID      string
@@ -477,7 +484,17 @@ func (s *Service) ScanTuner(ctx context.Context, tunerID string) error {
 			Encrypted:  ch.DRM,
 		})
 	}
-	return s.store.ReplaceChannelsForTuner(ctx, tuner.ID, channels)
+	if err := s.store.ReplaceChannelsForTuner(ctx, tuner.ID, channels); err != nil {
+		return err
+	}
+	// Nothing more will arrive for a viewer whose channel just became encrypted;
+	// free the tuner instead of waiting for the client to give up.
+	released, err := s.store.ReleaseEncryptedChannelSessions(ctx, tuner.ID)
+	if err != nil {
+		return err
+	}
+	s.finishReleasedSessions(ctx, released, "livetv released session on encrypted channel")
+	return nil
 }
 
 func (s *Service) DeleteTuner(ctx context.Context, id string) error {
@@ -1459,6 +1476,9 @@ func (s *Service) StartChannelSession(
 	session.HLSURL = streamURL
 	session.Note = note
 	session.Transport = transport
+	if reporter, ok := s.playbackBridge.(PlaybackBridgeCodecs); ok {
+		session.VideoCodec, session.AudioCodec = reporter.LiveStreamCodecs(playbackID)
+	}
 	return session, nil
 }
 
@@ -1506,14 +1526,20 @@ func (s *Service) ReclaimStaleSessions(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	s.finishReleasedSessions(ctx, released, "livetv reclaimed stale session")
+	return len(released), nil
+}
+
+// finishReleasedSessions tears down what the server still holds for sessions
+// the store has already marked released.
+func (s *Service) finishReleasedSessions(ctx context.Context, released []LiveSession, message string) {
 	for _, session := range released {
-		slog.InfoContext(ctx, "livetv reclaimed stale session",
+		slog.InfoContext(ctx, message,
 			"session_id", session.ID, "channel_id", session.ChannelID, "tuner_index", session.TunerIndex)
 		s.stopBridge(ctx, session.PlaybackSessionID)
 		s.forgetTouch(session)
 		s.recordSessionHistory(ctx, session)
 	}
-	return len(released), nil
 }
 
 func (s *Service) forgetTouch(session LiveSession) {

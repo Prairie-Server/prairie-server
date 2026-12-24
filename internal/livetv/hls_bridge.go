@@ -79,6 +79,9 @@ type bridgeSession struct {
 	profileID string
 	// holdsTranscodeSlot marks sessions that must return a slot when they stop.
 	holdsTranscodeSlot bool
+	// videoCodec and audioCodec are what the client receives.
+	videoCodec string
+	audioCodec string
 }
 
 // HLSBridgeOptions configures a live HLS bridge.
@@ -221,6 +224,8 @@ func (b *HLSBridge) StartLiveStream(
 		userID:             req.UserID,
 		profileID:          req.ProfileID,
 		holdsTranscodeSlot: transcoding,
+		videoCodec:         deliveredCodec(plan.VideoCodec, source.Video),
+		audioCodec:         deliveredCodec(plan.AudioCodec, source.Audio),
 	}
 	b.mu.Unlock()
 
@@ -230,6 +235,29 @@ func (b *HLSBridge) StartLiveStream(
 		"video", plan.VideoCodec,
 		"audio", plan.AudioCodec)
 	return id, PublicLiveHLSPath(id), nil
+}
+
+// deliveredCodec names what reaches the client: a copy keeps the source codec.
+func deliveredCodec(planned, source string) string {
+	if planned == "copy" {
+		return source
+	}
+	return planned
+}
+
+// LiveStreamCodecs reports the codecs a running stream delivers, or blanks when
+// the stream is unknown.
+func (b *HLSBridge) LiveStreamCodecs(playbackSessionID string) (video, audio string) {
+	if b == nil {
+		return "", ""
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	sess := b.sessions[playbackSessionID]
+	if sess == nil {
+		return "", ""
+	}
+	return sess.videoCodec, sess.audioCodec
 }
 
 // acquireTranscodeSlot takes an encode slot without blocking; being at capacity

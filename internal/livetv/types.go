@@ -187,6 +187,10 @@ type LiveSession struct {
 	// StreamURL may hold an upstream URL in memory; MarshalJSON emits the
 	// authenticated proxy path (or empty) so clients never receive tuner URLs.
 	StreamURL string `json:"-"`
+	// VideoCodec and AudioCodec are what a bridged stream delivers, set only on
+	// the session returned by StartChannelSession. Blank means unknown.
+	VideoCodec string `json:"-"`
+	AudioCodec string `json:"-"`
 	// Transport is "mpegts" for the session proxy or "hls" when a playback
 	// bridge remuxes into the normal Prairie player pipeline.
 	Transport  string     `json:"transport,omitempty"`

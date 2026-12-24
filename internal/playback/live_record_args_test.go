@@ -18,4 +18,7 @@ func TestBuildLiveRecordArgs(t *testing.T) {
 	if !strings.Contains(got, "-c:v copy") || !strings.Contains(got, "-c:a ac3") || strings.Contains(got, "-c copy") {
 		t.Errorf("AC-4 recording must encode only the audio: %s", got)
 	}
+	if !strings.Contains(got, "-map 0:s? ") || !strings.Contains(got, "-c:s copy") {
+		t.Errorf("AC-4 recording drops subtitles: %s", got)
+	}
 }

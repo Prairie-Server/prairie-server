@@ -89,6 +89,9 @@ func (s *fakeLiveTVStore) TouchSession(context.Context, string) error { return n
 func (s *fakeLiveTVStore) ReleaseSessionsLastSeenBefore(context.Context, time.Time) ([]livetv.LiveSession, error) {
 	return nil, nil
 }
+func (s *fakeLiveTVStore) ReleaseEncryptedChannelSessions(context.Context, string) ([]livetv.LiveSession, error) {
+	return nil, nil
+}
 func (s *fakeLiveTVStore) ListRecordings(context.Context, string) ([]livetv.Recording, error) {
 	return nil, nil
 }

@@ -51,6 +51,9 @@ type Store interface {
 	// ReleaseSessionsLastSeenBefore releases active sessions that stopped being
 	// watched, returning the rows it reclaimed so their bridges can be stopped.
 	ReleaseSessionsLastSeenBefore(ctx context.Context, cutoff time.Time) ([]LiveSession, error)
+	// ReleaseEncryptedChannelSessions releases active sessions on a tuner's
+	// encrypted channels and returns them.
+	ReleaseEncryptedChannelSessions(ctx context.Context, tunerID string) ([]LiveSession, error)
 
 	ListRecordings(ctx context.Context, status string) ([]Recording, error)
 	GetRecording(ctx context.Context, id string) (*Recording, error)
@@ -583,12 +586,30 @@ func (s *PgStore) TouchSession(ctx context.Context, id string) error {
 }
 
 func (s *PgStore) ReleaseSessionsLastSeenBefore(ctx context.Context, cutoff time.Time) ([]LiveSession, error) {
-	rows, err := s.db.Query(ctx, `
-		UPDATE livetv_sessions SET status = 'released', released_at = now()
-		WHERE status = 'active' AND last_seen_at < $1
-		RETURNING `+sessionSelectCols, cutoff)
+	released, err := s.releaseSessionsWhere(ctx, `last_seen_at < $1`, cutoff)
 	if err != nil {
 		return nil, fmt.Errorf("release stale sessions: %w", err)
+	}
+	return released, nil
+}
+
+func (s *PgStore) ReleaseEncryptedChannelSessions(ctx context.Context, tunerID string) ([]LiveSession, error) {
+	released, err := s.releaseSessionsWhere(ctx,
+		`channel_id IN (SELECT id FROM livetv_channels WHERE tuner_id = $1 AND encrypted)`, tunerID)
+	if err != nil {
+		return nil, fmt.Errorf("release encrypted channel sessions: %w", err)
+	}
+	return released, nil
+}
+
+// releaseSessionsWhere releases the active sessions matching a fixed SQL condition.
+func (s *PgStore) releaseSessionsWhere(ctx context.Context, condition string, args ...any) ([]LiveSession, error) {
+	rows, err := s.db.Query(ctx, `
+		UPDATE livetv_sessions SET status = 'released', released_at = now()
+		WHERE status = 'active' AND `+condition+`
+		RETURNING `+sessionSelectCols, args...)
+	if err != nil {
+		return nil, err
 	}
 	defer rows.Close()
 	var released []LiveSession
@@ -707,11 +728,14 @@ func (s *PgStore) RecordingExists(ctx context.Context, programID, seriesRuleID s
 	return exists, err
 }
 
+// ListActiveRecordingPairs returns the program and rule pairs a series rule must
+// not schedule again. A recording that failed because its channel was encrypted
+// is left out, so the rule can pick the airing up if the channel opens.
 func (s *PgStore) ListActiveRecordingPairs(ctx context.Context) (map[string]struct{}, error) {
 	rows, err := s.db.Query(ctx, `
 		SELECT COALESCE(program_id, ''), COALESCE(series_rule_id, '')
 		FROM livetv_recordings
-		WHERE status <> 'cancelled'`)
+		WHERE status <> 'cancelled' AND NOT (status = 'failed' AND last_error = $1)`, ErrChannelEncrypted.Error())
 	if err != nil {
 		return nil, fmt.Errorf("list active recording pairs: %w", err)
 	}

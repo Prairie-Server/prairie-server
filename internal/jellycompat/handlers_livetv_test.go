@@ -175,6 +175,9 @@ func (s *livetvTestStore) ReleaseSessionsLastSeenBefore(_ context.Context, cutof
 	}
 	return released, nil
 }
+func (s *livetvTestStore) ReleaseEncryptedChannelSessions(context.Context, string) ([]livetv.LiveSession, error) {
+	return nil, nil
+}
 func (s *livetvTestStore) ListRecordings(_ context.Context, status string) ([]livetv.Recording, error) {
 	out := make([]livetv.Recording, 0, len(s.recordings))
 	for _, rec := range s.recordings {
@@ -556,4 +559,39 @@ func containsFold(values []string, want string) bool {
 		}
 	}
 	return false
+}
+
+type codecBridge struct{ video, audio string }
+
+func (codecBridge) StartLiveStream(context.Context, livetv.LiveStreamRequest) (string, string, error) {
+	return "pb1", "/api/v1/livetv/live-hls/pb1/index.m3u8", nil
+}
+
+func (b codecBridge) LiveStreamCodecs(string) (string, string) { return b.video, b.audio }
+
+// Jellyfin clients pick a decoder from MediaStreams, so an HEVC channel must
+// not be announced as H.264, on the first open or when the stream is reused.
+func TestLiveTVHLSReportsDeliveredCodecs(t *testing.T) {
+	t.Parallel()
+	store := newLivetvTestStore()
+	store.tuners = []livetv.Tuner{{ID: "t1", Type: livetv.TunerTypeHDHomeRun, DeviceID: "d1", TunerCount: 2, Status: "ready"}}
+	store.channels["ch1"] = livetv.Channel{ID: "ch1", TunerID: "t1", Number: "133.1", Enabled: true, StreamURL: "http://192.0.2.10/auto/v133.1"}
+	svc := livetv.NewServiceWithStore(store)
+	svc.SetPlaybackBridge(codecBridge{video: "hevc", audio: "aac"})
+	h := NewLiveTVHandler(svc, NewResourceIDCodec(), &config.Config{})
+	h.jwtSecret = "test-secret"
+
+	opened, err := h.openChannelStream(context.Background(), nil, "ch1", DeviceProfile{})
+	if err != nil {
+		t.Fatalf("openChannelStream: %v", err)
+	}
+	reused, ok := h.mediaSourceForOpenStream(context.Background(), opened.LiveStreamID, "ch1")
+	if !ok {
+		t.Fatal("opened stream was not found for reuse")
+	}
+	for name, source := range map[string]mediaSourceDTO{"opened": opened, "reused": reused} {
+		if len(source.MediaStreams) != 2 || source.MediaStreams[0].Codec != "hevc" || source.MediaStreams[1].Codec != "aac" {
+			t.Errorf("%s stream reports %+v, want hevc/aac", name, source.MediaStreams)
+		}
+	}
 }

@@ -1,6 +1,7 @@
 package jellycompat
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -53,6 +54,9 @@ type openLiveStream struct {
 	OpenerToken   string
 	UserID        int
 	ProfileID     string
+	// VideoCodec and AudioCodec are what the HLS bridge delivers.
+	VideoCodec string
+	AudioCodec string
 }
 
 type liveTVInfoDTO struct {
@@ -802,6 +806,15 @@ func (h *LiveTVHandler) DecodeLiveTVChannelID(raw string) (string, bool) {
 	return id, err == nil
 }
 
+// liveHLSMediaStreams describes a bridged stream. H.264 and AAC are what the
+// bridge encodes to, so they stand in when it does not report its codecs.
+func liveHLSMediaStreams(video, audio string) []mediaStreamDTO {
+	return []mediaStreamDTO{
+		{Index: 0, Type: streamTypeVideo, Codec: cmp.Or(video, "h264"), IsDefault: true, DisplayTitle: streamTypeVideo},
+		{Index: 1, Type: compatStreamTypeAudio, Codec: cmp.Or(audio, "aac"), IsDefault: true, DisplayTitle: compatStreamTypeAudio},
+	}
+}
+
 func (h *LiveTVHandler) mediaSourceForOpenStream(ctx context.Context, liveStreamID, channelID string) (mediaSourceDTO, bool) {
 	h.mu.Lock()
 	stream := h.streams[liveStreamID]
@@ -831,10 +844,7 @@ func (h *LiveTVHandler) mediaSourceForOpenStream(ctx context.Context, liveStream
 				RequiresOpening: false, RequiresClosing: true, LiveStreamID: liveStreamID,
 				DirectStreamURL: hlsURL, Formats: []string{},
 				RequiredHTTPHeaders: map[string]string{}, MediaAttachments: []map[string]any{},
-				MediaStreams: []mediaStreamDTO{
-					{Index: 0, Type: streamTypeVideo, Codec: "h264", IsDefault: true, DisplayTitle: streamTypeVideo},
-					{Index: 1, Type: "Audio", Codec: "aac", IsDefault: true, DisplayTitle: compatStreamTypeAudio},
-				},
+				MediaStreams: liveHLSMediaStreams(stream.VideoCodec, stream.AudioCodec),
 			}, true
 		}
 	}
@@ -908,6 +918,8 @@ func (h *LiveTVHandler) openChannelStream(ctx context.Context, session *Session,
 					OpenerToken:   openerToken,
 					UserID:        userID,
 					ProfileID:     profileID,
+					VideoCodec:    native.VideoCodec,
+					AudioCodec:    native.AudioCodec,
 				}
 				h.mu.Unlock()
 				name := channelID
@@ -922,10 +934,7 @@ func (h *LiveTVHandler) openChannelStream(ctx context.Context, session *Session,
 					RequiresOpening: false, RequiresClosing: true, LiveStreamID: liveStreamID,
 					DirectStreamURL: directURL, Formats: []string{},
 					RequiredHTTPHeaders: map[string]string{}, MediaAttachments: []map[string]any{},
-					MediaStreams: []mediaStreamDTO{
-						{Index: 0, Type: streamTypeVideo, Codec: "h264", IsDefault: true, DisplayTitle: streamTypeVideo},
-						{Index: 1, Type: "Audio", Codec: "aac", IsDefault: true, DisplayTitle: compatStreamTypeAudio},
-					},
+					MediaStreams: liveHLSMediaStreams(native.VideoCodec, native.AudioCodec),
 				}, nil
 			}
 			slog.WarnContext(ctx, "jellycompat live HLS token signing failed; falling back to MPEG-TS", "component", "jellycompat", "channel_id", channelID, "error", signErr)

@@ -44,7 +44,8 @@ type LiveRecordOpts struct {
 // buildLiveRecordArgs copies the broadcast untouched, except for AC-4 audio.
 // FFmpeg has no MPEG-TS mapping for AC-4: copied, it becomes an unidentified
 // data stream and the recording is silent. It is encoded to AC-3 instead, which
-// keeps 5.1 and is what every other broadcast recording carries.
+// keeps 5.1 and is what every other broadcast recording carries. Subtitle
+// streams, when the channel has any, are copied as in a plain recording.
 func buildLiveRecordArgs(opts LiveRecordOpts) []string {
 	args := []string{
 		"-hide_banner", "-loglevel", "error",
@@ -53,8 +54,8 @@ func buildLiveRecordArgs(opts LiveRecordOpts) []string {
 	}
 	if strings.EqualFold(strings.TrimSpace(opts.SourceAudioCodec), "ac4") {
 		args = append(args,
-			"-map", "0:v", "-map", "0:a",
-			"-c:v", "copy",
+			"-map", "0:v", "-map", "0:a", "-map", "0:s?",
+			"-c:v", "copy", "-c:s", "copy",
 			"-c:a", "ac3", "-b:a", "448k",
 		)
 	} else {
