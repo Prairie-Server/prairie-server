@@ -64,7 +64,7 @@ func TestLiveTVV2ChannelsAndSessionStart(t *testing.T) {
 
 	fake.channels[0].Encrypted = true
 	if body := do(t, h, http.MethodGet, Prefix+"/livetv/channels", "", viewerHeaders()).Body.String(); !strings.Contains(body, `"encrypted":true`) {
-		t.Fatalf("encrypted channel not labelled: %s", body)
+		t.Fatalf("encrypted channel not labeled: %s", body)
 	}
 
 	rec = do(t, h, http.MethodPost, Prefix+"/livetv/channels/ch-1/sessions", `{"client_capabilities":{"codecs_video":["h264"],"max_audio_channels":6}}`, viewerHeaders())

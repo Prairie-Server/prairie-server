@@ -71,14 +71,17 @@ session neither fetched nor heartbeated for `stale_after_seconds` is reclaimed.
 
 A start with no free tuner is `409 conflict`; an unknown channel is `404`.
 Starting or scheduling a recording on an encrypted channel is also
-`409 conflict`. Series rules skip encrypted channels, so an episode that also
-airs on an open channel is recorded from that one.
+`409 conflict`. Series rules skip encrypted channels. An episode that also
+airs on an open channel is recorded from that one if the rule covers it; a rule
+limited to the encrypted channel records nothing.
 
 ATSC 3.0 channels carry HEVC video and AC-4 audio. Both are always re-encoded
 for live playback (to H.264 and AAC), whatever `client_capabilities` declares.
 The one exception is a server set to always copy, which keeps the HEVC video and
 re-encodes only the audio. Recordings keep the HEVC video and store the audio as
-AC-3.
+AC-3. This depends on the codecs the tuner reports, so rescan a tuner that was
+added before the server recorded them; until then its channels are treated as
+MPEG-2 and AC-3.
 
 ## Administrator operations
 

@@ -68,7 +68,7 @@ func TestMatchExistingChannels(t *testing.T) {
 		}
 		return m
 	}
-	clear := Channel{ID: "a", Number: "104.1", Callsign: "TEST", StreamURL: "http://t/v104.1"}
+	open := Channel{ID: "a", Number: "104.1", Callsign: "TEST", StreamURL: "http://t/v104.1"}
 	locked := Channel{ID: "a", Number: "104.1", Callsign: "TEST"}
 	moved := Channel{ID: "a", Number: "104.1", Callsign: "TEST", StreamURL: "http://t/other"}
 
@@ -78,11 +78,11 @@ func TestMatchExistingChannels(t *testing.T) {
 		incoming []Channel
 		want     []string // matched row ID per incoming channel; "" = new
 	}{
-		{"unchanged", index(clear), []Channel{clear}, []string{"a"}},
-		{"becomes encrypted", index(clear), []Channel{locked}, []string{"a"}},
-		{"becomes clear", index(locked), []Channel{clear}, []string{"a"}},
-		{"different url is a new channel", index(clear), []Channel{moved}, []string{""}},
-		{"row is claimed once", index(clear), []Channel{clear, locked}, []string{"a", ""}},
+		{"unchanged", index(open), []Channel{open}, []string{"a"}},
+		{"becomes encrypted", index(open), []Channel{locked}, []string{"a"}},
+		{"becomes clear", index(locked), []Channel{open}, []string{"a"}},
+		{"different url is a new channel", index(open), []Channel{moved}, []string{""}},
+		{"row is claimed once", index(open), []Channel{open, locked}, []string{"a", ""}},
 	}
 	for _, tc := range cases {
 		matches := matchExistingChannels(tc.existing, tc.incoming)
