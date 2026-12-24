@@ -142863,6 +142863,12 @@
       "value": "\u200F\u202EFailed to update watchlist\u202C"
     }
   ],
+  "web.livetv.encrypted": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EEncrypted\u202C"
+    }
+  ],
   "web.markers.dialog.clearLabel": [
     {
       "type": 0,

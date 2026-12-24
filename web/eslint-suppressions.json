@@ -67,7 +67,7 @@
   },
   "src/components/livetv/LiveTVGuideGrid.tsx": {
     "formatjs/no-literal-string-in-jsx": {
-      "count": 7
+      "count": 6
     }
   },
   "src/components/livetv/LiveTVOnNowRow.tsx": {
@@ -140,7 +140,7 @@
   },
   "src/pages/AdminLiveTV.tsx": {
     "formatjs/no-literal-string-in-jsx": {
-      "count": 132
+      "count": 131
     }
   },
   "src/pages/AdminTasks.tsx": {
@@ -170,7 +170,7 @@
   },
   "src/pages/LiveTV.tsx": {
     "formatjs/no-literal-string-in-jsx": {
-      "count": 28
+      "count": 27
     },
     "react-hooks/set-state-in-effect": {
       "count": 1

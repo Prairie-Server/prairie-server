@@ -8,6 +8,7 @@ import {
   guideTimeTicks,
   layoutProgramsForChannel,
 } from "@/lib/liveTVGuide";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { Circle, Play } from "lucide-react";
 
@@ -38,6 +39,7 @@ export function LiveTVGuideGrid({
   recordDisabled,
   startingChannelId = null,
 }: LiveTVGuideGridProps) {
+  const t = useT();
   const window = buildGuideWindow(now);
   const ticks = guideTimeTicks(window);
   const gridWidth = (window.endMs - window.startMs) * window.pxPerMs;
@@ -92,7 +94,9 @@ export function LiveTVGuideGrid({
                     {channelDisplayNumber(channel)}
                   </span>
                   <span className="truncate">{channel.callsign || channel.name}</span>
-                  {channel.encrypted ? <Badge variant="outline">Encrypted</Badge> : null}
+                  {channel.encrypted ? (
+                    <Badge variant="outline">{t("web.livetv.encrypted")}</Badge>
+                  ) : null}
                 </span>
                 <span className="text-muted-foreground truncate text-xs">
                   {laid.find((p) => p.isNow)?.title ?? "No guide data"}

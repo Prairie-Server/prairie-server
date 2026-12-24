@@ -23,6 +23,7 @@ import {
   pickNowNext,
   progressFraction,
 } from "@/lib/liveTVGuide";
+import { useT } from "@/i18n";
 import { buildLiveWatchHref } from "@/lib/liveTVWatch";
 import { cn } from "@/lib/utils";
 
@@ -269,6 +270,7 @@ function ChannelListRow({
   onRecordNow: (programId: string) => void;
   onRecordNext: (programId: string) => void;
 }) {
+  const t = useT();
   const slot = pickNowNext(programs, channel.id, now);
   const progress = slot.now ? progressFraction(slot.now.start, slot.now.stop, now) : 0;
 
@@ -300,7 +302,9 @@ function ChannelListRow({
                 </span>
                 <span className="truncate">{channel.callsign || channel.name}</span>
                 {channel.hd ? <Badge variant="outline">HD</Badge> : null}
-                {channel.encrypted ? <Badge variant="outline">Encrypted</Badge> : null}
+                {channel.encrypted ? (
+                  <Badge variant="outline">{t("web.livetv.encrypted")}</Badge>
+                ) : null}
               </p>
               <p className="text-muted-foreground truncate text-xs">
                 {slot.now?.title ?? "No guide data"}

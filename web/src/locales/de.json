@@ -135465,6 +135465,12 @@
       "value": "Merkliste konnte nicht aktualisiert werden"
     }
   ],
+  "web.livetv.encrypted": [
+    {
+      "type": 0,
+      "value": "Encrypted"
+    }
+  ],
   "web.markers.dialog.clearLabel": [
     {
       "type": 1,

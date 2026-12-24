@@ -148067,6 +148067,12 @@
       "value": "Nu s-a putut actualiza lista de vizionare"
     }
   ],
+  "web.livetv.encrypted": [
+    {
+      "type": 0,
+      "value": "Encrypted"
+    }
+  ],
   "web.markers.dialog.clearLabel": [
     {
       "type": 0,
