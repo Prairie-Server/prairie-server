@@ -64,7 +64,7 @@ func (f *firmwareFixture) waitUntilIdle(t *testing.T) {
 		if _, busy := f.service.updatingTuners.Load(f.tunerID); !busy {
 			return
 		}
-		time.Sleep(time.Millisecond)
+		time.Sleep(time.Millisecond) //nolint:forbidigo // the poll interval; the wait is on updatingTuners, which the update clears when it ends
 	}
 	t.Fatal("firmware update never finished")
 }
