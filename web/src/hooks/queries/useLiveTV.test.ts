@@ -1,7 +1,10 @@
+// @vitest-environment jsdom
+import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockUseQuery = vi.fn();
 const mockApi = vi.fn();
+const queryClient = { invalidateQueries: vi.fn() };
 
 vi.mock("@tanstack/react-query", async () => {
   const actual =
@@ -14,7 +17,7 @@ vi.mock("@tanstack/react-query", async () => {
       mutateAsync: vi.fn(),
       isPending: false,
     }),
-    useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+    useQueryClient: () => queryClient,
   };
 });
 
@@ -26,18 +29,20 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() },
 }));
 
+import { adminKeys } from "./keys";
 import { useLiveTVGuide, useLiveTVRecordings, useLiveTVTuners } from "./useLiveTV";
 
 describe("useLiveTV guide and recordings", () => {
   beforeEach(() => {
     mockUseQuery.mockReset();
     mockApi.mockReset();
+    queryClient.invalidateQueries.mockReset();
     mockUseQuery.mockImplementation((options: unknown) => options);
     mockApi.mockResolvedValue({ items: [] });
   });
 
   it("polls tuners only while one is installing firmware", () => {
-    useLiveTVTuners();
+    renderHook(() => useLiveTVTuners());
     const { refetchInterval } = mockUseQuery.mock.calls[0]?.[0] as {
       refetchInterval: (query: { state: { data?: { status: string }[] } }) => number | false;
     };
@@ -46,6 +51,34 @@ describe("useLiveTV guide and recordings", () => {
     expect(
       refetchInterval({ state: { data: [{ status: "ready" }, { status: "updating" }] } }),
     ).toBe(5000);
+  });
+
+  it("reloads channels once a tuner is done installing firmware", () => {
+    let data: { id: string; status: string }[] | undefined;
+    mockUseQuery.mockImplementation(() => ({ data }));
+    const { rerender } = renderHook(() => useLiveTVTuners());
+    const show = (first: string, second: string) => {
+      data = [
+        { id: "t1", status: first },
+        { id: "t2", status: second },
+      ];
+      rerender();
+    };
+
+    show("ready", "ready");
+    show("updating", "updating");
+    expect(queryClient.invalidateQueries).not.toHaveBeenCalled();
+
+    show("ready", "updating");
+    expect(queryClient.invalidateQueries).toHaveBeenCalledTimes(1);
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: adminKeys.liveTVChannels(),
+    });
+
+    show("ready", "error");
+    expect(queryClient.invalidateQueries).toHaveBeenCalledTimes(2);
+    show("ready", "error");
+    expect(queryClient.invalidateQueries).toHaveBeenCalledTimes(2);
   });
 
   it("requests guide with channel and window params", async () => {

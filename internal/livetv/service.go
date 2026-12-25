@@ -114,10 +114,11 @@ type Service struct {
 	touchMu   sync.Mutex
 	lastTouch map[string]time.Time
 
-	// updatingTuners holds the ids of tuners installing firmware.
-	updatingTuners  sync.Map
-	firmwarePoll    time.Duration
-	firmwareTimeout time.Duration
+	// tuners keeps firmware updates apart from scans, playback and recordings.
+	tuners              tunerGate
+	firmwarePoll        time.Duration
+	firmwareTimeout     time.Duration
+	firmwareSaveTimeout time.Duration
 }
 
 func NewService(db *pgxpool.Pool) *Service {
@@ -141,8 +142,9 @@ func NewServiceWithStore(store Store) *Service {
 		now:        time.Now,
 		lastTouch:  map[string]time.Time{},
 
-		firmwarePoll:    10 * time.Second,
-		firmwareTimeout: 5 * time.Minute,
+		firmwarePoll:        10 * time.Second,
+		firmwareTimeout:     5 * time.Minute,
+		firmwareSaveTimeout: 30 * time.Second,
 	}
 }
 
@@ -237,7 +239,16 @@ func (s *Service) ListTuners(ctx context.Context) ([]Tuner, error) {
 	if err := s.requireStore(); err != nil {
 		return nil, err
 	}
-	return s.store.ListTuners(ctx)
+	tuners, err := s.store.ListTuners(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range tuners {
+		if s.tuners.installing(tuners[i].ID) {
+			showInstalling(&tuners[i])
+		}
+	}
+	return tuners, nil
 }
 
 // lanDiscoverFn is overridden in tests.
@@ -454,13 +465,17 @@ func (s *Service) ScanTuner(ctx context.Context, tunerID string) error {
 	if err := s.requireStore(); err != nil {
 		return err
 	}
-	if _, busy := s.updatingTuners.Load(tunerID); busy {
+	leave, ok := s.tuners.enter(tunerID)
+	if !ok {
 		return ErrFirmwareUpdating
 	}
-	return s.scanTuner(ctx, tunerID)
+	defer leave()
+	return s.scanTuner(ctx, tunerID, nil)
 }
 
-func (s *Service) scanTuner(ctx context.Context, tunerID string) error {
+// scanTuner stores the tuner's details and lineup. info is what the device just
+// reported, or nil to ask it.
+func (s *Service) scanTuner(ctx context.Context, tunerID string, info *hdhomerun.DeviceInfo) error {
 	tuner, err := s.store.GetTuner(ctx, tunerID)
 	if err != nil {
 		return err
@@ -471,10 +486,17 @@ func (s *Service) scanTuner(ctx context.Context, tunerID string) error {
 	if err := ValidateMediaFetchURL(tuner.BaseURL); err != nil {
 		return err
 	}
-	// The lineup is what a scan is for, so a device that will not describe
-	// itself keeps its stored details and still gets its channels.
-	if err := s.refreshTunerDetails(ctx, tuner); err != nil {
-		slog.WarnContext(ctx, "live tv tuner details not refreshed", "component", "livetv", "tuner_id", tuner.ID, "error", err)
+	if info == nil {
+		// The lineup is what a scan is for, so a device that will not describe
+		// itself keeps its stored details and still gets its channels.
+		if info, err = s.discoverTuner(ctx, tuner); err != nil {
+			slog.WarnContext(ctx, "live tv tuner details not refreshed", "component", "livetv", "tuner_id", tuner.ID, "error", err)
+		}
+	}
+	if info != nil {
+		if err := s.saveTunerDetails(ctx, tuner, info); err != nil {
+			return fmt.Errorf("save tuner details: %w", err)
+		}
 	}
 	lineup, err := s.hdhr.FetchLineup(ctx, tuner.BaseURL)
 	if err == nil && len(lineup) == 0 && tuner.ChannelCount > 0 {
@@ -483,7 +505,7 @@ func (s *Service) scanTuner(ctx context.Context, tunerID string) error {
 		err = errors.New("the tuner reported no channels, so the existing ones were kept")
 	}
 	if err != nil {
-		if _, updating := s.updatingTuners.Load(tunerID); updating {
+		if s.tuners.installing(tunerID) {
 			// A restarting device fails scans; the firmware wait reports the outcome.
 			return err
 		}
@@ -1414,6 +1436,13 @@ func (s *Service) StartChannelSession(
 	if tuner == nil {
 		return nil, ErrNotFound
 	}
+
+	// Held until the session is stored, where a firmware update looks for it.
+	leave, ok := s.tuners.enter(tuner.ID)
+	if !ok {
+		return nil, ErrFirmwareUpdating
+	}
+	defer leave()
 
 	// Reclaim tuners held by sessions nobody is watching (closed tab, killed
 	// app, crashed server) before deciding this tune has no capacity.

@@ -14,7 +14,9 @@ import (
 const (
 	// TunerStatusError marks a tuner whose last scan or firmware update failed.
 	TunerStatusError = "error"
-	// TunerStatusUpdating marks a tuner that is installing firmware.
+	// TunerStatusUpdating marks a tuner that is installing firmware. It is
+	// reported while the update runs and never stored, so a server that stops
+	// in the middle of one leaves nothing behind.
 	TunerStatusUpdating = "updating"
 
 	// tunerDiscoverTimeout bounds how long a scan waits for a device to
@@ -57,13 +59,9 @@ func (s *Service) discoverTuner(ctx context.Context, tuner *Tuner) (*hdhomerun.D
 	return info, nil
 }
 
-// refreshTunerDetails updates the stored model, firmware and capabilities from
-// the device. The tuner's identity and address stay as they were added.
-func (s *Service) refreshTunerDetails(ctx context.Context, tuner *Tuner) error {
-	info, err := s.discoverTuner(ctx, tuner)
-	if err != nil {
-		return err
-	}
+// saveTunerDetails stores the model, firmware and capabilities a device
+// reported. The tuner's identity and address stay as they were added.
+func (s *Service) saveTunerDetails(ctx context.Context, tuner *Tuner, info *hdhomerun.DeviceInfo) error {
 	tuner.Firmware = info.FirmwareVersion
 	tuner.FirmwareUpdate = info.UpgradeAvailable
 	tuner.TranscodeCodecs = info.TranscodeCodecs
@@ -101,39 +99,44 @@ func (s *Service) ScanAllTuners(ctx context.Context) (int, error) {
 
 // InstallTunerFirmware starts the firmware update a tuner offers and returns
 // once the device has accepted it. The device then restarts by itself, and a
-// background wait rescans it when it is back.
-func (s *Service) InstallTunerFirmware(ctx context.Context, tunerID string) error {
+// background wait rescans it when it is back. The returned tuner is the one the
+// device accepted the update for.
+func (s *Service) InstallTunerFirmware(ctx context.Context, tunerID string) (*Tuner, error) {
 	if err := s.requireStore(); err != nil {
-		return err
+		return nil, err
 	}
-	if _, busy := s.updatingTuners.LoadOrStore(tunerID, struct{}{}); busy {
-		return ErrFirmwareUpdating
+	if err := s.tuners.reserve(tunerID); err != nil {
+		return nil, err
 	}
 	started := false
 	defer func() {
 		if !started {
-			s.updatingTuners.Delete(tunerID)
+			s.tuners.release(tunerID)
 		}
 	}()
 
 	tuner, err := s.store.GetTuner(ctx, tunerID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if tuner == nil {
-		return ErrNotFound
+		return nil, ErrNotFound
 	}
 	if err := ValidateMediaFetchURL(tuner.BaseURL); err != nil {
-		return err
+		return nil, err
 	}
-	if err := s.refreshTunerDetails(ctx, tuner); err != nil {
-		return fmt.Errorf("%w: %w", ErrTunerUnreachable, err)
+	info, err := s.discoverTuner(ctx, tuner)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrTunerUnreachable, err)
+	}
+	if err := s.saveTunerDetails(ctx, tuner, info); err != nil {
+		return nil, err
 	}
 	if tuner.FirmwareUpdate == "" {
-		return ErrFirmwareUpToDate
+		return nil, ErrFirmwareUpToDate
 	}
 	if err := s.ensureTunerIdle(ctx, tuner); err != nil {
-		return err
+		return nil, err
 	}
 
 	previous := tuner.Firmware
@@ -141,18 +144,20 @@ func (s *Service) InstallTunerFirmware(ctx context.Context, tunerID string) erro
 	// may already have accepted, so the rest outlives the request.
 	background := context.WithoutCancel(ctx)
 	if err := s.hdhr.InstallFirmware(background, tuner.BaseURL); err != nil {
-		return fmt.Errorf("%w: %w", ErrTunerUnreachable, err)
+		return nil, fmt.Errorf("%w: %w", ErrTunerUnreachable, err)
 	}
 	started = true
-	tuner.Status = TunerStatusUpdating
-	tuner.LastError = ""
-	if err := s.store.UpdateTuner(background, tuner); err != nil {
-		slog.WarnContext(background, "live tv tuner update status not saved", "component", "livetv", "tuner_id", tunerID, "error", err)
-	}
+	s.tuners.markInstalling(tunerID)
+	showInstalling(tuner)
 	slog.InfoContext(background, "live tv tuner firmware update started", "component", "livetv",
 		"tuner_id", tunerID, "from", previous, "to", tuner.FirmwareUpdate)
 	go s.finishFirmwareUpdate(background, tunerID, previous)
-	return nil
+	return tuner, nil
+}
+
+func showInstalling(tuner *Tuner) {
+	tuner.Status = TunerStatusUpdating
+	tuner.LastError = ""
 }
 
 // ensureTunerIdle refuses an update that would interrupt someone. The device is
@@ -201,7 +206,7 @@ func (s *Service) ensureTunerIdle(ctx context.Context, tuner *Tuner) error {
 // finishFirmwareUpdate waits for the device to come back on new firmware and
 // rescans it, because an update can change which channels it receives.
 func (s *Service) finishFirmwareUpdate(ctx context.Context, tunerID, previous string) {
-	defer s.updatingTuners.Delete(tunerID)
+	defer s.tuners.release(tunerID)
 	waitCtx, cancel := context.WithTimeout(ctx, s.firmwareTimeout)
 	defer cancel()
 	ticker := time.NewTicker(s.firmwarePoll)
@@ -233,7 +238,7 @@ func (s *Service) finishFirmwareUpdate(ctx context.Context, tunerID, previous st
 			lastErr = errors.New("the tuner is still on its old firmware")
 			continue
 		}
-		if err := s.scanTuner(waitCtx, tunerID); err != nil {
+		if err := s.scanTuner(waitCtx, tunerID, info); err != nil {
 			lastErr = err
 			continue
 		}
@@ -242,14 +247,36 @@ func (s *Service) finishFirmwareUpdate(ctx context.Context, tunerID, previous st
 	}
 }
 
+// failFirmwareUpdate stores why an update was not confirmed, retrying for a
+// while because the database may be what failed.
 func (s *Service) failFirmwareUpdate(ctx context.Context, tunerID string, cause error) {
+	ctx, cancel := context.WithTimeout(ctx, s.firmwareSaveTimeout)
+	defer cancel()
+	ticker := time.NewTicker(s.firmwarePoll)
+	defer ticker.Stop()
+	for {
+		err := s.saveFirmwareFailure(ctx, tunerID, cause)
+		if err == nil {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			slog.WarnContext(ctx, "live tv tuner update failure not saved", "component", "livetv", "tuner_id", tunerID, "error", err)
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+func (s *Service) saveFirmwareFailure(ctx context.Context, tunerID string, cause error) error {
 	tuner, err := s.store.GetTuner(ctx, tunerID)
-	if err != nil || tuner == nil {
-		return
+	if err != nil {
+		return err
+	}
+	if tuner == nil {
+		return nil
 	}
 	tuner.Status = TunerStatusError
 	tuner.LastError = "Firmware update not confirmed: " + cause.Error()
-	if err := s.store.UpdateTuner(ctx, tuner); err != nil {
-		slog.WarnContext(ctx, "live tv tuner update status not saved", "component", "livetv", "tuner_id", tunerID, "error", err)
-	}
+	return s.store.UpdateTuner(ctx, tuner)
 }

@@ -57,14 +57,33 @@ func (f *firmwareFixture) tuner(t *testing.T) Tuner {
 	return *tuner
 }
 
+// idle reports whether no firmware update holds the tuner.
+func (f *firmwareFixture) idle() bool {
+	leave, ok := f.service.tuners.enter(f.tunerID)
+	if ok {
+		leave()
+	}
+	return ok
+}
+
+// listed is the tuner as clients see it.
+func (f *firmwareFixture) listed(t *testing.T) Tuner {
+	t.Helper()
+	tuners, err := f.service.ListTuners(context.Background())
+	if err != nil || len(tuners) != 1 {
+		t.Fatalf("ListTuners = %v, %v", tuners, err)
+	}
+	return tuners[0]
+}
+
 func (f *firmwareFixture) waitUntilIdle(t *testing.T) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		if _, busy := f.service.updatingTuners.Load(f.tunerID); !busy {
+		if f.idle() {
 			return
 		}
-		time.Sleep(time.Millisecond) //nolint:forbidigo // the poll interval; the wait is on updatingTuners, which the update clears when it ends
+		time.Sleep(time.Millisecond) //nolint:forbidigo // the poll interval; the wait is on the tuner gate, which the update releases when it ends
 	}
 	t.Fatal("firmware update never finished")
 }
@@ -163,13 +182,20 @@ func TestInstallTunerFirmwareUpdatesAndRescans(t *testing.T) {
 			return nil, errors.New("restarting")
 		}
 	}
-	if err := f.service.InstallTunerFirmware(ctx, f.tunerID); err != nil {
+	accepted, err := f.service.InstallTunerFirmware(ctx, f.tunerID)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if got := f.tuner(t); got.Status != TunerStatusUpdating {
+	if accepted.Status != TunerStatusUpdating || accepted.FirmwareUpdate != "3" {
+		t.Fatalf("accepted = %+v, want the tuner shown as updating", accepted)
+	}
+	if got := f.tuner(t); got.Status == TunerStatusUpdating {
+		t.Fatal("updating must not be stored, or a restarted server would show it forever")
+	}
+	if got := f.listed(t); got.Status != TunerStatusUpdating {
 		t.Fatalf("status = %q, want updating", got.Status)
 	}
-	if err := f.service.InstallTunerFirmware(ctx, f.tunerID); !errors.Is(err, ErrFirmwareUpdating) {
+	if _, err := f.service.InstallTunerFirmware(ctx, f.tunerID); !errors.Is(err, ErrFirmwareUpdating) {
 		t.Fatalf("second install = %v, want ErrFirmwareUpdating", err)
 	}
 	if err := f.service.ScanTuner(ctx, f.tunerID); !errors.Is(err, ErrFirmwareUpdating) {
@@ -190,10 +216,10 @@ func TestInstallTunerFirmwareSurvivesAClientDisconnect(t *testing.T) {
 		disconnect()
 		return ctx.Err()
 	}
-	if err := f.service.InstallTunerFirmware(ctx, f.tunerID); err != nil {
+	if _, err := f.service.InstallTunerFirmware(ctx, f.tunerID); err != nil {
 		t.Fatalf("install = %v, want the update to carry on", err)
 	}
-	if got := f.tuner(t); got.Status != TunerStatusUpdating {
+	if got := f.listed(t); got.Status != TunerStatusUpdating {
 		t.Fatalf("status = %q, want updating", got.Status)
 	}
 }
@@ -201,7 +227,7 @@ func TestInstallTunerFirmwareSurvivesAClientDisconnect(t *testing.T) {
 func TestInstallTunerFirmwareReportsAnUpdateThatNeverLands(t *testing.T) {
 	f := newFirmwareFixture(t)
 	f.service.firmwareTimeout = 20 * time.Millisecond
-	if err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err != nil {
+	if _, err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err != nil {
 		t.Fatal(err)
 	}
 	f.waitUntilIdle(t)
@@ -266,10 +292,10 @@ func TestInstallTunerFirmwareRefusals(t *testing.T) {
 				return nil
 			}
 			tc.setup(t, f)
-			if err := f.service.InstallTunerFirmware(ctx, f.tunerID); !errors.Is(err, tc.want) {
+			if _, err := f.service.InstallTunerFirmware(ctx, f.tunerID); !errors.Is(err, tc.want) {
 				t.Fatalf("InstallTunerFirmware = %v, want %v", err, tc.want)
 			}
-			if _, busy := f.service.updatingTuners.Load(f.tunerID); busy {
+			if !f.idle() {
 				t.Fatal("a refused update must not block the next one")
 			}
 		})
@@ -279,14 +305,14 @@ func TestInstallTunerFirmwareRefusals(t *testing.T) {
 		f := newFirmwareFixture(t)
 		f.service.firmwareTimeout = time.Millisecond
 		addRecording(t, f, "scheduled", now.Add(3*time.Hour))
-		if err := f.service.InstallTunerFirmware(ctx, f.tunerID); err != nil {
+		if _, err := f.service.InstallTunerFirmware(ctx, f.tunerID); err != nil {
 			t.Fatal(err)
 		}
 		f.waitUntilIdle(t)
 	})
 	t.Run("unknown tuner", func(t *testing.T) {
 		f := newFirmwareFixture(t)
-		if err := f.service.InstallTunerFirmware(ctx, "missing"); !errors.Is(err, ErrNotFound) {
+		if _, err := f.service.InstallTunerFirmware(ctx, "missing"); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("err = %v, want ErrNotFound", err)
 		}
 	})
@@ -380,10 +406,10 @@ func TestInstallTunerFirmwareStopsOnStoreErrors(t *testing.T) {
 				}
 				return nil
 			})
-			if err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); !errors.Is(err, errStore) {
+			if _, err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); !errors.Is(err, errStore) {
 				t.Fatalf("InstallTunerFirmware = %v, want the store error", err)
 			}
-			if _, busy := f.service.updatingTuners.Load(f.tunerID); busy {
+			if !f.idle() {
 				t.Fatal("a failed start must not block the next update")
 			}
 		})
@@ -393,10 +419,10 @@ func TestInstallTunerFirmwareStopsOnStoreErrors(t *testing.T) {
 func TestInstallTunerFirmwareReportsADeviceThatRefuses(t *testing.T) {
 	f := newFirmwareFixture(t)
 	f.client.install = func(context.Context, string) error { return errors.New("refused") }
-	if err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); !errors.Is(err, ErrTunerUnreachable) {
+	if _, err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); !errors.Is(err, ErrTunerUnreachable) {
 		t.Fatalf("InstallTunerFirmware = %v, want ErrTunerUnreachable", err)
 	}
-	if _, busy := f.service.updatingTuners.Load(f.tunerID); busy {
+	if !f.idle() {
 		t.Fatal("a refused update must not block the next one")
 	}
 }
@@ -418,13 +444,13 @@ func TestInstallTunerFirmwareRidesOutPassingErrors(t *testing.T) {
 		return working(ctx, baseURL)
 	}
 	f.failStore(func(method string, call int) error {
-		// The second calls are saving the updating status and the first poll.
+		// The second calls are the first poll and saving the new firmware.
 		if call == 2 && (method == "UpdateTuner" || method == "GetTuner") {
 			return errors.New("database blip")
 		}
 		return nil
 	})
-	if err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err != nil {
+	if _, err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err != nil {
 		t.Fatal(err)
 	}
 	f.waitUntilIdle(t)
@@ -436,7 +462,7 @@ func TestInstallTunerFirmwareRidesOutPassingErrors(t *testing.T) {
 func TestFirmwareUpdateStopsWhenTheTunerIsRemoved(t *testing.T) {
 	f := newFirmwareFixture(t)
 	f.client.install = func(ctx context.Context, _ string) error { return f.store.DeleteTuner(ctx, f.tunerID) }
-	if err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err != nil {
+	if _, err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err != nil {
 		t.Fatal(err)
 	}
 	f.waitUntilIdle(t)
@@ -455,7 +481,7 @@ func TestScanAllTunersReportsAStoreError(t *testing.T) {
 }
 
 func TestFirmwareNeedsAStoreAndASafeAddress(t *testing.T) {
-	if err := NewServiceWithStore(nil).InstallTunerFirmware(context.Background(), "any"); err == nil {
+	if _, err := NewServiceWithStore(nil).InstallTunerFirmware(context.Background(), "any"); err == nil {
 		t.Fatal("installing without a store should fail")
 	}
 	f := newFirmwareFixture(t)
@@ -464,10 +490,141 @@ func TestFirmwareNeedsAStoreAndASafeAddress(t *testing.T) {
 	if _, err := f.store.CreateTuner(context.Background(), &tuner); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err == nil {
+	if _, err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err == nil {
 		t.Fatal("installing at a non-HTTP address should fail")
 	}
 	if _, err := f.service.discoverTuner(context.Background(), &tuner); err == nil {
 		t.Fatal("discovering at a non-HTTP address should fail")
+	}
+}
+
+// Playback and recordings that started after the idle check would be cut off by
+// the restart.
+func TestFirmwareUpdateHoldsTheTuner(t *testing.T) {
+	f := newFirmwareFixture(t)
+	ctx := context.Background()
+	if err := f.service.ScanTuner(ctx, f.tunerID); err != nil {
+		t.Fatal(err)
+	}
+	channels, err := f.store.ListChannels(ctx, f.tunerID)
+	if err != nil || len(channels) != 1 {
+		t.Fatalf("channels = %v, %v", channels, err)
+	}
+	now := time.Now()
+	recording, err := f.store.CreateRecording(ctx, &Recording{ChannelID: channels[0].ID, Status: "scheduled", Start: now.Add(-time.Minute), Stop: now.Add(time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.tuners.reserve(f.tunerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.StartChannelSession(ctx, channels[0].ID, 1, "p", ClientCapabilities{}); !errors.Is(err, ErrFirmwareUpdating) {
+		t.Fatalf("StartChannelSession = %v, want ErrFirmwareUpdating", err)
+	}
+	recorder := NewRecorder(f.service, t.TempDir(), "ffmpeg")
+	started, _, failed, err := recorder.Process(ctx)
+	if err != nil || started != 0 || failed != 0 {
+		t.Fatalf("Process = %d started, %d failed, %v, want the recording left alone", started, failed, err)
+	}
+	if got, err := f.store.GetRecording(ctx, recording.ID); err != nil || got.Status != "scheduled" {
+		t.Fatalf("recording = %+v, %v, want it still scheduled", got, err)
+	}
+	f.service.tuners.release(f.tunerID)
+	if _, err := f.service.StartChannelSession(ctx, channels[0].ID, 1, "p", ClientCapabilities{}); err != nil {
+		t.Fatalf("StartChannelSession after the update = %v", err)
+	}
+}
+
+func TestInstallTunerFirmwareWaitsForARunningScan(t *testing.T) {
+	f := newFirmwareFixture(t)
+	working := f.client.lineup
+	f.client.lineup = func(ctx context.Context, baseURL string) ([]hdhomerun.LineupChannel, error) {
+		if _, err := f.service.InstallTunerFirmware(ctx, f.tunerID); !errors.Is(err, ErrTunerInUse) {
+			t.Errorf("install during a scan = %v, want ErrTunerInUse", err)
+		}
+		return working(ctx, baseURL)
+	}
+	if err := f.service.ScanTuner(context.Background(), f.tunerID); err != nil {
+		t.Fatal(err)
+	}
+	if !f.idle() {
+		t.Fatal("the refused update still holds the tuner")
+	}
+}
+
+func TestScanTunerReportsDetailsItCannotSave(t *testing.T) {
+	f := newFirmwareFixture(t)
+	errStore := errors.New("database down")
+	f.failStore(func(method string, _ int) error {
+		if method == "UpdateTuner" {
+			return errStore
+		}
+		return nil
+	})
+	if err := f.service.ScanTuner(context.Background(), f.tunerID); !errors.Is(err, errStore) {
+		t.Fatalf("ScanTuner = %v, want the store error", err)
+	}
+}
+
+// The firmware that confirmed the update is the one stored, even if the device
+// goes quiet again right after.
+func TestFirmwareUpdateStoresTheConfirmedVersion(t *testing.T) {
+	f := newFirmwareFixture(t)
+	asked := 0
+	f.client.discover = func(context.Context, string, string) (*hdhomerun.DeviceInfo, error) {
+		switch asked++; asked {
+		case 1:
+			info := *f.info
+			return &info, nil
+		case 2:
+			return &hdhomerun.DeviceInfo{DeviceID: "ABCD1234", FirmwareVersion: "3"}, nil
+		default:
+			return nil, errors.New("offline")
+		}
+	}
+	if _, err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err != nil {
+		t.Fatal(err)
+	}
+	f.waitUntilIdle(t)
+	if got := f.tuner(t); got.Firmware != "3" || got.Status != "ready" {
+		t.Fatalf("tuner = %+v, want the confirmed firmware", got)
+	}
+}
+
+func TestFirmwareFailureIsSavedOnceTheStoreAnswers(t *testing.T) {
+	f := newFirmwareFixture(t)
+	f.service.firmwareTimeout = time.Nanosecond
+	f.failStore(func(method string, call int) error {
+		// The first save is the device details, before the update starts.
+		if method == "UpdateTuner" && (call == 2 || call == 3) {
+			return errors.New("database blip")
+		}
+		return nil
+	})
+	if _, err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err != nil {
+		t.Fatal(err)
+	}
+	f.waitUntilIdle(t)
+	if got := f.tuner(t); got.Status != TunerStatusError || got.LastError == "" {
+		t.Fatalf("tuner = %+v, want the failure recorded", got)
+	}
+}
+
+func TestFirmwareUpdateLetsGoWhenTheStoreStaysDown(t *testing.T) {
+	f := newFirmwareFixture(t)
+	f.service.firmwareTimeout = time.Nanosecond
+	f.service.firmwareSaveTimeout = 10 * time.Millisecond
+	f.failStore(func(method string, call int) error {
+		if method == "GetTuner" && call > 1 {
+			return errors.New("database down")
+		}
+		return nil
+	})
+	if _, err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err != nil {
+		t.Fatal(err)
+	}
+	f.waitUntilIdle(t)
+	if got := f.listed(t); got.Status == TunerStatusUpdating {
+		t.Fatal("clients would wait for the update forever")
 	}
 }
