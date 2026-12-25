@@ -3,6 +3,7 @@ package livetv
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -181,6 +182,22 @@ func TestInstallTunerFirmwareUpdatesAndRescans(t *testing.T) {
 	}
 }
 
+func TestInstallTunerFirmwareSurvivesAClientDisconnect(t *testing.T) {
+	f := newFirmwareFixture(t)
+	ctx, disconnect := context.WithCancel(context.Background())
+	defer disconnect()
+	f.client.install = func(ctx context.Context, _ string) error {
+		disconnect()
+		return ctx.Err()
+	}
+	if err := f.service.InstallTunerFirmware(ctx, f.tunerID); err != nil {
+		t.Fatalf("install = %v, want the update to carry on", err)
+	}
+	if got := f.tuner(t); got.Status != TunerStatusUpdating {
+		t.Fatalf("status = %q, want updating", got.Status)
+	}
+}
+
 func TestInstallTunerFirmwareReportsAnUpdateThatNeverLands(t *testing.T) {
 	f := newFirmwareFixture(t)
 	f.service.firmwareTimeout = 20 * time.Millisecond
@@ -273,4 +290,184 @@ func TestInstallTunerFirmwareRefusals(t *testing.T) {
 			t.Fatalf("err = %v, want ErrNotFound", err)
 		}
 	})
+}
+
+// failingStore fails the call a test names. The hook gets the store method and
+// how many times it has been called, counting from 1.
+type failingStore struct {
+	*memoryStore
+	mu    sync.Mutex
+	calls map[string]int
+	fail  func(method string, call int) error
+}
+
+func (s *failingStore) check(method string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.calls[method]++
+	return s.fail(method, s.calls[method])
+}
+
+func (s *failingStore) GetTuner(ctx context.Context, id string) (*Tuner, error) {
+	if err := s.check("GetTuner"); err != nil {
+		return nil, err
+	}
+	return s.memoryStore.GetTuner(ctx, id)
+}
+
+func (s *failingStore) ListTuners(ctx context.Context) ([]Tuner, error) {
+	if err := s.check("ListTuners"); err != nil {
+		return nil, err
+	}
+	return s.memoryStore.ListTuners(ctx)
+}
+
+func (s *failingStore) UpdateTuner(ctx context.Context, tuner *Tuner) error {
+	if err := s.check("UpdateTuner"); err != nil {
+		return err
+	}
+	return s.memoryStore.UpdateTuner(ctx, tuner)
+}
+
+func (s *failingStore) ReleaseSessionsLastSeenBefore(ctx context.Context, cutoff time.Time) ([]LiveSession, error) {
+	if err := s.check("ReleaseSessionsLastSeenBefore"); err != nil {
+		return nil, err
+	}
+	return s.memoryStore.ReleaseSessionsLastSeenBefore(ctx, cutoff)
+}
+
+func (s *failingStore) ActiveSessionTunerIndices(ctx context.Context, tunerID string) ([]int, error) {
+	if err := s.check("ActiveSessionTunerIndices"); err != nil {
+		return nil, err
+	}
+	return s.memoryStore.ActiveSessionTunerIndices(ctx, tunerID)
+}
+
+func (s *failingStore) ListChannels(ctx context.Context, tunerID string) ([]Channel, error) {
+	if err := s.check("ListChannels"); err != nil {
+		return nil, err
+	}
+	return s.memoryStore.ListChannels(ctx, tunerID)
+}
+
+func (s *failingStore) ListRecordings(ctx context.Context, status string) ([]Recording, error) {
+	if err := s.check("ListRecordings"); err != nil {
+		return nil, err
+	}
+	return s.memoryStore.ListRecordings(ctx, status)
+}
+
+func (f *firmwareFixture) failStore(fail func(method string, call int) error) {
+	f.service.store = &failingStore{memoryStore: f.store, calls: map[string]int{}, fail: fail}
+}
+
+// An update must not start when Prairie can't tell whether the tuner is idle.
+func TestInstallTunerFirmwareStopsOnStoreErrors(t *testing.T) {
+	errStore := errors.New("database down")
+	for _, method := range []string{
+		"GetTuner", "UpdateTuner", "ReleaseSessionsLastSeenBefore",
+		"ActiveSessionTunerIndices", "ListChannels", "ListRecordings",
+	} {
+		t.Run(method, func(t *testing.T) {
+			f := newFirmwareFixture(t)
+			f.client.install = func(context.Context, string) error {
+				t.Error("the device was told to install")
+				return nil
+			}
+			f.failStore(func(called string, _ int) error {
+				if called == method {
+					return errStore
+				}
+				return nil
+			})
+			if err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); !errors.Is(err, errStore) {
+				t.Fatalf("InstallTunerFirmware = %v, want the store error", err)
+			}
+			if _, busy := f.service.updatingTuners.Load(f.tunerID); busy {
+				t.Fatal("a failed start must not block the next update")
+			}
+		})
+	}
+}
+
+func TestInstallTunerFirmwareReportsADeviceThatRefuses(t *testing.T) {
+	f := newFirmwareFixture(t)
+	f.client.install = func(context.Context, string) error { return errors.New("refused") }
+	if err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); !errors.Is(err, ErrTunerUnreachable) {
+		t.Fatalf("InstallTunerFirmware = %v, want ErrTunerUnreachable", err)
+	}
+	if _, busy := f.service.updatingTuners.Load(f.tunerID); busy {
+		t.Fatal("a refused update must not block the next one")
+	}
+}
+
+// Once the device has accepted the update, passing store and lineup errors must
+// not stop Prairie from confirming it.
+func TestInstallTunerFirmwareRidesOutPassingErrors(t *testing.T) {
+	f := newFirmwareFixture(t)
+	f.client.install = func(context.Context, string) error {
+		f.info.FirmwareVersion, f.info.UpgradeAvailable = "3", ""
+		return nil
+	}
+	working := f.client.lineup
+	scans := 0
+	f.client.lineup = func(ctx context.Context, baseURL string) ([]hdhomerun.LineupChannel, error) {
+		if scans++; scans == 1 {
+			return nil, errors.New("still starting")
+		}
+		return working(ctx, baseURL)
+	}
+	f.failStore(func(method string, call int) error {
+		// The second calls are saving the updating status and the first poll.
+		if call == 2 && (method == "UpdateTuner" || method == "GetTuner") {
+			return errors.New("database blip")
+		}
+		return nil
+	})
+	if err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err != nil {
+		t.Fatal(err)
+	}
+	f.waitUntilIdle(t)
+	if got := f.tuner(t); got.Firmware != "3" || got.Status != "ready" || scans != 2 {
+		t.Fatalf("tuner = %+v after %d scans, want new firmware and status ready", got, scans)
+	}
+}
+
+func TestFirmwareUpdateStopsWhenTheTunerIsRemoved(t *testing.T) {
+	f := newFirmwareFixture(t)
+	f.client.install = func(ctx context.Context, _ string) error { return f.store.DeleteTuner(ctx, f.tunerID) }
+	if err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err != nil {
+		t.Fatal(err)
+	}
+	f.waitUntilIdle(t)
+	if tuner, err := f.store.GetTuner(context.Background(), f.tunerID); err != nil || tuner != nil {
+		t.Fatalf("GetTuner = %v, %v, want the tuner to stay removed", tuner, err)
+	}
+}
+
+func TestScanAllTunersReportsAStoreError(t *testing.T) {
+	f := newFirmwareFixture(t)
+	errStore := errors.New("database down")
+	f.failStore(func(string, int) error { return errStore })
+	if scanned, err := f.service.ScanAllTuners(context.Background()); scanned != 0 || !errors.Is(err, errStore) {
+		t.Fatalf("ScanAllTuners = %d, %v, want the store error", scanned, err)
+	}
+}
+
+func TestFirmwareNeedsAStoreAndASafeAddress(t *testing.T) {
+	if err := NewServiceWithStore(nil).InstallTunerFirmware(context.Background(), "any"); err == nil {
+		t.Fatal("installing without a store should fail")
+	}
+	f := newFirmwareFixture(t)
+	tuner := f.tuner(t)
+	tuner.BaseURL, tuner.DiscoverURL = "file:///etc/passwd", ""
+	if _, err := f.store.CreateTuner(context.Background(), &tuner); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.InstallTunerFirmware(context.Background(), f.tunerID); err == nil {
+		t.Fatal("installing at a non-HTTP address should fail")
+	}
+	if _, err := f.service.discoverTuner(context.Background(), &tuner); err == nil {
+		t.Fatal("discovering at a non-HTTP address should fail")
+	}
 }

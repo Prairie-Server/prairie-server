@@ -137,12 +137,13 @@ func (s *Service) InstallTunerFirmware(ctx context.Context, tunerID string) erro
 	}
 
 	previous := tuner.Firmware
-	if err := s.hdhr.InstallFirmware(ctx, tuner.BaseURL); err != nil {
+	// From here on a client that disconnects must not hide an update the device
+	// may already have accepted, so the rest outlives the request.
+	background := context.WithoutCancel(ctx)
+	if err := s.hdhr.InstallFirmware(background, tuner.BaseURL); err != nil {
 		return fmt.Errorf("%w: %w", ErrTunerUnreachable, err)
 	}
 	started = true
-	// The device is committed now, so the rest must outlive the request.
-	background := context.WithoutCancel(ctx)
 	tuner.Status = TunerStatusUpdating
 	tuner.LastError = ""
 	if err := s.store.UpdateTuner(background, tuner); err != nil {
