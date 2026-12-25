@@ -36,6 +36,9 @@ type DeviceInfo struct {
 	// ignore a ?transcode= query, so Prairie must never send one unless the
 	// device says it is supported.
 	TranscodeCodecs []string
+	// UpgradeAvailable is the firmware version the device offers to install,
+	// empty when it is up to date or has not checked.
+	UpgradeAvailable string
 }
 
 type LineupChannel struct {
@@ -54,14 +57,15 @@ type LineupChannel struct {
 }
 
 type discoverJSON struct {
-	FriendlyName    string          `json:"FriendlyName"`
-	ModelNumber     string          `json:"ModelNumber"`
-	FirmwareVersion string          `json:"FirmwareVersion"`
-	TunerCount      int             `json:"TunerCount"`
-	DeviceID        string          `json:"DeviceID"`
-	BaseURL         string          `json:"BaseURL"`
-	LineupURL       string          `json:"LineupURL"`
-	TranscodeCodecs transcodeCodecs `json:"TranscodeCodecs"`
+	FriendlyName     string          `json:"FriendlyName"`
+	ModelNumber      string          `json:"ModelNumber"`
+	FirmwareVersion  string          `json:"FirmwareVersion"`
+	TunerCount       int             `json:"TunerCount"`
+	DeviceID         string          `json:"DeviceID"`
+	BaseURL          string          `json:"BaseURL"`
+	LineupURL        string          `json:"LineupURL"`
+	TranscodeCodecs  transcodeCodecs `json:"TranscodeCodecs"`
+	UpgradeAvailable string          `json:"UpgradeAvailable"`
 }
 
 // transcodeCodecs accepts the shapes devices use for TranscodeCodecs: a JSON
@@ -217,6 +221,57 @@ func (c *Client) FetchLineup(ctx context.Context, baseURL string) ([]LineupChann
 	return channels, nil
 }
 
+// InstallFirmware asks the device to download and install the firmware it
+// offers. The device answers straight away, then reboots by itself.
+func (c *Client) InstallFirmware(ctx context.Context, baseURL string) error {
+	if strings.TrimSpace(baseURL) == "" {
+		return errors.New("hdhomerun firmware: base url is required")
+	}
+	endpoint := strings.TrimRight(baseURL, "/") + "/system.post?upgrade=install"
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, nil)
+	if err != nil {
+		return fmt.Errorf("hdhomerun request: %w", err)
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return fmt.Errorf("hdhomerun firmware: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("hdhomerun firmware: status %d", resp.StatusCode)
+	}
+	return nil
+}
+
+// TunersInUse counts the tuners the device reports as busy, whoever is using
+// them. An idle tuner's status entry carries only its Resource name.
+func (c *Client) TunersInUse(ctx context.Context, baseURL string) (int, error) {
+	if strings.TrimSpace(baseURL) == "" {
+		return 0, errors.New("hdhomerun status: base url is required")
+	}
+	body, _, err := c.get(ctx, strings.TrimRight(baseURL, "/")+"/status.json")
+	if err != nil {
+		return 0, err
+	}
+	var entries []map[string]json.RawMessage
+	if err := json.Unmarshal(body, &entries); err != nil {
+		return 0, fmt.Errorf("hdhomerun status: decode json: %w", err)
+	}
+	if entries == nil {
+		return 0, errors.New("hdhomerun status: unsupported response")
+	}
+	busy := 0
+	for _, entry := range entries {
+		for key := range entry {
+			if key != "Resource" {
+				busy++
+				break
+			}
+		}
+	}
+	return busy, nil
+}
+
 func (c *Client) get(ctx context.Context, endpoint string) ([]byte, string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
@@ -265,14 +320,15 @@ func normalizeDeviceInfo(info discoverJSON, finalURL, fallbackDeviceID string) *
 		id = strings.TrimSpace(fallbackDeviceID)
 	}
 	return &DeviceInfo{
-		FriendlyName:    strings.TrimSpace(info.FriendlyName),
-		ModelNumber:     strings.TrimSpace(info.ModelNumber),
-		FirmwareVersion: strings.TrimSpace(info.FirmwareVersion),
-		TunerCount:      info.TunerCount,
-		DeviceID:        id,
-		BaseURL:         base,
-		LineupURL:       lineup,
-		TranscodeCodecs: info.TranscodeCodecs,
+		FriendlyName:     strings.TrimSpace(info.FriendlyName),
+		ModelNumber:      strings.TrimSpace(info.ModelNumber),
+		FirmwareVersion:  strings.TrimSpace(info.FirmwareVersion),
+		TunerCount:       info.TunerCount,
+		DeviceID:         id,
+		BaseURL:          base,
+		LineupURL:        lineup,
+		TranscodeCodecs:  info.TranscodeCodecs,
+		UpgradeAvailable: strings.TrimSpace(info.UpgradeAvailable),
 	}
 }
 

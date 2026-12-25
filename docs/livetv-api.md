@@ -95,6 +95,7 @@ Administrator operations require the server-wide `admin` role (see the
 | `discoverAdminLiveTVTuners` | POST `/api/v2/admin/livetv/tuners/discover` | POST `/api/v1/livetv/tuners/discover` |
 | `deleteAdminLiveTVTuner` | DELETE `/api/v2/admin/livetv/tuners/{tuner_id}` | DELETE `/api/v1/livetv/tuners/{tunerId}` |
 | `scanAdminLiveTVTuner` | POST `/api/v2/admin/livetv/tuners/{tuner_id}/scan` | POST `/api/v1/livetv/tuners/{tunerId}/scan` |
+| `installAdminLiveTVTunerFirmware` | POST `/api/v2/admin/livetv/tuners/{tuner_id}/firmware-update` | None (new in v2) |
 | `updateAdminLiveTVChannel` | PATCH `/api/v2/admin/livetv/channels/{channel_id}` | PATCH `/api/v1/livetv/channels/{channelId}` |
 | `listAdminLiveTVGuideSources` | GET `/api/v2/admin/livetv/guide-sources` | GET `/api/v1/livetv/guide-sources` |
 | `createAdminLiveTVGuideSource` | POST `/api/v2/admin/livetv/guide-sources` | POST `/api/v1/livetv/guide-sources` |

@@ -29,6 +29,7 @@ import {
 import type { LiveTVLineup } from "@/api/types";
 import { useT } from "@/i18n";
 import { LiveTVTranscodingTab } from "@/pages/livetv/LiveTVTranscodingTab";
+import { TunerFirmwareButton } from "@/pages/livetv/TunerFirmware";
 
 const LIVETV_TABS = ["tuners", "channels", "guide", "recordings", "transcoding"] as const;
 type LiveTVTab = (typeof LIVETV_TABS)[number];
@@ -44,6 +45,7 @@ function kindLabel(kind: string): string {
 }
 
 function TunersTab() {
+  const t = useT();
   const tuners = useLiveTVTuners();
   const addTuner = useAddLiveTVTuner();
   const discoverTuners = useDiscoverLiveTVTuners();
@@ -219,16 +221,27 @@ function TunersTab() {
                   <span className="font-medium">{tuner.model || tuner.device_id}</span>
                   <Badge variant="secondary">{tuner.status}</Badge>
                   <Badge variant="outline">{tuner.channel_count} channels</Badge>
+                  {tuner.firmware_update ? (
+                    <Badge>
+                      {t("web.livetv.firmware.available", { version: tuner.firmware_update })}
+                    </Badge>
+                  ) : null}
                 </div>
                 <p className="text-muted-foreground truncate text-xs">
                   {tuner.base_url || tuner.device_id}
                   {tuner.base_url && tuner.device_id ? ` · ${tuner.device_id}` : ""}
                 </p>
+                {tuner.firmware ? (
+                  <p className="text-muted-foreground text-xs">
+                    {t("web.livetv.firmware.current", { version: tuner.firmware })}
+                  </p>
+                ) : null}
                 {tuner.last_error ? (
                   <p className="text-destructive text-xs">{tuner.last_error}</p>
                 ) : null}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <TunerFirmwareButton tuner={tuner} />
                 <Button
                   variant="outline"
                   size="sm"

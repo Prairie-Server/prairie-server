@@ -32,7 +32,8 @@ func (s *fakeLiveTVStore) GetTuner(context.Context, string) (*livetv.Tuner, erro
 func (s *fakeLiveTVStore) CreateTuner(context.Context, *livetv.Tuner) (*livetv.Tuner, error) {
 	return nil, nil
 }
-func (s *fakeLiveTVStore) DeleteTuner(context.Context, string) error { return nil }
+func (s *fakeLiveTVStore) UpdateTuner(context.Context, *livetv.Tuner) error { return nil }
+func (s *fakeLiveTVStore) DeleteTuner(context.Context, string) error        { return nil }
 func (s *fakeLiveTVStore) ReplaceChannelsForTuner(context.Context, string, []livetv.Channel) error {
 	return nil
 }
