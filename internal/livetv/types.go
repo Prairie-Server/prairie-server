@@ -83,6 +83,9 @@ type Tuner struct {
 	// advertises. Empty on every current model, which is why Prairie
 	// transcodes on the server instead.
 	TranscodeCodecs []string `json:"transcode_codecs"`
+	// FirmwareUpdate is the firmware version the device offers to install, as
+	// of the last scan. Empty when it is up to date.
+	FirmwareUpdate string `json:"firmware_update"`
 }
 
 // SupportsDeviceTranscode reports whether the tuner advertises device-side

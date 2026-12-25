@@ -22,6 +22,25 @@ Tuners added before this was supported need one **Rescan** from **Admin → Live
 Tuners**. A channel that becomes encrypted, or stops being encrypted, also
 changes on the next scan.
 
+## Automatic rescans
+
+The **Rescan Live TV Tuners** scheduled task rescans every tuner once a day. It
+updates the channel lineup, encrypted channels, firmware version and available
+firmware update. Change its schedule or run it now from the admin scheduled tasks
+page, or use **Rescan** to refresh a single tuner.
+
+## Tuner firmware updates
+
+**Admin → Live TV → Tuners** shows each tuner's firmware version. When an HDHomeRun
+reports a newer version during a scan, the tuner shows a **Firmware … available**
+badge and an **Update firmware** button.
+
+The update downloads from SiliconDust to the device, which then restarts. Its
+channels are unavailable until it is back, usually within a minute or two, and
+Prairie then rescans it. Prairie refuses the update while the tuner is in use, by
+Prairie or by another app. If Prairie restarts during an update, the tuner can stay
+marked **updating** until the next scan; **Rescan** clears it.
+
 ## Docker: enable LAN UDP discovery
 
 Default `docker-compose.yml` runs Prairie in **bridge** networking. Bridge mode typically **cannot** send SiliconDust discovery broadcasts to your LAN, so **Discover on LAN** returns no devices (URL probe still works).

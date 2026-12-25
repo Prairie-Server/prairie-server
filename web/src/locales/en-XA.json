@@ -147889,6 +147889,86 @@
       "value": "⟦Éñçŕýþţéđ~~~~⟧"
     }
   ],
+  "web.livetv.firmware.available": [
+    {
+      "type": 0,
+      "value": "⟦Ƒîŕɱŵåŕé "
+    },
+    {
+      "type": 1,
+      "value": "version"
+    },
+    {
+      "type": 0,
+      "value": " åṽåîļåƀļé~~~~~~~~⟧"
+    }
+  ],
+  "web.livetv.firmware.confirm.body": [
+    {
+      "type": 0,
+      "value": "⟦"
+    },
+    {
+      "type": 1,
+      "value": "tuner"
+    },
+    {
+      "type": 0,
+      "value": " ŵîļļ îñšţåļļ ƒîŕɱŵåŕé "
+    },
+    {
+      "type": 1,
+      "value": "version"
+    },
+    {
+      "type": 0,
+      "value": " åñđ ŕéšţåŕţ. Îţš çĥåññéļš åŕé ûñåṽåîļåƀļé ƒöŕ å ɱîñûţé öŕ ţŵö, ţĥéñ ţĥé ļîñéûþ îš ŕéšçåññéđ. Ţĥé ûþđåţé îš ŕéƒûšéđ îƒ ţĥé ţûñéŕ îš îñ ûšé.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.livetv.firmware.confirm.title": [
+    {
+      "type": 0,
+      "value": "⟦Ûþđåţé ţûñéŕ ƒîŕɱŵåŕé?~~~~~~~~~⟧"
+    }
+  ],
+  "web.livetv.firmware.current": [
+    {
+      "type": 0,
+      "value": "⟦Ƒîŕɱŵåŕé "
+    },
+    {
+      "type": 1,
+      "value": "version"
+    },
+    {
+      "type": 0,
+      "value": "~~~~⟧"
+    }
+  ],
+  "web.livetv.firmware.failed": [
+    {
+      "type": 0,
+      "value": "⟦Ƒåîļéđ ţö ûþđåţé ţûñéŕ ƒîŕɱŵåŕé~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.livetv.firmware.started": [
+    {
+      "type": 0,
+      "value": "⟦Ƒîŕɱŵåŕé ûþđåţé šţåŕţéđ~~~~~~~~~~⟧"
+    }
+  ],
+  "web.livetv.firmware.update": [
+    {
+      "type": 0,
+      "value": "⟦Ûþđåţé ƒîŕɱŵåŕé~~~~~~⟧"
+    }
+  ],
+  "web.livetv.firmware.updating": [
+    {
+      "type": 0,
+      "value": "⟦Ûþđåţîñĝ ƒîŕɱŵåŕé…~~~~~~~~⟧"
+    }
+  ],
   "web.markers.dialog.clearLabel": [
     {
       "type": 0,

@@ -1140,6 +1140,20 @@ func (s *memoryStore) CreateTuner(_ context.Context, tuner *Tuner) (*Tuner, erro
 	return &out, nil
 }
 
+func (s *memoryStore) UpdateTuner(_ context.Context, tuner *Tuner) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	existing, ok := s.tuners[tuner.ID]
+	if !ok {
+		return nil
+	}
+	existing.Model, existing.Firmware, existing.FirmwareUpdate = tuner.Model, tuner.Firmware, tuner.FirmwareUpdate
+	existing.TunerCount, existing.TranscodeCodecs = tuner.TunerCount, tuner.TranscodeCodecs
+	existing.Status, existing.LastError = tuner.Status, tuner.LastError
+	s.tuners[tuner.ID] = existing
+	return nil
+}
+
 func (s *memoryStore) DeleteTuner(_ context.Context, id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

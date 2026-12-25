@@ -646,6 +646,22 @@ func TestGetSessionForViewerAndResolveUpstream(t *testing.T) {
 type fakeHDHRClient struct {
 	discover func(context.Context, string, string) (*hdhomerun.DeviceInfo, error)
 	lineup   func(context.Context, string) ([]hdhomerun.LineupChannel, error)
+	inUse    func(context.Context, string) (int, error)
+	install  func(context.Context, string) error
+}
+
+func (f fakeHDHRClient) TunersInUse(ctx context.Context, baseURL string) (int, error) {
+	if f.inUse != nil {
+		return f.inUse(ctx, baseURL)
+	}
+	return 0, nil
+}
+
+func (f fakeHDHRClient) InstallFirmware(ctx context.Context, baseURL string) error {
+	if f.install != nil {
+		return f.install(ctx, baseURL)
+	}
+	return nil
 }
 
 func (f fakeHDHRClient) Discover(ctx context.Context, discoverURL, deviceID string) (*hdhomerun.DeviceInfo, error) {

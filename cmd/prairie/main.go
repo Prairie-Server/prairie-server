@@ -4226,6 +4226,7 @@ func main() {
 		taskMgr.Register(tasks.NewSyncPodcastFeedsTask(podcastfeed.New(), podcastfeed.NewDBStore(deps.DB)))
 		if liveTVSvc != nil {
 			taskMgr.Register(tasks.NewSyncLiveTVGuideTask(liveTVSvc))
+			taskMgr.Register(tasks.NewScanLiveTVTunersTask(liveTVSvc))
 			taskMgr.Register(tasks.NewLiveTVDVRTickTask(liveTVSvc))
 		}
 		if audiobookEnricher != nil {

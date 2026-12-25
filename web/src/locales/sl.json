@@ -159643,6 +159643,78 @@
       "value": "Encrypted"
     }
   ],
+  "web.livetv.firmware.available": [
+    {
+      "type": 0,
+      "value": "Firmware "
+    },
+    {
+      "type": 1,
+      "value": "version"
+    },
+    {
+      "type": 0,
+      "value": " available"
+    }
+  ],
+  "web.livetv.firmware.confirm.body": [
+    {
+      "type": 1,
+      "value": "tuner"
+    },
+    {
+      "type": 0,
+      "value": " will install firmware "
+    },
+    {
+      "type": 1,
+      "value": "version"
+    },
+    {
+      "type": 0,
+      "value": " and restart. Its channels are unavailable for a minute or two, then the lineup is rescanned. The update is refused if the tuner is in use."
+    }
+  ],
+  "web.livetv.firmware.confirm.title": [
+    {
+      "type": 0,
+      "value": "Update tuner firmware?"
+    }
+  ],
+  "web.livetv.firmware.current": [
+    {
+      "type": 0,
+      "value": "Firmware "
+    },
+    {
+      "type": 1,
+      "value": "version"
+    }
+  ],
+  "web.livetv.firmware.failed": [
+    {
+      "type": 0,
+      "value": "Failed to update tuner firmware"
+    }
+  ],
+  "web.livetv.firmware.started": [
+    {
+      "type": 0,
+      "value": "Firmware update started"
+    }
+  ],
+  "web.livetv.firmware.update": [
+    {
+      "type": 0,
+      "value": "Update firmware"
+    }
+  ],
+  "web.livetv.firmware.updating": [
+    {
+      "type": 0,
+      "value": "Updating firmware…"
+    }
+  ],
   "web.markers.dialog.clearLabel": [
     {
       "type": 0,

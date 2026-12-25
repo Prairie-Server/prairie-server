@@ -23,6 +23,9 @@ type Store interface {
 	ListTuners(ctx context.Context) ([]Tuner, error)
 	GetTuner(ctx context.Context, id string) (*Tuner, error)
 	CreateTuner(ctx context.Context, tuner *Tuner) (*Tuner, error)
+	// UpdateTuner saves the device details and scan status of an existing tuner.
+	// It never recreates one that was removed in the meantime.
+	UpdateTuner(ctx context.Context, tuner *Tuner) error
 	DeleteTuner(ctx context.Context, id string) error
 	ReplaceChannelsForTuner(ctx context.Context, tunerID string, channels []Channel) error
 	ListChannels(ctx context.Context, tunerID string) ([]Channel, error)
@@ -84,7 +87,7 @@ func (s *PgStore) ListTuners(ctx context.Context) ([]Tuner, error) {
 	rows, err := s.db.Query(ctx, `
 		SELECT t.id, t.type, t.device_id, t.discover_url, t.base_url, t.model, t.firmware,
 			t.tuner_count, t.status, COALESCE(c.channel_count, 0), t.last_error, t.last_scan_at,
-			t.transcode_codecs
+			t.transcode_codecs, t.firmware_update
 		FROM livetv_tuners t
 		LEFT JOIN (
 			SELECT tuner_id, COUNT(*) AS channel_count FROM livetv_channels GROUP BY tuner_id
@@ -109,7 +112,7 @@ func (s *PgStore) GetTuner(ctx context.Context, id string) (*Tuner, error) {
 	row := s.db.QueryRow(ctx, `
 		SELECT t.id, t.type, t.device_id, t.discover_url, t.base_url, t.model, t.firmware,
 			t.tuner_count, t.status, COALESCE(c.channel_count, 0), t.last_error, t.last_scan_at,
-			t.transcode_codecs
+			t.transcode_codecs, t.firmware_update
 		FROM livetv_tuners t
 		LEFT JOIN (
 			SELECT tuner_id, COUNT(*) AS channel_count FROM livetv_channels GROUP BY tuner_id
@@ -137,8 +140,8 @@ func (s *PgStore) CreateTuner(ctx context.Context, tuner *Tuner) (*Tuner, error)
 		tuner.Type = TunerTypeHDHomeRun
 	}
 	row := s.db.QueryRow(ctx, `
-		INSERT INTO livetv_tuners (id, type, device_id, discover_url, base_url, model, firmware, tuner_count, status, last_error, last_scan_at, transcode_codecs)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		INSERT INTO livetv_tuners (id, type, device_id, discover_url, base_url, model, firmware, tuner_count, status, last_error, last_scan_at, transcode_codecs, firmware_update)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 		ON CONFLICT (type, device_id) DO UPDATE SET
 			discover_url = EXCLUDED.discover_url,
 			base_url = EXCLUDED.base_url,
@@ -149,15 +152,36 @@ func (s *PgStore) CreateTuner(ctx context.Context, tuner *Tuner) (*Tuner, error)
 			last_error = EXCLUDED.last_error,
 			last_scan_at = COALESCE(EXCLUDED.last_scan_at, livetv_tuners.last_scan_at),
 			transcode_codecs = EXCLUDED.transcode_codecs,
+			firmware_update = EXCLUDED.firmware_update,
 			updated_at = now()
-		RETURNING id, type, device_id, discover_url, base_url, model, firmware, tuner_count, status, 0, last_error, last_scan_at, transcode_codecs`,
+		RETURNING id, type, device_id, discover_url, base_url, model, firmware, tuner_count, status, 0, last_error, last_scan_at, transcode_codecs, firmware_update`,
 		tuner.ID, tuner.Type, tuner.DeviceID, tuner.DiscoverURL, tuner.BaseURL, tuner.Model, tuner.Firmware,
-		tuner.TunerCount, tuner.Status, tuner.LastError, tuner.LastScanAt, joinCodecList(tuner.TranscodeCodecs))
+		tuner.TunerCount, tuner.Status, tuner.LastError, tuner.LastScanAt, joinCodecList(tuner.TranscodeCodecs), tuner.FirmwareUpdate)
 	out, err := scanTuner(row)
 	if err != nil {
 		return nil, fmt.Errorf("create tuner: %w", err)
 	}
 	return &out, nil
+}
+
+func (s *PgStore) UpdateTuner(ctx context.Context, tuner *Tuner) error {
+	_, err := s.db.Exec(ctx, `
+		UPDATE livetv_tuners SET
+			model = $2,
+			firmware = $3,
+			firmware_update = $4,
+			tuner_count = $5,
+			transcode_codecs = $6,
+			status = $7,
+			last_error = $8,
+			updated_at = now()
+		WHERE id = $1`,
+		tuner.ID, tuner.Model, tuner.Firmware, tuner.FirmwareUpdate, tuner.TunerCount,
+		joinCodecList(tuner.TranscodeCodecs), tuner.Status, tuner.LastError)
+	if err != nil {
+		return fmt.Errorf("update tuner: %w", err)
+	}
+	return nil
 }
 
 func (s *PgStore) DeleteTuner(ctx context.Context, id string) error {
@@ -829,7 +853,7 @@ func scanTuner(row scanner) (Tuner, error) {
 	var transcodeCodecs string
 	if err := row.Scan(&tuner.ID, &tuner.Type, &tuner.DeviceID, &tuner.DiscoverURL, &tuner.BaseURL, &tuner.Model,
 		&tuner.Firmware, &tuner.TunerCount, &tuner.Status, &tuner.ChannelCount, &tuner.LastError, &lastScan,
-		&transcodeCodecs); err != nil {
+		&transcodeCodecs, &tuner.FirmwareUpdate); err != nil {
 		return Tuner{}, err
 	}
 	tuner.LastScanAt = nullTimePtr(lastScan)

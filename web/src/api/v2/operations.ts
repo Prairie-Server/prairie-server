@@ -882,6 +882,7 @@ export const v2Operations = {
   "POST /api/v2/admin/livetv/schedules-direct/lineups": "lookupAdminLiveTVSchedulesDirectLineups",
   "POST /api/v2/admin/livetv/tuners": "addAdminLiveTVTuner",
   "POST /api/v2/admin/livetv/tuners/discover": "discoverAdminLiveTVTuners",
+  "POST /api/v2/admin/livetv/tuners/{tuner_id}/firmware-update": "installAdminLiveTVTunerFirmware",
   "POST /api/v2/admin/livetv/tuners/{tuner_id}/scan": "scanAdminLiveTVTuner",
   "POST /api/v2/admin/livetv/xml-sync/lineups": "lookupAdminLiveTVXMLSyncLineups",
   "POST /api/v2/admin/logs/ws-ticket": "createAdminLogsSocketTicket",

@@ -26,7 +26,7 @@ vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() },
 }));
 
-import { useLiveTVGuide, useLiveTVRecordings } from "./useLiveTV";
+import { useLiveTVGuide, useLiveTVRecordings, useLiveTVTuners } from "./useLiveTV";
 
 describe("useLiveTV guide and recordings", () => {
   beforeEach(() => {
@@ -34,6 +34,18 @@ describe("useLiveTV guide and recordings", () => {
     mockApi.mockReset();
     mockUseQuery.mockImplementation((options: unknown) => options);
     mockApi.mockResolvedValue({ items: [] });
+  });
+
+  it("polls tuners only while one is installing firmware", () => {
+    useLiveTVTuners();
+    const { refetchInterval } = mockUseQuery.mock.calls[0]?.[0] as {
+      refetchInterval: (query: { state: { data?: { status: string }[] } }) => number | false;
+    };
+    expect(refetchInterval({ state: {} })).toBe(false);
+    expect(refetchInterval({ state: { data: [{ status: "ready" }] } })).toBe(false);
+    expect(
+      refetchInterval({ state: { data: [{ status: "ready" }, { status: "updating" }] } }),
+    ).toBe(5000);
   });
 
   it("requests guide with channel and window params", async () => {
