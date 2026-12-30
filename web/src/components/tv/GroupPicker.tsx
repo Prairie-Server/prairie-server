@@ -278,7 +278,7 @@ export function GroupPicker({
         className={cn(
           "min-h-0 flex-1 overflow-y-auto overscroll-contain",
           tone === "page" &&
-            "[scrollbar-color:var(--muted-foreground)_transparent] [scrollbar-width:thin]",
+            "[scrollbar-width:thin] [scrollbar-color:var(--muted-foreground)_transparent]",
           tone === "page" &&
             virtualizer.range &&
             virtualizer.range.endIndex < rows.length - 1 &&

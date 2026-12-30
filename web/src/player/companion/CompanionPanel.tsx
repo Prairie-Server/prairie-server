@@ -297,7 +297,7 @@ function TabRail({ tabs, activeTab, idBase, onTabChange, className }: TabRailPro
         onKeyDown={onKeyDown}
         onScroll={measure}
         className={cn(
-          "overflow-x-auto rounded-full [--strip-fade:24px] [scrollbar-width:none] motion-safe:data-[opened]:scroll-smooth [&::-webkit-scrollbar]:hidden",
+          "[scrollbar-width:none] overflow-x-auto rounded-full [--strip-fade:24px] motion-safe:data-[opened]:scroll-smooth [&::-webkit-scrollbar]:hidden",
           edgeMask(edges),
         )}
       >
