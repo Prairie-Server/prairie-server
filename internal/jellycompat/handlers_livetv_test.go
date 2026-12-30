@@ -60,6 +60,7 @@ func (s *livetvTestStore) GetTuner(_ context.Context, id string) (*livetv.Tuner,
 func (s *livetvTestStore) CreateTuner(context.Context, *livetv.Tuner) (*livetv.Tuner, error) {
 	return nil, errors.New("not implemented")
 }
+func (s *livetvTestStore) UpdateTuner(context.Context, *livetv.Tuner) error { return nil }
 func (s *livetvTestStore) DeleteTuner(context.Context, string) error { return nil }
 func (s *livetvTestStore) ReplaceChannelsForTuner(context.Context, string, []livetv.Channel) error {
 	return nil

@@ -476,8 +476,11 @@ func liveTVProblem(err error) *Problem {
 		return NewProblem(TypeNotFound, "The Live TV resource was not found.")
 	case errors.Is(err, livetv.ErrInvalidArgument):
 		return validationProblem("body", "invalid", liveTVDetail(err))
-	case errors.Is(err, livetv.ErrLimitExceeded), errors.Is(err, livetv.ErrNoTuner), errors.Is(err, livetv.ErrChannelEncrypted):
+	case errors.Is(err, livetv.ErrLimitExceeded), errors.Is(err, livetv.ErrNoTuner), errors.Is(err, livetv.ErrChannelEncrypted),
+		errors.Is(err, livetv.ErrFirmwareUpToDate), errors.Is(err, livetv.ErrFirmwareUpdating), errors.Is(err, livetv.ErrTunerInUse):
 		return NewProblem(TypeConflict, liveTVDetail(err))
+	case errors.Is(err, livetv.ErrTunerUnreachable):
+		return NewProblem(TypeDependencyUnavailable, "The tuner did not answer. Check that it is switched on and connected.")
 	case errors.Is(err, livetv.ErrNotImplemented):
 		return NewProblem(TypeCapabilityUnsupported, liveTVDetail(err))
 	}
