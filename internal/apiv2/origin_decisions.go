@@ -402,7 +402,7 @@ func stripsDeclaredDevice(kind auth.SessionKind) bool {
 	return kind == auth.SessionKindGrantedApp
 }
 
-// Matches the download grant checks in the grant_app_attribution migration.
+// Matches the download grant checks in the match_prairie_app_downloads migration.
 const grantedDownloadPrefix = "prairie-app-"
 
 // downloadDeviceName resolves the approved label after binding so a long

@@ -468,6 +468,9 @@
 ./internal/api TestSyncEnrollmentStartupDB
 ./internal/auth TestExistingAppKeysDB
 ./internal/auth TestPersonKeyRecoveryAfterEnrollmentStopsDB
+./internal/auth TestGrantRevokesDownloadWorkDB
+./internal/downloads TestGrantRegistrationLockOrderDB
+./internal/downloads TestGrantMonitorLockOrderDB
 ./internal/auth TestPendingKeyApproveDB
 ./internal/auth TestPendingKeyDenyDB
 ./internal/auth TestAdminAppKeyAuthorityDB
