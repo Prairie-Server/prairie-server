@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { defaultServerAddress, isPrivateHost, pinFor } from "@/lib/addMacAddresses";
+import { isPrivateHost, pinFor } from "@/lib/addMacAddresses";
 import type { NodePairingConnections } from "@/hooks/queries/admin/nodePairings";
 
 const connections = {
@@ -25,7 +25,7 @@ describe("Add a Mac addresses", () => {
     expect(pinFor(new URL("http://10.0.0.5:8090"), "local", connections)).toBe("pin=");
     expect(pinFor(new URL("https://192.168.1.20:8090"), "local", connections)).toBe("pin=");
     expect(pinFor(new URL("https://192.168.1.20"), "local", connections)).toBeUndefined();
-    expect(pinFor(new URL("https://silo.example.com"), "local", connections)).toBeUndefined();
+    expect(pinFor(new URL("https://prairie.example.com"), "local", connections)).toBeUndefined();
     expect(
       pinFor(new URL("https://silo.tail1234.ts.net"), "tailscale", connections),
     ).toBeUndefined();
@@ -37,19 +37,6 @@ describe("Add a Mac addresses", () => {
     expect(pinFor(new URL("http://192.168.1.20:8090"), "custom", connections)).toBe("pin=");
     expect(pinFor(new URL("http://proxy.home.example"), "custom", connections)).toBeUndefined();
     expect(pinFor(new URL("http://192.168.1.20"), "custom", connections)).toBeUndefined();
-  });
-
-  it("starts from the address each connection needs", () => {
-    expect(defaultServerAddress("local", connections, "https://silo.example.com")).toBe(
-      "http://192.168.1.20:8090",
-    );
-    expect(defaultServerAddress("tailscale", connections, "http://192.168.1.20:8090")).toBe(
-      "https://silo.tail1234.ts.net",
-    );
-    expect(defaultServerAddress("local", undefined, "https://silo.example.com")).toBe("");
-    expect(defaultServerAddress("local", undefined, "http://192.168.1.20:8090")).toBe(
-      "http://192.168.1.20:8090",
-    );
   });
 
   it("tells private hosts from public ones", () => {
@@ -68,7 +55,7 @@ describe("Add a Mac addresses", () => {
       "8.8.8.8",
       "172.32.0.1",
       "100.128.0.1",
-      "silo.example.com",
+      "prairie.example.com",
       "fdroid.example.com",
     ]) {
       expect(isPrivateHost(host)).toBe(false);

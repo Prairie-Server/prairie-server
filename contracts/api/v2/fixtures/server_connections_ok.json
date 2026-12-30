@@ -1,5 +1,5 @@
 {
-  "revision": "70a5e9f04966172f3401c59c9e389d3b05227e84a511077a349f92fb2765be94",
+  "revision": "aae978b2f750295c7cfbd00691bed4e905ec83fb33351de78781750d6b8f3318",
   "state": "available",
   "allowed": true,
   "server_id": "3f2a9d5e-6b1c-4c7e-9a0d-2f4b8c1e7a35",
@@ -9,7 +9,7 @@
   "endpoints": [
     {
       "kind": "public",
-      "url": "https://silo.example.test"
+      "url": "https://prairie.example.test"
     },
     {
       "kind": "provider",

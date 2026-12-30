@@ -19,7 +19,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/prairie-server/prairie-server/internal/config"
-	"github.com/prairie-server/prairie-server/internal/livetv"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
 	"github.com/prairie-server/prairie-server/internal/playback"
 	"github.com/prairie-server/prairie-server/internal/streamtoken"
 )
@@ -1291,7 +1291,7 @@ func writeLiveTVCompatError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusBadRequest, "BadRequest", err.Error())
 	case errors.Is(err, livetv.ErrNoTuner):
 		writeError(w, http.StatusConflict, "Conflict", err.Error())
-	case errors.Is(err, livetv.ErrLimitExceeded), errors.Is(err, livetv.ErrChannelEncrypted):
+	case errors.Is(err, livetv.ErrLimitExceeded), errors.Is(err, livetv.ErrChannelEncrypted), errors.Is(err, livetv.ErrFirmwareUpdating):
 		writeError(w, http.StatusConflict, "Conflict", err.Error())
 	case errors.Is(err, livetv.ErrNotImplemented):
 		writeError(w, http.StatusNotImplemented, "NotImplemented", err.Error())

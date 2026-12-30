@@ -121,7 +121,7 @@ func TestReconcileWaitsForADownloadRefreshPostgres(t *testing.T) {
 		t.Fatalf("take the target write lock: acquired = %v, err = %v", acquired, err)
 	}
 	done := make(chan error, 1)
-	go func() { done <- task.Execute(t.Context(), &bulkEnrichmentTaskProgress{}) }()
+	go func() { done <- task.Execute(t.Context(), &fakeProgress{}) }()
 	waitForLockWaiter(t, pool, requestTargetWriteAdvisoryLock, done)
 	if runs := reconciler.runs.Load(); runs != 0 {
 		t.Fatalf("runs = %d while the refresh held the write lock, want 0", runs)
@@ -148,7 +148,7 @@ func TestReconcileSkipsWhileAnotherReconcileRunsPostgres(t *testing.T) {
 		t.Fatalf("take the reconcile lock: acquired = %v, err = %v", acquired, err)
 	}
 	defer func() { _ = other.Release(t.Context()) }()
-	if err := task.Execute(t.Context(), &bulkEnrichmentTaskProgress{}); err != nil {
+	if err := task.Execute(t.Context(), &fakeProgress{}); err != nil {
 		t.Fatalf("Execute() while another reconcile runs: %v", err)
 	}
 	if runs := reconciler.runs.Load(); runs != 0 {
@@ -165,13 +165,13 @@ func TestRefreshRequestDownloadsSkipsDuringReconcilePostgres(t *testing.T) {
 	refresh := NewRefreshRequestDownloadsTask(refresher, 200, pool)
 
 	done := make(chan error, 1)
-	go func() { done <- reconcile.Execute(t.Context(), &bulkEnrichmentTaskProgress{}) }()
+	go func() { done <- reconcile.Execute(t.Context(), &fakeProgress{}) }()
 	select {
 	case <-reconciler.entered:
 	case err := <-done:
 		t.Fatalf("reconcile returned %v before its pass started", err)
 	}
-	if err := refresh.Execute(t.Context(), &bulkEnrichmentTaskProgress{}); err != nil {
+	if err := refresh.Execute(t.Context(), &fakeProgress{}); err != nil {
 		t.Fatalf("Execute() while reconcile runs: %v", err)
 	}
 	if runs := refresher.runs.Load(); runs != 0 {
@@ -181,7 +181,7 @@ func TestRefreshRequestDownloadsSkipsDuringReconcilePostgres(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatalf("reconcile: %v", err)
 	}
-	if err := refresh.Execute(t.Context(), &bulkEnrichmentTaskProgress{}); err != nil {
+	if err := refresh.Execute(t.Context(), &fakeProgress{}); err != nil {
 		t.Fatalf("Execute() after reconcile: %v", err)
 	}
 	if runs := refresher.runs.Load(); runs != 1 {

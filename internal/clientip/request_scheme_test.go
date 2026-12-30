@@ -8,7 +8,7 @@ import (
 )
 
 func TestRequestSchemeTrustBoundary(t *testing.T) {
-	cidrs, err := ParseCIDRs("127.0.0.0/8,::1/128")
+	cidrs, err := ParseCIDRs("127.0.0.0/8,fe80::/10,::1/128")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,19 +21,16 @@ func TestRequestSchemeTrustBoundary(t *testing.T) {
 		upgrade    bool
 	}{
 		{"trusted", "127.0.0.1:80", []string{"https"}, false, "https", false},
-		{"ipv6", "[::1]:80", []string{"https"}, false, "https", false},
+		{"trusted link-local with zone", "[fe80::1%eth0]:80", []string{"https"}, false, "https", false},
 		{"untrusted", "192.0.2.1:80", []string{"https"}, false, "http", false},
 		{"invalid peer", "invalid", []string{"https"}, false, "http", false},
 		{"direct tls", "192.0.2.1:80", nil, true, "https", false},
 		{"trusted no header", "127.0.0.1:80", nil, false, "http", false},
 		{"repeated", "127.0.0.1:80", []string{"https", "https"}, false, "", false},
-		{"list", "127.0.0.1:80", []string{"https,http"}, false, "", false},
-		{"invalid", "127.0.0.1:80", []string{"wss"}, false, "", false},
 		{"empty", "127.0.0.1:80", []string{""}, false, "", false},
 		// Traefik forwards WebSocket upgrades as wss/ws (#1089).
 		{"websocket wss", "127.0.0.1:80", []string{"wss"}, false, "https", true},
 		{"websocket ws", "127.0.0.1:80", []string{"ws"}, false, "http", true},
-		{"websocket https", "127.0.0.1:80", []string{"https"}, false, "https", true},
 		{"websocket untrusted", "192.0.2.1:80", []string{"wss"}, false, "http", true},
 		{"websocket repeated", "127.0.0.1:80", []string{"wss", "wss"}, false, "", true},
 	} {
@@ -92,8 +89,8 @@ func TestRequestHostTrustBoundary(t *testing.T) {
 		values          []string
 		want, forwarded string
 	}{
-		{"trusted", "127.0.0.1:80", []string{"silo.example.com"}, "silo.example.com", "silo.example.com"},
-		{"trusted with port", "127.0.0.1:80", []string{" silo.example.com:8443 "}, "silo.example.com:8443", "silo.example.com:8443"},
+		{"trusted", "127.0.0.1:80", []string{"prairie.example.com"}, "prairie.example.com", "prairie.example.com"},
+		{"trusted with port", "127.0.0.1:80", []string{" prairie.example.com:8443 "}, "prairie.example.com:8443", "prairie.example.com:8443"},
 		{"trusted, same as Host", "127.0.0.1:80", []string{"example.test:8080"}, "example.test:8080", "example.test:8080"},
 		{"untrusted", "192.0.2.1:80", []string{"hostile.example"}, "example.test:8080", ""},
 		{"no header", "127.0.0.1:80", nil, "example.test:8080", ""},

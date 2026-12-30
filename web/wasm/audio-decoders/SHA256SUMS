@@ -1,0 +1,6 @@
+7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3  wasm/ffmpeg-8.1.3.tar.xz
+07174a5e4f1fe46708c0eb64220aa2cd120cf615b9a6ffc3193282777166b069  wasm/build-decoder.sh
+d37bb73d94855a1e666f97e78a59ef31e91bd1b03bc68913d0e2547205c19dba  wasm/audio-decoders/build.sh
+68fad1e8fd5502c45aab352e9537e8c24d612eddbb386f1229aaf23e714b993e  wasm/audio-decoders/bridge.c
+617d85fa9c29e1f4105458e499c23912e6f72f3c969bb491f13416ba44c357c7  src/player/engine/wasm/prairie-audio-decoders.mjs
+a7f6810404b34957b484e407703ffac3c2b24395820d4d47a7aa48da97185290  src/player/engine/wasm/prairie-audio-decoders.wasm

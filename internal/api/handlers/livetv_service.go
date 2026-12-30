@@ -5,9 +5,9 @@ import (
 	"time"
 
 	apimw "github.com/prairie-server/prairie-server/internal/api/middleware"
-	"github.com/prairie-server/prairie-server/internal/livetv"
-	"github.com/prairie-server/prairie-server/internal/livetv/gracenote"
-	"github.com/prairie-server/prairie-server/internal/livetv/schedulesdirect"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
+	"github.com/prairie-server/prairie-server/internal/livetvlegacy/gracenote"
+	"github.com/prairie-server/prairie-server/internal/livetvlegacy/schedulesdirect"
 )
 
 // The context-based Live TV operations below are shared by the frozen /api/v1
@@ -72,6 +72,16 @@ func (h *LiveTVHandler) ScanTuner(ctx context.Context, id string) (*livetv.Tuner
 	if err := h.service.ScanTuner(ctx, id); err != nil {
 		return nil, err
 	}
+	return h.tunerByID(ctx, id)
+}
+
+// InstallTunerFirmware starts the firmware update a tuner offers and returns
+// the tuner as it was when the device accepted.
+func (h *LiveTVHandler) InstallTunerFirmware(ctx context.Context, id string) (*livetv.Tuner, error) {
+	return h.service.InstallTunerFirmware(ctx, id)
+}
+
+func (h *LiveTVHandler) tunerByID(ctx context.Context, id string) (*livetv.Tuner, error) {
 	tuners, err := h.service.ListTuners(ctx)
 	if err != nil {
 		return nil, err

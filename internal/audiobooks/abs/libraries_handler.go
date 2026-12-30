@@ -965,9 +965,6 @@ func buildLibraryItemDetail(item *models.MediaItem, files []*models.MediaFile, l
 	return li
 }
 
-// slugify produces a stable ID-from-name, identical to the plugin's translate.go
-// implementation so derived IDs round-trip consistently.
-
 // includeHas tests whether an "include" comma-separated query value contains
 // the given key.
 func includeHas(raw, want string) bool {

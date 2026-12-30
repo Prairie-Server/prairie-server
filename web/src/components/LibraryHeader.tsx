@@ -116,7 +116,7 @@ export default function LibraryHeader({
           </span>
         </p>
       </div>
-      <div className="flex min-w-0 items-center gap-2">
+      <div data-nav-group="toolbar" className="flex min-w-0 items-center gap-2">
         {onShuffle && (
           // Drawn as a one-button tab bar so it matches the tabs beside it.
           <div className="marquee-tab-bar shrink-0">
@@ -152,7 +152,7 @@ export default function LibraryHeader({
               if (event.target.matches(SELECTED_TAB)) reveal();
             }}
             className={cn(
-              "min-w-0 overflow-x-auto overflow-y-hidden rounded-full p-1 [--strip-fade:24px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+              "min-w-0 [scrollbar-width:none] overflow-x-auto overflow-y-hidden rounded-full p-1 [--strip-fade:24px] [&::-webkit-scrollbar]:hidden",
               edgeMask(edges),
             )}
           >

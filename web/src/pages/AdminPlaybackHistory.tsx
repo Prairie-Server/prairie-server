@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
+  Cable,
   ChevronLeft,
   ChevronRight,
   Flame,
@@ -69,6 +70,7 @@ export default function AdminPlaybackHistory() {
   const selectedMethod = searchParams.get("play_method") ?? ALL_VALUE;
   const selectedCompleted = searchParams.get("completed") ?? ALL_VALUE;
   const selectedLocation = searchParams.get("stream_location") ?? ALL_VALUE;
+  const selectedPrairieDirect = searchParams.get("media_transport") === "direct";
   const selectedBurnIn = searchParams.get("subtitle_burn_in") === "true";
   const selectedMediaItemId = searchParams.get("media_item_id")?.trim() ?? "";
   const selectedSeriesId = searchParams.get("series_id")?.trim() ?? "";
@@ -91,6 +93,7 @@ export default function AdminPlaybackHistory() {
     selectedMethod,
     selectedCompleted,
     selectedLocation,
+    selectedPrairieDirect,
     selectedBurnIn,
     selectedMediaItemId,
     selectedSeriesId,
@@ -149,6 +152,7 @@ export default function AdminPlaybackHistory() {
       selectedCompleted === "true" || selectedCompleted === "false" ? selectedCompleted : "all",
     streamLocation:
       selectedLocation === "local" || selectedLocation === "remote" ? selectedLocation : "all",
+    mediaTransport: selectedPrairieDirect ? "direct" : "all",
     subtitleBurnIn: selectedBurnIn ? "true" : "all",
     clientName: selectedClientName || undefined,
     devicePlatform: selectedPlatform || undefined,
@@ -493,6 +497,21 @@ export default function AdminPlaybackHistory() {
               <SelectItem value="remote">{t("web.admin.history.filter.locationRemote")}</SelectItem>
             </SelectContent>
           </Select>
+
+          <Button
+            type="button"
+            variant={selectedPrairieDirect ? "secondary" : "outline"}
+            size="sm"
+            title={t("web.player.routeBadge.prairieDirectTitle")}
+            aria-pressed={selectedPrairieDirect}
+            onClick={() =>
+              updateFilter("media_transport", selectedPrairieDirect ? ALL_VALUE : "direct")
+            }
+            className="h-9 gap-1.5 text-xs"
+          >
+            <Cable className="h-3.5 w-3.5" />
+            {t("web.player.routeBadge.prairieDirect")}
+          </Button>
 
           <Button
             type="button"

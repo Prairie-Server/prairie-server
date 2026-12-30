@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/database/workpoll"
 	"github.com/prairie-server/prairie-server/internal/secret"
 	"github.com/prairie-server/prairie-server/internal/userstore"
 )
@@ -65,14 +66,14 @@ func newPluginDestinationParts(pool *pgxpool.Pool, deliveries *DeliveryRepositor
 }
 
 // startPluginDestinations runs the dispatcher that sends queued attempts.
-func (s *System) startPluginDestinations(ctx context.Context) {
+func (s *System) startPluginDestinations(ctx context.Context, queues *workpoll.Poller) {
 	if s.pluginDestinationDispatcher == nil {
 		return
 	}
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
-		s.pluginDestinationDispatcher.Run(ctx)
+		s.pluginDestinationDispatcher.Run(ctx, queues)
 	}()
 }
 

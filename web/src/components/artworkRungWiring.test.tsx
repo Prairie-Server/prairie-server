@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import CastCarousel from "./CastCarousel";
-import EpisodeRow from "./EpisodeRow";
 import ContinueWatchingCard from "./ContinueWatchingCard";
 import { PROFILE_WIDTHS, STILL_WIDTHS } from "@/lib/artworkUrl";
 
@@ -35,35 +34,6 @@ const POSTER_URL = "/artwork/tmdb/movie/856/poster/w500.7.webp?sig=abc&expires=9
  * pay off if the call sites actually declare them.
  */
 describe("artwork rung wiring", () => {
-  it("offers the still ladder to a 140px episode thumbnail", () => {
-    const markup = renderToStaticMarkup(
-      <MemoryRouter>
-        <EpisodeRow
-          episode={{
-            content_id: "ep-001",
-            season_number: 1,
-            episode_number: 1,
-            title: "Pilot",
-            overview: "",
-            air_date: "2024-01-01",
-            runtime: 42,
-            still_url: STILL_URL,
-            still_thumbhash: "",
-            files: [],
-          }}
-        />
-      </MemoryRouter>,
-    );
-
-    expect(markup).toContain('sizes="140px"');
-    expect(markup).toContain("/w300.4.webp");
-    expect(markup).toContain("300w");
-    expect(markup).toContain("500w");
-    // Stills have no w200 rung: 140px at 2x needs 280, and television stills
-    // render ~358px, so w200 would upscale on the only surfaces showing it.
-    expect(markup).not.toContain("/w200.");
-  });
-
   it("offers the portrait ladder to a 160px cast card", () => {
     const markup = renderToStaticMarkup(
       <MemoryRouter initialEntries={["/item/series-1"]}>

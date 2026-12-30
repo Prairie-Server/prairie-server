@@ -222,12 +222,12 @@ func parseS3Address(where string) (bucket, key string, isS3 bool, err error) {
 // backupS3Client opens bucket with the credentials in the environment. The
 // access and secret keys can each come from the file their _FILE variant names.
 func backupS3Client(bucket, keyPrefix string) (*s3client.Client, error) {
-	endpoint := os.Getenv(envBackupS3Endpoint)
+	endpoint := envutil.Getenv(envBackupS3Endpoint)
 	if endpoint == "" {
 		return nil, fmt.Errorf("%s is required to reach s3://%s; set %s", envBackupS3Endpoint, bucket, backupS3EnvUsage)
 	}
 	pathStyle := false
-	if raw := os.Getenv(envBackupS3PathStyle); raw != "" {
+	if raw := envutil.Getenv(envBackupS3PathStyle); raw != "" {
 		var err error
 		if pathStyle, err = strconv.ParseBool(raw); err != nil {
 			return nil, fmt.Errorf("%s must be true or false", envBackupS3PathStyle)
@@ -242,7 +242,7 @@ func backupS3Client(bucket, keyPrefix string) (*s3client.Client, error) {
 		return nil, err
 	}
 	return backup.S3Config{
-		Endpoint: endpoint, Region: os.Getenv(envBackupS3Region), Bucket: bucket, KeyPrefix: keyPrefix,
+		Endpoint: endpoint, Region: envutil.Getenv(envBackupS3Region), Bucket: bucket, KeyPrefix: keyPrefix,
 		AccessKey: accessKey, SecretKey: secretKey, PathStyle: pathStyle,
 	}.Client(), nil
 }
@@ -601,7 +601,7 @@ func liveDatabaseURL() (string, error) {
 
 // backupMasterKey reads SECRET_KEY and its check value.
 func backupMasterKey(required bool) ([]byte, string, error) {
-	key, usedVar, err := envutil.LookupSecret(os.Getenv, envSecretKey)
+	key, usedVar, err := envutil.LookupSecret(envutil.Getenv, envSecretKey)
 	if err != nil {
 		return nil, "", err
 	}
@@ -838,6 +838,6 @@ func runSecretCommand(args []string, in io.Reader, out io.Writer) error {
 // backupSecretEnv reads a secret the backup commands take from the
 // environment, or from the file its _FILE variant names, as the server does.
 func backupSecretEnv(name string) (string, error) {
-	value, _, err := envutil.LookupSecret(os.Getenv, name)
+	value, _, err := envutil.LookupSecret(envutil.Getenv, name)
 	return value, err
 }

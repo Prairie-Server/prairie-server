@@ -20,11 +20,11 @@ import (
 // last-resort compatibility messages — and are never a substitute for the
 // capability documents linked from `links.capabilities`.
 type SystemInfo struct {
-	ServerVersion  string          `json:"server_version" doc:"Server build identity (short revision, +dirty when built from a modified tree, or \"unavailable\"). Diagnostic only: never feature-detect on it." example:"1.0.0-dev"`
+	ServerVersion  string          `json:"server_version" doc:"Server build identity: the release version for a release build (for example 0.24.0, 1.0.0-beta.1 or 1.0.0-rc.1), otherwise the short revision; +dirty when built from a modified tree, or \"unavailable\". Diagnostic only: never feature-detect on it." example:"1.0.0-rc.1"`
 	APIMajor       int             `json:"api_major" doc:"The native API major this server serves at this path" example:"2"`
 	ContractDigest string          `json:"contract_digest" doc:"SHA-256 (hex) of the exact committed OpenAPI artifact served at links.openapi. Diagnostic and cache-identity only: never feature-detect on it." example:"3b8f0c2d9e1a4f6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b"`
 	Links          SystemInfoLinks `json:"links" doc:"Stable links to the contract and to capability documents"`
-	RequestOrigin  string          `json:"request_origin,omitempty" doc:"The origin this request reached, scheme://host[:port]: scheme and host in lower case, the scheme's default port omitted, IPv6 hosts in brackets, no path or trailing slash. It is the transport scheme and Host header, replaced by X-Forwarded-Proto and X-Forwarded-Host only when the request came from a configured trusted proxy, derived the same way as the OAuth iss. A client compares it with its configured server origin before sending credentials, to detect a redirect or a proxy that delivered the request elsewhere. Always present on servers that serve it; absent on older servers." example:"https://silo.example.com"`
+	RequestOrigin  string          `json:"request_origin,omitempty" doc:"The origin this request reached, scheme://host[:port]: scheme and host in lower case, the scheme's default port omitted, IPv6 hosts in brackets, no path or trailing slash. It is the transport scheme and Host header, replaced by X-Forwarded-Proto and X-Forwarded-Host only when the request came from a configured trusted proxy, derived the same way as the OAuth iss. A client compares it with its configured server origin before sending credentials, to detect a redirect or a proxy that delivered the request elsewhere. Always present on servers that serve it; absent on older servers." example:"https://prairie.example.com"`
 }
 
 // SystemInfoLinks are the discovery links.
@@ -50,9 +50,6 @@ var contractDigest = func() string {
 	sum := sha256.Sum256(contracts.OpenAPI)
 	return hex.EncodeToString(sum[:])
 }()
-
-// ContractDigest is the SHA-256 (hex) of the embedded OpenAPI artifact.
-func ContractDigest() string { return contractDigest }
 
 // SetupStatus reports whether the server still needs its first administrator
 // and whether the first-run wizard has already been completed.

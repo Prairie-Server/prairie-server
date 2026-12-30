@@ -17,9 +17,9 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	apimw "github.com/prairie-server/prairie-server/internal/api/middleware"
-	"github.com/prairie-server/prairie-server/internal/livetv"
-	"github.com/prairie-server/prairie-server/internal/livetv/gracenote"
-	"github.com/prairie-server/prairie-server/internal/livetv/schedulesdirect"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
+	"github.com/prairie-server/prairie-server/internal/livetvlegacy/gracenote"
+	"github.com/prairie-server/prairie-server/internal/livetvlegacy/schedulesdirect"
 	"github.com/prairie-server/prairie-server/internal/playback"
 	"github.com/prairie-server/prairie-server/internal/streamtoken"
 )
@@ -689,6 +689,8 @@ func writeLiveTVError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusConflict, "no_tuner", err.Error())
 	case errors.Is(err, livetv.ErrChannelEncrypted):
 		writeError(w, http.StatusConflict, "channel_encrypted", err.Error())
+	case errors.Is(err, livetv.ErrFirmwareUpdating):
+		writeError(w, http.StatusConflict, "tuner_updating", err.Error())
 	case errors.Is(err, livetv.ErrNotImplemented):
 		writeError(w, http.StatusNotImplemented, "not_implemented", err.Error())
 	default:

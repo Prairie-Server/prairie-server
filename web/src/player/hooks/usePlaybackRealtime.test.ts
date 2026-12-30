@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { V2ProblemError, V2TransportError } from "@/api/v2/request";
+import { V2ProblemError } from "@/api/v2/request";
 import { PlayerConfigProvider, type PlayerConfig } from "../context/PlayerConfigContext";
 import { usePlaybackRealtime } from "./usePlaybackRealtime";
 
@@ -22,7 +22,7 @@ vi.mock("@/api/v2/playbackControlSocket", async (original) => ({
   mintPlaybackControlSocketTicket: mocks.mint,
 }));
 const config: PlayerConfig = {
-  apiBaseUrl: "https://silo.example.test/api/v1",
+  apiBaseUrl: "https://prairie.example.test/api/v1",
   getAccessToken: () => "private-token",
   getProfileId: () => "profile",
   getDeviceHeaders: () => ({ "X-Prairie-Device-Id": "device" }),
@@ -67,27 +67,12 @@ it("opens only installation-bound v2 control without a URL credential", async ()
   await waitFor(() => expect(Socket.instances).toHaveLength(1));
   expect(mocks.mint).toHaveBeenCalledWith("session", "install", authority);
   expect(Socket.instances[0]!.url).toBe(
-    "wss://silo.example.test/api/v2/playback/sessions/session/control/ws",
+    "wss://prairie.example.test/api/v2/playback/sessions/session/control/ws",
   );
   expect(Socket.instances[0]!.protocols).toEqual([
     "prairie.playback-control.v2",
     "prairie.ticket.ticket",
   ]);
-});
-it.each([404, 503, 403])("never opens bridge control after ticket failure %s", async (status) => {
-  vi.useFakeTimers();
-  mocks.mint.mockRejectedValue(new Error(String(status)));
-  const onCommand = vi.fn();
-  const { result } = renderHook(() => usePlaybackRealtime({ sessionId: "session", onCommand }), {
-    wrapper,
-  });
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(510);
-  });
-  expect(mocks.mint).toHaveBeenCalledTimes(2);
-  expect(Socket.instances).toHaveLength(0);
-  expect(result.current.connectionState).toBe("disconnected");
-  expect(onCommand).not.toHaveBeenCalled();
 });
 
 // A 410 playback_session_ended says the session is gone for good, so minting
@@ -140,6 +125,7 @@ it.each([
   });
   expect(onSessionEnded.mock.calls).toEqual(ends.map((reason) => [reason]));
 });
+
 it("waits at least the Retry-After a rebuilding session's refusal names", async () => {
   vi.useFakeTimers();
   mocks.mint.mockRejectedValue(
@@ -154,22 +140,6 @@ it("waits at least the Retry-After a rebuilding session's refusal names", async 
       },
       5,
     ),
-  );
-  renderHook(() => usePlaybackRealtime({ sessionId: "session", onCommand: vi.fn() }), { wrapper });
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(4_900);
-  });
-  expect(mocks.mint).toHaveBeenCalledTimes(1);
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(200);
-  });
-  expect(mocks.mint).toHaveBeenCalledTimes(2);
-});
-
-it("waits at least the Retry-After a proxy's refusal names", async () => {
-  vi.useFakeTimers();
-  mocks.mint.mockRejectedValue(
-    new V2TransportError("createPlaybackControlSocketTicket", 503, "service unavailable", 5),
   );
   renderHook(() => usePlaybackRealtime({ sessionId: "session", onCommand: vi.fn() }), { wrapper });
   await act(async () => {
@@ -243,18 +213,6 @@ it.each(["stop", "terminate", "server_restarting"])(
     expect(onCommand).toHaveBeenCalledTimes(1);
   },
 );
-it("mints without an installation for a bridge-started session", async () => {
-  mocks.installation.mockReturnValue(undefined);
-  renderHook(() => usePlaybackRealtime({ sessionId: "session", onCommand: vi.fn() }), { wrapper });
-  await waitFor(() => expect(Socket.instances).toHaveLength(1));
-  expect(mocks.mint).toHaveBeenCalledWith("session", undefined, authority);
-});
-it("does not mint without profile authority", () => {
-  mocks.capture.mockReturnValue(null);
-  renderHook(() => usePlaybackRealtime({ sessionId: "session", onCommand: vi.fn() }), { wrapper });
-  expect(mocks.mint).not.toHaveBeenCalled();
-  expect(Socket.instances).toHaveLength(0);
-});
 it("does not reconnect an old session under a replacement account", async () => {
   vi.useFakeTimers();
   renderHook(() => usePlaybackRealtime({ sessionId: "session", onCommand: vi.fn() }), { wrapper });

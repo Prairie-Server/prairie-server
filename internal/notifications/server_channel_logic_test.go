@@ -7,13 +7,6 @@ import (
 	"github.com/prairie-server/prairie-server/internal/httpheaders"
 )
 
-const (
-	testMovieTitle       = "Dune"
-	testSeriesTitle      = "Severance"
-	testSeriesPosterCDN  = "https://image.tmdb.org/t/p/w500/severance.jpg"
-	testSeriesPosterPath = "tmdb://poster/severance.jpg"
-)
-
 func TestServerChannelHeadersSigned(t *testing.T) {
 	body := []byte(`{"event":"content.added"}`)
 	now := time.Unix(1_700_000_000, 0)

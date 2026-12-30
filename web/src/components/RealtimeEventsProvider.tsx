@@ -50,7 +50,9 @@ import {
 import {
   createCatalogInvalidationScheduler,
   invalidateAccessDependentState,
+  resetWatchCompanionText,
   invalidateCatalogState,
+  rereadSeasonStates,
   userStateChangeAffectsSectionMembership,
 } from "@/components/realtimeCatalogInvalidation";
 import { jobCancelledError, jobFailedError } from "@/lib/adminJobErrors";
@@ -64,7 +66,6 @@ import {
   type AdminDownloadPreparationList,
 } from "@/api/v2/adminDownloadPreparations";
 import { adminDownloadStorageRootKey } from "@/api/v2/adminDownloadStorageCache";
-import { adminStatsKey } from "@/hooks/queries/admin/stats";
 import { adminImportRunsPollInterval } from "@/hooks/queries/admin/history-import-admin";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsActingAdmin } from "@/hooks/useIsActingAdmin";
@@ -114,6 +115,13 @@ interface UserStatePayload {
   not_interested?: boolean;
 }
 
+/**
+ * How long after one event-driven read of the admin stats the next may start.
+ * Reading them recounts the whole library, which takes seconds on a large one,
+ * and a scan or metadata refresh sends events for as long as it runs.
+ */
+export const ADMIN_STATS_REFRESH_GAP_MS = 30_000;
+
 const CATALOG_ITEM_CHANGED_EVENTS = new Set([
   "catalog.item.changed",
   "library.item_added",
@@ -121,10 +129,11 @@ const CATALOG_ITEM_CHANGED_EVENTS = new Set([
 ]);
 
 // Everything that shows a title's request state: the request list, title
-// pages, Discover, and request search results. The feature status and brand
-// lists don't depend on it.
+// pages, season pages, Discover, and request search results. The feature
+// status and brand lists don't depend on it.
 const REQUEST_STATE_QUERIES: QueryFilters[] = [
   { queryKey: requestKeys.mineAll() },
+  { queryKey: requestKeys.seasonStateAll() },
   { queryKey: requestKeys.detailAll() },
   { queryKey: requestKeys.discovery() },
   { queryKey: requestKeys.discoverBrowseAll() },
@@ -415,6 +424,8 @@ function handleJobSideEffects(
   }
 
   if (eventName === "job.completed" && job.job_type === "catalog_import") {
+    // An overwrite can replace external IDs without naming the changed series.
+    void rereadSeasonStates(queryClient);
     invalidateCatalogState(queryClient, { allowDashboardRefetch });
   }
 
@@ -447,10 +458,12 @@ function applyScanUpdate(queryClient: QueryClient, scan: ScanRun, eventName: str
     eventName === "scan.failed" ||
     eventName === "scan.cancelled"
   ) {
-    void queryClient.invalidateQueries({ queryKey: adminKeys.libraries() });
-    void queryClient.invalidateQueries({
-      queryKey: adminKeys.libraryMatchQueueStatuses(),
-    });
+    // Invalidation alone joins an unfinished first read, which can still
+    // answer with the unlinked files from before the scan.
+    void queryClient
+      .cancelQueries({ queryKey: adminKeys.unlinkedEpisodeFiles() })
+      .then(() => queryClient.invalidateQueries({ queryKey: adminKeys.libraries() }));
+    void queryClient.invalidateQueries({ queryKey: adminKeys.libraryMatchQueueStatuses() });
   }
 }
 
@@ -534,7 +547,6 @@ function handleUserStateEvent(
   queryClient: QueryClient,
   payload: UserStatePayload,
   activeProfileID: string | null | undefined,
-  allowDashboardRefetch: boolean,
   scheduleHomeProgress: (playbackStopped: boolean) => void,
 ) {
   if (payload.profile_id && activeProfileID && payload.profile_id !== activeProfileID) {
@@ -603,9 +615,9 @@ function handleUserStateEvent(
           // A mark changes which titles More like this lists.
           skipSimilarItems: payload.change !== "not_interested",
           knownRelatedIds,
-          skipHomeRefresh: payload.change === "progress",
+          progressOnly: payload.change === "progress",
         }
-      : { skipSimilarItems: true, skipHomeRefresh: payload.change === "progress" },
+      : { skipSimilarItems: true, progressOnly: payload.change === "progress" },
   );
   // Bulk progress sync can emit one event per title. Keep one Home refresh
   // for the whole burst, while finalized playback can advance its deadline.
@@ -616,10 +628,6 @@ function handleUserStateEvent(
       .invalidateQueries({ queryKey: sectionKeys.home(), refetchType: "none" })
       .then(() => bumpHomeRefreshSignal(queryClient));
   }
-  void queryClient.invalidateQueries({
-    queryKey: adminKeys.stats(),
-    refetchType: allowDashboardRefetch ? "active" : "none",
-  });
 }
 
 export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
@@ -667,6 +675,8 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
   // A focus read can land before a connection comes back. It cannot see a
   // stop later in that gap, so only the subscription clears this obligation.
   const watchStateMissedFramesRef = useRef(false);
+  // The authority of the last socket that opened: another one for it follows a gap.
+  const openedScopeRef = useRef<ProfileRequestContextSnapshot | null>(null);
   const [hiddenGraceExpired, setHiddenGraceExpired] = useState(false);
   // Bumping these replaces the socket, or runs a catch-up while the page is visible.
   const [socketGeneration, setSocketGeneration] = useState(0);
@@ -792,6 +802,7 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
   function handleSnapshot(
     message: EventsSnapshotMessage,
     refreshSessions: () => void,
+    refreshAdminStats: () => void,
     refreshQueries: (...filters: QueryFilters[]) => void,
     refreshHistoryImports: (run?: HistoryImportRun) => void,
     refreshDownloadPreparations: () => void,
@@ -819,6 +830,9 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
         break;
       case "sessions":
         refreshSessions();
+        // Catalog changes may have been missed while disconnected. The live
+        // session events below leave the stats alone.
+        refreshAdminStats();
         break;
       case "tasks":
         // Reconnect must also catch up history/metrics for tasks that finished
@@ -885,6 +899,7 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
     message: EventsEventMessage,
     realtimeAuthority: ProfileRequestContextSnapshot | null,
     refreshSessions: () => void,
+    refreshAdminStats: () => void,
     refreshQueries: (...filters: QueryFilters[]) => void,
     refreshHistoryImports: (run?: HistoryImportRun) => void,
     refreshDownloadPreparations: () => void,
@@ -921,6 +936,7 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
             // libraries, so the admin library lists stay untouched.
             includeLibraryLists: !isItemChange,
           });
+          refreshAdminStats();
         }
         break;
       case "jobs":
@@ -984,7 +1000,6 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
           queryClient,
           message.data as UserStatePayload,
           activeProfileIDRef.current,
-          allowDashboardRealtimeUpdatesRef.current,
           (playbackStopped) => {
             if (!realtimeAuthority?.profileId) return;
             const pending = homeProgressRefreshRef.current;
@@ -1139,6 +1154,15 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const updateConnectionState = (next: RealtimeConnectionState) => {
+      // An access change can be missed while disconnected. Discard
+      // offscreen picker pages on either side of the gap, including
+      // in-flight prefetches. Leave a mounted draft with its observer.
+      if (next === "disconnected" || next === "live") {
+        queryClient.removeQueries({
+          queryKey: recKeys.tasteSeedItems(),
+          predicate: (query) => query.getObserversCount() === 0,
+        });
+      }
       connectionStateRef.current = next;
       setConnectionState(next);
     };
@@ -1185,14 +1209,25 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
         );
       },
     );
+    const adminStatsRefresh = createRealtimeQueryRefreshScheduler(
+      queryClient,
+      authorityActive,
+      () => allowDashboardRealtimeUpdatesRef.current,
+      ADMIN_STATS_REFRESH_GAP_MS,
+    );
+    const refreshAdminStats = () => {
+      const stats = { queryKey: adminKeys.stats() };
+      // Stale at once, so a dashboard opened during the gap reads them again.
+      void queryClient.invalidateQueries({ ...stats, refetchType: "none" });
+      adminStatsRefresh.schedule(stats);
+    };
     const refreshHistoryImports = (run?: HistoryImportRun) =>
       updateHistoryImportCaches(queryClient, historyImportRefresh.schedule, authority, run);
     const refreshSessions = () => {
       if (!authority.profileId) return;
-      adminRefresh.schedule(
-        { queryKey: adminSessionsKey(authority), exact: true },
-        { queryKey: adminStatsKey(authority), exact: true },
-      );
+      // Not the admin stats: reading them recounts the whole library, and the
+      // active stream counts on screen come from the sessions list.
+      adminRefresh.schedule({ queryKey: adminSessionsKey(authority), exact: true });
     };
     const refreshDownloadPreparations = () => {
       if (!authority.profileId) return;
@@ -1294,6 +1329,15 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
         }
         // An access change already discarded the old rows and started a read.
         // Let that first read finish. Other reconnects can have missed a change.
+        const openedBefore = openedScopeRef.current;
+        openedScopeRef.current = authority;
+        if (
+          openedBefore &&
+          isEventsAuthorityActive(openedBefore) &&
+          !reconnectingAfterAccessChange
+        ) {
+          resetWatchCompanionText(queryClient);
+        }
         void queryClient.resetQueries({
           queryKey: recKeys.discover(),
           predicate: (query) =>
@@ -1368,6 +1412,7 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
             handleSnapshot(
               message,
               refreshSessions,
+              refreshAdminStats,
               adminRefresh.schedule,
               refreshHistoryImports,
               refreshDownloadPreparations,
@@ -1379,6 +1424,7 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
               message,
               authority,
               refreshSessions,
+              refreshAdminStats,
               adminRefresh.schedule,
               refreshHistoryImports,
               refreshDownloadPreparations,
@@ -1450,6 +1496,7 @@ export function RealtimeEventsProvider({ children }: { children: ReactNode }) {
       closedByEffect = true;
       connectionStateRef.current = "disconnected";
       adminRefresh.cancel();
+      adminStatsRefresh.cancel();
       historyImportRefresh.cancel();
       clearReconnect();
       // The server job outlives this socket: keep waiting on it by polling.

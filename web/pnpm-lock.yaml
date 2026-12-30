@@ -17,6 +17,11 @@ overrides:
   undici@<7.30.1: 7.30.5
   vite@>=6.0.0 <6.4.6: 6.4.6
 
+patchedDependencies:
+  mediabunny@1.62.1:
+    hash: 4b3c1f80afda42c232a7df6ec2e8a9f1e0f8032ae16c835cab5f06ffd4733a7e
+    path: patches/mediabunny@1.62.1.patch
+
 importers:
 
   .:
@@ -112,8 +117,8 @@ importers:
         specifier: ^0.577.0
         version: 0.577.0(react@19.3.1)
       mediabunny:
-        specifier: 1.66.8
-        version: 1.66.8
+        specifier: 1.62.1
+        version: 1.62.1(patch_hash=4b3c1f80afda42c232a7df6ec2e8a9f1e0f8032ae16c835cab5f06ffd4733a7e)
       mpegts.js:
         specifier: ^1.8.0
         version: 1.8.2
@@ -2943,8 +2948,8 @@ packages:
   mdn-data@2.27.1:
     resolution: {integrity: sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ==}
 
-  mediabunny@1.66.8:
-    resolution: {integrity: sha512-/1FZuI/nWLOxvDSNTyTh5dYaVenQvAzfBm3c+jkVCiaPeuR1rSoEKS5plM8l8cJxp2TLD3BhNNtYVp4lHkh4Og==}
+  mediabunny@1.62.1:
+    resolution: {integrity: sha512-lYzeerDwo9QLhBCipqQDXOSV7InvaIFplllZQviPO5rPwH+IUr8M1uvumk1olIUgMRGkPiInRriv25WFErUgMw==}
 
   min-indent@1.0.1:
     resolution: {integrity: sha512-I9jwMn07Sy/IwOj3zVkVik2JTvgpaykDZEigL6Rx6N9LbMywwUSMtxET+7lVoDLLd3O3IXwJwvuuns8UB/HeAg==}
@@ -6219,7 +6224,7 @@ snapshots:
 
   mdn-data@2.27.1: {}
 
-  mediabunny@1.66.8:
+  mediabunny@1.62.1(patch_hash=4b3c1f80afda42c232a7df6ec2e8a9f1e0f8032ae16c835cab5f06ffd4733a7e):
     dependencies:
       '@types/dom-mediacapture-transform': 0.1.12
       '@types/dom-webcodecs': 0.1.13

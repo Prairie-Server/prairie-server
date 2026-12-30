@@ -7,11 +7,13 @@ import (
 	"sync"
 	"time"
 
+	"github.com/prairie-server/prairie-server/internal/pace"
 	"github.com/prairie-server/prairie-server/internal/telemetry"
 	"github.com/prairie-server/prairie-server/internal/workmetrics"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/prairie-server/prairie-server/internal/models"
 )
 
@@ -82,7 +84,7 @@ func (w *serverChannelWorker) Nudge() {
 
 // Run sweeps eligible channels until ctx is canceled.
 func (w *serverChannelWorker) Run(ctx context.Context) {
-	ticker := time.NewTicker(channelPollInterval)
+	ticker := pace.NewTicker(channelPollInterval)
 	defer ticker.Stop()
 	for {
 		select {

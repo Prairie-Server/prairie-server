@@ -54,7 +54,7 @@ func newLadderProcessor(jobs ImageCacheJobClaimer) *ImageCacheProcessor {
 		Ext:      ".webp",
 	}}
 	resolver := &fakeImageResolver{url: "https://artworks.thetvdb.com/banners/episode.jpg"}
-	return NewImageCacheProcessor(jobs, cacher, resolver, nil, &fakeEpisodeStillUpdater{updated: true})
+	return newTestImageCacheProcessor(jobs, cacher, resolver, nil, &fakeEpisodeStillUpdater{updated: true})
 }
 
 func TestRunLadderBackfillDrainsEachBatchAndCompletes(t *testing.T) {

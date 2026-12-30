@@ -203,23 +203,6 @@ func (s *PersonRefreshService) ClaimCandidates(ctx context.Context, limit int) (
 	return s.repo.ClaimRefreshCandidates(ctx, limit)
 }
 
-func (s *PersonRefreshService) refreshPersonWithProviders(
-	ctx context.Context,
-	id int64,
-	providers []Provider,
-) (*models.Person, error) {
-	return s.refreshPersonSince(ctx, id, providers, time.Time{})
-}
-
-func (s *PersonRefreshService) refreshPersonSince(
-	ctx context.Context,
-	id int64,
-	providers []Provider,
-	since time.Time,
-) (*models.Person, error) {
-	return s.refreshPerson(ctx, id, func(context.Context) ([]Provider, error) { return providers, nil }, since)
-}
-
 // refreshPerson looks the person up, unless since is set and another lookup
 // started after it. resolve supplies the providers once the attempt is
 // recorded, so a failure to resolve them is a failed lookup that backs off
@@ -455,6 +438,9 @@ func (s *PersonRefreshService) enqueuePersonPhoto(ctx context.Context, person mo
 		ProviderContentID: contentID,
 		ContentType:       "people",
 		ImageType:         ImageCacheImageProfile,
+		// Reconciliation can reset a missing photo to its original URL
+		// while the job for that source still reads succeeded.
+		RequeueSucceeded: !isCachedImagePath(person.PhotoPath),
 	}); err != nil {
 		slog.WarnContext(ctx, "person refresh: failed to enqueue photo cache job", "component", "metadata",
 			"person_id", person.ID,

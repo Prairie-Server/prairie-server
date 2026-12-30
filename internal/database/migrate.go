@@ -69,7 +69,7 @@ func RunMigrations(ctx context.Context, pool *pgxpool.Pool, fsys fs.FS, dir stri
 	}
 	defer func() { _ = provider.Close() }()
 
-	if err := applyMigrationsLogged(ctx, provider, slog.Default(), migrationHeartbeatInterval); err != nil {
+	if err := applyMigrationsLogged(ctx, provider, slog.Default(), migrationHeartbeatInterval, false); err != nil {
 		return err
 	}
 	// Connections look up the vector types when they open. On a new database
@@ -194,10 +194,9 @@ func newGooseProvider(sqlDB *sql.DB, migrationFS fs.FS, locker lock.SessionLocke
 		// keys, the subtitle language backfill applies the scanner's
 		// lang.CompatibleTag, and the sidecar subtitle name backfill applies
 		// the scanner's naming.SidecarSubtitleTags. None of these can be
-		// expressed in SQL without duplicating those rules. The invalid index rebuild, the
-		// push attempt key scope and the snapshot scope path indexes decide per index
-		// whether to drop and build it concurrently, which SQL cannot do outside a
-		// transaction.
+		// expressed in SQL without duplicating those rules. Concurrent index
+		// migrations check which builds a previous run finished before issuing
+		// CREATE or DROP INDEX CONCURRENTLY outside a transaction.
 		goose.WithGoMigrations(goMigs...),
 	)
 	if err != nil {
@@ -212,12 +211,20 @@ func goMigrations() []*goose.Migration {
 		displayPrefsMoveMigration(),
 		subtitleLanguageBackfillMigration(),
 		invalidIndexRebuildMigration(),
+		historyWitnessIndexMigration(),
 		pushAttemptKeyScopeMigration(),
 		externalSubtitleNameBackfillMigration(),
 		blobGCQueueChapterFileIndexMigration(),
 		contentRatingAgeRederiveMigration(),
 		isbn13BackfillMigration(),
+		scanRunIndexesMigration(),
 		snapshotScopePathIndexesMigration(),
+		mediaIndexTrimMigration(),
+		episodeAirDateIndexMigration(),
+		mediaItemCountIndexMigration(),
+		playbackReferenceIndexesMigration(),
+		imageCacheTargetIndexMigration(),
+		episodeFileSortIndexesMigration(),
 	}
 }
 
