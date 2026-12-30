@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/prairie-server/prairie-server/internal/catalog"
+	"github.com/prairie-server/prairie-server/internal/dialogue/companion"
 	"github.com/prairie-server/prairie-server/internal/imagesize"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/userstore"
@@ -15,8 +16,10 @@ import (
 
 // CatalogResourceHandler serves canonical catalog resource read routes.
 type CatalogResourceHandler struct {
-	items             *ItemsHandler
-	watchlistPromoter WatchlistItemPromoter
+	DefaultEpisodeProvider func([]catalog.EpisodeProvider) (string, error)
+	items                  *ItemsHandler
+	watchlistPromoter      WatchlistItemPromoter
+	companionLines         *companion.Lines // nil while dialogue is off
 }
 
 // WatchlistItemPromoter moves the profile's watchlist entry for a title the
@@ -26,6 +29,7 @@ type CatalogResourceHandler struct {
 // the profile has any entry PromoteWatchlistItem could move.
 type WatchlistItemPromoter interface {
 	PromoteWatchlistItem(ctx context.Context, access catalog.AccessFilter, contentID string)
+	PromoteWatchlistItems(ctx context.Context, access catalog.AccessFilter, contentIDs []string)
 	QueuePromotable(b *pgx.Batch, access catalog.AccessFilter, promotable *bool)
 }
 

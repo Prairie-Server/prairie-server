@@ -101,3 +101,6 @@ func TestProbeSkipsDolbyVisionPQOnOtherBackends(t *testing.T) {
 		t.Fatal("a node without the NVENC backend must not advertise the Dolby Vision PQ capability")
 	}
 }
+
+// softwareListing lists every filter the tonemapx software executor needs.
+const softwareListing = " .S. zscale V->V\n .S. tonemapx V->V\n .S. sidedata V->V\n"

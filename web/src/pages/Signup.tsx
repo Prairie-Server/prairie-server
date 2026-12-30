@@ -14,7 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AuthBackground } from "@/components/auth/AuthBackground";
 import { AuthBrandHero } from "@/components/auth/AuthBrandHero";
 import { AuthLanguagePicker } from "@/components/auth/AuthLanguagePicker";
-import { sanitizeAuthRedirect } from "@/lib/authRedirect";
+import { dropRedirectOnClick, sanitizeAuthRedirect } from "@/lib/authRedirect";
 import { invalidEmailMessage, isValidEmail } from "@/lib/email";
 import { newPasswordPolicyProblem, newPasswordHint } from "@/lib/newPassword";
 import { toast } from "sonner";
@@ -271,6 +271,7 @@ export default function Signup() {
                         ? `/login?redirect=${encodeURIComponent(redirectTarget)}`
                         : "/login"
                     }
+                    onClick={dropRedirectOnClick}
                     className="text-foreground underline hover:no-underline"
                   >
                     {chunks}

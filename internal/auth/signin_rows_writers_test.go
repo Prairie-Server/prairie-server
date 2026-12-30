@@ -107,6 +107,9 @@ var installationRowLockers = map[string]string{
 	"internal/plugins/runtime_config.go:compareAndSwapGlobalConfig":      beforeSettings,
 	// A key-share lock through a JOIN, in one statement of its own.
 	"internal/plugins/event_delivery_store.go:Enqueue": beforeSettings,
+	// Key share on the installations a season request's provider order can
+	// start from, NOWAIT, so it never waits for a settings lock held by a plugin write.
+	"internal/requests/repository.go:lockSeasonOrderSources": beforeSettings,
 	// Key share, in id order, under the request routing lock: its callers
 	// (the reinstall rebind and a request server delete) take no settings
 	// lock.
@@ -188,9 +191,7 @@ var signInRowWriters = map[string]string{
 	"internal/auth/session.go:DeleteExpired":      neverWaits,
 	"internal/auth/device_login.go:DeleteExpired": neverWaits,
 
-	"internal/auth/user_delete.go:Delete":              newAccount,
-	"internal/auth/session.go:RevokeAllByUser":         unused,
-	"internal/auth/session.go:RevokeAllByImpersonator": unused,
+	"internal/auth/user_delete.go:Delete": newAccount,
 	// Deleting a profile, and a profile set that no longer lists one: both
 	// lock the account row first (lockAccountForProfileDelete, or the set's
 	// own lock) and take the identities (LockSignInIdentities) before the

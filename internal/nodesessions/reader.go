@@ -28,7 +28,7 @@ type ListResult struct {
 // format and the record shape. Note that internal/api/handlers/nodes.go
 // deliberately keeps its own scan: that endpoint passes the stored JSON through
 // opaquely so an older node's extra fields survive the round trip, which a
-// decode-and-re-encode reader would silently drop. It scans with ScanPattern.
+// decode-and-re-encode reader would silently drop.
 func ListAll(ctx context.Context, rdb *redis.Client, limit int) (ListResult, error) {
 	var result ListResult
 	if rdb == nil {
@@ -40,7 +40,7 @@ func ListAll(ctx context.Context, rdb *redis.Client, limit int) (ListResult, err
 
 	var cursor uint64
 	for {
-		keys, next, err := rdb.Scan(ctx, cursor, ScanPattern(""), readPageSize).Result()
+		keys, next, err := rdb.Scan(ctx, cursor, keyPrefix+"*", readPageSize).Result()
 		if err != nil {
 			return result, err
 		}

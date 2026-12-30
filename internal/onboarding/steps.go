@@ -5,6 +5,7 @@ const (
 	StepIDWelcome         = "welcome"
 	StepIDPlaybackQuality = "playback-quality"
 	StepIDWatchTogether   = "watch-together"
+	StepIDAudiobooks      = "audiobooks"
 	StepIDRequests        = "requests"
 	StepIDRecommendations = "recommendations"
 	StepIDApps            = "apps"
@@ -72,11 +73,19 @@ var tourSteps = []Step{
 		ID:           StepIDWatchTogether,
 		Kind:         KindFeatureCard,
 		Title:        "Watch Party: same movie, different couches",
-		Body:         "Open a movie you can play, start a Watch Party from the More menu, and share the link. Playback stays in sync for everyone. On iPhone, iPad, Apple TV, Android, and Android TV, turn on Watch Party in Settings first. On Mac, use the web app.",
+		Body:         "Open a movie you can play, start a Watch Party from the More menu, and share the link. Playback stays in sync for everyone. You can turn Watch Party off anytime in Settings → General.",
 		Illustration: StepIDWatchTogether,
 		Route:        "/rooms",
 		ActionLabel:  "Open Watch Party",
 		gate:         gateWatchTogether,
+	},
+	{
+		ID:           StepIDAudiobooks,
+		Kind:         KindFeatureCard,
+		Title:        "Audiobooks: listen where you left off",
+		Body:         "Browse your server's audiobook libraries with chapters, bookmarks, and synced progress across devices. You can hide Audiobooks anytime in Settings → General.",
+		Illustration: StepIDAudiobooks,
+		gate:         gateAudiobooks,
 	},
 	{
 		ID:           StepIDRequests,
@@ -113,8 +122,8 @@ var tourSteps = []Step{
 		Body:         "Prairie has native apps for iPhone, iPad, Apple TV, Android, Android TV, Roku, and Samsung and LG smart TVs. Sign in with this same email address and your profile, Watchlist, and watch progress follow you to every screen.",
 		Illustration: StepIDApps,
 		Links: []StepLink{
-			{Label: "iPhone & Apple TV", URL: "https://testflight.apple.com/join/XZy8cu5q"},
-			{Label: "Android & Android TV", URL: "https://play.google.com/store/apps/details?id=org.siloserver.silo"},
+			{Label: "iPhone & Apple TV", URL: "https://apps.apple.com/app/prairie-media-player/id6784878771"},
+			{Label: "Android & Android TV", URL: "https://play.google.com/store/apps/details?id=org.siloserver.prairie"},
 		},
 		webOnly: true,
 	},

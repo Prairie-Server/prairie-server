@@ -925,6 +925,7 @@ func (r *Repository) UpsertImportedProgress(
 			position_seconds = excluded.position_seconds,
 			duration_seconds = excluded.duration_seconds,
 			completed = user_watch_progress.completed OR excluded.completed,
+			last_file_position_seconds = NULL,
 			updated_at = excluded.updated_at`,
 		userID, profileID, mediaItemID, positionSeconds, durationSeconds, completed, updatedAt,
 	)
@@ -1025,6 +1026,7 @@ func (l catalogLookup) MatchMediaByExternalID(ctx context.Context, kind, column,
 		SELECT content_id, title, COALESCE(year, 0)
 		FROM media_items
 		WHERE type = $1 AND status = 'matched' AND `+column+` = $2
+		  AND `+catalog.InSomeLibraryWhere("media_items.content_id")+`
 		ORDER BY content_id ASC`,
 		kind, value,
 	)
@@ -1055,6 +1057,7 @@ func (l catalogLookup) MatchEpisodeByExternalID(ctx context.Context, column, val
 		FROM episodes e
 		LEFT JOIN media_items series ON series.content_id = e.series_id
 		WHERE e.`+column+` = $1
+		  AND `+catalog.InSomeLibraryWhere("e.series_id")+`
 		ORDER BY e.content_id ASC`,
 		value,
 	)
@@ -1087,12 +1090,12 @@ func (l catalogLookup) MatchEpisodeBySeriesExternalID(
 	}
 	rows, err := l.q.Query(ctx, `
 		SELECT e.content_id, COALESCE(e.title, ''), COALESCE(series.year, 0)
-		FROM episodes e
-		JOIN media_items series ON series.content_id = e.series_id
+		FROM media_items series
+		CROSS JOIN LATERAL `+catalog.EpisodesByProviderNumberSQL("series.content_id", "$2", "$3")+` e
 		WHERE series.type = 'series'
 		  AND series.status = 'matched'
-		  AND series.`+column+` = $1
-		  AND `+catalog.EpisodeProviderNumberSQL("e", "$2", "$3")+`
+		  AND series.`+column+` <> '' AND series.`+column+` = $1
+		  AND `+catalog.InSomeLibraryWhere("series.content_id")+`
 		ORDER BY e.content_id ASC`,
 		value, seasonNumber, episodeNumber,
 	)
@@ -1118,9 +1121,9 @@ func (l catalogLookup) MatchEpisodeBySeriesExternalID(
 func (l catalogLookup) MatchEpisodeBySeries(ctx context.Context, seriesID string, seasonNumber, episodeNumber int) (*Match, error) {
 	row := l.q.QueryRow(ctx, `
 		SELECT e.content_id, COALESCE(e.title, ''), COALESCE(series.year, 0)
-		FROM episodes e
+		FROM `+catalog.EpisodesByProviderNumberSQL("$1", "$2", "$3")+` e
 		LEFT JOIN media_items series ON series.content_id = e.series_id
-		WHERE e.series_id = $1 AND `+catalog.EpisodeProviderNumberSQL("e", "$2", "$3"),
+		WHERE `+catalog.InSomeLibraryWhere("e.series_id"),
 		seriesID, seasonNumber, episodeNumber,
 	)
 	var match Match

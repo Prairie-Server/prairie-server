@@ -46,6 +46,9 @@ const (
 	playbackTranscodePath = "/playback/transcode/"
 	// playbackMediaBytesProtocol marks the original-file stream routes.
 	playbackMediaBytesProtocol = "media-bytes"
+	// protocolHLS marks the HLS playlist and segment routes, playback's and
+	// live TV's.
+	protocolHLS = "hls"
 )
 
 const hlsVariableSubstitutionParamDescription = "1 on a plan URL whose client advertised hls_variable_substitution_v1: a large synthetic manifest may carry its query once through EXT-X-DEFINE instead of on every segment link. Not a credential; segment links repeat the manifest query."
@@ -116,12 +119,12 @@ func registerPlaybackDelivery(reg *Registry) {
 	}{
 		{http.MethodGet, "/stream/{session_id}", "getPlaybackMedia", playbackMediaBytesProtocol, handlers.Original, append(playback.MediaMIMETypes(), playbackMediaBinary, "multipart/byteranges"), true},
 		{http.MethodHead, "/stream/{session_id}", "headPlaybackMedia", playbackMediaBytesProtocol, handlers.Original, nil, true},
-		{http.MethodGet, "/playback/transcode/{session_id}/master.m3u8", "getPlaybackManifest", "hls", handlers.Manifest, []string{"application/vnd.apple.mpegurl"}, false},
-		{http.MethodHead, "/playback/transcode/{session_id}/master.m3u8", playbackManifestHead, "hls", handlers.Manifest, nil, false},
-		{http.MethodGet, "/playback/transcode/{session_id}/segment/{name}", playbackSegmentOperation, "hls", handlers.Segment, segmentMedia, true},
-		{http.MethodGet, "/playback/transcode/{session_id}/st/{st}/master.m3u8", playbackManifestReferenceOperation, "hls", handlers.ReferenceManifest, []string{"application/vnd.apple.mpegurl"}, false},
-		{http.MethodHead, "/playback/transcode/{session_id}/st/{st}/master.m3u8", playbackManifestReferenceHead, "hls", handlers.ReferenceManifest, nil, false},
-		{http.MethodGet, "/playback/transcode/{session_id}/st/{st}/segment/{name}", playbackSegmentReferenceOperation, "hls", handlers.ReferenceSegment, segmentMedia, true},
+		{http.MethodGet, "/playback/transcode/{session_id}/master.m3u8", "getPlaybackManifest", protocolHLS, handlers.Manifest, []string{"application/vnd.apple.mpegurl"}, false},
+		{http.MethodHead, "/playback/transcode/{session_id}/master.m3u8", playbackManifestHead, protocolHLS, handlers.Manifest, nil, false},
+		{http.MethodGet, "/playback/transcode/{session_id}/segment/{name}", playbackSegmentOperation, protocolHLS, handlers.Segment, segmentMedia, true},
+		{http.MethodGet, "/playback/transcode/{session_id}/st/{st}/master.m3u8", playbackManifestReferenceOperation, protocolHLS, handlers.ReferenceManifest, []string{"application/vnd.apple.mpegurl"}, false},
+		{http.MethodHead, "/playback/transcode/{session_id}/st/{st}/master.m3u8", playbackManifestReferenceHead, protocolHLS, handlers.ReferenceManifest, nil, false},
+		{http.MethodGet, "/playback/transcode/{session_id}/st/{st}/segment/{name}", playbackSegmentReferenceOperation, protocolHLS, handlers.ReferenceSegment, segmentMedia, true},
 		{http.MethodGet, "/stream/{session_id}/subtitles/{track}", playbackSubtitleOperation, "subtitle-sidecar", handlers.Subtitle, []string{playbackSubtitleVTT, playbackSubtitleSSA, playbackSubtitleSubrip, playbackMediaBinary}, false},
 		{http.MethodHead, "/stream/{session_id}/subtitles/{track}", playbackSubtitleHead, "subtitle-sidecar", handlers.Subtitle, nil, false},
 	} {
@@ -137,7 +140,7 @@ func registerPlaybackDelivery(reg *Registry) {
 		if route.protocol == playbackMediaBytesProtocol {
 			params = append(params, &huma.Param{Name: playback.RemuxRangeQueryParam, In: playbackParamQuery, Description: "Set to refuse by the server on a server_remux_progressive URL whose attempt listed progressive_range_refusal_v1 in deliveries.progressive.features. A progressive remux streams from its seek origin and cannot resume: with it, a GET whose Range starts past byte 0 (or is a suffix range) answers 409 before the remux starts, and the client reopens the stream at its current position. Without it such a range streams from the origin with 200.", Schema: &huma.Schema{Type: huma.TypeString, Enum: []any{playback.RemuxRangeRefuse}}})
 		}
-		if route.protocol == "hls" {
+		if route.protocol == protocolHLS {
 			params = append(params, &huma.Param{Name: playback.HLSVariableSubstitutionQueryParam, In: playbackParamQuery, Description: hlsVariableSubstitutionParamDescription, Schema: &huma.Schema{Type: huma.TypeString}})
 		}
 		if route.protocol == "hls" {
@@ -160,7 +163,7 @@ func registerPlaybackDelivery(reg *Registry) {
 				&huma.Param{Name: playback.SubtitleOriginalParamV3, In: playbackParamQuery, Description: "1 on a .srt URL published under subrip_sidecar_v1: serve the stored SRT bytes instead of the WebVTT conversion.", Schema: &huma.Schema{Type: huma.TypeString}},
 				&huma.Param{Name: playbackParamPosition, In: playbackParamQuery, Description: "Seek position in seconds for windowed text extraction.", Schema: &huma.Schema{Type: huma.TypeNumber}},
 				&huma.Param{Name: "duration", In: playbackParamQuery, Description: "Window length in seconds for text extraction.", Schema: &huma.Schema{Type: huma.TypeNumber}},
-				&huma.Param{Name: "windowed", In: playbackParamQuery, Description: "PGS: opt into a positioned window instead of the whole track.", Schema: &huma.Schema{Type: huma.TypeString}})
+				&huma.Param{Name: "windowed", In: playbackParamQuery, Description: "PGS: opt into a positioned window instead of the whole track. It can begin with display sets from before position, so that a decoder can draw the screen at position.", Schema: &huma.Schema{Type: huma.TypeString}})
 		}
 		content := map[string]*huma.MediaType{}
 		for _, media := range route.media {
@@ -196,7 +199,7 @@ func registerPlaybackDelivery(reg *Registry) {
 		// The web player reads the original-file stream from the admin's media
 		// origin and times its connection; a Google Cast receiver plays HLS
 		// from a script on its own origin.
-		raw := RawOperation{Operation: Operation{Operation: huma.Operation{Method: route.method, Path: Prefix + route.path, OperationID: route.id, Tags: []string{playbackTag}, Parameters: params, Responses: responses}, Class: ClassProfileScoped, ProfileOptional: true, ServiceBacked: true}, Protocol: route.protocol, Reason: reason, TimingAllowOrigin: strings.HasPrefix(route.path, playbackTranscodePath) || route.protocol == playbackMediaBytesProtocol}
+		raw := RawOperation{Operation: Operation{Operation: huma.Operation{Method: route.method, Path: Prefix + route.path, OperationID: route.id, Tags: []string{playbackTag}, Parameters: params, Responses: responses}, Class: ClassProfileScoped, ProfileOptional: true, ServiceBacked: true, Untimed: !strings.HasSuffix(route.path, ".m3u8")}, Protocol: route.protocol, Reason: reason, TimingAllowOrigin: strings.HasPrefix(route.path, playbackTranscodePath) || route.protocol == playbackMediaBytesProtocol}
 		RegisterRaw(reg, withRawOrigins(raw, grantedOwnStreamMedia), http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if !playbackUUID(chi.URLParam(r, "session_id")) {
 				writeProblem(w, r, validationProblem("path.session_id", "invalid", "Expected a canonical UUID."))

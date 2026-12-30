@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/prairie-server/prairie-server/internal/access"
+	"github.com/prairie-server/prairie-server/internal/api/handlers"
 	apimw "github.com/prairie-server/prairie-server/internal/api/middleware"
 	"github.com/prairie-server/prairie-server/internal/auth"
 	"github.com/prairie-server/prairie-server/internal/userstore"
@@ -59,7 +60,7 @@ type requestKey struct{}
 // newChiRouter in front of the Huma adapter.
 func withRequest(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), requestKey{}, r)))
+		next.ServeHTTP(w, r.WithContext(handlers.WithClientHeaders(context.WithValue(r.Context(), requestKey{}, r), r.Header)))
 	})
 }
 

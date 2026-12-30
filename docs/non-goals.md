@@ -1,28 +1,88 @@
 # Non-goals
 
-Prairie is pre-1.0, and most of its scope is open. This document records areas that need special caution before implementation so proposals and PRs can account for product, legal, and app-store risk.
+Prairie is pre-1.0, and most of its scope is open. This document is the short list that is
+permanently closed — features that will not be accepted, in core, in a plugin, or in a client,
+regardless of implementation quality.
 
-## IPTV and arbitrary remote stream shortcuts
+These are product-direction decisions, not "not yet" or "needs a better design." A well-written
+proposal or a working PR does not change the answer. Please read this before opening an issue or
+writing code in these areas, so nobody's time is wasted.
 
-Prairie's roadmap may include Live TV, OTA tuners, guide data, and DVR work. Those areas are no longer categorically banned.
+## TV channels: what is in scope, and what stays closed
 
-The narrower non-goal is support for arbitrary remote stream playback surfaces that would make Prairie or its first-party clients a general conduit for unvetted remote media URLs, including:
+Prairie has a channel guide. Three kinds of channel are in scope, and
+[TV channels](architecture/tv-channels.md) is the design:
 
-- IPTV playlist ingestion from arbitrary M3U/M3U8 sources.
-- Provider portals, Xtream-style APIs, or generic stream relays.
-- `.strm` files or equivalent shortcuts whose contents are remote media URLs fetched, proxied, redirected to, or transcoded by the server.
+- **Scheduled library channels**: the server schedules files already in the
+  library on a timeline. Nothing outside the library is played.
+- **Tuners with guide data the operator supplies**: a network tuner on the
+  operator's own network (the HDHomeRun HTTP interface), and an XMLTV document
+  the operator provides for the guide.
+- **Playlist sources an administrator configures**: added in the web admin
+  only. A source has no bound on how many channels it lists; the document
+  it reads is bounded in size.
+
+The list below is permanently closed. Working code for any of it does not
+change the answer.
+
+- **Recordings.** No DVR: no scheduled recordings, series rules, or saving a
+  live stream to a library. The rolling timeshift buffer of a channel someone
+  is watching is scratch data the server deletes; it is not a recording.
+- **Offline downloads of a live channel.**
+- **Provider portal protocols**: Xtream-style APIs, portal and
+  MAC-address logins, and anything else that signs in to a provider on the
+  viewer's behalf. A playlist source is a document of channels and nothing
+  more.
+- **`.strm` files and any equivalent shortcut** whose contents are a remote
+  media URL for the server to fetch, proxy, redirect to, or transcode. Libraries
+  hold files on disk.
+- **Channel or tuner sources from a plugin.** The plugin SDK gets no hook for
+  them.
+- **Source setup in a client.** The Apple, Android, and Roku apps show the
+  guide and play channels. They have no screen for adding a tuner, a playlist,
+  or guide data, and no field that takes a stream address.
+- **Bundled playlists, provider directories, or channel lists.** Prairie ships
+  with no channels and recommends no source.
+- **Guide data or logos fetched through a Prairie-operated service.** Each server
+  fetches what its operator supplied, directly.
+- **Live TV on the Jellyfin-compatible API.** That surface keeps reporting that
+  it has none.
 
 ### Why
 
-First-party clients may ship through app stores with strict review expectations for media apps. A server/client pair that plays arbitrary remote stream URLs can be treated as a conduit for unlicensed content regardless of operator intent. That risk is different from controlled Live TV/OTA/DVR integrations with explicit device, guide, and recording models.
+**Recordings would make Prairie write to libraries.** Prairie only reads media. The
+shipped Compose file mounts libraries read-only, and
+[Deleting or managing media files](#deleting-or-managing-media-files) explains
+why that holds: a server that can write to a library can also destroy it. A
+recording is a new media file, so a DVR needs a writable library, a recording
+lifecycle, and cleanup rules, all of which that non-goal rules out. An
+operator who wants recordings runs a DVR beside Prairie and points a library at
+its output folder; Prairie's scanner picks the files up like any others.
 
-### Plugin boundary
+**A server must not become a general remote-stream player.** Each permitted
+source is something the operator set up deliberately, in one place: a tuner
+they own, or a list an administrator entered, read within a size limit. Portal
+protocols, `.strm` shortcuts, plugin sources, and client-side setup each take
+that decision away from the operator. They turn "the channels this administrator configured"
+into "any stream address anyone supplies". `.strm` is worth naming because its
+diff is small: it is the capability without the label.
 
-Plugins should not be used to bypass this boundary. Any feature that exposes arbitrary remote stream URLs through first-party client UI reproduces the same store-risk problem.
+**The clients stay viewers.** Prairie's first-party apps are distributed through
+the Apple, Google, and Roku stores. An app that plays what its server's
+administrator configured is a media client. An app with a field for a stream
+address is a different product, and Prairie does not ship it.
 
 ### Acceptable direction
 
-Live TV and DVR designs should be scoped around accountable sources, user-owned tuners, explicit guide data, and clear client UX. Keep arbitrary IPTV/remote URL shortcuts out of core and plugins unless project direction changes explicitly.
+The plugin runtime is not a way around this list. A plugin that supplied
+channels, recorded them, or resolved remote URLs would bring back the same
+capability under another name. Not in core, not in a plugin, not in a client.
+
+### What to do instead
+
+Run a DVR, or another media server, beside Prairie for recordings and for sources
+Prairie does not take. Prairie does not assume it is the only media software on the
+machine.
 
 ## Deleting or managing media files
 

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"sort"
 	"sync"
 
 	"github.com/go-chi/chi/v5"
@@ -74,24 +73,6 @@ func DeclareRoutes(routes ...MediaRoute) {
 		}
 		declarations.routes[key] = route
 	}
-}
-
-func DeclaredRoutes(family Family) []MediaRoute {
-	declarations.RLock()
-	defer declarations.RUnlock()
-	routes := make([]MediaRoute, 0)
-	for _, route := range declarations.routes {
-		if route.Family == family {
-			routes = append(routes, route)
-		}
-	}
-	sort.Slice(routes, func(i, j int) bool {
-		if routes[i].Pattern == routes[j].Pattern {
-			return routes[i].Method < routes[j].Method
-		}
-		return routes[i].Pattern < routes[j].Pattern
-	})
-	return routes
 }
 
 func sameDeclaration(a, b MediaRoute) bool {
