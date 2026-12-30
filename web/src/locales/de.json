@@ -180598,7 +180598,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Gib eine vollständige Adresse ein, z. B. https://silo.example.com."
+      "value": "Gib eine vollständige Adresse ein, z. B. https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

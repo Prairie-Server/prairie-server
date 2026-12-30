@@ -18,7 +18,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/clientip"
 	"github.com/prairie-server/prairie-server/internal/config"
 	"github.com/prairie-server/prairie-server/internal/database/workpoll"
-	"github.com/prairie-server/prairie-server/internal/livetv"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
 	"github.com/prairie-server/prairie-server/internal/netaccess"
 	"github.com/prairie-server/prairie-server/internal/nodeauth"
 	"github.com/prairie-server/prairie-server/internal/nodepool"

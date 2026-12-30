@@ -213680,7 +213680,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Введите полный адрес, например https://silo.example.com."
+      "value": "Введите полный адрес, например https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

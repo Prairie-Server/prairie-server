@@ -196192,7 +196192,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Inserisci un indirizzo completo, ad esempio https://silo.example.com."
+      "value": "Inserisci un indirizzo completo, ad esempio https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

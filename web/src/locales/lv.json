@@ -199394,7 +199394,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Ievadiet pilnu adresi, piemēram, https://silo.example.com."
+      "value": "Ievadiet pilnu adresi, piemēram, https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

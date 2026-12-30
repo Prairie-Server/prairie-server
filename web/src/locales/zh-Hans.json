@@ -167468,7 +167468,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "请输入完整地址，例如https://silo.example.com。"
+      "value": "请输入完整地址，例如https://prairie.example.com。"
     }
   ],
   "web.setup.choices.addressLabel": [

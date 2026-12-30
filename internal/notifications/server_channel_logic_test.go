@@ -8,10 +8,8 @@ import (
 )
 
 const (
-	testMovieTitle       = "Dune"
-	testSeriesTitle      = "Severance"
-	testSeriesPosterCDN  = "https://image.tmdb.org/t/p/w500/severance.jpg"
-	testSeriesPosterPath = "tmdb://poster/severance.jpg"
+	testMovieTitle  = "Dune"
+	testSeriesTitle = "Severance"
 )
 
 func TestServerChannelHeadersSigned(t *testing.T) {

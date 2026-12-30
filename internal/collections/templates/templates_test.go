@@ -141,7 +141,7 @@ func TestBuiltinTemplateAssetsHaveTemplates(t *testing.T) {
 
 func TestBundleOnlyTemplatesAreReachableFromBundles(t *testing.T) {
 	bundled := make(map[string]bool)
-	for _, bundle := range ListBundles() {
+	for _, bundle := range Default.ListBundles() {
 		for _, id := range bundle.TemplateIDs {
 			bundled[id] = true
 		}

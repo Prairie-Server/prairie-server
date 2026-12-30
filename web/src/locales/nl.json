@@ -180231,7 +180231,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Voer een volledig adres in, zoals https://silo.example.com."
+      "value": "Voer een volledig adres in, zoals https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

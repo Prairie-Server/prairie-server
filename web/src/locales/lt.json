@@ -214538,7 +214538,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Įveskite visą adresą, pvz., https://silo.example.com."
+      "value": "Įveskite visą adresą, pvz., https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

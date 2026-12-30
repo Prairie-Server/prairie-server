@@ -165648,7 +165648,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "https://silo.example.comのような完全なアドレスを入力してください。"
+      "value": "https://prairie.example.comのような完全なアドレスを入力してください。"
     }
   ],
   "web.setup.choices.addressLabel": [

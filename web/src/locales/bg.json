@@ -182039,7 +182039,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Въведете пълен адрес, например https://silo.example.com."
+      "value": "Въведете пълен адрес, например https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

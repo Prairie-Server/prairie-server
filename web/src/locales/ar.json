@@ -236450,7 +236450,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "أدخل عنوانًا كاملًا مثل https://silo.example.com."
+      "value": "أدخل عنوانًا كاملًا مثل https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

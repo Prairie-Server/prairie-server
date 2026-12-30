@@ -1400,4 +1400,4 @@
 ./internal/api/handlers TestOvertakenReportAppliesTheLatestSampleDB
 
 # Encrypted Live TV channels keep their row, end their sessions and free their recordings.
-./internal/livetv TestEncryptedChannelStoreDB
+./internal/livetvlegacy TestEncryptedChannelStoreDB

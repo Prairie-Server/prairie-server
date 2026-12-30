@@ -237,3 +237,31 @@ func TestQueueSamplerImagesReportsDueQueuedAgeDB(t *testing.T) {
 		t.Errorf("due queued oldest metric = (%v, %v), want (%v, true)", got, ok, float64(wantDue.Unix()))
 	}
 }
+
+func findQueueGauge(t *testing.T, registry *prometheus.Registry, metricName, queue, state string) (float64, bool) {
+	t.Helper()
+	families, err := registry.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, family := range families {
+		if family.GetName() != metricName {
+			continue
+		}
+		for _, m := range family.GetMetric() {
+			var gotQueue, gotState string
+			for _, lp := range m.GetLabel() {
+				switch lp.GetName() {
+				case labelQueue:
+					gotQueue = lp.GetValue()
+				case "state":
+					gotState = lp.GetValue()
+				}
+			}
+			if gotQueue == queue && gotState == state {
+				return m.GetGauge().GetValue(), true
+			}
+		}
+	}
+	return 0, false
+}

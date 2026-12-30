@@ -190069,7 +190069,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "\u200F\u202EEnter a full address such as https://silo.example.com.\u202C"
+      "value": "\u200F\u202EEnter a full address such as https://prairie.example.com.\u202C"
     }
   ],
   "web.setup.choices.addressLabel": [

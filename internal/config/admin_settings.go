@@ -17,7 +17,6 @@ import (
 	"time"
 
 	redisv9 "github.com/redis/go-redis/v9"
-	"github.com/robfig/cron/v3"
 
 	"github.com/prairie-server/prairie-server/internal/ai/reasoning"
 	"github.com/prairie-server/prairie-server/internal/cronspec"

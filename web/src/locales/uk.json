@@ -212049,7 +212049,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Введіть повну адресу, як-от https://silo.example.com."
+      "value": "Введіть повну адресу, як-от https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

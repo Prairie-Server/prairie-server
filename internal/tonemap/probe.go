@@ -605,7 +605,7 @@ func probeInventory(
 	hwCap, verdict, hwOK = probeHardwareCapability(ctx, run, ffmpegPath, fixturePath, backend, devices, filters, encoders, verdict)
 	if hwOK {
 		capabilities = append(capabilities, hwCap)
-		if dvCap, ok := probeDolbyVisionPQCapability(ctx, run, ffmpegPath, fixturePath, backend, devices, filters, encoders); ok {
+		if dvCap, ok := probeDolbyVisionPQCapability(ctx, run.forKind(SourceDolbyVision), ffmpegPath, fixturePath, backend, devices, filters, encoders); ok {
 			capabilities = append(capabilities, dvCap)
 		}
 	}

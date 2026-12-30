@@ -181807,7 +181807,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Nhập địa chỉ đầy đủ, chẳng hạn https://silo.example.com."
+      "value": "Nhập địa chỉ đầy đủ, chẳng hạn https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

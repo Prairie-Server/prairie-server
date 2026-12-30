@@ -37,7 +37,7 @@ require (
 	github.com/open-policy-agent/opa v1.23.2
 	github.com/pgvector/pgvector-go v0.4.1
 	github.com/pgvector/pgvector-go/pgx v0.4.1
-	github.com/prairie-server/prairie-plugin-sdk v0.12.1-0.20261213064836-8719bfb9a107
+	github.com/prairie-server/prairie-plugin-sdk v0.12.1-0.20261230151854-b6150fcfd0f5
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3

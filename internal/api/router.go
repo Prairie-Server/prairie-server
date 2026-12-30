@@ -65,6 +65,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/librarykind"
 	"github.com/prairie-server/prairie-server/internal/literaryworks"
 	"github.com/prairie-server/prairie-server/internal/livetv"
+	"github.com/prairie-server/prairie-server/internal/livetvlegacy"
 	"github.com/prairie-server/prairie-server/internal/logstream"
 	"github.com/prairie-server/prairie-server/internal/mail"
 	"github.com/prairie-server/prairie-server/internal/markers"
@@ -436,7 +437,7 @@ type Dependencies struct {
 	TrendingRefresher *sections.TrendingRefresher
 
 	// LiveTV is the shared Live TV / OTA / DVR service (nil when DB unavailable).
-	LiveTV *livetv.Service
+	LiveTV *livetvlegacy.Service
 
 	// SeasonalListRefresher downloads the MDBList lists seasonal rows show.
 	// Built in main.go alongside the trending refresher.
@@ -1401,7 +1402,7 @@ func newChiRouter(deps Dependencies) chi.Router {
 		liveTVHandler = handlers.NewLiveTVHandler(deps.LiveTV)
 		if liveTVHandler == nil && deps.DB != nil {
 			// Tests / alternate entrypoints may omit deps.LiveTV.
-			liveTVHandler = handlers.NewLiveTVHandler(livetv.NewService(deps.DB))
+			liveTVHandler = handlers.NewLiveTVHandler(livetvlegacy.NewService(deps.DB))
 		}
 		if liveTVHandler != nil && deps.Config != nil {
 			// Signs the stream token on the returned live HLS URL, the same secret

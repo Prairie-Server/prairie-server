@@ -5969,7 +5969,7 @@ func (s *TranscodeSession) generateSyntheticPlaylist(segPrefix, rawQuery, namePr
 	segCount := syntheticSegmentCount(totalDur, segDur)
 	startSeg := min(opts.ManifestWindowStartSegment(), segCount-1)
 
-	queryDefinition, suffix, queryVersion, err := syntheticManifestQuery(segCount-startSeg, rawQuery, opts.HLSVariableSubstitution)
+	queryDefinition, suffix, queryVersion, err := optedInSyntheticManifestQuery(opts, segCount-startSeg, rawQuery)
 	if err != nil {
 		return nil, err
 	}
@@ -6014,6 +6014,40 @@ func (s *TranscodeSession) generateSyntheticPlaylist(segPrefix, rawQuery, namePr
 
 	buf.WriteString("#EXT-X-ENDLIST\n")
 	return buf.Bytes(), nil
+}
+
+// HLSVariableSubstitutionQueryParam, set to "1" on a manifest URL, allows a
+// large synthetic manifest to carry its access query once through
+// #EXT-X-DEFINE instead of repeating it on every segment URI. The server adds
+// it only to plan URLs whose client advertised
+// FeatureHLSVariableSubstitutionV3, so it rides the URL through every serve
+// path (local, reconstructed, relayed, proxied) without session state. It is a
+// non-secret presentation hint: it grants nothing and is not signed.
+const HLSVariableSubstitutionQueryParam = "hls_vars"
+
+// manifestQueryAllowsVariableSubstitution reports whether the manifest request
+// opted into HLS variable substitution through HLSVariableSubstitutionQueryParam.
+// Sessions whose client negotiated hls_variable_substitution_v1 carry
+// TranscodeOpts.HLSVariableSubstitution instead; every other client gets the
+// legacy per-segment query, which all HLS players resolve.
+func manifestQueryAllowsVariableSubstitution(rawQuery string) bool {
+	for pair := range strings.SplitSeq(rawQuery, "&") {
+		if pair == HLSVariableSubstitutionQueryParam+"=1" {
+			return true
+		}
+	}
+	return false
+}
+
+// optedInSyntheticManifestQuery is syntheticManifestQuery for a client that
+// opted into variable substitution (TranscodeOpts.HLSVariableSubstitution or
+// the manifest URL's HLSVariableSubstitutionQueryParam). Without the opt-in
+// every URI keeps the literal query: Tizen AVPlay ignores EXT-X-DEFINE.
+func optedInSyntheticManifestQuery(opts TranscodeOpts, segmentCount int, rawQuery string) (definition, suffix string, minVersion int, err error) {
+	if !opts.HLSVariableSubstitution && !manifestQueryAllowsVariableSubstitution(rawQuery) {
+		return syntheticManifestQuery(segmentCount, rawQuery, false)
+	}
+	return syntheticManifestQuery(segmentCount, rawQuery, true)
 }
 
 // GetSegment returns the file path of a named segment if it exists.

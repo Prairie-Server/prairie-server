@@ -181241,7 +181241,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Skriv inn en fullstendig adresse, for eksempel https://silo.example.com."
+      "value": "Skriv inn en fullstendig adresse, for eksempel https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

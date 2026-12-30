@@ -167118,7 +167118,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "https://silo.example.com 같은 전체 주소를 입력하세요."
+      "value": "https://prairie.example.com 같은 전체 주소를 입력하세요."
     }
   ],
   "web.setup.choices.addressLabel": [

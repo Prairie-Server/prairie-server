@@ -101,7 +101,7 @@ func (t *ArtworkRevisionTracker) track(ctx context.Context, originalPath, imageT
 	// surface covers, so the collector would read every cached logo and poster
 	// as garbage and delete it. Live TV reaps its own expired artwork.
 	if strings.HasPrefix(originalPath, LiveTVArtworkPrefix) {
-		return nil
+		return false, nil
 	}
 	notBefore := time.Now().Add(t.gracePeriod)
 	// The list is stored once, in published_keys. object_keys holds keys only

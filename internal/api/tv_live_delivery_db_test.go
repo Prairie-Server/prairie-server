@@ -755,7 +755,7 @@ func TestALiveSessionLosesItsWindowWhenItsProfileIsRestrictedDB(t *testing.T) {
 // deleting the key ends it at a fetch within four seconds.
 func TestALiveSessionOfAnAPIKeyEndsWithItsKeyDB(t *testing.T) {
 	f := newDeliveryRoute(t, &livetvfake.Packager{})
-	key, err := auth.NewAPIKeyRepository(f.pool).Create(t.Context(), f.userID, "live", nil)
+	key, err := auth.NewAPIKeyRepository(f.pool, nil).Create(t.Context(), f.userID, "live", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

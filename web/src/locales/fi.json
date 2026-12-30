@@ -181721,7 +181721,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Anna koko osoite, kuten https://silo.example.com."
+      "value": "Anna koko osoite, kuten https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

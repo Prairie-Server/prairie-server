@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/prairie-server/prairie-server/internal/api/handlers"
-	"github.com/prairie-server/prairie-server/internal/livetv"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
 )
 
 const (

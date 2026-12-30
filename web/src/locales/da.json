@@ -181083,7 +181083,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Angiv en fuld adresse som https://silo.example.com."
+      "value": "Angiv en fuld adresse som https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

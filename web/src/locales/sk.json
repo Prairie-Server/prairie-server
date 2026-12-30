@@ -212905,7 +212905,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Zadajte úplnú adresu, napríklad https://silo.example.com."
+      "value": "Zadajte úplnú adresu, napríklad https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

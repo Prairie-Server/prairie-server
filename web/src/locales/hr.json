@@ -196943,7 +196943,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Unesite punu adresu, kao što je https://silo.example.com."
+      "value": "Unesite punu adresu, kao što je https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

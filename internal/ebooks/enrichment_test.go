@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/bookenrich"
 	"github.com/prairie-server/prairie-server/internal/bookid"
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/metadata"
@@ -233,7 +234,7 @@ func TestMergeEbookAuthorCreditsPreservesOtherPeopleKinds(t *testing.T) {
 		{Person: models.Person{ID: 40, Name: "Provider Author"}, Kind: models.PersonKindAuthor},
 	}
 
-	got := mergeEbookAuthorCredits(existing, authors)
+	got := bookenrich.MergeAuthors(existing, authors)
 
 	if len(got) != 2 {
 		t.Fatalf("merged people len = %d, want 2: %+v", len(got), got)
@@ -534,21 +535,6 @@ func (f *fakeEbookProviderIDRepository) FindContentIDByProviderIDs(
 	return "", nil
 }
 
-func TestPersistReturnsProviderIDFailure(t *testing.T) {
-	replaceErr := errors.New("provider identity already belongs to another item")
-	e := &Enricher{providerIDs: &fakeEbookProviderIDRepository{replaceErr: replaceErr}}
-	ctx := withEnrichmentClaimCheck(context.Background(), func(context.Context) error { return nil })
-
-	err := e.persist(ctx, "ebook-1", map[string]string{"isbn": "9780306406157"}, &metadata.MetadataResult{
-		HasMetadata: true,
-		Overview:    "remote overview",
-	})
-
-	if !errors.Is(err, replaceErr) {
-		t.Fatalf("persist error = %v, want provider-ID failure %v", err, replaceErr)
-	}
-}
-
 func TestEnricherLoadsProviderIDsInOneBatchAndSurfacesErrors(t *testing.T) {
 	repo := &fakeEbookProviderIDRepository{
 		rows: map[string][]*models.MediaItemProviderID{
@@ -818,4 +804,16 @@ func TestEbookEnrichmentStoresWorkClaimsDB(t *testing.T) {
 			t.Fatalf("edition %d rows = %q, want %q", i, got, want)
 		}
 	}
+}
+
+// collectEbookMetadata adapts findEbook to the shape these tests were written
+// against: the accumulated metadata, the admitted provider IDs, provider
+// errors and the author-mismatch flag.
+func collectEbookMetadata(ctx context.Context, item enrichmentItemRow, providers []metadata.Provider, owner metadata.ProviderIDOwnerLookup) (*metadata.MetadataResult, map[string]string, []error, bool) {
+	res := findEbook(ctx, item, providers, owner)
+	meta := res.Metadata
+	if meta == nil {
+		meta = &metadata.MetadataResult{}
+	}
+	return meta, meta.ProviderIDs, res.ProviderErrors, res.AuthorMismatch
 }

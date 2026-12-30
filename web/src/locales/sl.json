@@ -212072,7 +212072,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Vnesite celoten naslov, na primer https://silo.example.com."
+      "value": "Vnesite celoten naslov, na primer https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

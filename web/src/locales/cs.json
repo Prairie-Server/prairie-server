@@ -212541,7 +212541,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Zadejte úplnou adresu, například https://silo.example.com."
+      "value": "Zadejte úplnou adresu, například https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

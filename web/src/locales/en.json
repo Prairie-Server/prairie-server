@@ -181269,7 +181269,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Enter a full address such as https://silo.example.com."
+      "value": "Enter a full address such as https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

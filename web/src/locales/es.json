@@ -196387,7 +196387,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Introduce una dirección completa, como https://silo.example.com."
+      "value": "Introduce una dirección completa, como https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

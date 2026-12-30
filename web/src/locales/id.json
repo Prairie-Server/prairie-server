@@ -166264,7 +166264,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Masukkan alamat lengkap seperti https://silo.example.com."
+      "value": "Masukkan alamat lengkap seperti https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

@@ -105,7 +105,7 @@ func newGuideRoutes(t *testing.T) *guideRoutes {
 		_, _ = pool.Exec(context.Background(), `DELETE FROM tv_epg_sources WHERE starts_with(name, $1)`, g.prefix)
 		_, _ = pool.Exec(context.Background(), `DELETE FROM users WHERE id = $1`, adminID)
 	})
-	keys := auth.NewAPIKeyRepository(pool)
+	keys := auth.NewAPIKeyRepository(pool, nil)
 	full, err := keys.Create(ctx, adminID, "full", nil)
 	if err != nil {
 		t.Fatal(err)

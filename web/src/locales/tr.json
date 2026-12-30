@@ -179211,7 +179211,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "https://silo.example.com gibi tam bir adres girin."
+      "value": "https://prairie.example.com gibi tam bir adres girin."
     }
   ],
   "web.setup.choices.addressLabel": [

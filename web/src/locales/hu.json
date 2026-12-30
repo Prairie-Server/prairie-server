@@ -180729,7 +180729,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Adjon meg egy teljes címet, például: https://silo.example.com."
+      "value": "Adjon meg egy teljes címet, például: https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

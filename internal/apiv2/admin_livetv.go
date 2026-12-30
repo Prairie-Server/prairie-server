@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/prairie-server/prairie-server/internal/api/handlers"
-	"github.com/prairie-server/prairie-server/internal/livetv"
-	"github.com/prairie-server/prairie-server/internal/livetv/gracenote"
-	"github.com/prairie-server/prairie-server/internal/livetv/schedulesdirect"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
+	"github.com/prairie-server/prairie-server/internal/livetvlegacy/gracenote"
+	"github.com/prairie-server/prairie-server/internal/livetvlegacy/schedulesdirect"
 )
 
 const adminLiveTVTag = "admin-livetv"

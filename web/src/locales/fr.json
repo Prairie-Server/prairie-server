@@ -195750,7 +195750,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Saisissez une adresse complète, comme https://silo.example.com."
+      "value": "Saisissez une adresse complète, comme https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

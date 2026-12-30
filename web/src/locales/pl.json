@@ -212787,7 +212787,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Wpisz pełny adres, np. https://silo.example.com."
+      "value": "Wpisz pełny adres, np. https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

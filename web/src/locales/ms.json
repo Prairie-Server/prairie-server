@@ -166102,7 +166102,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Masukkan alamat penuh seperti https://silo.example.com."
+      "value": "Masukkan alamat penuh seperti https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

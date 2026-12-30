@@ -128,7 +128,7 @@ ARG INTEL_IGC_LEGACY_VERSION=1.0.17537.24
 ARG INTEL_NEO_LEGACY_VERSION=24.35.30872.36
 # internal/playback/subtitle_plain_webvtt.go writes the bytes this FFmpeg does.
 # Before a bump, run TestPlainSubRipConvertsWithoutFFmpeg with the new ffmpeg on PATH.
-ARG PRAIRIE_FFMPEG_VERSION=8.1.3-prairie8
+ARG PRAIRIE_FFMPEG_VERSION=8.1.3-prairie7
 ARG PRAIRIE_FFMPEG_SHA256_AMD64=a54eb0fc3fc2f1bcf3a114f17f805f454a711f8e8fe1f58618cdec2cd557dc74
 ARG PRAIRIE_FFMPEG_SHA256_ARM64=c033b4b0899626080d34132fac149a479fe1e6ec7f49aa5790fe1c7841b2ebd3
 # SHA-256 of the PGDG signing key file (primary key B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8).

@@ -9,18 +9,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/prairie-server/prairie-server/internal/access"
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/envutil"
 	"github.com/prairie-server/prairie-server/internal/userstore"
 	"github.com/prairie-server/prairie-server/internal/userstore/pgstore"
 )
-
-type allLibrariesScope struct{}
-
-func (allLibrariesScope) Resolve(_ context.Context, input access.ResolveInput) (access.Scope, error) {
-	return access.Scope{UserID: input.UserID, ProfileID: input.ProfileID}, nil
-}
 
 // TestRecomputeSeriesFollowsHomeRemovalsPostgres walks one profile's interest
 // in one series through each Home removal against the production stores:

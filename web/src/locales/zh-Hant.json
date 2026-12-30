@@ -167998,7 +167998,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "請輸入完整位址，例如 https://silo.example.com。"
+      "value": "請輸入完整位址，例如 https://prairie.example.com。"
     }
   ],
   "web.setup.choices.addressLabel": [

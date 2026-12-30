@@ -180281,7 +180281,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "पूरा पता डालें, जैसे https://silo.example.com।"
+      "value": "पूरा पता डालें, जैसे https://prairie.example.com।"
     }
   ],
   "web.setup.choices.addressLabel": [

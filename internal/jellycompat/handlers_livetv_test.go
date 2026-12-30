@@ -17,7 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/prairie-server/prairie-server/internal/config"
-	"github.com/prairie-server/prairie-server/internal/livetv"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
 )
 
 type livetvTestStore struct {

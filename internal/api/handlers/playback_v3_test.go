@@ -1847,7 +1847,7 @@ func TestTranscodeTimelineStartsATailResumeAtTheLastVideoSegment(t *testing.T) {
 				FrozenSourceMetadata: &playback.SourceExecutionMetadataV3{DurationSeconds: stored},
 			}
 			file := &models.MediaFile{ID: 1, FilePath: "/media/tail.mkv", Duration: int(stored)}
-			timeline, timelineErr := handler.prepareTransportTimelineV3(context.Background(), &playback.Session{ID: "tail-resume"}, file, result)
+			timeline, timelineErr := handler.prepareTransportTimelineV3(context.Background(), &playback.Session{ID: "tail-resume"}, file, result, false)
 			if timelineErr != nil {
 				t.Fatalf("prepare timeline: %v", timelineErr)
 			}

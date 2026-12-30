@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/prairie-server/prairie-server/internal/api/handlers"
-	"github.com/prairie-server/prairie-server/internal/livetv"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
 )
 
 // fakeLiveTV implements the viewer operations the tests exercise; any other

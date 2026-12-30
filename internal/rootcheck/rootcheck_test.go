@@ -140,7 +140,7 @@ func TestProbeRegularFile(t *testing.T) {
 		t.Fatalf("write file: %v", err)
 	}
 
-	res := Probe(path)
+	res := ProbeRoot(t.Context(), path)
 	if res.Reachable {
 		t.Fatal("Probe(regular file) reported reachable")
 	}
@@ -232,7 +232,7 @@ func TestProbeReportsEmptyDirectory(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	res := Probe(dir)
+	res := ProbeRoot(t.Context(), dir)
 	if !res.Reachable || !res.Empty || res.ErrorCode != "" || res.ErrorMessage != "" {
 		t.Fatalf("Probe(empty dir) = %+v, want reachable and empty without an error", res)
 	}
@@ -240,7 +240,7 @@ func TestProbeReportsEmptyDirectory(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "sub"), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	res = Probe(dir)
+	res = ProbeRoot(t.Context(), dir)
 	if !res.Reachable || res.Empty || res.ErrorCode != "" || res.ErrorMessage != "" {
 		t.Fatalf("Probe(non-empty dir) = %+v, want reachable and not empty without an error", res)
 	}

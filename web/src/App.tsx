@@ -255,7 +255,7 @@ const WatchTogetherRoomPage = lazyWithExtraMessages(
   () => import("@/pages/watchtogether/WatchTogetherRoomPage"),
 );
 const WatchRoute = lazyWithExtraMessages(importWatchRoute);
-const LiveTV = lazyWithExtraMessages(() => import("@/pages/tv/LiveTV"));
+const SiloLiveTV = lazyWithExtraMessages(() => import("@/pages/tv/LiveTV"));
 const TVWatch = lazyWithExtraMessages(() => import("@/pages/tv/TVWatch"));
 
 /**
@@ -903,7 +903,7 @@ function AppRoutes() {
                           <Route path="/person/:id" element={<PersonDetail />} />
                           <Route path="/box-sets/:id" element={<BoxSetPage />} />
                           <Route path="/rooms" element={<WatchPartyHub />} />
-                          <Route path={LIVE_PATH} element={<LiveTV />} />
+                          <Route path={LIVE_PATH} element={<SiloLiveTV />} />
                           <Route path="/rooms/:roomId" element={<WatchTogetherRoomPage />} />
                           <Route
                             path="/favorites"

@@ -179,7 +179,7 @@ func TestGenerateFullManifest_ResumeWindowsAtStartSegment(t *testing.T) {
 		},
 	}
 
-	text := string(session.GenerateFullManifest("segment/", "token=test"))
+	text := mustFullManifest(t, session, "segment/", "token=test")
 	// AVPlay ignores EXT-X-START and plays the first entry — the window head
 	// must BE the resume segment.
 	if strings.Contains(text, "#EXT-X-START:") {
@@ -281,7 +281,7 @@ func TestGenerateFullManifest_PinnedWindowSurvivesSeekRestart(t *testing.T) {
 	opts.PinManifestWindowStart(50)
 	session := &TranscodeSession{outputDir: t.TempDir(), running: true, opts: opts}
 
-	text := string(session.GenerateFullManifest("segment/", ""))
+	text := mustFullManifest(t, session, "segment/", "")
 	if !strings.Contains(text, "#EXT-X-MEDIA-SEQUENCE:50\n") || !strings.Contains(text, "segment/seg_00050.ts\n") {
 		t.Fatalf("pinned window lost after restart:\n%s", text)
 	}
@@ -316,7 +316,7 @@ func TestGenerateFullManifest_ResumeAtEndListsLastSegment(t *testing.T) {
 	opts.PinManifestWindowStart(300)
 	session := &TranscodeSession{outputDir: t.TempDir(), running: true, opts: opts}
 
-	text := string(session.GenerateFullManifest("segment/", ""))
+	text := mustFullManifest(t, session, "segment/", "")
 	if !strings.Contains(text, "#EXT-X-MEDIA-SEQUENCE:299\n") || !strings.Contains(text, "segment/seg_00299.ts\n") ||
 		strings.Contains(text, "segment/seg_00000.ts") {
 		t.Fatalf("end-of-title resume manifest:\n%s", text)
@@ -641,7 +641,7 @@ func TestGenerateFullManifestKeepsPerSegmentQueryWithoutOptIn(t *testing.T) {
 				SegmentDuration:  1,
 				TotalDuration:    300,
 			}}
-			manifest := string(session.GenerateFullManifest("segment/", rawQuery))
+			manifest := mustFullManifest(t, session, "segment/", rawQuery)
 			for _, forbidden := range []string{"#EXT-X-DEFINE", "{$", "#EXT-X-VERSION:8"} {
 				if strings.Contains(manifest, forbidden) {
 					t.Fatalf("%s manifest without opt-in contains %q", codec, forbidden)
@@ -1400,4 +1400,13 @@ func TestRewriteManifestPathsKeepsSimilarlyNamedTags(t *testing.T) {
 	if !strings.Contains(string(got), "#EXT-X-INDEPENDENT-SEGMENTS-FUTURE:1") {
 		t.Errorf("prefix-only match was stripped:\n%s", got)
 	}
+}
+
+func mustFullManifest(t *testing.T, session *TranscodeSession, segPrefix, rawQuery string) string {
+	t.Helper()
+	manifest, err := session.GenerateFullManifest(segPrefix, rawQuery)
+	if err != nil {
+		t.Fatalf("GenerateFullManifest: %v", err)
+	}
+	return string(manifest)
 }

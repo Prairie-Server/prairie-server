@@ -182555,7 +182555,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Sisestage täielik aadress, näiteks https://silo.example.com."
+      "value": "Sisestage täielik aadress, näiteks https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

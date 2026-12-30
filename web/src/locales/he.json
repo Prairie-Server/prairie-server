@@ -194963,7 +194963,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "יש להזין כתובת מלאה, כמו https://silo.example.com."
+      "value": "יש להזין כתובת מלאה, כמו https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

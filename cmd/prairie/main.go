@@ -98,6 +98,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/literaryworks"
 	"github.com/prairie-server/prairie-server/internal/livetv"
 	"github.com/prairie-server/prairie-server/internal/livetv/channellogo"
+	"github.com/prairie-server/prairie-server/internal/livetvlegacy"
 	"github.com/prairie-server/prairie-server/internal/logfilter"
 	"github.com/prairie-server/prairie-server/internal/logredact"
 	"github.com/prairie-server/prairie-server/internal/logstream"
@@ -3749,20 +3750,20 @@ func main() {
 	// Shared Live TV service (HDHomeRun / guide / DVR / HLS bridge). Created
 	// whenever a DB is available so the API, jellycompat, and task manager share
 	// one instance with the same playback bridge and recorder.
-	var liveTVSvc *livetv.Service
+	var liveTVSvc *livetvlegacy.Service
 	if deps.DB != nil {
-		liveTVSvc = livetv.NewService(deps.DB)
+		liveTVSvc = livetvlegacy.NewService(deps.DB)
 		ffmpegPath := cfg.Playback.FFmpegPath
 		// Read Live TV transcode policy per tune off the hot-reloaded config so
 		// an admin change lands on the next channel start, not the next restart.
-		liveTVSettings := func(context.Context) livetv.TranscodeSettings {
+		liveTVSettings := func(context.Context) livetvlegacy.TranscodeSettings {
 			current := cfg
 			if deps.LiveConfig != nil {
 				if live := deps.LiveConfig(); live != nil {
 					current = live
 				}
 			}
-			return livetv.TranscodeSettings{
+			return livetvlegacy.TranscodeSettings{
 				HWAccel:       current.LiveTV.HWAccel,
 				HWDecode:      current.LiveTV.HWDecode,
 				EncoderPreset: current.LiveTV.EncoderPreset,
@@ -3772,7 +3773,7 @@ func main() {
 				MaxTranscodes: current.LiveTV.MaxTranscodes,
 			}
 		}
-		bridge := livetv.NewHLSBridge(livetv.HLSBridgeOptions{
+		bridge := livetvlegacy.NewHLSBridge(livetvlegacy.HLSBridgeOptions{
 			Root:       cfg.Playback.TranscodeDir,
 			FFmpegPath: ffmpegPath,
 			Settings:   liveTVSettings,
@@ -3782,11 +3783,11 @@ func main() {
 		if dvrPath == "" {
 			dvrPath = config.DefaultLiveTVDVRPath
 		}
-		liveTVSvc.SetRecorder(livetv.NewRecorder(liveTVSvc, dvrPath, ffmpegPath))
+		liveTVSvc.SetRecorder(livetvlegacy.NewRecorder(liveTVSvc, dvrPath, ffmpegPath))
 		// Lazy Live TV artwork (channel logos + visible programme images) shares
 		// the WebP/AVIF pipeline; fall through to provider URLs until cached.
 		if imageCacher != nil && deps.ImageResolver != nil {
-			livetvArt := livetv.NewArtworkCache(deps.DB, imageCacher, deps.ImageResolver)
+			livetvArt := livetvlegacy.NewArtworkCache(deps.DB, imageCacher, deps.ImageResolver)
 			if deleter := artworkRevisionDeleter(deps); deleter != nil {
 				livetvArt.SetObjectDeleter(deleter)
 			}

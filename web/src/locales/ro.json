@@ -196992,7 +196992,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Introduceți o adresă completă, cum ar fi https://silo.example.com."
+      "value": "Introduceți o adresă completă, cum ar fi https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

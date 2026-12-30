@@ -196750,7 +196750,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Introduza um endereço completo, como https://silo.example.com."
+      "value": "Introduza um endereço completo, como https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

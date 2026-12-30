@@ -955,7 +955,7 @@ func (s *TranscodeSession) notePlannedSegmentRequest(segNum int) {
 // manifest returns the plan as a complete VOD playlist for the session's
 // segment files, in the same shape as GenerateFullManifest and with its error.
 func (p *copySegmentPlan) manifest(opts TranscodeOpts, segPrefix, rawQuery string) ([]byte, error) {
-	queryDefinition, suffix, queryVersion, err := syntheticManifestQuery(len(p.durations), rawQuery, opts.HLSVariableSubstitution)
+	queryDefinition, suffix, queryVersion, err := optedInSyntheticManifestQuery(opts, len(p.durations), rawQuery)
 	if err != nil {
 		return nil, err
 	}

@@ -182227,7 +182227,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Εισαγάγετε μια πλήρη διεύθυνση, όπως https://silo.example.com."
+      "value": "Εισαγάγετε μια πλήρη διεύθυνση, όπως https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [

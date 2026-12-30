@@ -168182,7 +168182,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "ป้อนที่อยู่แบบเต็ม เช่น https://silo.example.com"
+      "value": "ป้อนที่อยู่แบบเต็ม เช่น https://prairie.example.com"
     }
   ],
   "web.setup.choices.addressLabel": [

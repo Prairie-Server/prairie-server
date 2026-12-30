@@ -181131,7 +181131,7 @@
   "web.setup.choices.addressInvalid": [
     {
       "type": 0,
-      "value": "Ange en fullständig adress, till exempel https://silo.example.com."
+      "value": "Ange en fullständig adress, till exempel https://prairie.example.com."
     }
   ],
   "web.setup.choices.addressLabel": [
