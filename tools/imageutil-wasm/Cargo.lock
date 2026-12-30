@@ -1604,10 +1604,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "zenwebp"
-version = "0.5.0"
+name = "zenpsy-api"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "733b8c8435d67c7624f6c1397a49ddd80804b7fbe504432242bdd1a033014915"
+checksum = "daa785df9bd403ca91cb35d4eaf7ad1a9d8c07cf57f3760b6f922f6cedf6a3f1"
+dependencies = [
+ "enough",
+ "how-far",
+ "whereat",
+ "zenpixels",
+]
+
+[[package]]
+name = "zenwebp"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "95653596bee0cceaa66ccea0d8f10b07bda28a519aa6d1f7925f42e8f7c7cfee"
 dependencies = [
  "archmage",
  "bytemuck",
@@ -1627,6 +1639,7 @@ dependencies = [
  "zenmeta",
  "zenpixels",
  "zenpixels-convert",
+ "zenpsy-api",
  "zenyuv",
 ]
 
