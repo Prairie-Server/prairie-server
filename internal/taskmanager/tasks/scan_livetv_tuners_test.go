@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/prairie-server/prairie-server/internal/livetv"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
 	"github.com/prairie-server/prairie-server/internal/taskmanager"
 )
 

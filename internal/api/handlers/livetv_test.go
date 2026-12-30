@@ -10,7 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/prairie-server/prairie-server/internal/livetv"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
 )
 
 type fakeLiveTVStore struct {

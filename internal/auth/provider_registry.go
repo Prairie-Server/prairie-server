@@ -16,6 +16,7 @@ import (
 	sdkcapability "github.com/prairie-server/prairie-plugin-sdk/pkg/pluginsdk/capability"
 	"github.com/prairie-server/prairie-plugin-sdk/pkg/pluginsdk/manifest"
 
+	"github.com/prairie-server/prairie-server/internal/pace"
 	"github.com/prairie-server/prairie-server/internal/plugins"
 )
 
@@ -103,7 +104,7 @@ func (r *PluginProviderRegistry) RunRebuilds(ctx context.Context, interval, retr
 	if r == nil {
 		return
 	}
-	timer := time.NewTimer(interval)
+	timer := time.NewTimer(pace.Offset(interval))
 	defer timer.Stop()
 	for {
 		select {

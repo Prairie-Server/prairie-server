@@ -19,7 +19,8 @@ import (
 func TestProcessMetricsChild(t *testing.T) {
 	switch envutil.Getenv("SILO_PROCESS_METRICS_CHILD") {
 	case "allocate":
-		memory := make([]byte, 64<<20)
+		// Above the parent's own peak, which maximumRSS requires before it credits the child.
+		memory := make([]byte, 256<<20)
 		for i := range memory {
 			memory[i] = byte(i)
 		}
@@ -60,8 +61,8 @@ func TestRecordsRealChildCPUAndPeakRSS(t *testing.T) {
 	}
 	if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
 		rss, ok := maximumRSS(cmd.ProcessState)
-		if !ok || rss < 64<<20 || rss > 1<<30 {
-			t.Fatalf("RSS units incorrect for 64 MiB child: %v available=%v", rss, ok)
+		if !ok || rss < 256<<20 || rss > 2<<30 {
+			t.Fatalf("RSS units incorrect for 256 MiB child: %v available=%v", rss, ok)
 		}
 		if got := rssCount(t, "probe"); got != beforeRSS+1 {
 			t.Fatalf("RSS sample count: %d", got)

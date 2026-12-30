@@ -5,9 +5,9 @@ import (
 	"time"
 
 	apimw "github.com/prairie-server/prairie-server/internal/api/middleware"
-	"github.com/prairie-server/prairie-server/internal/livetv"
-	"github.com/prairie-server/prairie-server/internal/livetv/gracenote"
-	"github.com/prairie-server/prairie-server/internal/livetv/schedulesdirect"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
+	"github.com/prairie-server/prairie-server/internal/livetvlegacy/gracenote"
+	"github.com/prairie-server/prairie-server/internal/livetvlegacy/schedulesdirect"
 )
 
 // The context-based Live TV operations below are shared by the frozen /api/v1

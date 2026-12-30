@@ -15,12 +15,6 @@ import (
 	"github.com/prairie-server/prairie-server/internal/models"
 )
 
-var (
-	// ErrMediaItemProviderIDNotFound is returned when no provider IDs exist for
-	// a given content item.
-	ErrMediaItemProviderIDNotFound = errors.New("media item provider ids not found")
-)
-
 // ProviderIDRepository persists durable provider IDs for media items.
 type ProviderIDRepository struct {
 	pool *pgxpool.Pool

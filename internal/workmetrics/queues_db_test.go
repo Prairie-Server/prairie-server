@@ -8,8 +8,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/prairie-server/prairie-server/internal/envutil"
 	"github.com/prometheus/client_golang/prometheus"
+
+	"github.com/prairie-server/prairie-server/internal/envutil"
 )
 
 // Exercise the migrated status-fencing trigger as well as the sampler: recipe
@@ -236,4 +237,32 @@ func TestQueueSamplerImagesReportsDueQueuedAgeDB(t *testing.T) {
 	if got, ok := findQueueGauge(t, registry, "prairie_queue_oldest_requested_timestamp_seconds", workloadImages, stateQueued); !ok || got != float64(wantDue.Unix()) {
 		t.Errorf("due queued oldest metric = (%v, %v), want (%v, true)", got, ok, float64(wantDue.Unix()))
 	}
+}
+
+func findQueueGauge(t *testing.T, registry *prometheus.Registry, metricName, queue, state string) (float64, bool) {
+	t.Helper()
+	families, err := registry.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, family := range families {
+		if family.GetName() != metricName {
+			continue
+		}
+		for _, m := range family.GetMetric() {
+			var gotQueue, gotState string
+			for _, lp := range m.GetLabel() {
+				switch lp.GetName() {
+				case labelQueue:
+					gotQueue = lp.GetValue()
+				case "state":
+					gotState = lp.GetValue()
+				}
+			}
+			if gotQueue == queue && gotState == state {
+				return m.GetGauge().GetValue(), true
+			}
+		}
+	}
+	return 0, false
 }

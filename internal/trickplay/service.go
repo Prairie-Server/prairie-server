@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/blobstore"
 	"github.com/prairie-server/prairie-server/internal/config"
 	"github.com/prairie-server/prairie-server/internal/database/pglock"
 	"github.com/prairie-server/prairie-server/internal/mediasample"
@@ -371,8 +372,9 @@ func (s *Service) classify(ctx context.Context, err error) (Outcome, time.Durati
 		return Released, releaseDelay
 	case errors.Is(err, errNoNode), errors.Is(err, errSettingsUnreadable), errors.Is(err, errSidecarChanged):
 		return Released, time.Minute
-	case errors.Is(err, syscall.ENOSPC):
-		// The artwork store is full (blobstore.ErrStorageFull). Counting it
+	case errors.Is(err, syscall.ENOSPC), blobstore.NeedsRestart(err):
+		// The artwork store is full (blobstore.ErrStorageFull), or a saved
+		// storage change waits for a restart. Counting it
 		// against the file would back the file off for up to a week, long
 		// after an admin frees space. The service claims nothing for a
 		// while, so the backlog is not decoded only to be refused.

@@ -1,6 +1,4 @@
-import "@/styles/player-hud.css";
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
 import type HlsType from "hls.js";
 import { buildPlaybackInfoSections, type RuntimePlaybackStats } from "../playback-info";
 import {
@@ -8,9 +6,12 @@ import {
   type PlaybackEventEntry,
   type PlaybackEventLog,
 } from "../playback-events";
+import type { DiskBufferContents } from "../diskBuffer";
+import type { BrowserEngineOutput } from "../engine";
 import type { PlanV3 } from "../protocol-v3";
 import type { PlayerAudioTrack, PlayerFileVersion } from "../types";
-import { useT } from "@/i18n";
+import { useAppLanguage } from "@/i18n";
+import { PlaybackInfoPanel } from "./PlaybackInfoPanel";
 
 interface PlaybackInfoOverlayProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -27,6 +28,8 @@ interface PlaybackInfoOverlayProps {
   eventLog?: PlaybackEventLog;
   /** True while the browser decode engine plays the stream. */
   browserEngine?: boolean;
+  browserOutput?: BrowserEngineOutput;
+  diskBuffered?: DiskBufferContents | null;
   onClose: () => void;
 }
 
@@ -42,9 +45,11 @@ export function PlaybackInfoOverlay({
   hlsRef,
   eventLog,
   browserEngine = false,
+  browserOutput,
+  diskBuffered,
   onClose,
 }: PlaybackInfoOverlayProps) {
-  const t = useT();
+  useAppLanguage();
   const [runtimeStats, setRuntimeStats] = useState<RuntimePlaybackStats>({});
   const [events, setEvents] = useState<PlaybackEventEntry[]>(() => eventLog?.snapshot() ?? []);
 
@@ -74,6 +79,7 @@ export function PlaybackInfoOverlay({
           Number.isFinite(bandwidth) && bandwidth != null && bandwidth > 0
             ? Math.round(bandwidth / 1000)
             : undefined,
+        currentTime: video.currentTime,
       });
       if (eventLog) setEvents(eventLog.snapshot());
     }
@@ -84,7 +90,7 @@ export function PlaybackInfoOverlay({
   }, [videoRef, containerRef, hlsRef, eventLog]);
 
   // Rebuilt on every render: the stats change every second anyway, and the
-  // rows follow a language change through `t()`.
+  // rows follow a language change.
   const sections = buildPlaybackInfoSections({
     streamUrl,
     plan,
@@ -94,72 +100,38 @@ export function PlaybackInfoOverlay({
     activeAudioTrack,
     qualityPreference,
     browserEngine,
+    browserOutput,
+    diskBuffered,
   });
 
   return (
-    <div
-      // A labelled region, not a dialog: it is not modal, and a dialog would
-      // switch off the player's shortcuts and the skip pill's focus.
-      role="region"
-      aria-label={t("web.player.info.heading")}
-      className="hud-panel hud-panel-scroll absolute top-[max(5rem,calc(env(safe-area-inset-top)+4.5rem))] left-[max(1rem,env(safe-area-inset-left))] z-50 max-h-[max(10rem,calc(100%-14rem))] w-[min(20rem,calc(100vw-2rem))] sm:left-[max(2rem,env(safe-area-inset-left))] rtl:right-[max(1rem,env(safe-area-inset-right))] rtl:left-auto sm:rtl:right-[max(2rem,env(safe-area-inset-right))]"
+    <PlaybackInfoPanel
+      sections={sections}
+      onClose={onClose}
+      className="max-h-[max(10rem,calc(100%-14rem))] w-[min(20rem,calc(100vw-2rem))]"
     >
-      <div className="hud-panel-header pe-2">
-        <span>{t("web.player.info.heading")}</span>
-        <button
-          type="button"
-          onClick={onClose}
-          className="hud-icon-btn"
-          aria-label={t("web.player.info.close")}
-        >
-          <X />
-        </button>
-      </div>
-
-      <div className="px-4 pb-3">
-        {sections.map((section) => (
-          <section key={section.title} className="mt-3 first:mt-0">
-            <h3 className="mb-1 text-[0.6875rem] font-bold tracking-[0.1em] text-[var(--hud-ash)] uppercase">
-              {section.title}
-            </h3>
-            <dl>
-              {section.rows.map((row, index) => (
-                <div
-                  key={`${row.label}-${index}`}
-                  className="flex justify-between gap-4 py-0.5 text-[0.8125rem]"
-                >
-                  <dt className="shrink-0 text-[var(--hud-ash)]">{row.label}</dt>
-                  <dd className="truncate text-end tabular-nums" title={row.value}>
-                    {row.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
-        {eventLog && (
-          <div className="mt-3">
-            <div className="mb-1 text-xs font-semibold tracking-wider text-white/50 uppercase">
-              Recent events
-            </div>
-            {events.length === 0 ? (
-              <div className="py-0.5 text-white/60">None yet</div>
-            ) : (
-              <ol aria-label="Recent player events">
-                {[...events].reverse().map((entry, index) => (
-                  <li key={`${entry.at}-${index}`} className="flex gap-3 py-0.5">
-                    <span className="shrink-0 font-mono text-xs leading-5 text-white/50">
-                      {formatPlaybackEventTime(entry.at)}
-                    </span>
-                    <span className="break-words text-white/90">{entry.message}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
+      {eventLog && (
+        <div className="mt-3">
+          <div className="mb-1 text-xs font-semibold tracking-wider text-white/50 uppercase">
+            Recent events
           </div>
-        )}
-      </div>
-    </div>
+          {events.length === 0 ? (
+            <div className="py-0.5 text-white/60">None yet</div>
+          ) : (
+            <ol aria-label="Recent player events">
+              {[...events].reverse().map((entry, index) => (
+                <li key={`${entry.at}-${index}`} className="flex gap-3 py-0.5">
+                  <span className="shrink-0 font-mono text-xs leading-5 text-white/50">
+                    {formatPlaybackEventTime(entry.at)}
+                  </span>
+                  <span className="break-words text-white/90">{entry.message}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
+    </PlaybackInfoPanel>
   );
 }
 

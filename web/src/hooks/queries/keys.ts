@@ -67,6 +67,7 @@ export const catalogKeys = {
   list: (params: CatalogParams) => ["catalog", "list", params] as const,
   filters: (params: Omit<CatalogParams, "limit">) => ["catalog", "filters", params] as const,
   allLetters: ["catalog", "letters"] as const,
+  customTags: ["catalog", "customTags"] as const,
   letters: (params: Pick<CatalogParams, "library_id" | "type" | "query_fingerprint">) =>
     ["catalog", "letters", params] as const,
   allCounts: ["catalog", "count"] as const,
@@ -77,6 +78,11 @@ export const catalogKeys = {
   itemVersions: (id: string) => ["catalog", "items", id, "versions"] as const,
   audiobookGroups: (libraryId: number, groupBy: string, sort: string, search: string) =>
     ["catalog", "audiobookGroups", libraryId, groupBy, sort, search] as const,
+  itemUnavailableEpisodes: (id: string, libraryId?: number) =>
+    ["catalog", "items", id, "unavailable-episodes", libraryId ?? "default"] as const,
+  // Outside the catalog prefix: media-surface refreshes invalidate catalogKeys.all
+  // on every watch or favorite, and the capability does not change with them.
+  unavailableEpisodesCapability: () => ["unavailable-episodes", "capability"] as const,
   itemEpisodes: (id: string, libraryId?: number) =>
     ["catalog", "items", id, "episodes", libraryId ?? "default"] as const,
   seriesSeasons: (seriesId: string, libraryId?: number) =>
@@ -172,6 +178,11 @@ export const requestKeys = {
   detail: (mediaType: string, tmdbID: number) => ["requests", "detail", mediaType, tmdbID] as const,
   mine: (params: Record<string, unknown>) => ["requests", "mine", params] as const,
   one: (id: string) => ["requests", "one", id] as const,
+  /** A season's request state (getCatalogItemRequestState), grouped by series so one request re-reads the title's seasons. */
+  seasonState: (seriesId: string, seasonId: string, libraryId?: number) =>
+    ["requests", "season-state", seriesId, seasonId, libraryId ?? "default"] as const,
+  seasonStateTitle: (seriesId: string) => ["requests", "season-state", seriesId] as const,
+  seasonStateAll: () => ["requests", "season-state"] as const,
   // Prefixes for refreshing every params variant at once.
   discoverBrowseAll: () => ["requests", "discover", "browse"] as const,
   detailAll: () => ["requests", "detail"] as const,
@@ -203,6 +214,17 @@ export const libraryCollectionKeys = {
 export const libraryCollectionTitleKeys = {
   all: ["libraryCollectionTitles"] as const,
   library: (libraryId: number) => ["libraryCollectionTitles", libraryId] as const,
+};
+
+/**
+ * The Watch Companion's reads (player/companion/useWatchCompanion.ts). Its capability is under
+ * `all` too.
+ */
+export const watchCompanionKeys = {
+  all: ["watch-companion"] as const,
+  reads: () => ["watch-companion", "read"] as const,
+  earlier: () => ["watch-companion", "earlier"] as const,
+  justSaid: () => ["watch-companion", "just-said"] as const,
 };
 
 export const profileKeys = {
@@ -427,6 +449,7 @@ export const adminKeys = {
     ["admin", "libraries", "metadataMatchQueue", libraryId] as const,
   filesystemBrowse: (path: string) => ["admin", "filesystem", "browse", path] as const,
   librarySkippedRoots: () => ["admin", "libraries", "skippedRoots"] as const,
+  unlinkedEpisodeFiles: () => ["admin", "libraries", "unlinkedEpisodeFiles"] as const,
   staleMediaIDs: () => ["admin", "libraries", "staleMediaIDs"] as const,
   jobs: (jobType?: string) => ["admin", "jobs", jobType] as const,
   catalogImportSources: () => ["admin", "catalog", "importSources"] as const,
@@ -454,6 +477,7 @@ export const adminKeys = {
   downloadStorage: () => ["admin", "downloadStorage"] as const,
   backups: () => ["admin", "backups"] as const,
   serverSettings: () => ["admin", "serverSettings"] as const,
+  customOverlays: () => ["admin", "customOverlays"] as const,
   serverStatus: () => ["admin", "serverStatus"] as const,
   dashboardLayout: () => ["admin", "dashboard", "layout"] as const,
   // Dashboard insight endpoints are keyed by their window so a 1h tile and a
@@ -470,6 +494,7 @@ export const adminKeys = {
   apiClientEndpoints: (sessionId: string, hours: number) =>
     ["admin", "dashboard", "api-clients", "endpoints", sessionId, hours] as const,
   restartKeys: () => ["admin", "restartKeys"] as const,
+  profileMetadataLanguages: () => ["admin", "profileMetadataLanguages"] as const,
   catalogSearchStatus: () => ["admin", "catalogSearchStatus"] as const,
   jellyfinCompatStatus: () => ["admin", "jellyfinCompatStatus"] as const,
   networkAccessCapabilities: () => ["admin", "networkAccess", "capabilities"] as const,
@@ -545,6 +570,8 @@ export const adminKeys = {
     ["admin", "insights", "devices", params] as const,
   insightsBandwidth: (params: Record<string, unknown>) =>
     ["admin", "insights", "bandwidth", params] as const,
+  insightsDownloads: (params: Record<string, unknown>) =>
+    ["admin", "insights", "downloads", params] as const,
   insightsAI: (params: Record<string, unknown>) => ["admin", "insights", "ai", params] as const,
   insightsTitles: (params: Record<string, unknown>) =>
     ["admin", "insights", "titles", params] as const,
@@ -645,3 +672,30 @@ export const adminKeys = {
   liveTVRecordings: (status?: string) => ["livetv", "recordings", status ?? "all"] as const,
   liveTVSeriesRules: () => ["livetv", "series-rules"] as const,
 };
+
+/**
+ * Matches a title page's recap read, whose fifth part is `titlePage`: watch state moves what it
+ * answers for, which is what Play would start. A player's read names the file playing instead.
+ */
+export function isTitlePageRecapKey(queryKey: readonly unknown[]): boolean {
+  return queryKey[0] === "watch-companion" && queryKey[1] === "read" && queryKey[4] === true;
+}
+
+/** Matches every cached catalogKeys.itemUnavailableEpisodes list, whatever season it belongs to. */
+export function isItemUnavailableEpisodesKey(queryKey: readonly unknown[]): boolean {
+  return (
+    queryKey[0] === "catalog" && queryKey[1] === "items" && queryKey[3] === "unavailable-episodes"
+  );
+}
+
+/**
+ * Matches every cached catalogKeys.itemEpisodes and itemUnavailableEpisodes
+ * list: a season grid merges the two by episode number.
+ */
+export function isItemEpisodeListKey(queryKey: readonly unknown[]): boolean {
+  return (
+    queryKey[0] === "catalog" &&
+    queryKey[1] === "items" &&
+    (queryKey[3] === "episodes" || queryKey[3] === "unavailable-episodes")
+  );
+}

@@ -4,6 +4,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { FileSearch, Info, Loader2, TriangleAlert } from "lucide-react";
 import { ArtworkImg, EpisodeSummary, VirtualEpisodeList } from "@/components/ArrangeSeasonsRows";
+import { ClampedText } from "@/components/ClampedText";
 import { Button } from "@/components/ui/button";
 import {
   useCustomSeasons,
@@ -24,7 +25,7 @@ import {
   titleMismatches,
   type FileOrder,
   type Provider,
-} from "@/lib/episodeOrder";
+} from "@/lib/seriesOrdering";
 import { cn } from "@/lib/utils";
 import { seasonLabel } from "@/lib/arrangeSeasons";
 
@@ -363,12 +364,13 @@ function SeasonHeader({
           )}
         </div>
         {provider && season.overview && (
-          <p
+          <ClampedText
+            as="p"
+            kind="metadata"
+            text={season.overview}
             className="text-muted-foreground line-clamp-3 max-w-4xl text-sm leading-relaxed"
             title={season.overview}
-          >
-            {season.overview}
-          </p>
+          />
         )}
       </div>
     </div>

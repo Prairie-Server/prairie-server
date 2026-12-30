@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/prairie-server/prairie-server/internal/livetv"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
 )
 
 // LiveTVHistoryRecorder writes finished Live TV views into the same admin

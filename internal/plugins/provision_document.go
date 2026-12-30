@@ -19,6 +19,7 @@ import (
 
 	provisioningv1 "github.com/prairie-server/prairie-server/contracts/plugins/provisioning/v1"
 	"github.com/prairie-server/prairie-server/internal/config"
+	"github.com/prairie-server/prairie-server/internal/envutil"
 	"github.com/prairie-server/prairie-server/internal/provisiondoc"
 )
 
@@ -97,7 +98,7 @@ func ReadProvisionDocument() (*ProvisionDocument, error) {
 		file bool
 	}
 	for _, v := range provisionDocumentVars {
-		if os.Getenv(v.name) != "" {
+		if envutil.Getenv(v.name) != "" {
 			set = append(set, v.name)
 			source = v
 		}
@@ -108,7 +109,7 @@ func ReadProvisionDocument() (*ProvisionDocument, error) {
 	case len(set) > 1:
 		return nil, fmt.Errorf("set only one of %s and %s", strings.Join(set[:len(set)-1], ", "), set[len(set)-1])
 	}
-	data := []byte(os.Getenv(source.name))
+	data := []byte(envutil.Getenv(source.name))
 	if source.file {
 		var err error
 		if data, err = provisiondoc.ReadFile(string(data)); err != nil {

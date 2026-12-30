@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -12,13 +13,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/prairie-server/prairie-server/internal/userstore"
-	"github.com/prairie-server/prairie-server/internal/userstore/pgstore"
 )
 
 // A visible personal list page holds only entries the viewer may see, by
 // the rule the list cards follow: a catalog item the access filter admits,
 // or an episode whose series it admits. Entries for items in a library the
-// viewer may not see, or that the catalog no longer has, are skipped, and
+// viewer may not see, in no library (held by the file removal grace), or that
+// the catalog no longer has, are skipped, and
 // the keyset continues past them. The page order comes from each list's
 // profile index rather than a full sort, for unrestricted and restricted
 // viewers alike.
@@ -39,20 +40,20 @@ func TestPersonalListPageFollowsAccessDB(t *testing.T) {
 			t.Fatalf("seed %s folder: %v", lib.kind, err)
 		}
 	}
-	movie1, series, episode, movie2, gone := prefix+"-m1", prefix+"-s", prefix+"-s1e1", prefix+"-m2", prefix+"-gone"
-	batchEquivExec(t, pool, `INSERT INTO media_items (content_id, type, title) VALUES ($1, 'movie', $1), ($2, 'series', $2), ($3, 'movie', $3)`, movie1, series, movie2)
+	movie1, series, episode, movie2, gone, held := prefix+"-m1", prefix+"-s", prefix+"-s1e1", prefix+"-m2", prefix+"-gone", prefix+"-held"
+	batchEquivExec(t, pool, `INSERT INTO media_items (content_id, type, title) VALUES ($1, 'movie', $1), ($2, 'series', $2), ($3, 'movie', $3), ($4, 'ebook', $4)`, movie1, series, movie2, held)
 	batchEquivExec(t, pool, `INSERT INTO media_item_libraries (content_id, media_folder_id) VALUES ($1, $4), ($2, $5), ($3, $4)`, movie1, series, movie2, movies, tv)
 	batchEquivExec(t, pool, `INSERT INTO episodes (content_id, series_id, season_number, episode_number, title) VALUES ($1, $2, 1, 1, 'Pilot')`, episode, series)
 	t.Cleanup(func() {
 		batchEquivExec(t, pool, `DELETE FROM users WHERE id = $1`, userID)
 		batchEquivExec(t, pool, `DELETE FROM episodes WHERE content_id = $1`, episode)
-		batchEquivExec(t, pool, `DELETE FROM media_items WHERE content_id = ANY($1)`, []string{movie1, series, movie2})
+		batchEquivExec(t, pool, `DELETE FROM media_items WHERE content_id = ANY($1)`, []string{movie1, series, movie2, held})
 		batchEquivExec(t, pool, `DELETE FROM media_folders WHERE id = ANY($1)`, []int{movies, tv})
 	})
 	// Newest first: movie 1, the series, its episode, an item the catalog no
-	// longer has, movie 2.
+	// longer has, a book in no library, movie 2.
 	now := time.Now().UTC().Truncate(time.Second)
-	order := []string{movie1, series, episode, gone, movie2}
+	order := []string{movie1, series, episode, gone, held, movie2}
 	lists := []PersonalList{PersonalListFavorites, PersonalListWatchlist, PersonalListNotInterested}
 	for _, list := range lists {
 		for i, id := range order {
@@ -139,88 +140,88 @@ func assertPersonalListPagePlans(t *testing.T, pool *pgxpool.Pool, lists []Perso
 	}
 }
 
-// TestWatchlistSkipsHiddenSavedSortDB: a profile's saved Watchlist sort by a
-// rating the administrator hides is skipped, so the list keeps its own order
-// (newest added first) and reports no sort, on the offset and the cursor
-// paths. Ordering by the hidden score would rank the titles by a number the
-// cards leave out. The three titles are in reverse of their critic order in
-// the list, so a page in critic order fails.
-func TestWatchlistSkipsHiddenSavedSortDB(t *testing.T) {
-	pool := newBatchEquivTestPool(t)
-	ctx := context.Background()
-	prefix := fmt.Sprintf("hidden-watchlist-%d", time.Now().UnixNano())
-
-	var userID, library int
-	if err := pool.QueryRow(ctx, `INSERT INTO users (username, role) VALUES ($1, 'user') RETURNING id`, prefix).Scan(&userID); err != nil {
-		t.Fatalf("seed user: %v", err)
+// The History page reads from the catalog. A play is still visible after
+// cleanup, but it cannot confer access to a viewer limited to a library.
+func TestHistoryWithoutLibraryDB(t *testing.T) {
+	pool := newTestPool(t)
+	ctx := t.Context()
+	id := fmt.Sprintf("removed-movie-%d", time.Now().UnixNano())
+	var user int
+	if err := pool.QueryRow(ctx, `INSERT INTO users(username,role) VALUES($1,'user') RETURNING id`, id).Scan(&user); err != nil {
+		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `INSERT INTO media_folders (type, name, enabled) VALUES ('movies', $1, true) RETURNING id`, prefix).Scan(&library); err != nil {
-		t.Fatalf("seed folder: %v", err)
-	}
-	x, y, z := prefix+"-x", prefix+"-y", prefix+"-z"
 	t.Cleanup(func() {
-		batchEquivExec(t, pool, `DELETE FROM users WHERE id = $1`, userID)
-		batchEquivExec(t, pool, `DELETE FROM media_items WHERE content_id = ANY($1)`, []string{x, y, z})
-		batchEquivExec(t, pool, `DELETE FROM media_folders WHERE id = $1`, library)
+		batchEquivExec(t, pool, `DELETE FROM users WHERE id=$1`, user)
+		batchEquivExec(t, pool, `DELETE FROM media_items WHERE content_id=$1`, id)
 	})
-	for _, title := range []struct {
-		id     string
-		critic int
-	}{{x, 90}, {y, 80}, {z, 10}} {
-		batchEquivExec(t, pool, `INSERT INTO media_items (content_id, type, title, rating_rt_critic) VALUES ($1, 'movie', $1, $2)`, title.id, title.critic)
-		batchEquivExec(t, pool, `INSERT INTO media_item_libraries (content_id, media_folder_id) VALUES ($1, $2)`, title.id, library)
-	}
+	batchEquivExec(t, pool, `INSERT INTO media_items(content_id,type,title,status,genres) VALUES($1,'movie',$1,'matched','{Drama}')`, id)
+	batchEquivExec(t, pool, `INSERT INTO user_watch_history(id,user_id,profile_id,media_item_id,completed) VALUES($1,$2,'p',$1,true)`, id, user)
 
-	provider := pgstore.NewPostgresProvider(pool)
-	store, err := provider.ForUser(ctx, userID)
-	if err != nil {
-		t.Fatalf("user store: %v", err)
-	}
-	const profileID = "p1"
-	if err := store.CreateProfile(ctx, userstore.Profile{ID: profileID, Name: profileID}); err != nil {
-		t.Fatalf("create profile: %v", err)
-	}
-	// Z was added last, so the list's own order is Z, Y, X.
-	now := time.Now().UTC().Truncate(time.Second)
-	for i, id := range []string{x, y, z} {
-		if _, err := store.AddToWatchlistAt(ctx, profileID, id, now.Add(time.Duration(i-2)*time.Hour)); err != nil {
-			t.Fatalf("add %s to the watchlist: %v", id, err)
+	series, episode := id+"-show", id+"-episode"
+	t.Cleanup(func() { batchEquivExec(t, pool, `DELETE FROM media_items WHERE content_id=$1`, series) })
+	batchEquivExec(t, pool, `INSERT INTO media_items(content_id,type,title,status,genres) VALUES($1,'series',$1,'matched','{Comedy}')`, series)
+	batchEquivExec(t, pool, `INSERT INTO episodes(content_id,series_id,season_number,episode_number,title) VALUES($1,$2,1,1,'Pilot')`, episode, series)
+	batchEquivExec(t, pool, `INSERT INTO user_watch_history(id,user_id,profile_id,media_item_id,completed) VALUES($1,$2,'p',$1,true)`, episode, user)
+
+	items := NewItemRepository(pool)
+	detail := NewDetailService(items, NewEpisodeRepository(pool), NewSeasonRepository(pool), nil, nil)
+	for _, tc := range []struct {
+		viewer  AccessFilter
+		allowed bool
+	}{
+		{AccessFilter{UserID: user, ProfileID: "p"}, true},
+		{AccessFilter{UserID: user, ProfileID: "other"}, false},
+		{AccessFilter{UserID: user + 1, ProfileID: "p"}, false},
+		{AccessFilter{UserID: user, ProfileID: "p", DisabledLibraryIDs: []int{1}}, false},
+	} {
+		for _, target := range []string{id, series, episode} {
+			_, err := detail.resolveDetailTarget(ctx, target, tc.viewer)
+			if tc.allowed && err != nil || !tc.allowed && !errors.Is(err, ErrItemNotFound) {
+				t.Errorf("detail %s for %d/%s: %v, want access=%t", target, tc.viewer.UserID, tc.viewer.ProfileID, err, tc.allowed)
+			}
+		}
+		visible, err := items.EnsureAccessibleIDs(ctx, []string{id, series}, tc.viewer)
+		if err != nil || visible[id] != tc.allowed || visible[series] != tc.allowed {
+			t.Errorf("batch access=%v, %v, want access=%t", visible, err, tc.allowed)
 		}
 	}
-	if err := store.SetCollectionSortPreference(ctx, userstore.CollectionSortPreference{
-		ProfileID: profileID, CollectionKind: string(CatalogSourceWatchlist),
-		CollectionID: userstore.PersonalSortPreferenceCollectionID, SortField: "rating_rt_critic", SortOrder: "desc",
-	}); err != nil {
-		t.Fatalf("save the watchlist sort: %v", err)
+	resolver := NewCatalogResolver(NewBrowseRepository(pool), NewItemRepository(pool)).WithUserStoreProvider(postgresCatalogStateProvider{})
+	for _, scope := range []struct {
+		kind, title, genre string
+	}{{"movie", id, "Drama"}, {"episode", "Pilot", "Comedy"}} {
+		req := CatalogRequest{Source: CatalogSourceHistory, Query: QueryDefinition{MediaScope: scope.kind}, Limit: 10, UseSourceOrder: true}
+		viewer := AccessFilter{UserID: user, ProfileID: "p"}
+		for _, cursor := range []bool{true, false} {
+			req.CursorPaging = cursor
+			result, err := resolver.Resolve(ctx, req, viewer)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(result.Items) != 1 || result.Items[0].Title != scope.title {
+				t.Errorf("%s cursor=%t: want only %s, got %d items", scope.kind, cursor, scope.title, len(result.Items))
+			}
+			for _, limited := range []AccessFilter{{AllowedLibraryIDs: []int{1}}, {DisabledLibraryIDs: []int{1}}} {
+				limited.UserID, limited.ProfileID = user, "p"
+				result, err := resolver.Resolve(ctx, req, limited)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if len(result.Items) != 0 {
+					t.Errorf("%s cursor=%t: restricted history returned %d items", scope.kind, cursor, len(result.Items))
+				}
+			}
+		}
+		facets, err := resolver.ListFilters(ctx, req, viewer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(facets.Genres, []string{scope.genre}) {
+			t.Errorf("%s history genres = %v, want %s", scope.kind, facets.Genres, scope.genre)
+		}
 	}
 
-	// No rating policy: the critic source is hidden.
-	resolver := NewCatalogResolver(NewBrowseRepository(pool), NewItemRepository(pool)).WithUserStoreProvider(provider)
-	viewer := AccessFilter{UserID: userID, ProfileID: profileID, AllowedLibraryIDs: []int{library}}
-	for _, tc := range []struct {
-		name   string
-		cursor bool
-	}{{"offset", false}, {"cursor", true}} {
-		t.Run(tc.name, func(t *testing.T) {
-			page, err := resolver.Resolve(ctx, CatalogRequest{
-				Source: CatalogSourceWatchlist, UseSourceOrder: true, CursorPaging: tc.cursor, Limit: 10,
-			}, viewer)
-			if err != nil {
-				t.Fatalf("resolve the watchlist: %v", err)
-			}
-			got := make([]string, 0, len(page.Items))
-			for _, item := range page.Items {
-				got = append(got, item.ContentID)
-			}
-			if want := []string{z, y, x}; !slices.Equal(got, want) {
-				t.Errorf("watchlist = %v, want the list's own order %v", got, want)
-			}
-			if page.EffectiveSort != (QuerySort{}) {
-				t.Errorf("effective sort = %+v, want none", page.EffectiveSort)
-			}
-			if page.Total != 3 {
-				t.Errorf("total = %d, want 3", page.Total)
-			}
-		})
+	batchEquivExec(t, pool, `INSERT INTO user_history_hidden_items(user_id,profile_id,media_item_id,hidden_before,removed_before) VALUES($1,'p',$2,now(),now())`, user, id)
+	if err := items.EnsureAccessible(ctx, id, AccessFilter{UserID: user, ProfileID: "p"}); !errors.Is(err, ErrItemNotFound) {
+		t.Errorf("detail after removing from History: %v", err)
 	}
 }

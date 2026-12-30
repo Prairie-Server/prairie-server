@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { useFollowAddressOnRestore } from "@/hooks/useFollowAddressOnRestore";
 import { useServerBranding } from "@/hooks/useServerBranding";
 import { AuthBackground } from "@/components/auth/AuthBackground";
 import { AuthBrandHero } from "@/components/auth/AuthBrandHero";
@@ -28,7 +29,12 @@ import { PasskeySignInButton } from "@/components/auth/PasskeySignInButton";
 import { QuickConnectPanel } from "@/components/auth/QuickConnectPanel";
 import { SecondStepForm } from "@/components/auth/SecondStepForm";
 import { secondStepOf, type SecondStep } from "@/lib/secondStep";
-import { sanitizeAuthRedirect } from "@/lib/authRedirect";
+import {
+  dropRedirectFromAddress,
+  dropRedirectOnClick,
+  sanitizeAuthRedirect,
+} from "@/lib/authRedirect";
+import { personId, returnPage } from "@/lib/pageOwner";
 import {
   clearSignedOut,
   leaveForProvider,
@@ -253,8 +259,11 @@ export default function Login() {
       return;
     }
     autoRedirected.current = true;
-    leaveForProvider(autoRedirectHref);
+    if (dropRedirectFromAddress()) leaveForProvider(autoRedirectHref);
+    else leaveForProvider(autoRedirectHref, { replace: true });
   }, [autoRedirectHref, readyToRedirect]);
+
+  useFollowAddressOnRestore();
 
   const navigateAfterLogin = usePostSignInNavigation(redirectTarget);
 
@@ -368,7 +377,8 @@ export default function Login() {
   }
 
   if (user) {
-    return <Navigate to={redirectTarget || (profile ? "/" : "/profiles")} replace />;
+    const landing = profile ? (returnPage(personId(user, profile)) ?? "/") : "/profiles";
+    return <Navigate to={redirectTarget || landing} replace />;
   }
   if (pendingPasswordChange) {
     const redirect = redirectTarget ? `?redirect=${encodeURIComponent(redirectTarget)}` : "";
@@ -642,7 +652,10 @@ export default function Login() {
                       <Button key={entry.id} asChild variant="outline" className="w-full gap-3">
                         <a
                           href={startHref(entry.installation_id ?? "")}
-                          onClick={() => clearSignedOut()}
+                          onClick={(event) => {
+                            clearSignedOut();
+                            dropRedirectOnClick(event);
+                          }}
                         >
                           {entry.icon_url && (
                             <img src={entry.icon_url} alt="" className="h-5 w-5" />
@@ -766,6 +779,7 @@ export default function Login() {
                       link: (chunks) => (
                         <Link
                           to={signupHref}
+                          onClick={dropRedirectOnClick}
                           className="text-foreground underline hover:no-underline"
                         >
                           {chunks}

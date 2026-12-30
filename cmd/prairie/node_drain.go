@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/prairie-server/prairie-server/internal/cache"
+	"github.com/prairie-server/prairie-server/internal/envutil"
 	"github.com/prairie-server/prairie-server/internal/nodepool"
 	"github.com/prairie-server/prairie-server/internal/transcodenode"
 )
@@ -35,7 +36,7 @@ type nodeDrain struct {
 // timeout, or not at all when it is 0. keyRejected ends the wait early; see
 // nodeDrain.keyRejected.
 func newTranscodeNodeDrain(srv *transcodenode.Server, keyRejected func() bool) *nodeDrain {
-	timeout := nodeDrainTimeout(os.Getenv(transcodenode.EnvDrainTimeout))
+	timeout := nodeDrainTimeout(envutil.Getenv(transcodenode.EnvDrainTimeout))
 	if timeout <= 0 {
 		return nil
 	}
