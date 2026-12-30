@@ -1478,7 +1478,7 @@ func fixtureCases() []fixtureCase {
 		{name: "start_device_login_ok", operationID: "startDeviceLogin",
 			scenario: "A device opens a pairing request: the codes it shows and polls with, and the request's expiry.",
 			method:   http.MethodPost, path: "/api/v2/auth/device/start", body: `{"device_name":"Living room TV","device_platform":"tvos"}`,
-			headers: map[string]string{"X-Forwarded-Proto": "https", "X-Forwarded-Host": "silo.example.test"},
+			headers: map[string]string{"X-Forwarded-Proto": "https", "X-Forwarded-Host": "prairie.example.test"},
 			status:  http.StatusCreated, assertHeaders: []string{"Content-Type", "Cache-Control"}, schema: "#/components/schemas/DeviceLoginStart"},
 		{name: "start_device_login_purpose_rejected", operationID: "startDeviceLogin",
 			scenario: "A client purpose the pairing state machine does not know is a validation failure at the member.",
@@ -2300,7 +2300,7 @@ func fixtureDeps() Dependencies {
 	fixtureProviders := netaccess.NewStatusCache()
 	fixtureProviders.Report(netaccess.Status{InstallationID: 7, Provider: "stub", State: netaccess.StateConnected, Origin: "https://silo.overlay.example.test"})
 	deps.ServerConnections = ServerConnections{
-		PublicURL:   func() string { return "https://silo.example.test" },
+		PublicURL:   func() string { return "https://prairie.example.test" },
 		LocalURL:    func() string { return "http://prairie.lan.example.test:8080" },
 		Providers:   fixtureProviders,
 		LocalTLSPin: "n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg=",

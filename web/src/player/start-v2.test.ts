@@ -63,7 +63,7 @@ const wireDecision = () => {
   };
 };
 const problem = (status: number, type: string) =>
-  json({ type: `https://silo.example.test/problems/${type}`, detail: `${type} detail` }, status);
+  json({ type: `https://prairie.example.test/problems/${type}`, detail: `${type} detail` }, status);
 
 beforeEach(() => {
   resetPlaybackCapabilitiesV2();

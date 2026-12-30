@@ -159,7 +159,7 @@ export default function GeneralSettings() {
             dirty={form.isDirty("server.public_url")}
             description={t("web.admin.settings.general.network.publicUrl.description")}
             // eslint-disable-next-line formatjs/no-literal-string-in-jsx -- an example value, not text
-            hint="https://silo.example.com"
+            hint="https://prairie.example.com"
             dir="ltr"
             value={form.getValue("server.public_url")}
             onChange={(v) => form.setValue("server.public_url", v)}

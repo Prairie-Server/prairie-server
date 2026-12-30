@@ -92,7 +92,7 @@ func TestPluginPathReplacementRejectsDifferentPlugin(t *testing.T) {
 	}
 	store := newRecordingInstallationStore()
 	installer := NewInstaller(store, InstallerOptions{BaseDir: t.TempDir()})
-	existing := &Installation{ID: 7, PluginID: "silo.example", Version: "1.2.2", InstallPath: "unused/plugin"}
+	existing := &Installation{ID: 7, PluginID: "prairie.example", Version: "1.2.2", InstallPath: "unused/plugin"}
 	_, binaryErr := installer.prepareBinary(existing, binaryOf(data), manifest.Checksum, manifest, nil, nil, unsignedSignature, false)
 	_, archiveErr := installer.prepareArchive(existing, archive, InstallArchiveRequest{})
 	// The identity is checked before any asset is decompressed, so an archive
@@ -124,7 +124,7 @@ func TestInstallationStoreDeleteRemovesOnlyTrustedFiles(t *testing.T) {
 	base := filepath.Join(parent, "data", "plugins")
 	store.archiveCache = NewArchiveCacheAt(store, base)
 	sentinel := filepath.Join(parent, "data", "plugin")
-	legacyRelease := filepath.Join(base, "silo.example", "1.2.3")
+	legacyRelease := filepath.Join(base, "prairie.example", "1.2.3")
 	staged := filepath.Join(legacyRelease, "install-staged")
 	for _, dir := range []string{filepath.Dir(sentinel), staged} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -137,7 +137,7 @@ func TestInstallationStoreDeleteRemovesOnlyTrustedFiles(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	raw, err := protojson.Marshal(testPluginManifest(t, "silo.example", "1.2.3"))
+	raw, err := protojson.Marshal(testPluginManifest(t, "prairie.example", "1.2.3"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestInstallationStoreDeleteRemovesOnlyTrustedFiles(t *testing.T) {
 		removed, kept     string
 	}{
 		{"..", "..", "", sentinel},
-		{"silo.example", "1.2.3", legacyBinary, staged},
+		{"prairie.example", "1.2.3", legacyBinary, staged},
 	} {
 		installation, err := store.Create(t.Context(), CreateInstallationInput{
 			PluginID: tc.pluginID, Version: tc.version,

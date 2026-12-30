@@ -80,7 +80,7 @@ const preparing = {
 };
 
 const config: PlayerConfig = {
-  apiBaseUrl: "https://silo.example.test/api/v1",
+  apiBaseUrl: "https://prairie.example.test/api/v1",
   getAccessToken: () => "token",
   getProfileId: () => "profile-1",
   getDeviceHeaders: () => ({}),

@@ -40,7 +40,7 @@ function posts() {
 }
 function problem(status: number) {
   return new Response(
-    JSON.stringify({ type: "https://silo.example/problems/failure", title: "Failure", status }),
+    JSON.stringify({ type: "https://prairie.example/problems/failure", title: "Failure", status }),
     { status, headers: { "Content-Type": "application/problem+json" } },
   );
 }

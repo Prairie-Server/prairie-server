@@ -66,7 +66,7 @@ type handshakeRig struct {
 
 func newHandshakeRig(t *testing.T) *handshakeRig {
 	t.Helper()
-	return newHandshakeRigOnURL(t, "https://silo.example")
+	return newHandshakeRigOnURL(t, "https://prairie.example")
 }
 
 func newHandshakeRigOnURL(t *testing.T, publicURL string) *handshakeRig {
@@ -128,20 +128,20 @@ func binderCookie(t *testing.T, rec *httptest.ResponseRecorder) *http.Cookie {
 
 func TestOAuthBrowserHandshakeV2(t *testing.T) {
 	rig := newHandshakeRig(t)
-	rec := rig.serve("POST", "https://silo.example"+Prefix+"/auth/oauth/3/init?next=%2Fme")
-	if rec.Code != 302 || rec.Header().Get("Location") != "https://provider.example/authorize" || rig.plugin.init.GetRedirectUri() != "https://silo.example/api/v2/auth/oauth/3/callback" {
+	rec := rig.serve("POST", "https://prairie.example"+Prefix+"/auth/oauth/3/init?next=%2Fme")
+	if rec.Code != 302 || rec.Header().Get("Location") != "https://provider.example/authorize" || rig.plugin.init.GetRedirectUri() != "https://prairie.example/api/v2/auth/oauth/3/callback" {
 		t.Fatal(rec.Code, rec.Body.String(), rig.plugin.init)
 	}
 	cookie := binderCookie(t, rec)
 	if cookie.Path != "/api/v2/auth/oauth/3/callback" || !cookie.HttpOnly || !cookie.Secure || cookie.SameSite != http.SameSiteLaxMode {
 		t.Fatalf("cookie = %+v", cookie)
 	}
-	callback := "https://silo.example" + Prefix + "/auth/oauth/3/callback?state=" + url.QueryEscape(rig.plugin.init.GetState()) + "&code=provider-code"
+	callback := "https://prairie.example" + Prefix + "/auth/oauth/3/callback?state=" + url.QueryEscape(rig.plugin.init.GetState()) + "&code=provider-code"
 
 	// Another browser, holding no binding cookie, cannot finish the flow.
 	other := newHandshakeRig(t)
-	other.serve("POST", "https://silo.example"+Prefix+"/auth/oauth/3/init")
-	rec = other.serve("GET", "https://silo.example"+Prefix+"/auth/oauth/3/callback?state="+url.QueryEscape(other.plugin.init.GetState())+"&code=provider-code")
+	other.serve("POST", "https://prairie.example"+Prefix+"/auth/oauth/3/init")
+	rec = other.serve("GET", "https://prairie.example"+Prefix+"/auth/oauth/3/callback?state="+url.QueryEscape(other.plugin.init.GetState())+"&code=provider-code")
 	if rec.Code != 302 || rec.Header().Get("Location") != "/login?error=oauth_failed&reason=state_invalid" || other.completer.calls != 0 {
 		t.Fatal(rec.Code, rec.Header(), other.completer.calls)
 	}

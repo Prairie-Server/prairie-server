@@ -86,8 +86,8 @@ func TestMergeNodeInstallFlags(t *testing.T) {
 		want   nodeInstallSettings
 	}{
 		{"a rerun without flags keeps the install", stored, nil, stored},
-		{"flags override", stored, []string{"--server", "https://silo.example", "--port", "9000"},
-			nodeInstallSettings{server: "https://silo.example", key: "stored-key", port: 9000}},
+		{"flags override", stored, []string{"--server", "https://prairie.example", "--port", "9000"},
+			nodeInstallSettings{server: "https://prairie.example", key: "stored-key", port: 9000}},
 		{"a first install gets the default port", nodeInstallSettings{}, []string{"--server", "http://localhost:8090"},
 			nodeInstallSettings{server: "http://localhost:8090", port: defaultNodeInstallPort}},
 		{"--new-key asks for a new key", stored, []string{"--new-key"},

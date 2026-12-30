@@ -48,8 +48,8 @@ const START = {
   device_code: "dev-1",
   user_code: "4821-7730",
   match_code: "warm pony",
-  verification_uri: "https://silo.example.test/activate",
-  verification_uri_complete: "https://silo.example.test/activate?code=48217730",
+  verification_uri: "https://prairie.example.test/activate",
+  verification_uri_complete: "https://prairie.example.test/activate?code=48217730",
   expires_in: 900,
   interval: 5,
 };

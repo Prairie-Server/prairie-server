@@ -69,8 +69,8 @@ function oidcInstallation(): PluginInstallation {
         display_name: "Single sign-on",
         metadata: { connection_test: true },
         sign_in_mode: "oauth",
-        callback_url: "https://silo.example.test/api/v2/auth/oauth/5/callback",
-        post_logout_redirect_url: "https://silo.example.test/login",
+        callback_url: "https://prairie.example.test/api/v2/auth/oauth/5/callback",
+        post_logout_redirect_url: "https://prairie.example.test/login",
       },
     ],
     presentation: { display_name: "OpenID Connect Sign-in" },
@@ -106,8 +106,8 @@ function oidcInstallation(): PluginInstallation {
         display_order: 3,
         auto_provision: true,
         default_login: false,
-        callback_url: "https://silo.example.test/api/v2/auth/oauth/5/callback",
-        post_logout_redirect_url: "https://silo.example.test/login",
+        callback_url: "https://prairie.example.test/api/v2/auth/oauth/5/callback",
+        post_logout_redirect_url: "https://prairie.example.test/login",
         created_at: STAMP,
         updated_at: STAMP,
       },
@@ -173,7 +173,7 @@ beforeEach(() => {
     "auth.refresh_token_expiry": "30d",
     "signup.enabled": "false",
     "password_reset.self_service_enabled": "false",
-    "server.public_url": "https://silo.example.test",
+    "server.public_url": "https://prairie.example.test",
   };
   state.dirty = new Set();
   state.setValue.mockReset();

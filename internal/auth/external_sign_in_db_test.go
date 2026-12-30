@@ -346,7 +346,7 @@ func TestLocalPasswordPolicyClearBreakGlassDB(t *testing.T) {
 		{"refused", oidc, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			env.setSetting(t, config.ServerPublicURLSettingKey, "https://silo.example.test")
+			env.setSetting(t, config.ServerPublicURLSettingKey, "https://prairie.example.test")
 			admin := env.localAccount(t, tc.name, models.RoleAdmin)
 			env.exec(t, "UPDATE users SET break_glass = true WHERE id = $1", admin.ID)
 			linked, err := NewIdentityService(env.pool).AdminLink(ctx, AdminLinkInput{

@@ -42,7 +42,7 @@ func newUnreachableDBServer(t *testing.T) *httptest.Server {
 		SecretCipher:     cipher,
 		ClientIPResolver: clientip.NewResolver(nil),
 		NodeID:           "auth-envelope-test",
-		PublicURL:        "https://silo.example.test",
+		PublicURL:        "https://prairie.example.test",
 	}))
 	t.Cleanup(server.Close)
 	return server

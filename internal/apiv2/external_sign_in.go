@@ -219,7 +219,7 @@ type AuthConnectionTestResult struct {
 	Steps []AuthConnectionTestStep `json:"steps" doc:"Checks in the order they ran"`
 	// CallbackURL is the redirect URI an OAuth provider must have
 	// registered for this installation.
-	CallbackURL string `json:"callback_url" format:"uri-reference" doc:"Redirect URI to register at the OAuth provider. Empty for password providers, when the public URL is unset, or when the binding mode is unavailable." example:"https://silo.example.test/api/v2/auth/oauth/3/callback"`
+	CallbackURL string `json:"callback_url" format:"uri-reference" doc:"Redirect URI to register at the OAuth provider. Empty for password providers, when the public URL is unset, or when the binding mode is unavailable." example:"https://prairie.example.test/api/v2/auth/oauth/3/callback"`
 }
 
 // AuthConnectionTestOutput is the testAdminPluginAuthBinding response.

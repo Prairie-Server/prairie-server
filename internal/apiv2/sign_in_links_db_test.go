@@ -26,7 +26,7 @@ type publicURLSettings struct{}
 
 func (publicURLSettings) Get(_ context.Context, key string) (string, error) {
 	if key == "server.public_url" {
-		return "https://silo.example.test", nil
+		return "https://prairie.example.test", nil
 	}
 	return "", nil
 }
@@ -161,7 +161,7 @@ func TestCreateSignInLinkAuthorityDB(t *testing.T) {
 				}
 				return
 			}
-			if !strings.HasPrefix(rec.Body.String(), `{"url":"https://silo.example.test/sign-in-link#`) {
+			if !strings.HasPrefix(rec.Body.String(), `{"url":"https://prairie.example.test/sign-in-link#`) {
 				t.Fatalf("answer %s: the link is not on the public URL", rec.Body)
 			}
 		})

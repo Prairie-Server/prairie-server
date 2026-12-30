@@ -96,9 +96,9 @@ func TestPublicURLWritesKeepAWayInDB(t *testing.T) {
 		{name: "keys already off, the address cleared", storedAddress: address, keysOff: true, refused: true,
 			write: map[string]string{config.ServerPublicURLSettingKey: ""}},
 		{name: "the address moved to another valid one", storedAddress: address,
-			write: map[string]string{config.ServerPublicURLSettingKey: "https://silo.example.test"}},
+			write: map[string]string{config.ServerPublicURLSettingKey: "https://prairie.example.test"}},
 		{name: "provider account only, the address moved to another valid one", storedAddress: address, noKey: true,
-			write: map[string]string{config.ServerPublicURLSettingKey: "https://silo.example.test"}},
+			write: map[string]string{config.ServerPublicURLSettingKey: "https://prairie.example.test"}},
 		{name: "provider account only, the address cleared", storedAddress: address, noKey: true, refused: true,
 			write: map[string]string{config.ServerPublicURLSettingKey: ""}},
 	} {

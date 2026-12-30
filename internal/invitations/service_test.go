@@ -221,7 +221,7 @@ func newTestService(repo *fakeRepo, users *fakeUsers, accounts *fakeAccounts, se
 	return &Service{
 		repo: repo, users: users, accounts: accounts, sessions: sessions,
 		mail: sender, settings: settings,
-		publicURL: "https://silo.example.com",
+		publicURL: "https://prairie.example.com",
 		ttl:       DefaultTTL,
 		now:       time.Now,
 	}
@@ -283,7 +283,7 @@ func TestAcceptRefusedWhileLocalLoginIsOff(t *testing.T) {
 		t.Fatalf("Send: %v", err)
 	}
 	sessions.localLoginOff = true
-	token := strings.TrimPrefix(sent.ClaimURL, "https://silo.example.com/invite#")
+	token := strings.TrimPrefix(sent.ClaimURL, "https://prairie.example.com/invite#")
 	if _, _, err := svc.Accept(context.Background(), token, "", "hunter2hunter2", "d", ""); !errors.Is(err, auth.ErrLocalLoginDisabled) {
 		t.Fatalf("accept = %v, want ErrLocalLoginDisabled", err)
 	}
@@ -304,7 +304,7 @@ func TestLookupHidesLifecycleDetail(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Send: %v", err)
 	}
-	token := strings.TrimPrefix(sent.ClaimURL, "https://silo.example.com/invite#")
+	token := strings.TrimPrefix(sent.ClaimURL, "https://prairie.example.com/invite#")
 
 	if _, err := svc.Lookup(context.Background(), token); err != nil {
 		t.Fatalf("pending lookup: %v", err)
@@ -337,7 +337,7 @@ func TestAcceptAppliesThePasswordPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Send: %v", err)
 	}
-	token := strings.TrimPrefix(sent.ClaimURL, "https://silo.example.com/invite#")
+	token := strings.TrimPrefix(sent.ClaimURL, "https://prairie.example.com/invite#")
 	if _, _, err := svc.Accept(context.Background(), token, "", "hunter2hunter2", "d", ""); !errors.Is(err, auth.ErrPasswordNeedsUppercase) {
 		t.Fatalf("accept = %v, want ErrPasswordNeedsUppercase", err)
 	}

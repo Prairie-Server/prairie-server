@@ -25,7 +25,7 @@ describe("Add a Mac addresses", () => {
     expect(pinFor(new URL("http://10.0.0.5:8090"), "local", connections)).toBe("pin=");
     expect(pinFor(new URL("https://192.168.1.20:8090"), "local", connections)).toBe("pin=");
     expect(pinFor(new URL("https://192.168.1.20"), "local", connections)).toBeUndefined();
-    expect(pinFor(new URL("https://silo.example.com"), "local", connections)).toBeUndefined();
+    expect(pinFor(new URL("https://prairie.example.com"), "local", connections)).toBeUndefined();
     expect(
       pinFor(new URL("https://silo.tail1234.ts.net"), "tailscale", connections),
     ).toBeUndefined();
@@ -55,7 +55,7 @@ describe("Add a Mac addresses", () => {
       "8.8.8.8",
       "172.32.0.1",
       "100.128.0.1",
-      "silo.example.com",
+      "prairie.example.com",
       "fdroid.example.com",
     ]) {
       expect(isPrivateHost(host)).toBe(false);

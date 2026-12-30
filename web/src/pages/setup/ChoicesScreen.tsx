@@ -28,7 +28,7 @@ import {
 } from "./webAddress";
 
 const DEFAULT_NAME = "Prairie";
-const ADDRESS_EXAMPLE = "https://silo.example.com";
+const ADDRESS_EXAMPLE = "https://prairie.example.com";
 const LOCAL_ADDRESS_EXAMPLE = "http://192.168.1.20:8080";
 
 /**
