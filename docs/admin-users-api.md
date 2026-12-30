@@ -230,6 +230,19 @@ The impersonation session opens a PIN-locked profile without its PIN; managing
 the household still needs the primary profile's PIN (see
 [profile-verification-tokens.md](architecture/profile-verification-tokens.md#credentials-that-need-no-token)).
 
+## Two-step sign-in and passkeys
+
+`GET /api/v2/admin/users/{user_id}/second-factors` (`getAdminAccountSecondFactors`) returns
+`two_step_on` and `passkey_count`. It never returns secrets, codes or passkey names.
+
+`DELETE` on the same path (`resetAdminAccountSecondFactors`) is for someone who lost their
+authenticator app and recovery codes. It turns two-step sign-in off, removes every passkey and
+recovery code, and signs the account out everywhere. The password stays. Only the server Owner
+may reset an administrator, so another administrator cannot reset their own account this way
+either. Nothing to remove is still `204`. Setting a new password does not
+remove the factors. See
+[second factors](architecture/second-factors.md#changing-factors-and-getting-back-in).
+
 ## Server Owner
 
 The account created by first-run setup is the server Owner. On a server set up

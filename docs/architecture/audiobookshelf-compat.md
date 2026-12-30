@@ -42,6 +42,8 @@ clean against the new release.
   refused. `/api/me/sessions` lists a user's sign-ins without a client address or user agent,
   which Prairie does not record. OpenID sign-in from the apps is not offered: the apps redeem the provider's code
   themselves, which would bypass Prairie's sign-in checks, so `/status` advertises `local` only.
+  Password sign-in is refused with `401` for an account with
+  [two-step sign-in](second-factors.md) on, since the apps cannot ask for the second step.
 - **Metadata comes from Prairie's scanner and enrichment.** Tags own the fields they fill
   ([audiobook metadata](audiobook-metadata.md)); the folder structure fills only what tags leave
   empty, and audio in extras folders such as `Bonus` is not part of the book

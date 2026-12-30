@@ -274,6 +274,14 @@ var householdGateExemptOperations = map[string]string{
 	"updateAdminItemMetadata":          exemptAdminCuration,
 
 	"addAccountPassword":                   exemptAccount,
+	"beginTwoStepSetup":                    exemptAccount,
+	"confirmTwoStepSetup":                  exemptAccount,
+	"removeTwoStep":                        exemptAccount,
+	"replaceRecoveryCodes":                 exemptAccount,
+	"createPasskeyRegistrationOptions":     exemptAccount,
+	"createPasskey":                        exemptAccount,
+	"renamePasskey":                        exemptAccount,
+	"removePasskey":                        exemptAccount,
 	"approvePendingAppKey":                 exemptAccount,
 	"beginNotificationDiscordLink":         exemptAccount,
 	"changePassword":                       exemptAccount,
@@ -326,6 +334,7 @@ var householdGateExemptOperations = map[string]string{
 
 	"getAccountPasswordCapability":    exemptProbe,
 	"getAppKeySessionAccess":          exemptProbe,
+	"getSecondFactors":                exemptProbe,
 	"getImageCapabilities":            exemptProbe,
 	"getPolicyCapability":             exemptProbe,
 	"getSettingsContractCapabilities": exemptProbe,

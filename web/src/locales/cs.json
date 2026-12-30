@@ -116590,6 +116590,116 @@
       "value": "username"
     }
   ],
+  "web.admin.users.secondFactors.description": [
+    {
+      "type": 0,
+      "value": "Sign-in protection this person set up for themself."
+    }
+  ],
+  "web.admin.users.secondFactors.loadFailed": [
+    {
+      "type": 0,
+      "value": "Couldn't load two-step sign-in and passkeys."
+    }
+  ],
+  "web.admin.users.secondFactors.none": [
+    {
+      "type": 0,
+      "value": "Not set up"
+    }
+  ],
+  "web.admin.users.secondFactors.passkeys": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 1,
+              "value": "count_text"
+            },
+            {
+              "type": 0,
+              "value": " passkey"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 1,
+              "value": "count_text"
+            },
+            {
+              "type": 0,
+              "value": " passkeys"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.admin.users.secondFactors.reset": [
+    {
+      "type": 0,
+      "value": "Reset"
+    }
+  ],
+  "web.admin.users.secondFactors.resetDescription": [
+    {
+      "type": 0,
+      "value": "This removes their authenticator app, recovery codes and passkeys, and signs them out everywhere. Their password stays. Do this only when you are sure who is asking."
+    }
+  ],
+  "web.admin.users.secondFactors.resetDone": [
+    {
+      "type": 0,
+      "value": "Two-step sign-in and passkeys were reset for "
+    },
+    {
+      "type": 1,
+      "value": "username"
+    },
+    {
+      "type": 0,
+      "value": "."
+    }
+  ],
+  "web.admin.users.secondFactors.resetFailed": [
+    {
+      "type": 0,
+      "value": "Couldn't reset two-step sign-in and passkeys."
+    }
+  ],
+  "web.admin.users.secondFactors.resetTitle": [
+    {
+      "type": 0,
+      "value": "Reset two-step sign-in for "
+    },
+    {
+      "type": 1,
+      "value": "username"
+    },
+    {
+      "type": 0,
+      "value": "?"
+    }
+  ],
+  "web.admin.users.secondFactors.title": [
+    {
+      "type": 0,
+      "value": "Two-step sign-in and passkeys"
+    }
+  ],
+  "web.admin.users.secondFactors.twoStepOn": [
+    {
+      "type": 0,
+      "value": "Two-step sign-in is on"
+    }
+  ],
   "web.admin.users.setPasswordDialog.description": [
     {
       "type": 0,
@@ -119958,6 +120068,30 @@
       "value": "nebo"
     }
   ],
+  "web.auth.login.passkey.failed": [
+    {
+      "type": 0,
+      "value": "The passkey sign-in didn't work. Try again, or sign in another way."
+    }
+  ],
+  "web.auth.login.passkey.signIn": [
+    {
+      "type": 0,
+      "value": "Sign in with a passkey"
+    }
+  ],
+  "web.auth.login.passkey.unused": [
+    {
+      "type": 0,
+      "value": "No passkey was used. Try again, or sign in another way."
+    }
+  ],
+  "web.auth.login.passkey.waiting": [
+    {
+      "type": 0,
+      "value": "Waiting for your passkey…"
+    }
+  ],
   "web.auth.login.passwordDisabled": [
     {
       "type": 0,
@@ -120826,6 +120960,78 @@
     {
       "type": 0,
       "value": "Tento PIN není správný."
+    }
+  ],
+  "web.auth.secondStep.authenticatorCode": [
+    {
+      "type": 0,
+      "value": "Code from your authenticator app"
+    }
+  ],
+  "web.auth.secondStep.codeWrong": [
+    {
+      "type": 0,
+      "value": "That code is wrong or has expired. Try again."
+    }
+  ],
+  "web.auth.secondStep.description": [
+    {
+      "type": 0,
+      "value": "Two-step sign-in is on for this account."
+    }
+  ],
+  "web.auth.secondStep.ended": [
+    {
+      "type": 0,
+      "value": "This sign-in took too long or had too many wrong codes. Enter your password again."
+    }
+  ],
+  "web.auth.secondStep.failed": [
+    {
+      "type": 0,
+      "value": "Couldn't sign in. Try again."
+    }
+  ],
+  "web.auth.secondStep.recoveryCode": [
+    {
+      "type": 0,
+      "value": "Recovery code"
+    }
+  ],
+  "web.auth.secondStep.recoveryHint": [
+    {
+      "type": 0,
+      "value": "Each recovery code works once."
+    }
+  ],
+  "web.auth.secondStep.recoveryWrong": [
+    {
+      "type": 0,
+      "value": "That recovery code is wrong or was already used."
+    }
+  ],
+  "web.auth.secondStep.title": [
+    {
+      "type": 0,
+      "value": "One more step"
+    }
+  ],
+  "web.auth.secondStep.useAuthenticator": [
+    {
+      "type": 0,
+      "value": "Use an authenticator code"
+    }
+  ],
+  "web.auth.secondStep.usePasskey": [
+    {
+      "type": 0,
+      "value": "Use a passkey"
+    }
+  ],
+  "web.auth.secondStep.useRecovery": [
+    {
+      "type": 0,
+      "value": "Use a recovery code"
     }
   ],
   "web.auth.signIn": [
@@ -171169,6 +171375,180 @@
       "value": "Místní změna hesla není dostupná."
     }
   ],
+  "web.settings.account.passkeys.add": [
+    {
+      "type": 0,
+      "value": "Add a passkey"
+    }
+  ],
+  "web.settings.account.passkeys.addDescription": [
+    {
+      "type": 0,
+      "value": "Name it after the device or password manager that will keep it. Your browser then asks you to create it."
+    }
+  ],
+  "web.settings.account.passkeys.added": [
+    {
+      "type": 0,
+      "value": "Passkey added."
+    }
+  ],
+  "web.settings.account.passkeys.addedAt": [
+    {
+      "type": 0,
+      "value": "Added "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    }
+  ],
+  "web.settings.account.passkeys.alreadyAdded": [
+    {
+      "type": 0,
+      "value": "This device already has a passkey for this account."
+    }
+  ],
+  "web.settings.account.passkeys.changeFailed": [
+    {
+      "type": 0,
+      "value": "The passkey couldn't be changed."
+    }
+  ],
+  "web.settings.account.passkeys.continue": [
+    {
+      "type": 0,
+      "value": "Continue"
+    }
+  ],
+  "web.settings.account.passkeys.createFailed": [
+    {
+      "type": 0,
+      "value": "The passkey couldn't be added. Try again."
+    }
+  ],
+  "web.settings.account.passkeys.description": [
+    {
+      "type": 0,
+      "value": "Sign in with your fingerprint, face, screen lock or a security key instead of a password."
+    }
+  ],
+  "web.settings.account.passkeys.empty": [
+    {
+      "type": 0,
+      "value": "No passkeys yet."
+    }
+  ],
+  "web.settings.account.passkeys.lastUsed": [
+    {
+      "type": 0,
+      "value": "Last used "
+    },
+    {
+      "type": 1,
+      "value": "when"
+    }
+  ],
+  "web.settings.account.passkeys.name": [
+    {
+      "type": 0,
+      "value": "Name"
+    }
+  ],
+  "web.settings.account.passkeys.needsAddress": [
+    {
+      "type": 0,
+      "value": "Passkeys need this server to have a public https address with a host name. An admin can set it."
+    }
+  ],
+  "web.settings.account.passkeys.neverUsed": [
+    {
+      "type": 0,
+      "value": "Not used yet"
+    }
+  ],
+  "web.settings.account.passkeys.notCreated": [
+    {
+      "type": 0,
+      "value": "No passkey was created."
+    }
+  ],
+  "web.settings.account.passkeys.otherAddress": [
+    {
+      "type": 0,
+      "value": "Made for an earlier address of this server, so it can't be used now."
+    }
+  ],
+  "web.settings.account.passkeys.remove": [
+    {
+      "type": 0,
+      "value": "Remove"
+    }
+  ],
+  "web.settings.account.passkeys.removed": [
+    {
+      "type": 0,
+      "value": "Passkey removed."
+    }
+  ],
+  "web.settings.account.passkeys.removeDescription": [
+    {
+      "type": 0,
+      "value": "You can no longer sign in with it here. Delete it from your device or password manager too."
+    }
+  ],
+  "web.settings.account.passkeys.removeNamed": [
+    {
+      "type": 0,
+      "value": "Remove "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.settings.account.passkeys.removeTitle": [
+    {
+      "type": 0,
+      "value": "Remove "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "?"
+    }
+  ],
+  "web.settings.account.passkeys.rename": [
+    {
+      "type": 0,
+      "value": "Rename"
+    }
+  ],
+  "web.settings.account.passkeys.renameNamed": [
+    {
+      "type": 0,
+      "value": "Rename "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
+  "web.settings.account.passkeys.title": [
+    {
+      "type": 0,
+      "value": "Passkeys"
+    }
+  ],
+  "web.settings.account.passkeys.unsupported": [
+    {
+      "type": 0,
+      "value": "This browser can't create passkeys here. Open the server at its https address in an up-to-date browser."
+    }
+  ],
   "web.settings.account.subtitle": [
     {
       "type": 0,
@@ -171179,6 +171559,248 @@
     {
       "type": 0,
       "value": "Účet"
+    }
+  ],
+  "web.settings.account.twoStep.codeLabel": [
+    {
+      "type": 0,
+      "value": "Code from the app"
+    }
+  ],
+  "web.settings.account.twoStep.codesCopied": [
+    {
+      "type": 0,
+      "value": "Recovery codes copied."
+    }
+  ],
+  "web.settings.account.twoStep.codesCopy": [
+    {
+      "type": 0,
+      "value": "Copy codes"
+    }
+  ],
+  "web.settings.account.twoStep.codesDescription": [
+    {
+      "type": 0,
+      "value": "Each code signs you in once if you lose your authenticator app. They are shown only now."
+    }
+  ],
+  "web.settings.account.twoStep.codesLeft": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "=0": {
+          "value": [
+            {
+              "type": 0,
+              "value": "No recovery codes left. Get new ones."
+            }
+          ]
+        },
+        "one": {
+          "value": [
+            {
+              "type": 1,
+              "value": "count_text"
+            },
+            {
+              "type": 0,
+              "value": " recovery code left."
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 1,
+              "value": "count_text"
+            },
+            {
+              "type": 0,
+              "value": " recovery codes left."
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
+  "web.settings.account.twoStep.codesNew": [
+    {
+      "type": 0,
+      "value": "New recovery codes"
+    }
+  ],
+  "web.settings.account.twoStep.codesNewDescription": [
+    {
+      "type": 0,
+      "value": "The old codes stop working."
+    }
+  ],
+  "web.settings.account.twoStep.codesSaved": [
+    {
+      "type": 0,
+      "value": "I saved them"
+    }
+  ],
+  "web.settings.account.twoStep.codesTitle": [
+    {
+      "type": 0,
+      "value": "Save your recovery codes"
+    }
+  ],
+  "web.settings.account.twoStep.codeWrong": [
+    {
+      "type": 0,
+      "value": "That code is wrong or has expired. Check the app and try again."
+    }
+  ],
+  "web.settings.account.twoStep.confirm": [
+    {
+      "type": 0,
+      "value": "Turn on"
+    }
+  ],
+  "web.settings.account.twoStep.description": [
+    {
+      "type": 0,
+      "value": "After your password, sign-in also asks for a code from an authenticator app."
+    }
+  ],
+  "web.settings.account.twoStep.failed": [
+    {
+      "type": 0,
+      "value": "That didn't work. Try again."
+    }
+  ],
+  "web.settings.account.twoStep.loadFailed": [
+    {
+      "type": 0,
+      "value": "Couldn't load two-step sign-in and passkeys."
+    }
+  ],
+  "web.settings.account.twoStep.loading": [
+    {
+      "type": 0,
+      "value": "Loading two-step sign-in"
+    }
+  ],
+  "web.settings.account.twoStep.off": [
+    {
+      "type": 0,
+      "value": "Off"
+    }
+  ],
+  "web.settings.account.twoStep.on": [
+    {
+      "type": 0,
+      "value": "On"
+    }
+  ],
+  "web.settings.account.twoStep.passwordOnlyApps": [
+    {
+      "type": 0,
+      "value": "Apps that can only ask for a password, such as Jellyfin and Audiobookshelf apps, can't sign in to this account while this is on. Use Quick Connect there if the app has it."
+    }
+  ],
+  "web.settings.account.twoStep.passwordWrong": [
+    {
+      "type": 0,
+      "value": "Current password is incorrect."
+    }
+  ],
+  "web.settings.account.twoStep.scan": [
+    {
+      "type": 0,
+      "value": "Scan this with an authenticator app, then enter the six-digit code it shows."
+    }
+  ],
+  "web.settings.account.twoStep.secret": [
+    {
+      "type": 0,
+      "value": "Can't scan it? Enter this key in the app: "
+    },
+    {
+      "type": 8,
+      "value": "key",
+      "children": [
+        {
+          "type": 1,
+          "value": "secret"
+        }
+      ]
+    }
+  ],
+  "web.settings.account.twoStep.setUp": [
+    {
+      "type": 0,
+      "value": "Set up"
+    }
+  ],
+  "web.settings.account.twoStep.setUpTitle": [
+    {
+      "type": 0,
+      "value": "Set up two-step sign-in"
+    }
+  ],
+  "web.settings.account.twoStep.since": [
+    {
+      "type": 0,
+      "value": "On since "
+    },
+    {
+      "type": 1,
+      "value": "date"
+    }
+  ],
+  "web.settings.account.twoStep.title": [
+    {
+      "type": 0,
+      "value": "Two-step sign-in"
+    }
+  ],
+  "web.settings.account.twoStep.turnedOff": [
+    {
+      "type": 0,
+      "value": "Two-step sign-in is off."
+    }
+  ],
+  "web.settings.account.twoStep.turnedOn": [
+    {
+      "type": 0,
+      "value": "Two-step sign-in is on."
+    }
+  ],
+  "web.settings.account.twoStep.turnOff": [
+    {
+      "type": 0,
+      "value": "Turn off"
+    }
+  ],
+  "web.settings.account.twoStep.turnOffDescription": [
+    {
+      "type": 0,
+      "value": "Your password alone will sign you in, and your recovery codes stop working. Passkeys stay."
+    }
+  ],
+  "web.settings.account.twoStep.turnOffTitle": [
+    {
+      "type": 0,
+      "value": "Turn off two-step sign-in?"
+    }
+  ],
+  "web.settings.account.twoStep.unavailable": [
+    {
+      "type": 0,
+      "value": "Only the primary profile of an account with a Prairie password can change this."
+    }
+  ],
+  "web.settings.account.twoStep.unavailableServer": [
+    {
+      "type": 0,
+      "value": "Two-step sign-in isn't available on this server."
     }
   ],
   "web.settings.accountSignIn.connect": [

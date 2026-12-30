@@ -13,6 +13,7 @@ import { AdminUserDeleteDialog } from "@/components/AdminUserDeleteDialog";
 import { AdminUserImpersonationDialog } from "@/components/AdminUserImpersonationDialog";
 import { AdminUserPasswordResetDialog } from "@/components/AdminUserPasswordResetDialog";
 import { AdminUserSignInLinkDialog } from "@/components/AdminUserSignInLinkDialog";
+import { AdminSecondFactorsPanel } from "@/components/admin/AdminSecondFactorsPanel";
 import { AdminUserSignIn } from "@/components/admin/AdminUserSignIn";
 import { LoginSessionsPanel } from "@/components/sessions/LoginSessionsPanel";
 import { AdminAppKeysPanel } from "@/components/admin/AdminAppKeysPanel";
@@ -302,6 +303,11 @@ function AdminUserDetailPage() {
               canManagePassword={canManagePassword}
               passwordOpen={passwordDialog === "set"}
               onPasswordOpenChange={(open) => setPasswordDialog(open ? "set" : null)}
+            />
+            <AdminSecondFactorsPanel
+              user={account}
+              // Resetting takes no password, so only the owner may reset their own.
+              manageable={manageable && (!ownAccount || viewerIsOwner)}
             />
             {capabilities.data?.login_sessions && (
               <LoginSessionsPanel adminUser={account} manageable={manageable} />

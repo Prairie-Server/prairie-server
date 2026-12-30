@@ -8,13 +8,14 @@ server's `/api/v2` base URL.
 
 The public auth operations that decode a JSON body before any credential is checked
 (`login`, `setupServer`, `signup`, `refreshSession`, `startDeviceLogin`, `pollDeviceLogin`,
-`completeOAuthLogin`, `acceptInvitation`, `createAppKeyChallenge`, `introduceAppKey` and
-`signInWithAppKey`) follow the shared body rules: a body over the
+`completeOAuthLogin`, `acceptInvitation`, `createAppKeyChallenge`, `introduceAppKey`,
+`signInWithAppKey`, `completeSecondFactor`, `createSecondStepPasskeyOptions`,
+`createPasskeySignInOptions` and `signInWithPasskey`) follow the shared body rules: a body over the
 1 MiB structured-body cap answers `413 payload_too_large`, and a non-blank body that is not
 `application/json` (optionally with `charset=utf-8`), including one with no `Content-Type`,
-answers `415 unsupported_media_type` before the operation runs. The app key routes set lower
-caps: `createAppKeyChallenge` refuses a body over 1 KiB, and `introduceAppKey`,
-`signInWithAppKey` and `enrollAppKeys` one over 16 KiB, with the same `413`.
+answers `415 unsupported_media_type` before the operation runs. Some routes set lower caps: `createAppKeyChallenge` refuses a body over 1 KiB, and `introduceAppKey`,
+`signInWithAppKey` and `enrollAppKeys` one over 16 KiB, and the
+[two-step and passkey](#two-step-sign-in) routes one over 64 KiB, with the same `413`.
 
 For `setupServer` the media-type rule is what stops a cross-site browser form or `no-cors`
 fetch from claiming the first administrator. A cross-origin JSON fetch requires a preflight,
@@ -976,6 +977,8 @@ provider vouched for) and a `reason`:
 
 - For a local password: `unknown name`, `wrong password`, `no local password`,
   `account disabled`, or another refusal such as `local password sign-in turned off`.
+  `second step required` is a right password in an app that cannot ask for the
+  account's [second step](#two-step-sign-in).
   The record also names the account the name found (`user_id`, `username`), except
   when an admin changed or disabled the account while its sign-in was in progress; a
   password changed in that window logs `invalid credentials`.
@@ -2030,6 +2033,55 @@ an administrator, and the device login capability reports `preapprove: false`.
 Server setting: `auth.app_key_sign_in` (default `true`). It is read on each
 request, so a change applies on every node at once.
 
+## Two-step sign-in
+
+An account that signs in with a local password can add an authenticator app (two-step
+sign-in) and passkeys. The design and its limits are in
+[second factors](architecture/second-factors.md).
+
+**Clients that sign in with a password must handle the second step.** `login` for an account
+with two-step sign-in on answers `403 second_factor_required` once the password is right. The
+problem's `second_factor` holds a `challenge`, its `expires_at` (five minutes) and the
+`methods` the account can use: `totp`, `recovery_code`, `passkey`. No session exists yet.
+
+| Route | Use |
+| --- | --- |
+| `POST /auth/login/second-factor` (`completeSecondFactor`) | Send the `challenge` with exactly one of `totp_code`, `recovery_code` and `passkey`; returns the token pair `login` returns. |
+| `POST /auth/login/second-factor/passkey-options` (`createSecondStepPasskeyOptions`) | WebAuthn request options for answering the `challenge` with a passkey. |
+| `GET /auth/passkeys/capability` (`getPasskeyCapability`) | Whether this server offers passkey sign-in, and for which `relying_party_id`. |
+| `POST /auth/passkeys/options` (`createPasskeySignInOptions`) | A `challenge` and WebAuthn request options for signing in with a passkey alone. |
+| `POST /auth/passkeys/sign-in` (`signInWithPasskey`) | Send that `challenge` and the passkey's answer; returns a token pair. |
+
+| Answer | Meaning |
+| --- | --- |
+| `422 validation_failed` on `totp_code`, `recovery_code` or `passkey` | Wrong answer. The challenge can be tried again; the fifth wrong answer ends it. |
+| `401 challenge_invalid` | The challenge ended or was used. Start over with the password. |
+| `429 rate_limited` with `Retry-After` | Ten wrong authenticator codes in a row locked codes for this account: 15 minutes at first, doubling to 24 hours. A recovery code or passkey still works. |
+
+These four `POST` routes spend the `login` rate-limit budget. Sign-in through a provider or
+directory, device sign-in, app keys and token refresh never ask for the second step.
+Apps that cannot ask for it (Jellyfin and Audiobookshelf clients) are refused; Jellyfin clients
+can use [Quick Connect](jellycompat-api.md#quick-connect).
+
+`GET /account/second-factors` (`getSecondFactors`) tells an account what it has and what it may
+add. The changes below need the primary profile and a login session of the account's own, are
+refused on a demo server, and spend the password-change rate limit.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `POST /account/second-factors/totp` (`beginTwoStepSetup`) | `current_password` | `secret` and `uri` for the app. Two-step sign-in is not on yet. |
+| `POST /account/second-factors/totp/confirm` (`confirmTwoStepSetup`) | `code` | Turns it on and returns the recovery `codes`, shown once. `429` after too many wrong codes. |
+| `POST /account/second-factors/totp/remove` (`removeTwoStep`) | `current_password` | `204`. Passkeys stay. |
+| `POST /account/second-factors/recovery-codes` (`replaceRecoveryCodes`) | `current_password` | New `codes`; every old one stops working. |
+| `POST /account/passkeys/options` (`createPasskeyRegistrationOptions`) | `current_password` | A `challenge` and WebAuthn creation options. |
+| `POST /account/passkeys` (`createPasskey`) | `challenge`, `name`, `passkey` | `201`. |
+| `PUT /account/passkeys/{passkey_id}/name` (`renamePasskey`) | `name` | `204`. |
+| `POST /account/passkeys/{passkey_id}/remove` (`removePasskey`) | `current_password` | `204`. Sessions the passkey opened stay. |
+
+Adding a passkey does not turn two-step sign-in on. Passkeys need the server's public address to
+be `https` with a host name, or `localhost`. An administrator can
+[remove an account's factors](admin-users-api.md#two-step-sign-in-and-passkeys).
+
 ## External sign-in
 
 OIDC and LDAP sign-in come from `auth_provider.v1` plugins. Account
@@ -2050,7 +2102,7 @@ linking rule whether or not `network_sign_in` is served.
 | --- | --- | --- |
 | `GET /auth/providers` (`listAuthProviders`) | none | Leaves `local` out while `auth.local_password_login` is off. `password_login` says whether any listed provider takes a password; apps and TVs hide the password form when it is false. An `oauth` provider carries `native_start_path`, the native start's path below the server base, while OAuth sign-in is served (a public URL is configured). Apps append `native_start_path` to their own saved server base URL and never open another origin; an `oauth` provider without it offers no native sign-in. A `network` provider is listed only to a request that came through its own overlay from a device it vouches for, with `network_sign_in_path` and `network_identity` (`display_name`, `username`: who owns the device, for a "Continue as" label); it is never `default`. Clients ignore modes they do not know. |
 | `POST /auth/network/{id}/sign-in` (`signInWithNetworkIdentity`) | none; the request must come through the network provider's own overlay listener | Signs in the owner of the requesting device through network provider installation `{id}` (`mode: network`, such as the Tailscale plugin). Body: `{}` with `Content-Type: application/json`. Answers the same token pair as `login`. Refusals: 403 `network_identity_required` (the request did not come through that provider's overlay), 403 `not_permitted` (the provider refuses the device: unknown, tagged, or left out by its policy; or the account's OIDC or LDAP provider refuses the account), 403 `account_required`, 403 `permission_denied` (the account is disabled), 409 `email_in_use` or `identity_linked_elsewhere`, 404 `not_found` (not an enabled network provider), 503 `provider_unavailable`, 415 without a JSON body, 429. Spends the `login` rate-limit budget. |
-| `POST /auth/login` (`login`) | none | Without `provider`, the name is routed: an account with local password sign-in signs in locally (and is refused with `local_login_disabled` while the server switch is off, never sent to the directory), any other name goes to the enabled LDAP plugin. A name that has used its attempt budget, or a client over the `login` rate-limit budget, is 429 `rate_limited` ([Sign-in attempts per name](#sign-in-attempts-per-name)). |
+| `POST /auth/login` (`login`) | none | Without `provider`, the name is routed: an account with local password sign-in signs in locally (and is refused with `local_login_disabled` while the server switch is off, never sent to the directory), any other name goes to the enabled LDAP plugin. A name that has used its attempt budget, or a client over the `login` rate-limit budget, is 429 `rate_limited` ([Sign-in attempts per name](#sign-in-attempts-per-name)). A right password for an account with two-step sign-in on is 403 `second_factor_required` ([Two-step sign-in](#two-step-sign-in)). |
 | `GET /account/identities` (`listAccountIdentities`) | signed-in account; `X-Profile-Id` optional | The caller's linked identities: provider, username, email, `linked_at`, `last_sign_in_at`, and `last_checked_at` (the provider's latest answer about the identity, from a sign-in or a re-check). Every profile on the account may read the list. `can_unlink` says whether `deleteAccountIdentity` would disconnect an identity now for the profile `X-Profile-Id` names, or for a request that names none: it is false for a profile that is not the household manager, and when the identity is the account's last way to sign in. Clients show the disconnect control only while it is true. `can_link` says whether the caller may link another identity: false for an API key or a "View as user" session. In [demo mode](#demo-mode) both are false for a caller that is not an administrator. A named profile passes the usual viewer gate, so a PIN-protected profile without `X-Profile-Token` is 403 `profile_verification_required`. |
 | `POST /account/identities/link-credentials` (`linkAccountIdentityWithCredentials`) | the account's own login session | Links the directory (LDAP) identity. Body, all required and non-null: `installation_id` (the credentials provider from `listAuthProviders`), `password` (the account's local password, 1 to 1024 characters), `username` (directory username, 1 to 256) and `directory_password` (1 to 1024). Answers 201, `Location: /api/v2/account/identities`, and the linked identity as `listAccountIdentities` shows it. Refusals: 422 `validation_failed` at `body.password` (wrong local password) or `body.directory_password` (the directory refused the credentials); 409 `local_password_required`; 403 `not_permitted`, `account_disabled` (the directory account is disabled, locked or expired) or `password_expired`; 403 `permission_denied` (the Prairie account is disabled, or an API key or impersonation session); 409 `identity_linked_elsewhere` or `already_linked`; 404 `not_found` (not an enabled credentials provider); 503 `provider_unavailable`; 429. Spends the `login` rate-limit budget. Linking turns local password sign-in off unless the account is break-glass. |
 | `POST /account/identities/link-network` (`linkAccountIdentityWithNetwork`) | the account's own login session, through the network provider's overlay | Links the network identity of the requesting device. Body, required and non-null: `installation_id` (the network provider from `listAuthProviders`) and `password` (the account's local password). Answers 201 like `linkAccountIdentityWithCredentials`. Refusals: 403 `network_identity_required`, 422 `validation_failed` at `body.password`, 409 `local_password_required`, 403 `not_permitted`, 403 `permission_denied`, 409 `identity_linked_elsewhere` or `already_linked`, 404 `not_found`, 503 `provider_unavailable`, 429. Spends the `login` rate-limit budget. Unlike other linking, the account keeps its local password sign-in, which answers 403 `not_permitted` while the provider refuses the person (break-glass accounts excepted). |

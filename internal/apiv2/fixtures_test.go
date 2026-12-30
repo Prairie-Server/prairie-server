@@ -1811,6 +1811,7 @@ func fixtureCases() []fixtureCase {
 	cases = append(cases, appCodeFixtureCases()...)
 	cases = append(cases, adminProfileSetEditFixtureCases()...)
 	cases = append(cases, signInLinkFixtureCases()...)
+	cases = append(cases, secondFactorFixtureCases()...)
 	cases = append(cases, localPasswordOffFixtureCases()...)
 	cases = append(cases, adminSessionEgressFixtureCases()...)
 	cases = append(cases, adminMetadataItemsFixtureCases()...)
@@ -2241,6 +2242,7 @@ func fixtureDeps() Dependencies {
 	deps.ProfileSetEdits = fixtureProfileSets{}
 	deps.AdminAppKeys = fixtureAdminAppKeys()
 	deps.SignInLinks = fixtureSignInLinks{}
+	deps.SecondFactors = fakeSecondFactors{}
 	deps.AdminPluginProvisionStatus = func(context.Context) ([]plugins.ProvisionStatus, error) {
 		return []plugins.ProvisionStatus{{PluginID: "prairie.auth.oidc", Version: "0.1.2", State: "pending"}}, nil
 	}

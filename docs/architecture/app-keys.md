@@ -165,7 +165,7 @@ each other in a cycle:
 | Selective restore of settings that could turn the switch off (`auth.LockPluginInstallationsShared`) | every row, share | exclusive |
 | Renewal that ends a key session the sweep missed | every row, share | shared |
 | Provider sign-in, a pre-approved device sign-in's collection | the identity's row, share | none |
-| Other settings writes, password sign-in, unlink, sign-in links, invitation claims, personal API keys | none | exclusive |
+| Other settings writes, password sign-in, second-step and passkey sign-in, unlink, sign-in links, invitation claims, personal API keys | none | exclusive |
 
 The sweep (`endKeySessionsTx`) takes no installation row of its own: a row
 installed after its caller took them is uninstalled only under the settings
@@ -1406,7 +1406,10 @@ app keys need the administrator's own approval:
   approval) and the sessions they opened;
 - device sign-in approvals, made in advance or at the moment, that no device
   has collected;
-- unredeemed app codes of every kind.
+- unredeemed app codes of every kind;
+- passkeys, and pending second-step and passkey challenges. The authenticator
+  app stays: it only ever adds a check to the password
+  ([second factors](second-factors.md#changing-factors-and-getting-back-in)).
 
 Order: the key sessions, then the request rows, then the link and code rows.
 When adding a new kind of pending credential (something an account can set

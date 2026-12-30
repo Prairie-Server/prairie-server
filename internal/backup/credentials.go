@@ -219,6 +219,7 @@ var secretTables = []secretTable{
 	{name: "auth_grant_uses", handling: secretLeftOut, why: "IDs of grants another app redeemed, kept until each grant expires"},
 	{name: "auth_app_codes", handling: secretLeftOut, why: "one-time app codes, which live ten minutes"},
 	{name: "auth_sign_in_links", handling: secretLeftOut, why: "one-time sign-in links, which live a day; a link used after the backup would work again"},
+	{name: "auth_second_factor_challenges", handling: secretLeftOut, why: "two-step and passkey sign-ins in progress, which live five minutes"},
 	{name: "node_pairings", handling: secretLeftOut, why: "Mac transcode node pairings in progress, whose secret creates a node and its key"},
 	{name: "jellycompat_sessions", handling: secretLeftOut, why: "Jellyfin-protocol access tokens"},
 	{name: "jellycompat_device_profiles", handling: secretLeftOut, why: "keyed by Jellyfin-protocol access tokens"},
@@ -326,6 +327,22 @@ var secretTables = []secretTable{
 		key: "id", same: []string{"id", columnUserID, "public_key"}, credential: everyRow,
 		owners: []string{columnUserID}, owned: keyOwnerRestored, restoredStay: true,
 		describe: `format('app device key %s %L (account %s)', r.id, r.name, r.user_id)`,
+	}},
+
+	// Second factors (docs/architecture/second-factors.md). A passkey signs
+	// in by itself, so one removed since the backup must stay removed. The
+	// authenticator app and its recovery codes follow the same rule: one an
+	// administrator removed since would lock its holder out again, and spent
+	// recovery codes would work again.
+	{name: "auth_totp_factors", handling: secretCarried, why: "authenticator apps and recovery codes", carry: &carrySpec{
+		key: columnUserID, same: []string{columnUserID, "secret_ciphertext"}, credential: everyRow,
+		owners: []string{columnUserID}, owned: keyOwnerRestored,
+		describe: `format('authenticator app (account %s)', r.user_id)`,
+	}},
+	{name: "auth_passkeys", handling: secretCarried, why: "passkeys", carry: &carrySpec{
+		key: "id", same: []string{"id", columnUserID, "credential_id"}, credential: everyRow,
+		owners: []string{columnUserID}, owned: ownerCarried(columnUserID),
+		describe: `format('passkey %s %L (account %s)', r.id, r.name, r.user_id)`,
 	}},
 
 	// Destinations that receive notifications without a session: one removed

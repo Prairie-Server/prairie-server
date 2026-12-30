@@ -471,7 +471,7 @@ func TestCapabilitiesDoNotOfferRefusedActions(t *testing.T) {
 		}
 	}
 	t.Logf("exercised: %v", exercised)
-	for _, want := range []string{"getAccountPasswordCapability", "getNotificationEmailVerificationCapabilities", "getProgressBootstrapCapabilities"} {
+	for _, want := range []string{"getAccountPasswordCapability", "getNotificationEmailVerificationCapabilities", "getProgressBootstrapCapabilities", "getSecondFactors"} {
 		if !slices.Contains(exercised, want) {
 			t.Errorf("%s was not exercised: the person's own session was not told allowed", want)
 		}
@@ -485,6 +485,8 @@ func wireCapabilityServices(deps *Dependencies) {
 	deps.ProgressBootstrap = &fakeBootstrap{}
 	deps.CursorSecret = []byte("synthetic-shared-bootstrap-secret")
 	deps.Downloads = availableDownloads{}
+	deps.AppKeys = &fakeAppKeys{enabled: true} // judges the main profile for getSecondFactors
+	deps.SecondFactors = fakeSecondFactors{}
 	deps.SubtitleSync = availableSubtitleSync{}
 	deps.SubtitleAI = availableSubtitleAI{}
 	deps.SubtitleProviders = availableSubtitleProviders{}

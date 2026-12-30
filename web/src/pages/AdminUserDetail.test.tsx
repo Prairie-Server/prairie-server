@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   /** The signed-in account and whether it is the server owner. */
   viewer: { id: 1 } as { id: number } | null,
   viewerIsOwner: false as boolean | undefined,
+  twoStepOn: false,
   available: true,
   update: vi.fn(),
   reads: 0,
@@ -180,6 +181,10 @@ vi.mock("@/hooks/queries/admin/externalSignIn", () => ({
   useUnlinkAdminUserIdentity: () => ({ mutate: vi.fn(), isPending: false }),
   useLinkAdminUserIdentity: () => ({ mutate: vi.fn(), isPending: false }),
 }));
+vi.mock("@/hooks/queries/admin/secondFactors", () => ({
+  useAdminUserSecondFactors: () => ({ data: { two_step_on: mocks.twoStepOn, passkey_count: 0 } }),
+  useResetAdminUserSecondFactors: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 vi.mock("@/hooks/queries/admin/plugins", () => ({
   useAdminPluginInstallations: () => ({ data: [], isLoading: false }),
 }));
@@ -246,6 +251,7 @@ beforeEach(() => {
   mocks.user = adminUser;
   mocks.viewer = { id: 1 };
   mocks.viewerIsOwner = false;
+  mocks.twoStepOn = false;
   mocks.available = true;
   mocks.userError = null;
   mocks.noEditor = false;
@@ -632,6 +638,20 @@ describe("server owner", () => {
     renderUserDetail("/admin/users/7?tab=access");
     expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
     expect(screen.getByRole("button", { name: "Edit Sign-in & role" })).toBeEnabled();
+  });
+
+  it("offers resetting the viewer's own second factors only to the owner", () => {
+    mocks.user = { ...adminUser, role: "admin" };
+    mocks.viewer = { id: adminUser.id };
+    mocks.twoStepOn = true;
+    renderUserDetail("/admin/users/7?tab=sign-in");
+    expect(screen.getByText("Two-step sign-in is on")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+    cleanup();
+    mocks.viewerIsOwner = true;
+    mocks.user = { ...adminUser, role: "admin", is_owner: true };
+    renderUserDetail("/admin/users/7?tab=sign-in");
+    expect(screen.getByRole("button", { name: "Reset" })).toBeEnabled();
   });
 
   it("lets the owner view as another admin", () => {

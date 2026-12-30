@@ -245,7 +245,7 @@ func TestAllowedReadsTellGrantedAppsNoRefusedAction(t *testing.T) {
 		"getAccountPasswordCapability allowed", "getNotificationEmailVerificationCapabilities allowed", "getProgressBootstrapCapabilities allowed",
 		"getDownloadCapability allowed", "getDownloadCapability download_allowed", "getDownloadCapability transcode_user_allowed",
 		"getCurrentUser download_allowed", "getSubtitleSyncStatus allowed", "getSubtitleAIStatus allowed", "getSubtitleProviderStatus allowed",
-		"listProfiles items[].requests_allowed",
+		"listProfiles items[].requests_allowed", "getSecondFactors allowed",
 	} {
 		if !own[key] {
 			t.Errorf("%s is not true for the person's own session, so the live check cannot see its gate", key)

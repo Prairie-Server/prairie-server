@@ -1,0 +1,10 @@
+{
+  "challenge": "sign-in-challenge",
+  "expires_at": "2026-12-30T12:00:00.000Z",
+  "options": {
+    "challenge": "c3ludGhldGljLWNoYWxsZW5nZQ",
+    "timeout": 300000,
+    "rpId": "prairie.example.test",
+    "userVerification": "required"
+  }
+}

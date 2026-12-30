@@ -26,6 +26,8 @@ import {
   refusedPasswordMember,
 } from "@/lib/newPassword";
 import { AccountSignInSection } from "./AccountSignInSection";
+import { PasskeysSection } from "./PasskeysSection";
+import { TwoStepSection } from "./TwoStepSection";
 import { AddAccountPasswordForm } from "./AddAccountPasswordForm";
 
 export default function AccountSettings() {
@@ -253,6 +255,8 @@ export default function AccountSettings() {
         )}
       </SettingsGroup>
 
+      <TwoStepSection />
+      <PasskeysSection />
       <AccountSignInSection />
     </div>
   );

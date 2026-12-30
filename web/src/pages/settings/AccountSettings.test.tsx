@@ -27,6 +27,9 @@ vi.mock("@/hooks/queries/account", () => ({
 vi.mock("@/components/appKeys/OpenInPrairieSection", () => ({ OpenInPrairieSection: () => null }));
 // The Sign-in section has its own tests (AccountSignInSection.test.tsx).
 vi.mock("./AccountSignInSection", () => ({ AccountSignInSection: () => null }));
+// So do two-step sign-in and passkeys.
+vi.mock("./TwoStepSection", () => ({ TwoStepSection: () => null }));
+vi.mock("./PasskeysSection", () => ({ PasskeysSection: () => null }));
 // The Prairie app sentence asks the server whether app keys are on; it has no say here.
 vi.mock("@/components/appKeys/SignsBackInNote", () => ({ SignsBackInNote: () => null }));
 

@@ -351,6 +351,12 @@ const (
 	ActionSignInLinkCreated        = "user.sign_in_link_created"
 	ActionSignInLinkRedeemed       = "user.sign_in_link_redeemed"
 	ActionSignInLinkPasswordSet    = "user.sign_in_link_password_set" //nolint:gosec // an audit action name, not a credential
+	ActionTwoStepEnabled           = "user.two_step_enabled"
+	ActionTwoStepDisabled          = "user.two_step_disabled"
+	ActionRecoveryCodesReplaced    = "user.recovery_codes_replaced"
+	ActionPasskeyAdded             = "user.passkey_added"
+	ActionPasskeyRemoved           = "user.passkey_removed" //nolint:gosec // an audit action name, not a credential
+	ActionSecondFactorsReset       = "user.second_factors_reset"
 	ActionAPIKeyCreated            = "api_key.created"
 	ActionAPIKeyUpdated            = "api_key.updated"
 	ActionAPIKeyDeleted            = "api_key.deleted"
@@ -402,6 +408,8 @@ func Actions() []string {
 		ActionAppKeysEnrolled, ActionPersonKeyReplaced, ActionAppCodeIssued, ActionDeviceSignInPreapproved,
 		ActionDeviceKeyIntroduced, ActionAppCodeRedeemed, ActionAppGrantRedeemed,
 		ActionSignInLinkCreated, ActionSignInLinkRedeemed, ActionSignInLinkPasswordSet,
+		ActionTwoStepEnabled, ActionTwoStepDisabled, ActionRecoveryCodesReplaced,
+		ActionPasskeyAdded, ActionPasskeyRemoved, ActionSecondFactorsReset,
 		ActionAPIKeyCreated, ActionAPIKeyUpdated, ActionAPIKeyDeleted,
 		ActionProfileCreated, ActionProfileUpdated, ActionProfileDeleted,
 		ActionProfileOverrideCleared, ActionProfileHiddenCleared, ActionProfileEditDismissed,

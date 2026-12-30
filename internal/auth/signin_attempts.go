@@ -435,6 +435,8 @@ func signInRefusalReason(err error) (reason string, user *models.User, unexpecte
 		return "account disabled", nil, false
 	case errors.Is(err, ErrPasswordChangeRequired):
 		return "temporary password must be replaced first", nil, false
+	case errors.Is(err, ErrSecondFactorRequired):
+		return "second step required", nil, false
 	case errors.Is(err, ErrLocalLoginDisabled):
 		return "local password sign-in turned off", nil, false
 	case errors.Is(err, ErrAccountRequired):

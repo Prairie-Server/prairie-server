@@ -65,6 +65,11 @@
       "count": 1
     }
   },
+  "src/components/auth/QuickConnectPanel.tsx": {
+    "formatjs/no-literal-string-in-jsx": {
+      "count": 4
+    }
+  },
   "src/components/livetv/LiveTVGuideGrid.tsx": {
     "formatjs/no-literal-string-in-jsx": {
       "count": 6
@@ -182,11 +187,6 @@
     },
     "formatjs/no-literal-string-in-jsx": {
       "count": 9
-    }
-  },
-  "src/pages/Login.tsx": {
-    "formatjs/no-literal-string-in-jsx": {
-      "count": 4
     }
   },
   "src/pages/Profiles.tsx": {

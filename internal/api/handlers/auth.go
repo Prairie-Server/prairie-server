@@ -151,36 +151,18 @@ type LoginInput struct {
 }
 
 // Login authenticates a username and password and opens a login session. v1
-// POST /auth/login and v2 login both call it; a failure is an *APIError.
+// POST /auth/login and v2 login both call it; a failure is an *APIError, or
+// an *auth.SecondFactorRequiredError when the password was right and the
+// account has two-step sign-in.
 func (h *AuthHandler) Login(ctx context.Context, in LoginInput) (TokenPairView, error) {
 	if in.Username == "" || in.Password == "" {
 		return TokenPairView{}, apiError(http.StatusBadRequest, "bad_request", "Username and password are required")
 	}
 	pair, user, err := h.service.LoginWithProvider(ctx, in.Provider, in.Username, in.Password, in.DeviceName, in.IP)
 	if err != nil {
-		if throttled, ok := errors.AsType[*auth.SignInThrottledError](err); ok {
-			return TokenPairView{}, signInThrottledError(throttled)
-		}
-		if errors.Is(err, auth.ErrInvalidCredentials) {
-			return TokenPairView{}, apiError(http.StatusUnauthorized, "invalid_credentials", "Invalid username or password")
-		}
-		if errors.Is(err, auth.ErrUserDisabled) {
-			return TokenPairView{}, apiError(http.StatusForbidden, "user_disabled", "User account is disabled")
-		}
-		if apiErr := busyError(err); apiErr != nil {
-			return TokenPairView{}, apiErr
-		}
-		if apiErr := externalSignInError(err); apiErr != nil {
-			return TokenPairView{}, apiErr
-		}
-		return TokenPairView{}, apiError(http.StatusInternalServerError, "internal_error", "An unexpected error occurred")
+		return TokenPairView{}, signInError(err)
 	}
-	return TokenPairView{
-		AccessToken:  pair.AccessToken,
-		RefreshToken: pair.RefreshToken,
-		ExpiresIn:    pair.ExpiresIn,
-		User:         buildUserResponse(user, effectiveAccountPolicy(ctx, user, h.accessGroups), nil, nil),
-	}, nil
+	return h.tokenPairView(ctx, pair, user), nil
 }
 
 // NetworkSignInInput is a network identity sign-in as the transport received

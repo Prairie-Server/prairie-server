@@ -292,3 +292,31 @@ export async function getAdminUserPolicyDefaults(
     ungrouped: policyDefaultLayer(result.ungrouped),
   };
 }
+
+/** Whether an account signs in with two steps, and how many passkeys it has. */
+export async function getAdminUserSecondFactors(
+  id: number,
+  profileContext = captureAdminUserAuthority(),
+) {
+  requireAdminUserAuthority(profileContext);
+  const result = await v2("GET /api/v2/admin/users/{user_id}/second-factors", {
+    path: { user_id: String(id) },
+    profileContext,
+  });
+  requireAdminUserAuthority(profileContext);
+  return result;
+}
+
+/** Turns two-step sign-in off for an account, deletes its passkeys and signs it out. */
+export async function resetAdminUserSecondFactors(
+  id: number,
+  profileContext = captureAdminUserAuthority(),
+): Promise<void> {
+  requireAdminUserAuthority(profileContext);
+  await v2("DELETE /api/v2/admin/users/{user_id}/second-factors", {
+    path: { user_id: String(id) },
+    profileContext,
+    retryAuthentication: false,
+  });
+  requireAdminUserAuthority(profileContext);
+}
