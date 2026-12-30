@@ -47,7 +47,7 @@ const (
 	// stream token a node rebuilds a lost session from, and the generation a
 	// segment acknowledgement answers. Both are signed as sent, empty when
 	// absent, so set them before signing.
-	RelayStreamTokenHeader = "X-Prairie-Stream-Token" //nolint:gosec // a header name, not a credential
+	RelayStreamTokenHeader = "X-Prairie-Stream-Token"
 	RelayGenerationHeader  = "X-Prairie-Transcode-Segment-Generation"
 
 	// relayKeyLabel is the HKDF info string of the key that derives relay

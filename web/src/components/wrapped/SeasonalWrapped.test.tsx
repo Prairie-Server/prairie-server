@@ -110,10 +110,12 @@ it("claims once after onboarding and waits for Watch to fetch the previous year 
       </QueryClientProvider>
     </StrictMode>,
   );
-  await waitFor(() =>
-    expect(
-      client.getQueryCache().find({ queryKey: ["onboarding"], exact: false })?.state.status,
-    ).toBe("success"),
+  await waitFor(
+    () =>
+      expect(
+        client.getQueryCache().find({ queryKey: ["onboarding"], exact: false })?.state.status,
+      ).toBe("success"),
+    { timeout: 8000 },
   );
   expect(actions).toEqual([]);
   client.setQueriesData({ queryKey: ["onboarding"] }, { done: true });

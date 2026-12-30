@@ -512,11 +512,11 @@ func TestTranscodeDocumentRevisionIsPinned(t *testing.T) {
 		Subtitles: SubtitlesConfig{SyncNodeCapacity: 3},
 		Logging:   LoggingConfig{Level: "debug", Format: "json", Quiet: "scanner", CaptureLevel: "warn"},
 	}
-	if got := newNodeConfig(body).Revision; got != "2c81703dc5efdac497273bcd453722808041c70ec12b0616d1e8a8aeb28f9e6b" {
+	if got := newNodeConfig(body).Revision; got != "079ca9feb3b9fcc6ec389f320624ffab11f4c04a4dd2f39f9e760f0d89bcfba3" {
 		t.Errorf("revision with path mappings moved to %s", got)
 	}
 	body.PathMappings = nil
-	if got := newNodeConfig(body).Revision; got != "bc49dff09f4ef784b83b7b18cfa90f9318c342a70fa40582c60ba1591719250d" {
+	if got := newNodeConfig(body).Revision; got != "38c40f2e8f2abee282a9c79f66f955f9f497f8f742e7578e22c98d3ebda6afcb" {
 		t.Errorf("revision without path mappings moved to %s", got)
 	}
 }

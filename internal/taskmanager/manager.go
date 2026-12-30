@@ -709,13 +709,9 @@ func (m *TaskManager) executeAndRecord(w *taskWorker, execCtx context.Context, c
 	stopRenewing := m.renewRunLease(writeCtx, key, leaseID)
 	result := *w.executeReserved(execCtx, cancel)
 	stopRenewing()
-	if result.Status == ExecutionStatusFailed {
-		m.logger.WarnContext(writeCtx, "task failed",
-			"task", key, "duration_ms", result.DurationMs, "error", result.ErrorMessage)
-	} else {
-		m.logger.DebugContext(writeCtx, "task finished",
-			"task", key, "status", result.Status, "duration_ms", result.DurationMs)
-	}
+	// A failed run is already logged, redacted and rate limited, by the worker.
+	m.logger.DebugContext(writeCtx, "task finished",
+		"task", key, "status", result.Status, "duration_ms", result.DurationMs)
 	m.recordRun(writeCtx, leaseID, result)
 }
 

@@ -200,6 +200,13 @@ func buildInfo(revision string, dirty bool, vcsTime string, version string) Info
 	if dirty {
 		display += "+dirty"
 	}
+	// Prefer the marketing version in the short display when stamped.
+	if version != "" {
+		display = version
+		if dirty {
+			display += "+dirty"
+		}
+	}
 
 	return Info{
 		Display:   display,

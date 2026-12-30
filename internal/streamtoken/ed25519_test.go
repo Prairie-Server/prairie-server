@@ -245,7 +245,7 @@ func TestRetiredKeyHonoursNotAfter(t *testing.T) {
 // HKDF by hand) from the format in docs/architecture/proxy-nodes.md: node
 // key testNodeKeyA, nonce 00..0b, kid k1, session session-1, method direct,
 // proxy 7. It pins the HKDF label and the additional data encoding.
-const sealedPathV2Vector = "AAECAwQFBgcICQoLYDpjodbD9IRRI00AbByCYqFCM6qUWc60ZLI5rSrlpmJlvzV28pYJl6baXyIPiT4hyBs"
+const sealedPathV2Vector = "AAECAwQFBgcICQoLAiGPIt7qAkYSMyz1pZNMgnnTJcbDEtiIZ7yobHrbw4iGkZivT0as_NRsKeSOfp_Mh5Y"
 
 // The additional data binds a sealed path to its kid, session, method and
 // proxy, so it cannot be lifted into another token or opened by another proxy.

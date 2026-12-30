@@ -693,6 +693,6 @@ func waitForFinalizableGone(t *testing.T, store CompatPlaybackStore, id, token, 
 		if time.Now().After(deadline) {
 			t.Fatal(message)
 		}
-		time.Sleep(5 * time.Millisecond)
+		time.Sleep(5 * time.Millisecond) //nolint:forbidigo // bounded poll for a store the test cannot observe through a channel
 	}
 }

@@ -42,7 +42,7 @@ function observePosterWidth(width: number) {
 }
 
 function badgeTexts(container: HTMLElement): (string | null)[] {
-  return Array.from(container.querySelectorAll("span.inline-flex")).map((n) => n.textContent);
+  return Array.from(container.querySelectorAll("[data-overlay-badge]")).map((n) => n.textContent);
 }
 
 describe("CardOverlays", () => {
@@ -90,8 +90,8 @@ describe("CardOverlays", () => {
     const prefs = buildDefaultPrefs(); // resolution, hdr, audio all top-left
     prefs.order = ["audio", "hdr", "resolution"];
     const { container } = render(<CardOverlays data={SAMPLE_MOVIE_DATA} prefs={prefs} />);
-    const topLeftStack = container.querySelector("div.top-2 > div.items-start");
-    const texts = Array.from(topLeftStack?.querySelectorAll("span.inline-flex") ?? []).map(
+    const topLeftStack = container.querySelector('[data-overlay-edge="top"] > div.items-start');
+    const texts = Array.from(topLeftStack?.querySelectorAll("[data-overlay-badge]") ?? []).map(
       (n) => n.textContent,
     );
     expect(texts).toEqual(["Atmos", "DV HDR10", "4K"]);
@@ -109,7 +109,7 @@ describe("CardOverlays", () => {
         // pill prefers icons, so wordmarks resolve
         <CardOverlays data={data} prefs={prefsWithOnly(id, "pill")} />,
       );
-      const badge = container.querySelector("span.inline-flex");
+      const badge = container.querySelector("[data-overlay-badge]");
       expect(badge?.querySelector("svg"), `${id} should render its wordmark`).toBeTruthy();
       expect(badge?.querySelector("span.truncate"), `${id} label should be suppressed`).toBeNull();
       unmount();
@@ -120,7 +120,7 @@ describe("CardOverlays", () => {
     const { container } = render(
       <CardOverlays data={SAMPLE_MOVIE_DATA} prefs={prefsWithOnly("hdr", "pill")} />,
     );
-    const badge = container.querySelector("span.inline-flex");
+    const badge = container.querySelector("[data-overlay-badge]");
     expect(badge?.textContent).toBe("DV HDR10");
     expect(badge?.querySelector("svg")).toBeTruthy();
   });
@@ -132,7 +132,7 @@ describe("CardOverlays", () => {
         prefs={prefsWithOnly("hdr", "pill")}
       />,
     );
-    const badge = container.querySelector("span.inline-flex");
+    const badge = container.querySelector("[data-overlay-badge]");
     expect(badge?.textContent).toBe("HLG");
     expect(badge?.querySelector("svg")).toBeNull();
   });
@@ -147,7 +147,7 @@ describe("CardOverlays", () => {
       };
     }
     const { container } = render(<CardOverlays data={SAMPLE_MOVIE_DATA} prefs={prefs} />);
-    expect(container.querySelectorAll("span.inline-flex").length).toBe(3);
+    expect(container.querySelectorAll("[data-overlay-badge]").length).toBe(3);
   });
 
   it("scales the active theme radius with a rounded poster preset", () => {
@@ -182,7 +182,7 @@ describe("CardOverlays", () => {
       };
       const badge = render(
         <CardOverlays data={SAMPLE_MOVIE_DATA} prefs={prefs} />,
-      ).container.querySelector<HTMLElement>("span.inline-flex");
+      ).container.querySelector<HTMLElement>("[data-overlay-badge]");
       expect(badge?.style.borderRadius.includes("--radius-")).toBe(themed);
     },
   );
@@ -221,7 +221,7 @@ describe("CardOverlays", () => {
       const prefs = { ...prefsWithOnly(id, "band"), style: { background: fill } };
       const badge = render(
         <CardOverlays data={SAMPLE_MOVIE_DATA} prefs={prefs} variant="wide" />,
-      ).container.querySelector<HTMLElement>("span.inline-flex");
+      ).container.querySelector<HTMLElement>("[data-overlay-badge]");
 
       const padding = Number.parseFloat(badge?.style.paddingInline ?? "");
       expect(padding > 0).toBe(framed);
@@ -250,7 +250,9 @@ describe("CardOverlays", () => {
     }
     // Nothing inside the layer may re-enable hit testing.
     expect(container.querySelectorAll(".pointer-events-auto").length).toBe(0);
-    expect(container.querySelector<HTMLElement>("span.inline-flex")?.style.pointerEvents).toBe("");
+    expect(container.querySelector<HTMLElement>("[data-overlay-badge]")?.style.pointerEvents).toBe(
+      "",
+    );
   });
 
   describe("request status", () => {

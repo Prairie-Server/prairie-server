@@ -7,11 +7,6 @@ import (
 	"github.com/prairie-server/prairie-server/internal/httpheaders"
 )
 
-const (
-	testMovieTitle  = "Dune"
-	testSeriesTitle = "Severance"
-)
-
 func TestServerChannelHeadersSigned(t *testing.T) {
 	body := []byte(`{"event":"content.added"}`)
 	now := time.Unix(1_700_000_000, 0)
