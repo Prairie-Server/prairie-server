@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/prairie-server/prairie-server/internal/dvr"
 	"github.com/prairie-server/prairie-server/internal/livetvlegacy/hdhomerun"
 )
 
@@ -776,17 +777,7 @@ func TestReplaceChannelsForTunerPreservesIDAndDeletesRemoved(t *testing.T) {
 
 func strPtr(v string) *string { return &v }
 
-func TestMatchesRuleHelpers(t *testing.T) {
-	ch := "ch1"
-	rule := SeriesRule{SeriesID: "news", ChannelID: &ch, TitleMatch: "Evening", NewOnly: true, Enabled: true}
-	p := Program{ChannelID: "ch1", SeriesID: "news", Title: "Evening News", IsNew: true}
-	if !matchesRule(rule, p) {
-		t.Fatal("expected match")
-	}
-	p.IsNew = false
-	if matchesRule(rule, p) {
-		t.Fatal("new_only should reject")
-	}
+func TestFirstFreeIndexSkipsUsed(t *testing.T) {
 	idx, ok := firstFreeIndex(2, []int{0})
 	if !ok || idx != 1 {
 		t.Fatalf("firstFreeIndex = %d,%v", idx, ok)
@@ -1558,7 +1549,7 @@ func (s *memoryStore) ListActiveRecordingPairs(context.Context) (map[string]stru
 		if rec.Status == "cancelled" || (rec.Status == "failed" && rec.LastError == ErrChannelEncrypted.Error()) {
 			continue
 		}
-		out[recordingPairKey(rec.ProgramID, rec.SeriesRuleID)] = struct{}{}
+		out[dvr.PairKey(rec.ProgramID, rec.SeriesRuleID)] = struct{}{}
 	}
 	return out, nil
 }

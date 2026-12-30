@@ -297,23 +297,7 @@ func TestUpdateGuideSourceNotFoundAndInvalid(t *testing.T) {
 	}
 }
 
-func TestMatchesRuleAndFirstFreeIndex(t *testing.T) {
-	ch := "c1"
-	if matchesRule(SeriesRule{NewOnly: true}, Program{}) {
-		t.Fatal("new only")
-	}
-	if matchesRule(SeriesRule{ChannelID: &ch}, Program{ChannelID: "other"}) {
-		t.Fatal("channel")
-	}
-	if matchesRule(SeriesRule{SeriesID: "s"}, Program{SeriesID: "x"}) {
-		t.Fatal("series")
-	}
-	if matchesRule(SeriesRule{TitleMatch: "matrix"}, Program{Title: "Other"}) {
-		t.Fatal("title")
-	}
-	if !matchesRule(SeriesRule{TitleMatch: "mat"}, Program{Title: "The Matrix"}) {
-		t.Fatal("want match")
-	}
+func TestFirstFreeIndex(t *testing.T) {
 	if idx, ok := firstFreeIndex(0, []int{0}); ok || idx != 0 {
 		t.Fatalf("full single tuner: %v %v", idx, ok)
 	}
