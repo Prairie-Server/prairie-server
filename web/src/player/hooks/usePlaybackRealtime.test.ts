@@ -22,7 +22,7 @@ vi.mock("@/api/v2/playbackControlSocket", async (original) => ({
   mintPlaybackControlSocketTicket: mocks.mint,
 }));
 const config: PlayerConfig = {
-  apiBaseUrl: "https://silo.example.test/api/v1",
+  apiBaseUrl: "https://prairie.example.test/api/v1",
   getAccessToken: () => "private-token",
   getProfileId: () => "profile",
   getDeviceHeaders: () => ({ "X-Prairie-Device-Id": "device" }),
@@ -67,7 +67,7 @@ it("opens only installation-bound v2 control without a URL credential", async ()
   await waitFor(() => expect(Socket.instances).toHaveLength(1));
   expect(mocks.mint).toHaveBeenCalledWith("session", "install", authority);
   expect(Socket.instances[0]!.url).toBe(
-    "wss://silo.example.test/api/v2/playback/sessions/session/control/ws",
+    "wss://prairie.example.test/api/v2/playback/sessions/session/control/ws",
   );
   expect(Socket.instances[0]!.protocols).toEqual([
     "prairie.playback-control.v2",

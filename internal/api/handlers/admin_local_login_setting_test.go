@@ -95,7 +95,7 @@ func TestLocalLoginSettingRequiresBreakGlassDB(t *testing.T) {
 		accepted                 bool
 	}{
 		{"oauth without a public URL", "oidc", "", false},
-		{"oauth with a public URL", "oidc", "https://silo.example.test", true},
+		{"oauth with a public URL", "oidc", "https://prairie.example.test", true},
 		{"directory without a public URL", "ldap", "", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -126,7 +126,7 @@ func TestLocalLoginSettingRequiresBreakGlassDB(t *testing.T) {
 		t.Fatal(err)
 	}
 	store.values[key] = "false"
-	store.values[config.ServerPublicURLSettingKey] = "https://silo.example.test"
+	store.values[config.ServerPublicURLSettingKey] = "https://prairie.example.test"
 	requireAdminError(t, saveAdminSetting(t, h, config.ServerPublicURLSettingKey, "", true), 409, "sign_in_provider_required")
 	if store.values[config.ServerPublicURLSettingKey] == "" {
 		t.Fatal("refused write cleared the public URL")

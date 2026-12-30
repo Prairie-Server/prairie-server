@@ -284,7 +284,7 @@ func realLiveRoute(t *testing.T, dsn string) (*liveRoute, *liveTV, string) {
 		t.Fatal(err)
 	}
 	server := serveLiveTestAPI(t, Dependencies{Config: cfg, DB: pool, SecretCipher: cipher,
-		ClientIPResolver: clientip.NewResolver(nil), NodeID: "live-play-test", PublicURL: "https://silo.example.test",
+		ClientIPResolver: clientip.NewResolver(nil), NodeID: "live-play-test", PublicURL: "https://prairie.example.test",
 		UserStoreProvider: pgstore.NewPostgresProvider(pool), SessionMgr: f.playback}, false)
 	f.url = server.URL
 	liveTVProcess.Lock()

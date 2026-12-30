@@ -133,7 +133,7 @@ func newTestService(repo *fakeRepo, sender *fakeMail, settings fakeSettings) *Se
 
 // selfServiceSettings turns self-service reset on for a server with a public URL.
 func selfServiceSettings() fakeSettings {
-	return fakeSettings{"server.public_url": "https://silo.example.test", SettingSelfService: "true"}
+	return fakeSettings{"server.public_url": "https://prairie.example.test", SettingSelfService: "true"}
 }
 
 func TestRequestIsSilentWhenNothingShouldBeSent(t *testing.T) {
@@ -164,7 +164,7 @@ func TestRequestIsSilentWhenNothingShouldBeSent(t *testing.T) {
 
 func TestIssueRefusesBeforeMinting(t *testing.T) {
 	repo := &fakeRepo{}
-	s := newTestService(repo, &fakeMail{}, fakeSettings{"server.public_url": "https://silo.example.test"})
+	s := newTestService(repo, &fakeMail{}, fakeSettings{"server.public_url": "https://prairie.example.test"})
 	for name, tc := range map[string]struct {
 		in   IssueInput
 		want error

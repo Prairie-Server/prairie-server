@@ -75,7 +75,7 @@ check_pattern \
 # Scenario catalogs are public fixtures: no machine paths, no hosts outside
 # the reserved set, no IPv4/IPv6 literals other than loopback, no
 # credential-looking values. Fixture identities use reserved origins
-# (silo.example.test) and runtime ${...} placeholders. The catalog bodies
+# (prairie.example.test) and runtime ${...} placeholders. The catalog bodies
 # and the committed generators under tools/ are both scanned for hosts and
 # credentials (a generator comment can carry a LAN host as easily as a
 # catalog note can); the whole tree, schema file included, is scanned for

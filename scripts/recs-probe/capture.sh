@@ -2,7 +2,7 @@
 # Capture what /api/v2 recommends to the profiles of one account and print a
 # one-line summary per check. It only sends GET requests.
 #
-# Usage: PRAIRIE_URL=https://silo.example PRAIRIE_TOKEN=... scripts/recs-probe/capture.sh [profile-id...]
+# Usage: PRAIRIE_URL=https://prairie.example PRAIRIE_TOKEN=... scripts/recs-probe/capture.sh [profile-id...]
 #
 #   PRAIRIE_URL    server base URL, without /api/v2
 #   PRAIRIE_TOKEN  session token or API key of the account under test

@@ -52,7 +52,7 @@ func (f *fakeInstanceState) WriteInstanceState(_ context.Context, installationID
 func apiHostInfo(listeners ...pluginhost.HostListener) pluginhost.HostInfoFunc {
 	return func(context.Context) (pluginhost.HostInfo, error) {
 		return pluginhost.HostInfo{
-			PublicBaseURL:       "https://silo.example/",
+			PublicBaseURL:       "https://prairie.example/",
 			PluginContentPrefix: "/api/v2/plugin-content",
 			Role:                pluginhost.HostRoleAPI,
 			Name:                "Living Room",
@@ -87,13 +87,13 @@ func TestRuntimeHostServer_GetHostInfo_ReportsListenersAndIngressToken(t *testin
 	if resp.GetHostRole() != "api" || resp.GetHostName() != "Living Room" || resp.GetNodeId() != 0 {
 		t.Fatalf("role/name/node = %q/%q/%d", resp.GetHostRole(), resp.GetHostName(), resp.GetNodeId())
 	}
-	if resp.GetPublicBaseUrl() != "https://silo.example" {
+	if resp.GetPublicBaseUrl() != "https://prairie.example" {
 		t.Fatalf("public_base_url = %q", resp.GetPublicBaseUrl())
 	}
 	if resp.GetInternalBaseUrl() != "http://127.0.0.1:8080" {
 		t.Fatalf("internal_base_url = %q", resp.GetInternalBaseUrl())
 	}
-	if resp.GetPluginProxyBaseUrl() != "https://silo.example/api/v2/plugin-content/plugins/9" {
+	if resp.GetPluginProxyBaseUrl() != "https://prairie.example/api/v2/plugin-content/plugins/9" {
 		t.Fatalf("plugin_proxy_base_url = %q", resp.GetPluginProxyBaseUrl())
 	}
 	if resp.GetIngressToken() != token {

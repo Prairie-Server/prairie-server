@@ -458,7 +458,7 @@ func TestOAuthKnownStartOrigin(t *testing.T) {
 		"http://203.0.113.9:8096":         false,
 		"http://[2001:db8::1]":            false,
 		"http://100.128.0.1":              false,
-		"https://silo.example.ts.net":     false,
+		"https://prairie.example.ts.net":  false,
 		"":                                false,
 	} {
 		if got := h.knownStartOrigin(origin); got != want {

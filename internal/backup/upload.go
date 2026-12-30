@@ -330,7 +330,7 @@ func (s *Service) CreateUpload(ctx context.Context, userID int, size int64, sha2
 }
 
 const uploadColumns = `u.id::text, u.status, u.size_bytes, u.part_size, u.declared_sha256, u.digest, u.created_at, u.updated_at, u.completed_at,
-	u.source_server_id, u.source_server_name, u.source_prairie_version, u.source_created_at, u.format_version, u.rejected_reason, u.rejected_message,
+	u.source_server_id, u.source_server_name, u.source_silo_version, u.source_created_at, u.format_version, u.rejected_reason, u.rejected_message,
 	COALESCE(p.n, 0), COALESCE(p.bytes, 0)
 	FROM backup_uploads u
 	LEFT JOIN LATERAL (SELECT count(*) AS n, sum(size_bytes)::bigint AS bytes FROM backup_upload_parts WHERE upload_id = u.id) p ON TRUE`
@@ -642,7 +642,7 @@ func (s *Service) CompleteUpload(ctx context.Context, id string) (UploadSession,
 		return s.Upload(ctx, id)
 	}
 	tag, err := held.Exec(ctx, `UPDATE backup_uploads SET status = 'complete', digest = $2, completed_at = now(), updated_at = now(),
-			source_server_id = $3, source_server_name = $4, source_prairie_version = $5, source_created_at = $6, format_version = $7
+			source_server_id = $3, source_server_name = $4, source_silo_version = $5, source_created_at = $6, format_version = $7
 		WHERE id = $1 AND status = 'checking'`,
 		id, rs.Digest, rs.Index.ServerID, rs.Index.ServerName, rs.Index.PrairieVersion, rs.Index.CreatedAt, rs.Index.Version)
 	if err != nil {

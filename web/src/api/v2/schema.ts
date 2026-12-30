@@ -28552,7 +28552,7 @@ export interface components {
       /**
        * Format: uri
        * @description Present for delivery=link only. One-time disclosure of a bearer credential for the account's password; share it only with the account holder. The token is the URL's fragment, which browsers never send to the server
-       * @example https://silo.example.test/reset-password#3f2b47eb7b36dd2d
+       * @example https://prairie.example.test/reset-password#3f2b47eb7b36dd2d
        */
       reset_url?: string;
     };
@@ -29310,7 +29310,7 @@ export interface components {
       /**
        * Format: uri-reference
        * @description Redirect URI to register at the OAuth (OIDC) provider for this installation: the v2 callback on the public URL (server.public_url). Empty for a password (LDAP) provider and while no public URL is configured
-       * @example https://silo.example.test/api/v2/auth/oauth/3/callback
+       * @example https://prairie.example.test/api/v2/auth/oauth/3/callback
        */
       callback_url: string;
       capability_id: string;
@@ -29328,7 +29328,7 @@ export interface components {
       /**
        * Format: uri-reference
        * @description Post-logout redirect URI to register at the OAuth (OIDC) provider when provider logout is on: the login page on the public URL. Empty for a password (LDAP) provider and while no public URL is configured
-       * @example https://silo.example.test/login
+       * @example https://prairie.example.test/login
        */
       post_logout_redirect_url: string;
       /**
@@ -29376,7 +29376,7 @@ export interface components {
       /**
        * Format: uri-reference
        * @description On an installation's OAuth sign-in capability: the redirect URI to register at the provider, the v2 callback on the public URL (server.public_url). Empty while no public URL is configured; omitted for other capabilities and in the catalog
-       * @example https://silo.example.test/api/v2/auth/oauth/3/callback
+       * @example https://prairie.example.test/api/v2/auth/oauth/3/callback
        */
       callback_url?: string;
       config_schema: components["schemas"]["AdminPluginConfigSchema"][];
@@ -29393,7 +29393,7 @@ export interface components {
       /**
        * Format: uri-reference
        * @description On an installation's OAuth sign-in capability: the post-logout redirect URI to register at the provider for provider logout, the login page on the public URL. Empty while no public URL is configured; omitted for other capabilities and in the catalog
-       * @example https://silo.example.test/login
+       * @example https://prairie.example.test/login
        */
       post_logout_redirect_url?: string;
       /** @description On a request_router.v1 capability: which request server fields its plugin can do without. Omitted for other capability types */
@@ -37000,7 +37000,7 @@ export interface components {
       /**
        * Format: uri-reference
        * @description Redirect URI to register at the OAuth provider. Empty for password providers, when the public URL is unset, or when the binding mode is unavailable.
-       * @example https://silo.example.test/api/v2/auth/oauth/3/callback
+       * @example https://prairie.example.test/api/v2/auth/oauth/3/callback
        */
       callback_url: string;
       /** @description True only when every check passed */
@@ -40199,12 +40199,12 @@ export interface components {
       /**
        * Format: uri
        * @description Page on this server where the approver enters the user code; server.public_url when configured, otherwise the address the device used
-       * @example https://silo.example.test/activate
+       * @example https://prairie.example.test/activate
        */
       verification_uri: string;
       /**
        * @description verification_uri with the user code prefilled, for the QR code
-       * @example https://silo.example.test/activate?code=48217730
+       * @example https://prairie.example.test/activate?code=48217730
        */
       verification_uri_complete: string;
     };
@@ -52136,7 +52136,7 @@ export interface components {
       links: components["schemas"]["SystemInfoLinks"];
       /**
        * @description The origin this request reached, scheme://host[:port]: scheme and host in lower case, the scheme's default port omitted, IPv6 hosts in brackets, no path or trailing slash. It is the transport scheme and Host header, replaced by X-Forwarded-Proto and X-Forwarded-Host only when the request came from a configured trusted proxy, derived the same way as the OAuth iss. A client compares it with its configured server origin before sending credentials, to detect a redirect or a proxy that delivered the request elsewhere. Always present on servers that serve it; absent on older servers.
-       * @example https://silo.example.com
+       * @example https://prairie.example.com
        */
       request_origin?: string;
       /**

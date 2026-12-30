@@ -65,7 +65,7 @@ func TestLiveTVAcrossReplicasDB(t *testing.T) {
 		viewer := *f
 		viewer.playback = playback.NewSessionManager(0, 0)
 		route := viewer.serveDelivery(Dependencies{Config: cfg, DB: db, SecretCipher: cipher,
-			ClientIPResolver: clientip.NewResolver([]*net.IPNet{loopback}), NodeID: name, PublicURL: "https://silo.example.test",
+			ClientIPResolver: clientip.NewResolver([]*net.IPNet{loopback}), NodeID: name, PublicURL: "https://prairie.example.test",
 			UserStoreProvider: pgstore.NewPostgresProvider(db), SessionMgr: viewer.playback}, true)
 		return route, liveTVOfProcess
 	}

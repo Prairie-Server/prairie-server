@@ -450,6 +450,23 @@ var secretTables = []secretTable{
 		key: "id", fromLive: []string{columnConfigCiphertext, "config_generation"}, cleared: map[string]string{columnConfigCiphertext: "''"}, off: columnEnabled,
 		describe: `format('TV guide source %s %L', t.id, t.name)`,
 	}},
+	// A failed fetch leaves the address it tried in last_error.
+	{name: "livetv_guide_sources", handling: secretScrubbed, why: "Live TV guide sources' addresses and logins", scrub: &scrubSpec{
+		key: "id", fromLive: []string{"config_json", "last_error"}, cleared: map[string]string{"config_json": "'{}'", "last_error": "''"}, off: columnEnabled,
+		describe: `format('Live TV guide source %s %L', t.id, t.display_name)`,
+	}},
+	// A tuner keeps its device ID, so adding the device again finds the
+	// restored lineup and writes its channels' addresses. A scan alone can't:
+	// it needs the tuner's address.
+	{name: "livetv_tuners", handling: secretScrubbed, why: "Live TV tuners' addresses", scrub: &scrubSpec{
+		key: "id", fromLive: []string{"discover_url", columnBaseURL, "last_error"}, cleared: map[string]string{"discover_url": "''", columnBaseURL: "''", "last_error": "''"},
+		describe: `format('Live TV tuner %s %L', t.id, t.device_id)`,
+	}},
+	// One line for all channels: a lineup has hundreds.
+	{name: "livetv_channels", handling: secretScrubbed, why: "Live TV channels' stream addresses", scrub: &scrubSpec{
+		key: "id", fromLive: []string{"stream_url"}, cleared: map[string]string{"stream_url": "''"},
+		describe: `unnest(CASE WHEN count(*) > 0 THEN ARRAY[format('%s Live TV channel addresses (add their tuners again)', count(*))] END)`,
+	}},
 	{name: "autoscan_connections", handling: secretScrubbed, why: "autoscan targets' API keys", scrub: &scrubSpec{
 		key: "id", fromLive: []string{columnBaseURL, columnAPIKeyRef}, cleared: map[string]string{columnAPIKeyRef: "''"},
 		describe: `format('autoscan connection %s %L', t.id, t.name)`,

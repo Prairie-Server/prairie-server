@@ -55,7 +55,7 @@ func TestRuntimeHostServer_PublishEvent_AutoPrefixesAndPublishes(t *testing.T) {
 // A plugin must not get a second allowance by switching to targeted publishes.
 func TestRuntimeHostServer_PublishEventToInstallation_SharesRateLimit(t *testing.T) {
 	hub := &fakeHub{}
-	srv := pluginhost.NewRuntimeHostServerWithRate(hub, &fakeLibLister{}, "silo.example", 1)
+	srv := pluginhost.NewRuntimeHostServerWithRate(hub, &fakeLibLister{}, "prairie.example", 1)
 
 	if _, err := srv.PublishEvent(context.Background(), &pluginv1.PublishEventRequest{EventName: "approved"}); err != nil {
 		t.Fatalf("PublishEvent: %v", err)

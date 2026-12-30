@@ -32,7 +32,7 @@ func TestRevocationCutsARelayedRemuxWithoutRacingItsReader(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		// More than the relay buffers, so the client sees it.
 		_, _ = w.Write(make([]byte, remuxHead))
-		http.NewResponseController(w).Flush() //nolint:errcheck // The test reads what arrives.
+		http.NewResponseController(w).Flush() // The test reads what arrives.
 		// The remux goes on for the rest of the title: nothing more until the
 		// relay goes away.
 		<-r.Context().Done()

@@ -1463,7 +1463,7 @@ func (s *Server) proxyToTranscodeNode(w http.ResponseWriter, r *http.Request, cl
 		if rawQuery := r.URL.RawQuery; rawQuery != "" {
 			targetURL = fmt.Sprintf("%s?%s", targetURL, rawQuery)
 		}
-		req, err := http.NewRequestWithContext(relayCtx, method, targetURL, nil)
+		req, err := http.NewRequestWithContext(relayCtx, method, targetURL, nil) //nolint:gosec // G704: the node comes from the verified stream token by way of the relay authority, never from the request
 		if err != nil {
 			return nil, targetURL, fmt.Errorf("%w: %w", errBuildNodeRequest, err)
 		}

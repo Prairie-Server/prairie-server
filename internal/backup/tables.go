@@ -71,7 +71,9 @@ var loggedTables = []string{"activity_log", "operational_logs", "policy_decision
 	"tv_channel_guide_misses",
 	// Which TV images are in object storage, and which could not be had:
 	// fetched again after a restore, as provider artwork is.
-	"tv_image_objects", "tv_image_failures",
+	"tv_image_objects", "tv_image_failures", "livetv_artwork_cache",
+	// Tuners in use: a restored server has no viewer or recording on one.
+	"livetv_sessions",
 	// Seasons the marker run may skip, by row version: a restore writes every
 	// row again, so they would describe rows that no longer exist.
 	"marker_season_checks",
@@ -99,7 +101,7 @@ var restoredDataTables = strings.Fields(`
 	episode_catalog_entries episode_libraries episode_localizations episodes external_subtitle_timings
 	history_import_user_mappings item_availability item_people item_theme_songs item_videos
 	jellycompat_displayprefs library_collection_items library_collection_libraries
-	library_provider_chains literary_work_items literary_work_match_decisions literary_works
+	library_provider_chains livetv_recordings livetv_series_rules literary_work_items literary_work_match_decisions literary_works
 	local_metadata_default_on_chain_backup manga_chapters marker_provider_config media_extras
 	media_file_trickplay media_files media_folder_paths media_folders media_group_locations
 	media_group_overrides media_identity_overrides media_item_aliases media_item_backdrops
@@ -132,7 +134,7 @@ var restoredDataTables = strings.Fields(`
 // serverStateTables describe the running server rather than its data.
 var serverStateTables = strings.Fields(`
 	abs_author_counts_refresh admin_dashboard_layout_revisions attachment_bitrate_backfill_state audiobook_group_stats_refresh admin_jobs anime_ids_refresh backup_restore_items
-	api_client_usage_hourly artwork_revision_gc_candidates artwork_revision_gc_dormant_cursor
+	api_client_usage_hourly artwork_avif_backfill_jobs artwork_revision_gc_candidates artwork_revision_gc_dormant_cursor
 	audiobook_item_file_stats autoscan_events autoscan_webhook_deliveries blob_gc_queue
 	catalog_item_change_drain catalog_item_change_events catalog_search_index_state
 	dashboard_metric_samples dashboard_node_egress_samples download_artifact_orphans
@@ -142,7 +144,7 @@ var serverStateTables = strings.Fields(`
 	intro_silence_refinement_attempts item_cowatch library_collection_order_revisions
 	library_collection_poster_variants library_collection_revisions library_collection_smart_collages
 	library_collection_smart_members library_collection_sync_runs
-	library_monitor_status local_artwork_observations local_artwork_replay_state local_sidecar_fingerprints manga_enrichment_state marker_provider_cooldowns
+	library_monitor_status livetv_programs local_artwork_observations local_artwork_replay_state local_sidecar_fingerprints manga_enrichment_state marker_provider_cooldowns
 	matroska_track_backfill_checks media_item_alias_backfill_state media_item_embeddings
 	metadata_enrichment_state metadata_image_cache_jobs metadata_image_cache_retention_cursor metadata_refresh_debt
 	metadata_translation_jobs node_heartbeats notification_backfill_state

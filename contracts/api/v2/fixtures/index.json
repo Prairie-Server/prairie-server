@@ -18218,7 +18218,7 @@
       "response_headers": {
         "Cache-Control": "private, no-cache",
         "Content-Type": "application/json",
-        "ETag": "W/\"477940d56c15a378ad29473fb403139b11e5e9d18bbbaf9a50c9a060b9843095\""
+        "ETag": "W/\"abcf80ea86f450189d4d5dac033bee302579d58133730d2be4760a21af78736d\""
       },
       "response_media_type": "application/json",
       "schema": "#/components/schemas/ServerConnectionsDocument",
@@ -18583,7 +18583,7 @@
         "method": "POST",
         "path": "/api/v2/auth/device/start",
         "headers": {
-          "X-Forwarded-Host": "silo.example.test",
+          "X-Forwarded-Host": "prairie.example.test",
           "X-Forwarded-Proto": "https"
         },
         "body": "{\"device_name\":\"Living room TV\",\"device_platform\":\"tvos\"}"

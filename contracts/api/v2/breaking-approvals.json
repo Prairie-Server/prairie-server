@@ -1,25 +1,3 @@
 {
-  "approvals": [
-    {
-      "operation_id": "listAdminLiveTVTuners",
-      "change_id": "response-required-property-added",
-      "fingerprint": "c590077484502f990f1228ee24f0c948d1b00ebaa79900c4b185df9e1ce61be9",
-      "reason": "Adds the available firmware version to the admin tuner response; it is empty when there is no update, and existing fields are unchanged.",
-      "approved_in": "#289"
-    },
-    {
-      "operation_id": "addAdminLiveTVTuner",
-      "change_id": "response-required-property-added",
-      "fingerprint": "8166dc58a377ae2311f5fe4640352ae3bc4f06428993e85bd8bea1e2df470eb3",
-      "reason": "Adds the available firmware version to the admin tuner response; it is empty when there is no update, and existing fields are unchanged.",
-      "approved_in": "#289"
-    },
-    {
-      "operation_id": "scanAdminLiveTVTuner",
-      "change_id": "response-required-property-added",
-      "fingerprint": "4d2e49c176a72ae8be83a0cea77f6b2e9a53928340853846cbdbcfb34d6bf7ad",
-      "reason": "Adds the available firmware version to the admin tuner response; it is empty when there is no update, and existing fields are unchanged.",
-      "approved_in": "#289"
-    }
-  ]
+  "approvals": []
 }

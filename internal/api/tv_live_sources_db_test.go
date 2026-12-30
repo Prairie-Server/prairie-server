@@ -123,7 +123,7 @@ func newSourcesRouter(t *testing.T, importDir string) *sourcesRouter {
 	app, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	r.server = httptest.NewServer(NewRouter(Dependencies{Config: cfg, AppContext: app, DB: pool, SecretCipher: cipher,
-		ClientIPResolver: clientip.NewResolver(nil), NodeID: "tv-sources-test", PublicURL: "https://silo.example.test",
+		ClientIPResolver: clientip.NewResolver(nil), NodeID: "tv-sources-test", PublicURL: "https://prairie.example.test",
 		UserStoreProvider: pgstore.NewPostgresProvider(pool), ActivityLogWriter: requestLog{out: r.requests}}))
 	t.Cleanup(r.server.Close)
 	liveTVProcess.Lock()

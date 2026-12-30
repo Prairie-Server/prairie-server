@@ -963,7 +963,21 @@ func resolvedListEmptyTTL(sectionType SectionType) time.Duration {
 
 // resetResolvedListCacheForTest clears all process-global cache state. Tests
 // call it between cases so entries and in-flight refreshes never leak across.
+// It waits for background refreshes first: one that finishes later would write
+// into the next test's cache, and its clock can prune that test's entries.
 func resetResolvedListCacheForTest() {
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(100 * time.Microsecond) {
+		resolvedListRefreshMu.Lock()
+		inflight := len(resolvedListRefreshing)
+		resolvedListRefreshMu.Unlock()
+		if inflight == 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			panic("resolved list cache: a background refresh is still running; release its loader before the reset")
+		}
+	}
+
 	resolvedListInvalidationMu.Lock()
 	if resolvedListInvalidationCancel != nil {
 		resolvedListInvalidationCancel()

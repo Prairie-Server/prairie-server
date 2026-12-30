@@ -23005,7 +23005,7 @@
           "reset_url": {
             "description": "Present for delivery=link only. One-time disclosure of a bearer credential for the account's password; share it only with the account holder. The token is the URL's fragment, which browsers never send to the server",
             "examples": [
-              "https://silo.example.test/reset-password#3f2b47eb7b36dd2d"
+              "https://prairie.example.test/reset-password#3f2b47eb7b36dd2d"
             ],
             "format": "uri",
             "type": "string"
@@ -24925,7 +24925,7 @@
           "callback_url": {
             "description": "Redirect URI to register at the OAuth (OIDC) provider for this installation: the v2 callback on the public URL (server.public_url). Empty for a password (LDAP) provider and while no public URL is configured",
             "examples": [
-              "https://silo.example.test/api/v2/auth/oauth/3/callback"
+              "https://prairie.example.test/api/v2/auth/oauth/3/callback"
             ],
             "format": "uri-reference",
             "type": "string"
@@ -24960,7 +24960,7 @@
           "post_logout_redirect_url": {
             "description": "Post-logout redirect URI to register at the OAuth (OIDC) provider when provider logout is on: the login page on the public URL. Empty for a password (LDAP) provider and while no public URL is configured",
             "examples": [
-              "https://silo.example.test/login"
+              "https://prairie.example.test/login"
             ],
             "format": "uri-reference",
             "type": "string"
@@ -25091,7 +25091,7 @@
           "callback_url": {
             "description": "On an installation's OAuth sign-in capability: the redirect URI to register at the provider, the v2 callback on the public URL (server.public_url). Empty while no public URL is configured; omitted for other capabilities and in the catalog",
             "examples": [
-              "https://silo.example.test/api/v2/auth/oauth/3/callback"
+              "https://prairie.example.test/api/v2/auth/oauth/3/callback"
             ],
             "format": "uri-reference",
             "type": "string"
@@ -25130,7 +25130,7 @@
           "post_logout_redirect_url": {
             "description": "On an installation's OAuth sign-in capability: the post-logout redirect URI to register at the provider for provider logout, the login page on the public URL. Empty while no public URL is configured; omitted for other capabilities and in the catalog",
             "examples": [
-              "https://silo.example.test/login"
+              "https://prairie.example.test/login"
             ],
             "format": "uri-reference",
             "type": "string"
@@ -43020,7 +43020,7 @@
           "callback_url": {
             "description": "Redirect URI to register at the OAuth provider. Empty for password providers, when the public URL is unset, or when the binding mode is unavailable.",
             "examples": [
-              "https://silo.example.test/api/v2/auth/oauth/3/callback"
+              "https://prairie.example.test/api/v2/auth/oauth/3/callback"
             ],
             "format": "uri-reference",
             "type": "string"
@@ -50822,7 +50822,7 @@
           "verification_uri": {
             "description": "Page on this server where the approver enters the user code; server.public_url when configured, otherwise the address the device used",
             "examples": [
-              "https://silo.example.test/activate"
+              "https://prairie.example.test/activate"
             ],
             "format": "uri",
             "type": "string"
@@ -50830,7 +50830,7 @@
           "verification_uri_complete": {
             "description": "verification_uri with the user code prefilled, for the QR code",
             "examples": [
-              "https://silo.example.test/activate?code=48217730"
+              "https://prairie.example.test/activate?code=48217730"
             ],
             "type": "string"
           }
@@ -78820,7 +78820,7 @@
           "request_origin": {
             "description": "The origin this request reached, scheme://host[:port]: scheme and host in lower case, the scheme's default port omitted, IPv6 hosts in brackets, no path or trailing slash. It is the transport scheme and Host header, replaced by X-Forwarded-Proto and X-Forwarded-Host only when the request came from a configured trusted proxy, derived the same way as the OAuth iss. A client compares it with its configured server origin before sending credentials, to detect a redirect or a proxy that delivered the request elsewhere. Always present on servers that serve it; absent on older servers.",
             "examples": [
-              "https://silo.example.com"
+              "https://prairie.example.com"
             ],
             "type": "string"
           },

@@ -30,7 +30,7 @@ func TestStartDeviceLoginForwardedOrigin(t *testing.T) {
 		name, proto, host, want string
 	}{
 		{"proto list", "https,http", "", "http://example.com/activate"},
-		{"proto and host", "https", "silo.example.test", "http://example.com/activate"},
+		{"proto and host", "https", "prairie.example.test", "http://example.com/activate"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest(http.MethodPost, "/api/v2/auth/device/start", strings.NewReader(`{}`))

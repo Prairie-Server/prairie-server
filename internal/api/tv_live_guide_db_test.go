@@ -91,7 +91,7 @@ func newGuideRoutes(t *testing.T) *guideRoutes {
 		t.Fatal(err)
 	}
 	g.server = httptest.NewServer(NewRouter(Dependencies{Config: cfg, AppContext: t.Context(), DB: pool, SecretCipher: cipher,
-		ClientIPResolver: clientip.NewResolver(nil), NodeID: "guide-route-test", PublicURL: "https://silo.example.test",
+		ClientIPResolver: clientip.NewResolver(nil), NodeID: "guide-route-test", PublicURL: "https://prairie.example.test",
 		UserStoreProvider: pgstore.NewPostgresProvider(pool), ActivityLogWriter: discardRequestLog{}}))
 	t.Cleanup(g.server.Close)
 

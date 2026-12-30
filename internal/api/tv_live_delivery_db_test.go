@@ -113,7 +113,7 @@ func newDeliveryRoute(t *testing.T, packager livetv.Packager) *deliveryRoute {
 		t.Fatal(err)
 	}
 	route := f.serveDelivery(Dependencies{Config: cfg, DB: pool, SecretCipher: cipher,
-		ClientIPResolver: clientip.NewResolver(nil), NodeID: "live-delivery-test", PublicURL: "https://silo.example.test",
+		ClientIPResolver: clientip.NewResolver(nil), NodeID: "live-delivery-test", PublicURL: "https://prairie.example.test",
 		UserStoreProvider: pgstore.NewPostgresProvider(pool), SessionMgr: f.playback}, false)
 	f.eventually("live in supported_modes", f.offered)
 	return route
@@ -189,7 +189,7 @@ func (f *deliveryRoute) raw(method, target string) int {
 	}
 	defer func() { _ = conn.Close() }()
 	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
-	if _, err := fmt.Fprintf(conn, "%s %s HTTP/1.1\r\nHost: silo.example.test\r\nConnection: close\r\n\r\n", method, target); err != nil {
+	if _, err := fmt.Fprintf(conn, "%s %s HTTP/1.1\r\nHost: prairie.example.test\r\nConnection: close\r\n\r\n", method, target); err != nil {
 		f.t.Fatal(err)
 	}
 	var status int
@@ -862,7 +862,7 @@ func TestStalledLiveSegmentsAreLetGoThroughTheRouterDB(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = conn.Close() })
-		if _, err := fmt.Fprintf(conn, "GET %s HTTP/1.1\r\nHost: silo.example.test\r\n\r\n", path); err != nil {
+		if _, err := fmt.Fprintf(conn, "GET %s HTTP/1.1\r\nHost: prairie.example.test\r\n\r\n", path); err != nil {
 			t.Fatal(err)
 		}
 		// Its status line, and then nothing: the fetch is being written

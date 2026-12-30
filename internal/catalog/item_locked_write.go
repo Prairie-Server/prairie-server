@@ -27,7 +27,7 @@ func (r *ItemRepository) WithFieldLocks(ctx context.Context, contentID string, w
 	if err != nil {
 		return fmt.Errorf("begin locked item write tx: %w", err)
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck // a no-op once committed
+	defer tx.Rollback(ctx) // a no-op once committed
 
 	var locks ItemFieldLocks
 	err = tx.QueryRow(ctx, `

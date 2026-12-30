@@ -1369,7 +1369,7 @@ const fixtureCompletionCookie = "browser-binding"
 var completionCookie = map[string]string{"Cookie": auth.OAuthCompletionCookieName + "=" + fixtureCompletionCookie}
 
 func (fakeOAuth) CallbackURL(prefix string, installID int, mode string) string {
-	return plugins.OAuthCallbackURL("https://silo.example.test", prefix, installID, mode)
+	return plugins.OAuthCallbackURL("https://prairie.example.test", prefix, installID, mode)
 }
 
 func (fakeOAuth) PublicURL(path string, query url.Values) string { panic("unused") }
@@ -1430,14 +1430,14 @@ const (
 // OnPublicOrigin treats the fake public origin and httptest's default host
 // as public.
 func (fakeOAuth) OnPublicOrigin(r *http.Request) bool {
-	return r.Host == "silo.example.test" || r.Host == "example.com"
+	return r.Host == "prairie.example.test" || r.Host == "example.com"
 }
 
 func (fakeOAuth) StartLink(_ context.Context, userID int, prefix, ticket, next string) (auth.OAuthStartResult, error) {
 	if ticket != fixtureLinkTicket || userID != 1 {
 		return auth.OAuthStartResult{}, auth.ErrOAuthLinkTicketInvalid
 	}
-	callback := "https://silo.example.test" + prefix + "/auth/oauth/3/callback"
+	callback := "https://prairie.example.test" + prefix + "/auth/oauth/3/callback"
 	return auth.OAuthStartResult{
 		AuthorizeURL: "https://sso.example.test/authorize?prompt=login&redirect_uri=" + url.QueryEscape(callback) + "&next=" + url.QueryEscape(next),
 		Cookie:       &http.Cookie{Name: "prairie_oauth_fixture", Value: "binder", Path: prefix + "/auth/oauth/3/callback", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode, MaxAge: 600},
