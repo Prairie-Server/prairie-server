@@ -11,7 +11,7 @@ import (
 // recorded.
 func TestAutoUpdateSummaryMasksCredentialsInFailures(t *testing.T) {
 	var summary AutoUpdateSummary
-	summary.recordFailuref("process plugin update %s: %v", "silo.example",
+	summary.recordFailuref("process plugin update %s: %v", "prairie.example",
 		errors.New("rpc error: code = Unauthenticated desc = api_key=sk-live-123 rejected"))
 	if summary.FailedOperations != 1 || len(summary.Failures) != 1 {
 		t.Fatalf("summary = %+v, want one recorded failure", summary)
@@ -20,7 +20,7 @@ func TestAutoUpdateSummaryMasksCredentialsInFailures(t *testing.T) {
 	if strings.Contains(got, "sk-live-123") {
 		t.Fatalf("failure = %q, want the api key masked", got)
 	}
-	if !strings.Contains(got, "silo.example") || !strings.Contains(got, "Unauthenticated") {
+	if !strings.Contains(got, "prairie.example") || !strings.Contains(got, "Unauthenticated") {
 		t.Fatalf("failure = %q, want the plugin and reason kept", got)
 	}
 }

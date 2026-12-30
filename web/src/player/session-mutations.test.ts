@@ -24,7 +24,7 @@ const receipt = (body: unknown, status = 200) =>
 const stopped = () => receipt({ outcome: "stopped", stop_id: "ignored" });
 const applied = () => receipt({ outcome: "applied" });
 const problem = (status: number, type: string) =>
-  receipt({ type: `https://silo.example.test/problems/${type}`, detail: type }, status);
+  receipt({ type: `https://prairie.example.test/problems/${type}`, detail: type }, status);
 
 afterEach(() => {
   resetSessionMutations();

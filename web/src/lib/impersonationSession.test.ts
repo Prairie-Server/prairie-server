@@ -175,7 +175,7 @@ describe("impersonationSession", () => {
       ) {
         return new Response(
           JSON.stringify({
-            type: "https://silo.example/problems/authentication_required",
+            type: "https://prairie.example/problems/authentication_required",
             title: "Authentication required",
             status: 401,
             detail: "expired",

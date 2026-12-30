@@ -231,7 +231,7 @@ async function save(ui: Ui, scope: HTMLElement, times?: number) {
 
 const conflict = () =>
   new V2ProblemError("updateAdminUser", {
-    type: "https://silo.example/problems/precondition_failed",
+    type: "https://prairie.example/problems/precondition_failed",
     title: "Changed",
     status: 412,
     detail: "The user changed",

@@ -103,7 +103,7 @@ describe("AdminAccessGroups Live TV", () => {
 function reloadCurrentState(headers: Record<string, string> = {}) {
   return new Response(
     JSON.stringify({
-      type: "https://silo.example/problems/precondition_failed",
+      type: "https://prairie.example/problems/precondition_failed",
       title: "Changed",
       status: 412,
       detail: "Reload current state",

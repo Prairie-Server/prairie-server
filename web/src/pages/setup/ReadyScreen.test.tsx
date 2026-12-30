@@ -106,13 +106,13 @@ it("hides the backup key link once confirmed or when backups are turned off", ()
 it("shows the configured local network address as At home alongside the public address", () => {
   const spy = vi.spyOn(webAddress, "currentLocation").mockReturnValue({
     protocol: "https:",
-    hostname: "silo.example.com",
+    hostname: "prairie.example.com",
     port: "",
-    origin: "https://silo.example.com",
+    origin: "https://prairie.example.com",
   });
   state.settings = {
     ...state.settings,
-    "server.public_url": "https://silo.example.com",
+    "server.public_url": "https://prairie.example.com",
     "server.local_url": "http://192.168.1.20:8090",
   };
   try {
@@ -120,7 +120,7 @@ it("shows the configured local network address as At home alongside the public a
     expect(screen.getByText("At home")).toBeInTheDocument();
     expect(screen.getByText("http://192.168.1.20:8090")).toBeInTheDocument();
     expect(screen.getByText("Away from home")).toBeInTheDocument();
-    expect(screen.getByText("https://silo.example.com")).toBeInTheDocument();
+    expect(screen.getByText("https://prairie.example.com")).toBeInTheDocument();
   } finally {
     spy.mockRestore();
   }

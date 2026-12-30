@@ -270,10 +270,10 @@ func TestApplyRefusesABinaryChangedSinceItWasPrepared(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = file.Close() })
-	manifest := testPluginManifest(t, "silo.example", "1.2.3")
+	manifest := testPluginManifest(t, "prairie.example", "1.2.3")
 	manifest.Checksum = sha256Hex(binary)
 	store := newRecordingInstallationStore()
-	existing := &Installation{ID: 7, PluginID: "silo.example", Version: "1.2.2", InstallPath: "unused/plugin"}
+	existing := &Installation{ID: 7, PluginID: "prairie.example", Version: "1.2.2", InstallPath: "unused/plugin"}
 	prepared, err := NewInstaller(store, InstallerOptions{BaseDir: t.TempDir()}).prepareBinary(existing,
 		io.NewSectionReader(file, 0, int64(len(binary))), manifest.Checksum, manifest, nil, nil, unsignedSignature, false)
 	if err != nil {

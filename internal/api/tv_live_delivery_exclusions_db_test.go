@@ -64,7 +64,7 @@ func liveDeliveryServer(t *testing.T, pool *pgxpool.Pool, activity activitylog.W
 		t.Fatal(err)
 	}
 	server := serveLiveTestAPI(t, Dependencies{Config: cfg, DB: pool, SecretCipher: cipher,
-		ClientIPResolver: clientip.NewResolver(nil), NodeID: "live-delivery-exclusions", PublicURL: "https://silo.example.test",
+		ClientIPResolver: clientip.NewResolver(nil), NodeID: "live-delivery-exclusions", PublicURL: "https://prairie.example.test",
 		UserStoreProvider: pgstore.NewPostgresProvider(pool), SessionMgr: playback.NewSessionManager(0, 0), ActivityLogWriter: activity}, false)
 	return server.URL
 }

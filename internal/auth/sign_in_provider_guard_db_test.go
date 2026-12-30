@@ -33,7 +33,7 @@ func newSignInGuardEnv(t *testing.T) *signInGuardEnv {
 	if others > 0 {
 		t.Skipf("%d enabled sign-in bindings already in the database", others)
 	}
-	env.setSetting(t, config.ServerPublicURLSettingKey, "https://silo.example.test")
+	env.setSetting(t, config.ServerPublicURLSettingKey, "https://prairie.example.test")
 	return &signInGuardEnv{
 		externalSignInEnv: env,
 		oidc:              env.authInstallation(t, "guard-oidc", "oidc", "oauth2", true),
@@ -66,7 +66,7 @@ func TestSignInProviderGuardDB(t *testing.T) {
 				return err
 			}
 			return CheckLocalLoginSettingChange(context.Background(), e.pool,
-				LocalLoginSettings{LocalPasswordLogin: local, PublicURL: "https://silo.example.test"},
+				LocalLoginSettings{LocalPasswordLogin: local, PublicURL: "https://prairie.example.test"},
 				LocalLoginSettings{LocalPasswordLogin: local})
 		}},
 	}
@@ -133,8 +133,8 @@ func TestBreakGlassWithoutPasswordIsNotCountedDB(t *testing.T) {
 		t.Fatalf("usable break-glass count = %d, %v; want 0", count, err)
 	}
 	err = CheckLocalLoginSettingChange(ctx, e.pool,
-		LocalLoginSettings{LocalPasswordLogin: "true", PublicURL: "https://silo.example.test"},
-		LocalLoginSettings{LocalPasswordLogin: "false", PublicURL: "https://silo.example.test"})
+		LocalLoginSettings{LocalPasswordLogin: "true", PublicURL: "https://prairie.example.test"},
+		LocalLoginSettings{LocalPasswordLogin: "false", PublicURL: "https://prairie.example.test"})
 	if !errors.Is(err, ErrBreakGlassRequired) {
 		t.Fatalf("turning password sign-in off = %v, want ErrBreakGlassRequired", err)
 	}

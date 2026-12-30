@@ -4,7 +4,7 @@ import { isOriginAddress, isWebAddress, localOrigin, publicOrigin, withScheme } 
 
 describe("withScheme", () => {
   it("adds https by default and http when asked, and trims trailing slashes", () => {
-    expect(withScheme("silo.example.com/")).toBe("https://silo.example.com");
+    expect(withScheme("prairie.example.com/")).toBe("https://prairie.example.com");
     expect(withScheme("192.168.1.20:8090/", "http")).toBe("http://192.168.1.20:8090");
     expect(withScheme("https://192.168.1.20:8443/", "http")).toBe("https://192.168.1.20:8443");
     expect(withScheme("   ")).toBe("");
@@ -22,7 +22,7 @@ describe("isOriginAddress", () => {
     expect(isOriginAddress("http://192.168.1.20:8090#top")).toBe(false);
     expect(isOriginAddress("http://user@192.168.1.20:8090")).toBe(false);
     expect(isOriginAddress("192.168.1.20:8090")).toBe(false);
-    expect(isWebAddress("https://silo.example.com/subpath")).toBe(true);
+    expect(isWebAddress("https://prairie.example.com/subpath")).toBe(true);
   });
 });
 
@@ -30,10 +30,10 @@ describe("publicOrigin and localOrigin", () => {
   it("offers public HTTPS domains for public URL and never for local URL", () => {
     const loc = {
       protocol: "https:",
-      hostname: "silo.example.com",
-      origin: "https://silo.example.com",
+      hostname: "prairie.example.com",
+      origin: "https://prairie.example.com",
     };
-    expect(publicOrigin(loc)).toBe("https://silo.example.com");
+    expect(publicOrigin(loc)).toBe("https://prairie.example.com");
     expect(localOrigin(loc)).toBeNull();
   });
 

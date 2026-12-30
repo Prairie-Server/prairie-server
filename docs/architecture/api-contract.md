@@ -1434,7 +1434,7 @@ target move.
 Every committed v2 fixture is treated as public. Fixtures come from deterministic synthetic
 builders, never a live server, database export, diagnostic report, or production response capture.
 They use fictional identities, media, IDs, credentials, and tokens; relative URLs where allowed;
-and reserved origins such as `https://silo.example.test` when an absolute URL is required. They do
+and reserved origins such as `https://prairie.example.test` when an absolute URL is required. They do
 not contain real filesystem paths, hostnames, IP addresses, account data, library contents, signed
 URLs, or secrets. CI applies the existing local-path check plus a bounded fixture secret/path scan,
 and the owning section PR reviews the generated examples without a separate privacy process.

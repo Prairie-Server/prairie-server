@@ -56,7 +56,7 @@ func lastSignInProviderFixture(t *testing.T) (*pgxpool.Pool, int, func(key, valu
 			t.Fatal(err)
 		}
 	}
-	set(config.ServerPublicURLSettingKey, "https://silo.example.test")
+	set(config.ServerPublicURLSettingKey, "https://prairie.example.test")
 	set(config.AuthLocalPasswordLoginSettingKey, "false")
 
 	var id int

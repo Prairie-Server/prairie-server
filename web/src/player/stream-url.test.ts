@@ -29,9 +29,9 @@ it.each([
   ],
   ["/api/v1", "/api/v1/stream/session?st=opaque", "/api/v2/stream/session?st=opaque&token=access"],
   [
-    "https://silo.example.test/base/api/v1",
+    "https://prairie.example.test/base/api/v1",
     "/api/v2/playback/transcode/session/master.m3u8?st=opaque",
-    "https://silo.example.test/base/api/v2/playback/transcode/session/master.m3u8?st=opaque&token=access",
+    "https://prairie.example.test/base/api/v2/playback/transcode/session/master.m3u8?st=opaque&token=access",
   ],
   ["/api/v1", "/stream/session", "/api/v2/stream/session?token=access"],
   // A grant in the path authorizes the whole playlist; the server would echo an
@@ -42,9 +42,9 @@ it.each([
     "/api/v2/playback/transcode/session/st/opaque/master.m3u8",
   ],
   [
-    "https://silo.example.test/base/api/v1",
+    "https://prairie.example.test/base/api/v1",
     "/api/v2/playback/transcode/session/st/opaque/master.m3u8?tm=gen1",
-    "https://silo.example.test/base/api/v2/playback/transcode/session/st/opaque/master.m3u8?tm=gen1",
+    "https://prairie.example.test/base/api/v2/playback/transcode/session/st/opaque/master.m3u8?tm=gen1",
   ],
   [
     "/api/v1",
@@ -66,7 +66,7 @@ it.each([
     "https://proxy.example.test/stream/transcode/opaque/master.m3u8",
   ],
   [
-    "https://silo.example.test/base/api/v1",
+    "https://prairie.example.test/base/api/v1",
     "http://node.example.test:8097/stream/remux/opaque",
     "http://node.example.test:8097/stream/remux/opaque",
   ],
@@ -74,7 +74,7 @@ it.each([
   expect(buildPlayerStreamUrl(base, path, "access")).toBe(expected);
 });
 
-it.each(["/api/v1", "/api/v2", "https://silo.example.test/base/api/v1"])(
+it.each(["/api/v1", "/api/v2", "https://prairie.example.test/base/api/v1"])(
   "projects realtime subtitle paths without changing signed query bytes from %s",
   (base) => {
     const root = base.replace(/\/api\/v[12]$/, "");

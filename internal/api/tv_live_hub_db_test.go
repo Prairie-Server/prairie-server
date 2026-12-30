@@ -142,7 +142,7 @@ func newLiveRouteWith(t *testing.T, enabled, peers bool, more ...liveTVPart) *li
 		t.Fatal(err)
 	}
 	server := serveLiveTestAPI(t, Dependencies{Config: cfg, DB: pool, SecretCipher: cipher,
-		ClientIPResolver: clientip.NewResolver(nil), NodeID: "live-route-test", PublicURL: "https://silo.example.test",
+		ClientIPResolver: clientip.NewResolver(nil), NodeID: "live-route-test", PublicURL: "https://prairie.example.test",
 		UserStoreProvider: pgstore.NewPostgresProvider(pool), SessionMgr: f.playback, EventsHub: events}, peers)
 	f.url = server.URL
 	return f
