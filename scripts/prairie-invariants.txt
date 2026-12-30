@@ -20,8 +20,8 @@ internal/api/middleware/viewer_access.go	1	IsStreamTokenAuthorized	viewer access
 # --- Live TV server surface.
 internal/config/config.go	1	LiveTVConfig	config LiveTV block (dropped by the 2026-09-29 sync, #198)
 internal/jellycompat/router.go	2	\.SetLiveTV\(	Jellyfin-compat live TV wiring (dropped by the 2026-09-29 sync, #198)
-internal/livetv/stream_plan.go	1	func PlanLiveStream	per-client copy/encode decision for live sessions
-internal/livetv/gracenote/client.go	1	zpmc\.tmsimg\.com	emby.tmsimg.com is NXDOMAIN (#182)
+internal/livetvlegacy/stream_plan.go	1	func PlanLiveStream	per-client copy/encode decision for live sessions
+internal/livetvlegacy/gracenote/client.go	1	zpmc\.tmsimg\.com	emby.tmsimg.com is NXDOMAIN (#182)
 
 # --- Live TV web wiring (dropped by #174/#175, restored #205).
 web/src/App.tsx	1	/livetv	Live TV route
