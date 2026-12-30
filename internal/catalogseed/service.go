@@ -873,8 +873,8 @@ func fileTracksJSON(file FileRecord) (video, audio, subtitles, external []byte) 
 	video, _ = json.Marshal(file.VideoTracks)
 	audio, _ = json.Marshal(file.AudioTracks)
 	// Match the scanner's storage format without changing the exported bundle.
-	subtitles, _ = jsonv2.Marshal(file.SubtitleTracks, json.DefaultOptionsV1(), jsonv2.OmitZeroStructFields(true))
-	external, _ = jsonv2.Marshal(file.ExternalSubtitles, json.DefaultOptionsV1(), jsonv2.OmitZeroStructFields(true))
+	subtitles, _ = jsonv2.Marshal(file.SubtitleTracks, json.DefaultOptionsV1(), jsonv2.OmitZeroStructFields(true))   //nolint:errchkjson // plain strings, integers and booleans cannot fail
+	external, _ = jsonv2.Marshal(file.ExternalSubtitles, json.DefaultOptionsV1(), jsonv2.OmitZeroStructFields(true)) //nolint:errchkjson // plain strings, integers and booleans cannot fail
 	return video, audio, subtitles, external
 }
 

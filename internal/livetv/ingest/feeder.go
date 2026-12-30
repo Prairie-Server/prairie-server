@@ -267,7 +267,7 @@ func (r *feedRun) streamed(stream livetv.Stream, version time.Time) (done bool, 
 		r.pacing.recovered(target)
 	}
 	if ctx.Err() != nil {
-		return true, nil //nolint:nilerr // a context that ended ends the feed without an error
+		return true, nil // a context that ended ends the feed without an error
 	}
 	if !errors.Is(err, errDropped) {
 		// The writer refused: the hub is done with this feed.
