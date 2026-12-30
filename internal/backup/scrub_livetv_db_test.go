@@ -19,10 +19,10 @@ func TestScrubClearsLiveTVAddressesAndLoginsDB(t *testing.T) {
 	defer func() { _ = tx.Rollback(ctx) }()
 	for _, sql := range []string{
 		`DELETE FROM livetv_channels`, `DELETE FROM livetv_tuners`, `DELETE FROM livetv_guide_sources`,
-		`INSERT INTO livetv_guide_sources (id, type, display_name, enabled, config_json)
-			VALUES ('g', 'schedulesdirect', 'Guide', true, '{"username": "u", "password_sha1": "p"}')`,
-		`INSERT INTO livetv_tuners (id, type, device_id, discover_url, base_url)
-			VALUES ('t', 'hdhomerun', 'dev', 'http://tuner/discover.json', 'http://tuner')`,
+		`INSERT INTO livetv_guide_sources (id, type, display_name, enabled, last_error, config_json)
+			VALUES ('g', 'schedulesdirect', 'Guide', true, 'Get "http://guide/x?key=k"', '{"username": "u", "password_sha1": "p"}')`,
+		`INSERT INTO livetv_tuners (id, type, device_id, discover_url, base_url, last_error)
+			VALUES ('t', 'hdhomerun', 'dev', 'http://tuner/discover.json', 'http://tuner', 'get http://tuner/lineup.json')`,
 		`INSERT INTO livetv_channels (id, tuner_id, number, stream_url)
 			VALUES ('c1', 't', '1.1', 'http://tuner/1'), ('c2', 't', '1.2', 'http://tuner/2')`,
 	} {
@@ -40,16 +40,16 @@ func TestScrubClearsLiveTVAddressesAndLoginsDB(t *testing.T) {
 		}
 	}
 	var got string
-	if err := tx.QueryRow(ctx, `SELECT concat_ws('|', g.config_json, g.enabled, t.device_id, t.discover_url, t.base_url,
+	if err := tx.QueryRow(ctx, `SELECT concat_ws('|', g.config_json, g.enabled, t.device_id, t.discover_url, t.base_url, g.last_error, t.last_error,
 			(SELECT string_agg(id || '=' || stream_url, ',' ORDER BY id) FROM livetv_channels))
 		FROM livetv_guide_sources g, livetv_tuners t`).Scan(&got); err != nil {
 		t.Fatal(err)
 	}
-	if want := "{}|f|dev|||c1=,c2="; got != want {
+	if want := "{}|f|dev|||||c1=,c2="; got != want {
 		t.Errorf("after the restore: %s, want %s", got, want)
 	}
 	slices.Sort(result.Cleared)
-	want := []string{"2 Live TV channel addresses (scan their tuners)", "Live TV guide source g 'Guide'", "Live TV tuner t 'dev'"}
+	want := []string{"2 Live TV channel addresses (add their tuners again)", "Live TV guide source g 'Guide'", "Live TV tuner t 'dev'"}
 	if !slices.Equal(result.Cleared, want) {
 		t.Errorf("reported cleared %q, want %q", result.Cleared, want)
 	}
