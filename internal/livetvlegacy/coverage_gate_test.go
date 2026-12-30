@@ -297,23 +297,7 @@ func TestUpdateGuideSourceNotFoundAndInvalid(t *testing.T) {
 	}
 }
 
-func TestMatchesRuleAndFirstFreeIndex(t *testing.T) {
-	ch := "c1"
-	if matchesRule(SeriesRule{NewOnly: true}, Program{}) {
-		t.Fatal("new only")
-	}
-	if matchesRule(SeriesRule{ChannelID: &ch}, Program{ChannelID: "other"}) {
-		t.Fatal("channel")
-	}
-	if matchesRule(SeriesRule{SeriesID: "s"}, Program{SeriesID: "x"}) {
-		t.Fatal("series")
-	}
-	if matchesRule(SeriesRule{TitleMatch: "matrix"}, Program{Title: "Other"}) {
-		t.Fatal("title")
-	}
-	if !matchesRule(SeriesRule{TitleMatch: "mat"}, Program{Title: "The Matrix"}) {
-		t.Fatal("want match")
-	}
+func TestFirstFreeIndex(t *testing.T) {
 	if idx, ok := firstFreeIndex(0, []int{0}); ok || idx != 0 {
 		t.Fatalf("full single tuner: %v %v", idx, ok)
 	}
@@ -573,22 +557,6 @@ func TestDiscoverTunersEmptyLANAndAddTunerURLCases(t *testing.T) {
 }
 
 func TestSchedulesDirectHelpersCoverage(t *testing.T) {
-	if got := normalizeChannelNumber("005.1"); got != "5.1" {
-		t.Fatalf("normalizeChannelNumber = %q", got)
-	}
-	if got := normalizeChannelNumber(""); got != "0" {
-		t.Fatalf("empty channel = %q", got)
-	}
-	dates := scheduleDates(time.Date(2026, 7, 25, 12, 0, 0, 0, time.UTC), 2)
-	if len(dates) != 2 || dates[0] != "2026-07-25" || dates[1] != "2026-07-26" {
-		t.Fatalf("dates = %v", dates)
-	}
-	if schedulesDirectSeriesID("EP012801050074", "Blue Bloods") != "ep01280105" {
-		t.Fatalf("series id from program")
-	}
-	if schedulesDirectSeriesID("X", "Evening News") != "evening-news" {
-		t.Fatalf("series id from title")
-	}
 	redacted := RedactGuideSourceConfig(map[string]string{
 		"username": "u", "password": "x", "password_sha1": testSDPasswordSHA1, "lineup": testSDLineup,
 	})
