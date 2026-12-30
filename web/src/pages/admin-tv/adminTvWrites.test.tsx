@@ -177,8 +177,12 @@ it("checks only the selected profile and protects its unsaved TV permissions on 
   // The removal cannot be saved: closing asks about it before it is lost.
   fireEvent.click(remove);
   expect(await screen.findByText("Try later.")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Close" }));
-  expect(await screen.findByRole("alertdialog")).toBeVisible();
+  // Close does nothing while a save is pending, which ends just after the error shows.
+  await waitFor(() => {
+    const close = screen.queryByRole("button", { name: "Close" });
+    if (close) fireEvent.click(close);
+    expect(screen.getByRole("alertdialog")).toBeVisible();
+  });
   expect(onClose).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   fails = false;
