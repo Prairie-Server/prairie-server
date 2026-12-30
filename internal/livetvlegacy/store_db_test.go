@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/prairie-server/prairie-server/internal/dvr"
 )
 
 // livetvTestStore returns a store on a private copy of the livetv tables.
@@ -110,7 +111,7 @@ func TestEncryptedChannelStoreDB(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := pairs[recordingPairKey("keep", "rule")]; !ok || len(pairs) != 1 {
+	if _, ok := pairs[dvr.PairKey("keep", "rule")]; !ok || len(pairs) != 1 {
 		t.Fatalf("pairs = %v, want only the recording that failed for another reason", pairs)
 	}
 }

@@ -7,29 +7,29 @@ import (
 	"log/slog"
 	"net/http"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/dvr"
 	"github.com/prairie-server/prairie-server/internal/livetvlegacy/gracenote"
 	"github.com/prairie-server/prairie-server/internal/livetvlegacy/hdhomerun"
 	"github.com/prairie-server/prairie-server/internal/livetvlegacy/schedulesdirect"
 )
 
 var (
-	ErrNotFound           = errors.New("livetv: not found")
-	ErrInvalidArgument    = errors.New("livetv: invalid argument")
+	ErrNotFound           = dvr.ErrNotFound
+	ErrInvalidArgument    = dvr.ErrInvalidArgument
 	ErrLimitExceeded      = errors.New("livetv: limit exceeded")
 	ErrNoTuner            = errors.New("livetv: no tuner available")
 	ErrTunerIndexConflict = errors.New("livetv: tuner index conflict")
 	ErrNotImplemented     = errors.New("livetv: not implemented")
 	// ErrChannelEncrypted means the broadcaster protects the channel with DRM,
 	// so no tuner will hand Prairie a stream for it.
-	ErrChannelEncrypted = errors.New("livetv: this channel is encrypted and can't be watched or recorded")
-	ErrNotConfigured    = errors.New("livetv service not configured")
+	ErrChannelEncrypted = dvr.ErrChannelEncrypted
+	ErrNotConfigured    = dvr.ErrNotConfigured
 )
 
 type HDHomeRunClient interface {
@@ -192,11 +192,6 @@ func (s *Service) SetGracenoteClient(client GracenoteClient) {
 
 func (s *Service) SetPlaybackBridge(bridge PlaybackBridge) {
 	s.playbackBridge = bridge
-}
-
-// SetRecorder attaches the FFmpeg DVR recorder used by ProcessRecordings.
-func (s *Service) SetRecorder(recorder *Recorder) {
-	s.recorder = recorder
 }
 
 // SetArtworkCache attaches the lazy Live TV WebP/AVIF artwork cache.
@@ -793,368 +788,6 @@ func (s *Service) ListXMLSyncLineups(ctx context.Context, req XMLSyncLineupsRequ
 	return gracenote.FlattenProviders(providers), nil
 }
 
-func (s *Service) syncSchedulesDirect(ctx context.Context, source *GuideSource) error {
-	if s.sd == nil {
-		return ErrNotConfigured
-	}
-	username := strings.TrimSpace(source.Config["username"])
-	passwordSHA1 := strings.TrimSpace(source.Config["password_sha1"])
-	lineupID := strings.TrimSpace(source.Config["lineup"])
-	if username == "" || passwordSHA1 == "" || lineupID == "" {
-		return fmt.Errorf("%w: schedules direct username, password_sha1, and lineup are required", ErrInvalidArgument)
-	}
-	days := DefaultSchedulesDirectDays
-	if raw := strings.TrimSpace(source.Config["days"]); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil && n > 0 && n <= 21 {
-			days = n
-		}
-	}
-
-	token, err := s.sd.Token(ctx, username, passwordSHA1)
-	if err != nil {
-		return wrapSchedulesDirectErr(err)
-	}
-	if err := s.sd.AddLineup(ctx, token, lineupID); err != nil {
-		return wrapSchedulesDirectErr(err)
-	}
-	detail, err := s.sd.Lineup(ctx, token, lineupID)
-	if err != nil {
-		return wrapSchedulesDirectErr(err)
-	}
-
-	channels, err := s.store.ListChannels(ctx, "")
-	if err != nil {
-		return err
-	}
-	stationByChannelID, err := s.mapChannelsToStations(ctx, channels, detail)
-	if err != nil {
-		return err
-	}
-	if len(stationByChannelID) == 0 {
-		return fmt.Errorf("%w: no channels mapped to Schedules Direct stations; set guide station IDs or match channel numbers/callsigns", ErrInvalidArgument)
-	}
-
-	stationIDs := uniqueStrings(valuesOf(stationByChannelID))
-	dates := scheduleDates(s.now(), days)
-	reqs := make([]schedulesdirect.ScheduleRequest, 0, len(stationIDs))
-	for _, stationID := range stationIDs {
-		reqs = append(reqs, schedulesdirect.ScheduleRequest{StationID: stationID, Date: dates})
-	}
-	schedules, err := s.sd.Schedules(ctx, token, reqs)
-	if err != nil {
-		return wrapSchedulesDirectErr(err)
-	}
-
-	programIDs := make([]string, 0)
-	seenProgram := map[string]bool{}
-	for _, sched := range schedules {
-		if sched.Code != 0 {
-			continue
-		}
-		for _, p := range sched.Programs {
-			id := strings.TrimSpace(p.ProgramID)
-			if id == "" || seenProgram[id] {
-				continue
-			}
-			seenProgram[id] = true
-			programIDs = append(programIDs, id)
-		}
-	}
-	byProgramID := map[string]schedulesdirect.ProgramDetail{}
-	if len(programIDs) > 0 {
-		programDetails, err := s.sd.Programs(ctx, token, programIDs)
-		if err != nil {
-			return wrapSchedulesDirectErr(err)
-		}
-		for _, p := range programDetails {
-			byProgramID[p.ProgramID] = p
-		}
-	}
-
-	channelByStation := map[string]string{}
-	for channelID, stationID := range stationByChannelID {
-		channelByStation[stationID] = channelID
-	}
-
-	programs := make([]Program, 0)
-	for _, sched := range schedules {
-		if sched.Code != 0 {
-			continue
-		}
-		channelID := channelByStation[sched.StationID]
-		if channelID == "" {
-			continue
-		}
-		for _, airing := range sched.Programs {
-			start, err := time.Parse(time.RFC3339, airing.AirDateTime)
-			if err != nil {
-				continue
-			}
-			if airing.Duration <= 0 {
-				continue
-			}
-			stop := start.Add(time.Duration(airing.Duration) * time.Second)
-			detail := byProgramID[airing.ProgramID]
-			title := detail.Title()
-			if title == "" {
-				title = airing.ProgramID
-			}
-			season, episode := detail.SeasonEpisode()
-			isNew := airing.New != nil && *airing.New
-			isLive := airing.Live != nil && *airing.Live
-			programs = append(programs, Program{
-				ChannelID:   channelID,
-				SourceID:    source.ID,
-				SeriesID:    schedulesDirectSeriesID(airing.ProgramID, title),
-				ExternalID:  airing.ProgramID + ":" + start.UTC().Format(time.RFC3339),
-				Start:       start.UTC(),
-				Stop:        stop.UTC(),
-				Title:       title,
-				Subtitle:    strings.TrimSpace(detail.EpisodeTitle150),
-				Description: detail.Description(),
-				Season:      season,
-				Episode:     episode,
-				Genres:      nonNilStringSlice(detail.Genres),
-				IsNew:       isNew,
-				IsLive:      isLive,
-			})
-		}
-	}
-	if err := s.store.UpsertPrograms(ctx, source.ID, programs); err != nil {
-		return err
-	}
-	return s.ApplySeriesRules(ctx)
-}
-
-func (s *Service) syncXMLSync(ctx context.Context, source *GuideSource) error {
-	if s.gn == nil {
-		return ErrNotConfigured
-	}
-	postal := strings.TrimSpace(source.Config["postalcode"])
-	lineupID := strings.TrimSpace(source.Config["lineup"])
-	if postal == "" || lineupID == "" {
-		return fmt.Errorf("%w: xml sync postalcode and lineup are required", ErrInvalidArgument)
-	}
-	country := strings.TrimSpace(source.Config["country"])
-	if country == "" {
-		country = DefaultXMLSyncCountry
-	}
-	headend := strings.TrimSpace(source.Config["headend"])
-	device := strings.TrimSpace(source.Config["device"])
-	days := DefaultXMLSyncDays
-	if raw := strings.TrimSpace(source.Config["days"]); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil && n > 0 && n <= MaxXMLSyncDays {
-			days = n
-		}
-	}
-
-	channels, err := s.store.ListChannels(ctx, "")
-	if err != nil {
-		return err
-	}
-
-	params := gracenote.GridParams{
-		Country:    country,
-		PostalCode: postal,
-		LineupID:   lineupID,
-		HeadendID:  headend,
-		Device:     device,
-	}
-
-	// Pull the first window to discover stations for channel mapping, then the rest.
-	start := s.now().UTC().Truncate(time.Hour)
-	first, err := s.gn.Grid(ctx, params, start, gracenote.DefaultGridHours)
-	if err != nil {
-		return err
-	}
-	stations := first.Channels
-	stationByChannelID, err := s.mapChannelsToXMLSyncStations(ctx, channels, stations)
-	if err != nil {
-		return err
-	}
-	if len(stationByChannelID) == 0 {
-		return fmt.Errorf("%w: no channels mapped to XML sync stations; set guide station IDs or match channel numbers/callsigns", ErrInvalidArgument)
-	}
-
-	// Persist Gracenote station logos onto channels (stable, small set) so the
-	// artwork cache can WebP/AVIF them without scanning the full EPG.
-	stationThumb := map[string]string{}
-	for _, st := range stations {
-		stationThumb[strings.TrimSpace(st.ChannelID)] = gracenote.StationLogoURL(st.Thumbnail)
-	}
-	for channelID, stationID := range stationByChannelID {
-		logo := strings.TrimSpace(stationThumb[stationID])
-		if logo == "" {
-			continue
-		}
-		logoCopy := logo
-		if _, err := s.store.UpdateChannel(ctx, channelID, ChannelPatch{LogoURL: &logoCopy}); err != nil {
-			return err
-		}
-	}
-
-	channelByStation := map[string]string{}
-	for channelID, stationID := range stationByChannelID {
-		channelByStation[stationID] = channelID
-	}
-
-	programs := make([]Program, 0)
-	appendGrid := func(grid *gracenote.GridResponse) {
-		if grid == nil {
-			return
-		}
-		for _, st := range grid.Channels {
-			channelID := channelByStation[strings.TrimSpace(st.ChannelID)]
-			if channelID == "" {
-				continue
-			}
-			for _, ev := range st.Events {
-				prog := programFromGracenoteEvent(source.ID, channelID, ev, s.gn.AssetURL)
-				if prog == nil {
-					continue
-				}
-				programs = append(programs, *prog)
-			}
-		}
-	}
-	appendGrid(first)
-
-	windows := days * (24 / gracenote.DefaultGridHours)
-	for i := 1; i < windows; i++ {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(100 * time.Millisecond):
-		}
-		windowStart := start.Add(time.Duration(i*gracenote.DefaultGridHours) * time.Hour)
-		grid, err := s.gn.Grid(ctx, params, windowStart, gracenote.DefaultGridHours)
-		if err != nil {
-			return err
-		}
-		appendGrid(grid)
-	}
-
-	if err := s.store.UpsertPrograms(ctx, source.ID, programs); err != nil {
-		return err
-	}
-	return s.ApplySeriesRules(ctx)
-}
-
-func programFromGracenoteEvent(sourceID, channelID string, ev gracenote.Event, assetURL func(string) string) *Program {
-	start, err := time.Parse(time.RFC3339, strings.TrimSpace(ev.StartTime))
-	if err != nil {
-		return nil
-	}
-	stop, err := time.Parse(time.RFC3339, strings.TrimSpace(ev.EndTime))
-	if err != nil {
-		if mins, convErr := strconv.Atoi(strings.TrimSpace(ev.Duration)); convErr == nil && mins > 0 {
-			stop = start.Add(time.Duration(mins) * time.Minute)
-		} else {
-			return nil
-		}
-	}
-	if !stop.After(start) {
-		return nil
-	}
-	title := strings.TrimSpace(ev.Program.Title)
-	if title == "" {
-		title = strings.TrimSpace(ev.Program.ID)
-	}
-	if title == "" {
-		return nil
-	}
-	externalID := strings.TrimSpace(ev.Program.ID)
-	if externalID == "" {
-		externalID = title
-	}
-	externalID += ":" + start.UTC().Format(time.RFC3339)
-
-	seriesID := strings.TrimSpace(ev.Program.SeriesID)
-	if seriesID == "" {
-		seriesID = schedulesDirectSeriesID(ev.Program.ID, title)
-	} else {
-		seriesID = strings.ToLower(seriesID)
-	}
-
-	genres := make([]string, 0, len(ev.Filter))
-	for _, g := range ev.Filter {
-		g = strings.TrimSpace(strings.TrimPrefix(g, "filter-"))
-		if g == "" {
-			continue
-		}
-		genres = append(genres, g)
-	}
-	isNew := false
-	isLive := false
-	for _, flag := range ev.Flag {
-		switch strings.ToLower(strings.TrimSpace(flag)) {
-		case "new":
-			isNew = true
-		case "live":
-			isLive = true
-		}
-	}
-
-	imageURL := ""
-	if assetURL != nil {
-		imageURL = assetURL(ev.Thumbnail)
-	}
-
-	return &Program{
-		ChannelID:   channelID,
-		SourceID:    sourceID,
-		SeriesID:    seriesID,
-		ExternalID:  externalID,
-		Start:       start.UTC(),
-		Stop:        stop.UTC(),
-		Title:       title,
-		Subtitle:    strings.TrimSpace(ev.Program.EpisodeTitle),
-		Description: strings.TrimSpace(ev.Program.ShortDesc),
-		Season:      ev.Program.Season,
-		Episode:     ev.Program.Episode,
-		Genres:      genres,
-		ImageURL:    imageURL,
-		IsNew:       isNew,
-		IsLive:      isLive,
-	}
-}
-
-func (s *Service) mapChannelsToXMLSyncStations(ctx context.Context, channels []Channel, stations []gracenote.Channel) (map[string]string, error) {
-	out := map[string]string{}
-	for _, ch := range channels {
-		stationID := resolveXMLSyncStationID(ch, stations)
-		if stationID == "" {
-			continue
-		}
-		out[ch.ID] = stationID
-		if strings.TrimSpace(ch.GuideStationID) == "" {
-			id := stationID
-			if _, err := s.store.UpdateChannel(ctx, ch.ID, ChannelPatch{GuideStationID: &id}); err != nil {
-				return nil, err
-			}
-		}
-	}
-	return out, nil
-}
-
-func (s *Service) mapChannelsToStations(ctx context.Context, channels []Channel, detail *schedulesdirect.LineupDetail) (map[string]string, error) {
-	out := map[string]string{}
-	for _, ch := range channels {
-		stationID := resolveGuideStationID(ch, detail)
-		if stationID == "" {
-			continue
-		}
-		out[ch.ID] = stationID
-		if strings.TrimSpace(ch.GuideStationID) == "" {
-			id := stationID
-			if _, err := s.store.UpdateChannel(ctx, ch.ID, ChannelPatch{GuideStationID: &id}); err != nil {
-				return nil, err
-			}
-		}
-	}
-	return out, nil
-}
-
 func (s *Service) prepareGuideSourceConfig(ctx context.Context, source *GuideSource, existing *GuideSource) error {
 	if source.Type == "" {
 		source.Type = GuideSourceSchedulesDirect
@@ -1308,27 +941,6 @@ func channelDisplayNumber(ch Channel) string {
 	return ch.Number
 }
 
-func normalizeChannelNumber(raw string) string {
-	raw = strings.TrimSpace(strings.ToLower(raw))
-	raw = strings.TrimLeft(raw, "0")
-	if raw == "" {
-		return "0"
-	}
-	return raw
-}
-
-func scheduleDates(now time.Time, days int) []string {
-	if days <= 0 {
-		days = DefaultSchedulesDirectDays
-	}
-	out := make([]string, 0, days)
-	day := now.UTC()
-	for i := 0; i < days; i++ {
-		out = append(out, day.AddDate(0, 0, i).Format("2006-01-02"))
-	}
-	return out
-}
-
 // wrapSchedulesDirectErr maps SD API business errors (auth, lineup, quota) to
 // ErrInvalidArgument so the admin UI gets a 400 + message instead of a bare 500.
 func wrapSchedulesDirectErr(err error) error {
@@ -1340,36 +952,6 @@ func wrapSchedulesDirectErr(err error) error {
 		return fmt.Errorf("%w: %s", ErrInvalidArgument, apiErr.Error())
 	}
 	return err
-}
-
-func schedulesDirectSeriesID(programID, title string) string {
-	programID = strings.TrimSpace(programID)
-	if len(programID) >= 10 && (strings.HasPrefix(programID, "EP") || strings.HasPrefix(programID, "SH") || strings.HasPrefix(programID, "MV")) {
-		return strings.ToLower(programID[:10])
-	}
-	return stableSeriesID(title)
-}
-
-func uniqueStrings(in []string) []string {
-	seen := map[string]bool{}
-	out := make([]string, 0, len(in))
-	for _, v := range in {
-		v = strings.TrimSpace(v)
-		if v == "" || seen[v] {
-			continue
-		}
-		seen[v] = true
-		out = append(out, v)
-	}
-	return out
-}
-
-func valuesOf(m map[string]string) []string {
-	out := make([]string, 0, len(m))
-	for _, v := range m {
-		out = append(out, v)
-	}
-	return out
 }
 
 func (s *Service) ListGuide(ctx context.Context, channelIDs []string, start, end time.Time) ([]Program, error) {
@@ -1684,125 +1266,6 @@ func (s *Service) ReleaseSession(ctx context.Context, id string, userID int, pro
 	return session, nil
 }
 
-func (s *Service) ListRecordings(ctx context.Context, status string, userID int, profileID string, enforceOwner bool) ([]Recording, error) {
-	if err := s.requireStore(); err != nil {
-		return nil, err
-	}
-	all, err := s.store.ListRecordings(ctx, status)
-	if err != nil || !enforceOwner {
-		return all, err
-	}
-	out := make([]Recording, 0, len(all))
-	for _, rec := range all {
-		if ownerMatches(rec.UserID, rec.ProfileID, userID, profileID) {
-			out = append(out, rec)
-		}
-	}
-	return out, nil
-}
-
-func (s *Service) ScheduleRecording(ctx context.Context, rec *Recording) (*Recording, error) {
-	if err := s.requireStore(); err != nil {
-		return nil, err
-	}
-	if rec.ProgramID != "" {
-		program, err := s.store.GetProgram(ctx, rec.ProgramID)
-		if err != nil {
-			return nil, err
-		}
-		if program == nil {
-			return nil, ErrNotFound
-		}
-		rec.ChannelID = program.ChannelID
-		rec.Start = program.Start
-		rec.Stop = program.Stop
-		rec.Title = program.Title
-	}
-	if rec.ChannelID == "" || rec.Start.IsZero() || rec.Stop.IsZero() {
-		return nil, fmt.Errorf("%w: channel_id, start, and stop are required", ErrInvalidArgument)
-	}
-	channel, err := s.store.GetChannel(ctx, rec.ChannelID)
-	if err != nil {
-		return nil, err
-	}
-	if channel != nil && channel.Encrypted {
-		return nil, ErrChannelEncrypted
-	}
-	rec.ID = ""
-	rec.Path = ""
-	rec.LibraryItemID = ""
-	rec.LastError = ""
-	rec.Status = "scheduled"
-	return s.store.CreateRecording(ctx, rec)
-}
-
-func (s *Service) CancelRecording(ctx context.Context, id string, userID int, profileID string, enforceOwner bool) (*Recording, error) {
-	if err := s.requireStore(); err != nil {
-		return nil, err
-	}
-	if enforceOwner {
-		existing, err := s.store.GetRecording(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		if existing == nil || !ownerMatches(existing.UserID, existing.ProfileID, userID, profileID) {
-			return nil, ErrNotFound
-		}
-	}
-	rec, err := s.store.CancelRecording(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	if rec == nil {
-		return nil, ErrNotFound
-	}
-	return rec, nil
-}
-
-func (s *Service) ListSeriesRules(ctx context.Context, userID int, profileID string, enforceOwner bool) ([]SeriesRule, error) {
-	if err := s.requireStore(); err != nil {
-		return nil, err
-	}
-	all, err := s.store.ListSeriesRules(ctx)
-	if err != nil || !enforceOwner {
-		return all, err
-	}
-	out := make([]SeriesRule, 0, len(all))
-	for _, rule := range all {
-		if ownerMatches(rule.UserID, rule.ProfileID, userID, profileID) {
-			out = append(out, rule)
-		}
-	}
-	return out, nil
-}
-
-func (s *Service) CreateSeriesRule(ctx context.Context, rule *SeriesRule) (*SeriesRule, error) {
-	if err := s.requireStore(); err != nil {
-		return nil, err
-	}
-	if rule.SeriesID == "" && rule.ChannelID == nil && strings.TrimSpace(rule.TitleMatch) == "" {
-		return nil, fmt.Errorf("%w: series_id, channel_id, or title_match is required", ErrInvalidArgument)
-	}
-	rule.ID = ""
-	return s.store.CreateSeriesRule(ctx, rule)
-}
-
-func (s *Service) DeleteSeriesRule(ctx context.Context, id string, userID int, profileID string, enforceOwner bool) error {
-	if err := s.requireStore(); err != nil {
-		return err
-	}
-	if enforceOwner {
-		existing, err := s.store.GetSeriesRule(ctx, id)
-		if err != nil {
-			return err
-		}
-		if existing == nil || !ownerMatches(existing.UserID, existing.ProfileID, userID, profileID) {
-			return ErrNotFound
-		}
-	}
-	return s.store.DeleteSeriesRule(ctx, id)
-}
-
 func (s *Service) GetSession(ctx context.Context, id string) (*LiveSession, error) {
 	if err := s.requireStore(); err != nil {
 		return nil, err
@@ -1856,108 +1319,7 @@ func (s *Service) ResolveSessionUpstreamURL(ctx context.Context, sessionID strin
 }
 
 func ownerMatches(ownerUser int, ownerProfile string, userID int, profileID string) bool {
-	// Unscoped legacy rows are not visible to non-admin callers (enforceOwner path).
-	if ownerUser == 0 && ownerProfile == "" {
-		return false
-	}
-	if ownerUser != 0 && ownerUser != userID {
-		return false
-	}
-	if ownerProfile != "" && profileID != "" && ownerProfile != profileID {
-		return false
-	}
-	return true
-}
-
-func (s *Service) ApplySeriesRules(ctx context.Context) error {
-	if err := s.requireStore(); err != nil {
-		return err
-	}
-	rules, err := s.store.ListSeriesRules(ctx)
-	if err != nil {
-		return err
-	}
-	programs, err := s.store.ListUpcomingPrograms(ctx, s.now().Add(14*24*time.Hour))
-	if err != nil {
-		return err
-	}
-	existingPairs, err := s.store.ListActiveRecordingPairs(ctx)
-	if err != nil {
-		return err
-	}
-	channels, err := s.store.ListChannels(ctx, "")
-	if err != nil {
-		return err
-	}
-	encrypted := map[string]bool{}
-	for _, ch := range channels {
-		encrypted[ch.ID] = ch.Encrypted
-	}
-	byChannel := map[string][]Program{}
-	for _, p := range programs {
-		byChannel[p.ChannelID] = append(byChannel[p.ChannelID], p)
-	}
-	for _, rule := range rules {
-		if !rule.Enabled {
-			continue
-		}
-		candidates := programs
-		if rule.ChannelID != nil {
-			candidates = byChannel[*rule.ChannelID]
-		}
-		for _, p := range candidates {
-			// A simulcast on an encrypted channel must not use up the rule.
-			if encrypted[p.ChannelID] || !matchesRule(rule, p) {
-				continue
-			}
-			key := recordingPairKey(p.ID, rule.ID)
-			if _, exists := existingPairs[key]; exists {
-				continue
-			}
-			_, err = s.store.CreateRecording(ctx, &Recording{
-				ProgramID:    p.ID,
-				ChannelID:    p.ChannelID,
-				SeriesRuleID: rule.ID,
-				UserID:       rule.UserID,
-				ProfileID:    rule.ProfileID,
-				Status:       "scheduled",
-				Start:        p.Start,
-				Stop:         p.Stop,
-				Title:        p.Title,
-			})
-			if err != nil {
-				return err
-			}
-			existingPairs[key] = struct{}{}
-		}
-	}
-	return nil
-}
-
-func recordingPairKey(programID, seriesRuleID string) string {
-	return programID + "\x00" + seriesRuleID
-}
-
-func (s *Service) FailDueRecordings(ctx context.Context) (int, error) {
-	if err := s.requireStore(); err != nil {
-		return 0, err
-	}
-	// Kept for tests / fallback when no recorder is attached.
-	return s.store.FailDueRecordings(ctx, s.now(), "Live TV recorder is not implemented yet")
-}
-
-// ProcessRecordings starts due recordings, finishes elapsed ones, and fails
-// orphans that never left scheduled. When no recorder is configured it falls
-// back to FailDueRecordings.
-func (s *Service) ProcessRecordings(ctx context.Context) (started, completed, failed int, err error) {
-	if err := s.requireStore(); err != nil {
-		return 0, 0, 0, err
-	}
-	if s.recorder == nil {
-		n, err := s.FailDueRecordings(ctx)
-		return 0, 0, n, err
-	}
-	return s.recorder.Process(ctx)
+	return dvr.OwnerMatches(ownerUser, ownerProfile, userID, profileID)
 }
 
 func validateGuideSource(source *GuideSource) error {
@@ -2030,24 +1392,4 @@ func firstFreeIndex(tunerCount int, active []int) (int, bool) {
 		}
 	}
 	return 0, false
-}
-
-func stableSeriesID(title string) string {
-	return strings.ToLower(strings.Join(strings.Fields(title), "-"))
-}
-
-func matchesRule(rule SeriesRule, p Program) bool {
-	if rule.NewOnly && !p.IsNew {
-		return false
-	}
-	if rule.ChannelID != nil && *rule.ChannelID != p.ChannelID {
-		return false
-	}
-	if rule.SeriesID != "" && rule.SeriesID != p.SeriesID {
-		return false
-	}
-	if rule.TitleMatch != "" && !strings.Contains(strings.ToLower(p.Title), strings.ToLower(rule.TitleMatch)) {
-		return false
-	}
-	return true
 }

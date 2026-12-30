@@ -254,12 +254,6 @@ func TestSchedulesDirectCoverageBranches(t *testing.T) {
 		if RedactGuideSourceConfig(nil) == nil {
 			t.Fatal("nil redact")
 		}
-		if scheduleDates(time.Now().UTC(), 0)[0] == "" {
-			t.Fatal("default days")
-		}
-		if len(uniqueStrings([]string{"", "a", "a", "b"})) != 2 {
-			t.Fatal("uniqueStrings")
-		}
 		override := " 12.3 "
 		if channelDisplayNumber(Channel{Number: "1", NumberOverride: &override}) != " 12.3 " {
 			t.Fatal("override number")

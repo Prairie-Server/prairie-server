@@ -1,4 +1,4 @@
-package livetvlegacy
+package guidegen
 
 import (
 	"strings"
@@ -9,16 +9,16 @@ import (
 
 // resolveGuideStationID picks a Schedules Direct station for an HDHomeRun-style
 // channel (number like "2.1", callsign like "KDTN-DT") using the lineup map.
-// Existing GuideStationID values are treated as user overrides.
+// An existing StationID values are treated as user overrides.
 func resolveGuideStationID(ch Channel, detail *schedulesdirect.LineupDetail) string {
-	if id := strings.TrimSpace(ch.GuideStationID); id != "" {
+	if id := strings.TrimSpace(ch.StationID); id != "" {
 		return id
 	}
 	if detail == nil {
 		return ""
 	}
 
-	displayNum := normalizeChannelNumber(channelDisplayNumber(ch))
+	displayNum := normalizeChannelNumber(ch.Number)
 	stationByNumber := map[string]string{}
 	entriesByMajor := map[string][]schedulesdirect.LineupMapEntry{}
 	for _, m := range detail.Map {
