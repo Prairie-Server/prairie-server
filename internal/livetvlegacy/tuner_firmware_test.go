@@ -83,7 +83,7 @@ func (f *firmwareFixture) waitUntilIdle(t *testing.T) {
 		if f.idle() {
 			return
 		}
-		time.Sleep(time.Millisecond) //nolint:forbidigo // the poll interval; the wait is on the tuner gate, which the update releases when it ends
+		time.Sleep(time.Millisecond)
 	}
 	t.Fatal("firmware update never finished")
 }
