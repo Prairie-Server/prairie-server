@@ -15,6 +15,8 @@
   ],
   "prConcurrentLimit": 5,
   "prHourlyLimit": 3,
+  "platformAutomerge": false,
+  "automergeStrategy": "squash",
   "dependencyDashboardTitle": "Dependency Dashboard",
   "separateMajorMinor": true,
   "vulnerabilityAlerts": {
@@ -78,6 +80,44 @@
         "major"
       ],
       "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Renovate merges non-major updates itself once every check on the PR has passed. A repository without PR checks never automerges.",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest",
+        "lockFileMaintenance"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "shunpike and its patched quic-go and tailscale forks move together by hand: go.mod's replace lines must match the ones in the pinned shunpike release. The -shunpike.N suffix reads as a prerelease, so Renovate would otherwise offer the unpatched tag as an upgrade.",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "github.com/darthShadow/**",
+        "github.com/quic-go/quic-go",
+        "tailscale.com"
+      ],
+      "groupName": "shunpike",
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Only offer patched releases of the shunpike forks",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "github.com/darthShadow/quic-go",
+        "github.com/darthShadow/tailscale"
+      ],
+      "allowedVersions": "/-shunpike\\.\\d+$/",
+      "ignoreUnstable": false
     }
   ]
 }
