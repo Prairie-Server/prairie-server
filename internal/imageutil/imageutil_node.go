@@ -5,7 +5,10 @@
 
 package imageutil
 
-import "errors"
+import (
+	"context"
+	"errors"
+)
 
 // errNodeBuild is what every processing function returns in a node build.
 var errNodeBuild = errors.New("imageutil: image processing is not part of a transcode node build")
@@ -24,6 +27,11 @@ func GenerateVariants([]byte, []int) (*VariantResult, error) { return nil, errNo
 
 // GenerateVariantsWithThumbhash fails in a node build.
 func GenerateVariantsWithThumbhash([]byte, []int) (*VariantResult, string, error) {
+	return nil, "", errNodeBuild
+}
+
+// GenerateVariantsOnThread fails in a node build.
+func GenerateVariantsOnThread([]byte, []int) (*VariantResult, string, error) {
 	return nil, "", errNodeBuild
 }
 
@@ -71,3 +79,21 @@ func GenerateWebPVariants([]byte, []int) (*VariantResult, error) { return nil, e
 
 // GenerateAVIFSiblings fails in a node build.
 func GenerateAVIFSiblings([]byte, []int) (*VariantResult, error) { return nil, errNodeBuild }
+
+// Reservation has no use in a node build.
+type Reservation struct{}
+
+// Reserve fails in a node build.
+func Reserve(context.Context, []byte) (*Reservation, error) { return nil, errNodeBuild }
+
+// Release does nothing in a node build.
+func (*Reservation) Release() {}
+
+// EncodeWebPLadder fails in a node build.
+func (*Reservation) EncodeWebPLadder([]int) ([][]byte, error) { return nil, errNodeBuild }
+
+// ProcessingAvailable is false in a node build: it processes no image.
+const ProcessingAvailable = false
+
+// Size fails in a node build.
+func Size([]byte) (width, height int, err error) { return 0, 0, errNodeBuild }

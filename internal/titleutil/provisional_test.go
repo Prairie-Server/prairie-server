@@ -34,3 +34,31 @@ func TestIsNumberedEpisodeTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestIsNumberedSeasonTitle(t *testing.T) {
+	cases := []struct {
+		title string
+		n     int
+		want  bool
+	}{
+		{"Season 2", 2, true},
+		{"  season 2 ", 2, true},
+		{"Season 3", 2, false},
+		{"Staffel 2", 2, true},
+		{"第2季", 2, true},
+		{"第 2 季", 2, true},
+		{"シーズン2", 2, true},
+		{"시즌 2", 2, true},
+		{"2. évad", 2, true},
+		{"2 évad", 2, false},
+		{"2. évad", 3, false},
+		{"The Reckoning", 2, false},
+		{"Season Two Extra", 2, false},
+		{"", 1, false},
+	}
+	for _, c := range cases {
+		if got := IsNumberedSeasonTitle(c.title, c.n); got != c.want {
+			t.Errorf("IsNumberedSeasonTitle(%q, %d) = %v, want %v", c.title, c.n, got, c.want)
+		}
+	}
+}

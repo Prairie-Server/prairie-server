@@ -17,6 +17,11 @@ overrides:
   undici@<7.30.1: 7.30.5
   vite@>=6.0.0 <6.4.6: 6.4.6
 
+patchedDependencies:
+  mediabunny@1.62.1:
+    hash: 4b3c1f80afda42c232a7df6ec2e8a9f1e0f8032ae16c835cab5f06ffd4733a7e
+    path: patches/mediabunny@1.62.1.patch
+
 importers:
 
   .:
@@ -113,7 +118,7 @@ importers:
         version: 0.576.0(react@19.3.1)
       mediabunny:
         specifier: 1.62.1
-        version: 1.62.1
+        version: 1.62.1(patch_hash=4b3c1f80afda42c232a7df6ec2e8a9f1e0f8032ae16c835cab5f06ffd4733a7e)
       mpegts.js:
         specifier: ^1.8.0
         version: 1.8.2
@@ -271,8 +276,8 @@ packages:
     resolution: {integrity: sha512-NX8UhmsppfWGTOgqJBs5XF4NopcF8/7kKvFm+1DieVDt+58Jg/rzHkERYvnipkQ/CaYuDlMOY0XpHLQuiAIRPw==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/generator@7.29.20':
-    resolution: {integrity: sha512-CP+d9PAZ0DAhU0XitSac0Nv8867k1NdTyR1z/YLha+kKLpW+E7NPciCK4nvV7H7rebRxpiWPoawM6FFT/61Buw==}
+  '@babel/generator@7.29.21':
+    resolution: {integrity: sha512-XTvECOgxeSxxAn7QIbxC9yVz/FfQ1V3OTu/KXvPMT3oueG3BOHToGVlvRRt2FYV+dXiecxQ5Cc+MbcbQ8QKaBw==}
     engines: {node: '>=6.9.0'}
 
   '@babel/helper-compilation-targets@7.29.17':
@@ -297,16 +302,8 @@ packages:
     resolution: {integrity: sha512-pdztM6tDPJu52CYy07frAD1XpDAvndtxPhPyehcarNv5Pyq5hutWmTVXd0XIPaI749vUIJ+vxG6KYWoVExn+lg==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/helper-string-parser@7.27.1':
-    resolution: {integrity: sha512-qMlSxKbpRlAridDExk92nSobyDdpPijUq2DW6oDnUqd0iOGxmQjyqhMIihI9+zv4LPyZdRje2cavWPbCbWm3eA==}
-    engines: {node: '>=6.9.0'}
-
   '@babel/helper-string-parser@7.29.20':
     resolution: {integrity: sha512-sPRQqeKNPZPktD7DhGmytVyH0Ay2SSAMww5db18ElaHSYjeQAJU6sDteBQSNRK9lJyOMPReVD5AzsFDAE2vhew==}
-    engines: {node: '>=6.9.0'}
-
-  '@babel/helper-validator-identifier@7.28.5':
-    resolution: {integrity: sha512-qSs4ifwzKJSV39ucNjsvc6WVHs6b7S03sOh2OcHF9UHfVPqWWALUsNUVzhSBiItjRZoLHx7nIarVjqKVusUZ1Q==}
     engines: {node: '>=6.9.0'}
 
   '@babel/helper-validator-identifier@7.29.20':
@@ -328,6 +325,11 @@ packages:
 
   '@babel/parser@7.29.20':
     resolution: {integrity: sha512-hp/uLQa2Si2A8J2gOh0q6rWHuJq3krhqPS9NiTUKj4VNZrnvNd+Dicy+Ot0uJTVKc63XLZnny0Rg9KdUZLvHKQ==}
+    engines: {node: '>=6.0.0'}
+    hasBin: true
+
+  '@babel/parser@7.29.21':
+    resolution: {integrity: sha512-PBD4t1z/yythmTKxpfqMBzoILri96GfWiGk/oB9N6D9dRdX+8MRgv7SWuS2JKGMgqzPv8OmCRjQndxa0y9km7Q==}
     engines: {node: '>=6.0.0'}
     hasBin: true
 
@@ -353,10 +355,6 @@ packages:
 
   '@babel/traverse@7.29.20':
     resolution: {integrity: sha512-yJWBUn9KwtMmRXwyAd0fSntKcxke1Mre5zP58Img03DpZnp1Rz/w4OFAn0y/7Jz3EaaonB8ENwe68URV8d8Rhg==}
-    engines: {node: '>=6.9.0'}
-
-  '@babel/types@7.29.0':
-    resolution: {integrity: sha512-LwdZHpScM4Qz8Xw2iKSzS+cfglZzJGvofQICy7W7v4caru4EaAmyUuO6BGrbyQ2mYV11W0U8j5mBhd14dd3B0A==}
     engines: {node: '>=6.9.0'}
 
   '@babel/types@7.29.20':
@@ -3591,7 +3589,7 @@ snapshots:
   '@babel/core@7.29.19':
     dependencies:
       '@babel/code-frame': 7.29.20
-      '@babel/generator': 7.29.20
+      '@babel/generator': 7.29.21
       '@babel/helper-compilation-targets': 7.29.17
       '@babel/helper-module-transforms': 7.29.20(@babel/core@7.29.19)
       '@babel/helpers': 7.29.20
@@ -3608,9 +3606,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@babel/generator@7.29.20':
+  '@babel/generator@7.29.21':
     dependencies:
-      '@babel/parser': 7.29.20
+      '@babel/parser': 7.29.21
       '@babel/types': 7.29.20
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
@@ -3644,11 +3642,7 @@ snapshots:
 
   '@babel/helper-plugin-utils@7.29.17': {}
 
-  '@babel/helper-string-parser@7.27.1': {}
-
   '@babel/helper-string-parser@7.29.20': {}
-
-  '@babel/helper-validator-identifier@7.28.5': {}
 
   '@babel/helper-validator-identifier@7.29.20': {}
 
@@ -3661,9 +3655,13 @@ snapshots:
 
   '@babel/parser@7.29.0':
     dependencies:
-      '@babel/types': 7.29.0
+      '@babel/types': 7.29.20
 
   '@babel/parser@7.29.20':
+    dependencies:
+      '@babel/types': 7.29.20
+
+  '@babel/parser@7.29.21':
     dependencies:
       '@babel/types': 7.29.20
 
@@ -3688,7 +3686,7 @@ snapshots:
   '@babel/traverse@7.29.20':
     dependencies:
       '@babel/code-frame': 7.29.20
-      '@babel/generator': 7.29.20
+      '@babel/generator': 7.29.21
       '@babel/helper-globals': 7.29.17
       '@babel/parser': 7.29.20
       '@babel/template': 7.29.17
@@ -3696,11 +3694,6 @@ snapshots:
       debug: 4.4.3(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
-
-  '@babel/types@7.29.0':
-    dependencies:
-      '@babel/helper-string-parser': 7.27.1
-      '@babel/helper-validator-identifier': 7.28.5
 
   '@babel/types@7.29.20':
     dependencies:
@@ -6124,7 +6117,7 @@ snapshots:
 
   mdn-data@2.27.1: {}
 
-  mediabunny@1.62.1:
+  mediabunny@1.62.1(patch_hash=4b3c1f80afda42c232a7df6ec2e8a9f1e0f8032ae16c835cab5f06ffd4733a7e):
     dependencies:
       '@types/dom-mediacapture-transform': 0.1.12
       '@types/dom-webcodecs': 0.1.13

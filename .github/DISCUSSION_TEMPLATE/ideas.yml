@@ -6,7 +6,7 @@ body:
 
         Maintainers turn ideas they plan to build into issues. An idea here is not a commitment, and a pull request for a feature needs an issue a maintainer has labeled `accepted`.
 
-        Prairie will not accept Live TV, OTA/DVB tuners, IPTV, EPG/XMLTV guides, DVR, or `.strm` remote-stream files; [Project non-goals](https://github.com/prairie-server/prairie-server/blob/main/docs/non-goals.md) explains why. Ideas that only concern one app belong in that app's Ideas: [Apple](https://github.com/Prairie-Server/silo-apple/discussions/categories/ideas), [Android](https://github.com/Prairie-Server/silo-android/discussions/categories/ideas), or [Roku](https://github.com/Prairie-Server/prairie-roku/discussions/categories/ideas).
+        Prairie supports scheduled channels, network tuners, administrator playlists and XMLTV guides. [Project non-goals](https://github.com/prairie-server/prairie-server/blob/main/docs/non-goals.md) explains the limits on recording, provider portals and `.strm` files. Ideas that only concern one app belong in that app's Ideas: [Apple](https://github.com/Prairie-Server/silo-apple/discussions/categories/ideas), [Android](https://github.com/Prairie-Server/silo-android/discussions/categories/ideas), or [Roku](https://github.com/Prairie-Server/prairie-roku/discussions/categories/ideas).
   - type: textarea
     id: problem
     attributes:

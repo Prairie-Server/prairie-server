@@ -17,7 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/prairie-server/prairie-server/internal/config"
-	"github.com/prairie-server/prairie-server/internal/livetv"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
 )
 
 type livetvTestStore struct {
@@ -61,7 +61,7 @@ func (s *livetvTestStore) CreateTuner(context.Context, *livetv.Tuner) (*livetv.T
 	return nil, errors.New("not implemented")
 }
 func (s *livetvTestStore) UpdateTuner(context.Context, *livetv.Tuner) error { return nil }
-func (s *livetvTestStore) DeleteTuner(context.Context, string) error { return nil }
+func (s *livetvTestStore) DeleteTuner(context.Context, string) error        { return nil }
 func (s *livetvTestStore) ReplaceChannelsForTuner(context.Context, string, []livetv.Channel) error {
 	return nil
 }

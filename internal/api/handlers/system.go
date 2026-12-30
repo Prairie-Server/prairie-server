@@ -10,7 +10,6 @@ import (
 	"github.com/prairie-server/prairie-server/internal/buildinfo"
 	"github.com/prairie-server/prairie-server/internal/logredact"
 	"github.com/prairie-server/prairie-server/internal/nodeauth"
-	"github.com/prairie-server/prairie-server/internal/nodemetrics"
 	"github.com/prairie-server/prairie-server/internal/nodepool"
 	"github.com/prairie-server/prairie-server/internal/playback"
 )
@@ -46,16 +45,6 @@ func NewSystemHandler(transcodePool *nodepool.TranscodePool, nodeKeys nodeauth.K
 		playback:      playback,
 		buildInfo:     buildinfo.Current(),
 	}
-}
-
-// SystemResources is the local host's current resource sample.
-type SystemResources struct {
-	// Available is false on a host that cannot be sampled (non-Linux, or before
-	// the first sample lands), in which case the two fields below are absent.
-	Available bool                     `json:"available"`
-	SampledAt string                   `json:"sampled_at,omitempty"`
-	System    *nodemetrics.SystemStats `json:"system,omitempty"`
-	GPU       []nodemetrics.GPUStats   `json:"gpu,omitempty"`
 }
 
 // NodeHWAccel reports one transcode node's GPU inventory.

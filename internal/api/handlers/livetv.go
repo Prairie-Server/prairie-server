@@ -17,9 +17,9 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	apimw "github.com/prairie-server/prairie-server/internal/api/middleware"
-	"github.com/prairie-server/prairie-server/internal/livetv"
-	"github.com/prairie-server/prairie-server/internal/livetv/gracenote"
-	"github.com/prairie-server/prairie-server/internal/livetv/schedulesdirect"
+	livetv "github.com/prairie-server/prairie-server/internal/livetvlegacy"
+	"github.com/prairie-server/prairie-server/internal/livetvlegacy/gracenote"
+	"github.com/prairie-server/prairie-server/internal/livetvlegacy/schedulesdirect"
 	"github.com/prairie-server/prairie-server/internal/playback"
 	"github.com/prairie-server/prairie-server/internal/streamtoken"
 )

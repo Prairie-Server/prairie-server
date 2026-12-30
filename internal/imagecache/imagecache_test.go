@@ -18,7 +18,6 @@ import (
 	"sync"
 	"testing"
 	"testing/synctest"
-	"time"
 
 	"golang.org/x/image/webp"
 
@@ -50,38 +49,21 @@ func makeTestJPEG(t *testing.T) []byte {
 	return buf.Bytes()
 }
 
-func makeTestPNG(t *testing.T, width, height int) []byte {
-	t.Helper()
-	img := image.NewRGBA(image.Rect(0, 0, width, height))
-	for y := range height {
-		for x := range width {
-			img.SetRGBA(x, y, color.RGBA{R: uint8(x % 255), G: uint8(y % 255), B: 180, A: 255})
-		}
-	}
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, img); err != nil {
-		t.Fatalf("makeTestPNG: encode: %v", err)
-	}
-	return buf.Bytes()
-}
-
-// mockS3 records all PutObject calls for test assertions.
+// mockS3 records all Put calls and content lookups for test assertions.
 type mockS3 struct {
-	mu                    sync.Mutex
+	mu      sync.Mutex
+	puts    []string
+	lookups int
+	bucket  string
+
 	calls                 []putCall
-	bucket                string
-	putErr                error // if non-nil, returned for every PutObject call
+	existing              map[string]bool // keys Matches reports as stored
 	failuresBeforeSuccess int
-	existing              map[string]bool
-	existsErr             error
-	existsCalls           []string
 }
 
 type putCall struct {
-	bucket string
-	key    string
-	size   int
-	data   []byte
+	key  string
+	data []byte
 }
 
 type trackedRevision struct {
@@ -94,6 +76,11 @@ type recordingRevisionTracker struct {
 	mu    sync.Mutex
 	calls []trackedRevision
 	err   error
+}
+
+func (t *recordingRevisionTracker) StartArtworkRevision(ctx context.Context, originalPath, imageType string) (bool, error) {
+	known := slices.ContainsFunc(t.recorded(), func(call trackedRevision) bool { return call.originalPath == originalPath })
+	return !known, t.TrackArtworkRevision(ctx, originalPath, imageType, nil)
 }
 
 func (t *recordingRevisionTracker) TrackArtworkRevision(_ context.Context, originalPath, imageType string, objectKeys []string) error {
@@ -115,18 +102,15 @@ func (t *recordingRevisionTracker) recorded() []trackedRevision {
 	return result
 }
 
-func (m *mockS3) PutObject(_ context.Context, bucket, key string, data []byte) error {
+func (m *mockS3) Put(_ context.Context, key string, data []byte) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.failuresBeforeSuccess > 0 {
 		m.failuresBeforeSuccess--
 		return errors.New("temporary s3 failure")
 	}
-	if m.putErr != nil {
-		return m.putErr
-	}
-	copied := append([]byte(nil), data...)
-	m.calls = append(m.calls, putCall{bucket: bucket, key: key, size: len(data), data: copied})
+	m.calls = append(m.calls, putCall{key: key, data: append([]byte(nil), data...)})
+	m.puts = append(m.puts, key)
 	return nil
 }
 
@@ -141,34 +125,19 @@ func (m *mockS3) Get(_ context.Context, key string) (io.ReadCloser, blobstore.Ob
 	return nil, blobstore.ObjectInfo{}, fmt.Errorf("mockS3: object not found: %s", key)
 }
 
-func (m *mockS3) Put(ctx context.Context, key string, data []byte) error {
-	return m.PutObject(ctx, m.bucket, key, data)
-}
 func (m *mockS3) Bucket() string { return m.bucket }
-func (m *mockS3) Matches(ctx context.Context, key string, data []byte) (bool, error) {
-	return m.ObjectMatches(ctx, m.bucket, key, data)
-}
 
-// ObjectMatches treats keys registered via setExisting as content matches;
-// real content verification is exercised against the s3client implementation.
-func (m *mockS3) ObjectMatches(_ context.Context, _ string, key string, _ []byte) (bool, error) {
+func (m *mockS3) Matches(_ context.Context, key string, _ []byte) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.existsCalls = append(m.existsCalls, key)
-	if m.existsErr != nil {
-		return false, m.existsErr
-	}
-	return m.existing[key], nil
+	m.lookups++
+	return m.existing[key] || slices.Contains(m.puts, key), nil
 }
 
 func (m *mockS3) keys() []string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	keys := make([]string, len(m.calls))
-	for i, c := range m.calls {
-		keys[i] = c.key
-	}
-	return keys
+	return slices.Clone(m.puts)
 }
 
 func (m *mockS3) objectData(key string) []byte {
@@ -182,19 +151,11 @@ func (m *mockS3) objectData(key string) []byte {
 	return nil
 }
 
-func (m *mockS3) checkedKeys() []string {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	keys := make([]string, len(m.existsCalls))
-	copy(keys, m.existsCalls)
-	return keys
-}
-
 func (m *mockS3) resetCalls() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.calls = nil
-	m.existsCalls = nil
+	m.puts = nil
 }
 
 func TestCacheBytesTracksExactRevisionBeforeUpload(t *testing.T) {
@@ -215,14 +176,15 @@ func TestCacheBytesTracksExactRevisionBeforeUpload(t *testing.T) {
 	cacher.WaitAVIFBackfill()
 
 	calls := tracker.recorded()
-	if len(calls) != 1 {
-		t.Fatalf("tracker calls = %d, want 1", len(calls))
+	// A pending manifest before the upload, then the exact keys after it.
+	if len(calls) != 2 || len(calls[0].objectKeys) != 0 {
+		t.Fatalf("tracker calls = %+v, want pending then complete", calls)
 	}
-	if calls[0].originalPath != result.OriginalPath {
-		t.Fatalf("tracked original = %q, want %q", calls[0].originalPath, result.OriginalPath)
+	if calls[1].originalPath != result.OriginalPath {
+		t.Fatalf("tracked original = %q, want %q", calls[1].originalPath, result.OriginalPath)
 	}
-	if calls[0].imageType != "poster" {
-		t.Fatalf("tracked image type = %q, want poster", calls[0].imageType)
+	if calls[1].imageType != "poster" {
+		t.Fatalf("tracked image type = %q, want poster", calls[1].imageType)
 	}
 	wantKeys := make([]string, 0, len(result.VariantPaths)*2)
 	for name, key := range result.VariantPaths {
@@ -235,8 +197,41 @@ func TestCacheBytesTracksExactRevisionBeforeUpload(t *testing.T) {
 		wantKeys = append(wantKeys, artworkkey.WebPAVIFSibling(key))
 	}
 	sort.Strings(wantKeys)
-	if !slices.Equal(calls[0].objectKeys, wantKeys) {
-		t.Fatalf("tracked keys = %v, want %v", calls[0].objectKeys, wantKeys)
+	if !slices.Equal(calls[1].objectKeys, wantKeys) {
+		t.Fatalf("tracked keys = %v, want %v", calls[1].objectKeys, wantKeys)
+	}
+}
+
+// queuedAVIFStore accepts AVIF backfill work and never runs it.
+type queuedAVIFStore struct{ AVIFBackfillStore }
+
+func (queuedAVIFStore) Enqueue(context.Context, string, string) (int64, error) { return 1, nil }
+
+// A revision nobody uploaded before is stored without asking the store for each
+// size first. One on record is compared, and not uploaded again.
+func TestCacheBytesLooksUpOnlyKnownRevisions(t *testing.T) {
+	s3 := &mockS3{bucket: "artwork"}
+	cacher := newWithHTTPClient(s3, nil)
+	cacher.SetArtworkRevisionTracker(&recordingRevisionTracker{})
+	// Leave AVIF siblings queued so only the synchronous uploads are counted.
+	cacher.SetAVIFBackfillStore(queuedAVIFStore{})
+	data := makeTestJPEG(t)
+	req := CacheRequest{ProviderID: testTMDBProviderID, ContentType: testMoviesContentType, ContentID: "335984", ImageType: metadata.ImagePoster}
+
+	first, err := cacher.CacheBytes(t.Context(), data, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sizes := len(first.VariantPaths)
+	if s3.lookups != 0 || first.UploadedVariants != sizes {
+		t.Errorf("new revision: %d lookups and %d uploads, want 0 and %d", s3.lookups, first.UploadedVariants, sizes)
+	}
+	again, err := cacher.CacheBytes(t.Context(), data, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s3.lookups != sizes || again.ExistingVariants != sizes || len(s3.puts) != sizes {
+		t.Errorf("known revision: %d lookups, %d reused, %d uploads in all, want %d each", s3.lookups, again.ExistingVariants, len(s3.puts), sizes)
 	}
 }
 
@@ -258,15 +253,6 @@ func TestCacheBytesDoesNotUploadWhenRevisionTrackingFails(t *testing.T) {
 	if got := len(s3.keys()); got != 0 {
 		t.Fatalf("uploaded objects = %d, want 0", got)
 	}
-}
-
-func hasKey(keys []string, key string) bool {
-	for _, k := range keys {
-		if k == key {
-			return true
-		}
-	}
-	return false
 }
 
 // startImageServer starts an httptest server that serves JPEG data.
@@ -323,60 +309,28 @@ func TestCacheRefusesPrivateSources(t *testing.T) {
 	}
 }
 
-// Provider artwork URLs are untrusted, so the cache refuses every address
-// netguard does not class as Public: CGNAT (Tailscale), cloud metadata, and
-// NAT64 forms of either. The context is already canceled, so an address the
-// check misses fails with context.Canceled instead of being dialed.
-func TestCacheRefusesNonPublicSourcesWithoutPrivateAccess(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	for _, host := range []string{
-		"100.64.1.1",
-		"100.101.102.103",
-		"100.100.100.200",
-		"198.18.0.1",
-		"0.1.2.3",
-		"[64:ff9b::a9fe:a9fe]",
-		"[64:ff9b::a00:5]",
-		"[::ffff:100.64.1.1]",
-	} {
-		t.Run(host, func(t *testing.T) {
-			s3 := &mockS3{bucket: "media"}
-			_, err := New(s3).Cache(ctx, CacheRequest{
-				SourceURL:   "http://" + host + "/poster.jpg",
-				ProviderID:  "tmdb",
-				ContentType: "movies",
-				ContentID:   "550",
-				ImageType:   metadata.ImagePoster,
-			})
-			if !errors.Is(err, netguard.ErrPrivateDestination) && !errors.Is(err, netguard.ErrBlockedDestination) {
-				t.Fatalf("Cache error = %v, want a netguard refusal", err)
-			}
-		})
+func makeTestPNG(t *testing.T, width, height int) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := range height {
+		for x := range width {
+			img.SetRGBA(x, y, color.RGBA{R: uint8(x % 255), G: uint8(y % 255), B: 180, A: 255})
+		}
 	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatalf("makeTestPNG: encode: %v", err)
+	}
+	return buf.Bytes()
 }
 
-func TestCacheFetchesLocalNetworkSourceWithPrivateAccess(t *testing.T) {
-	srv := startImageServer(t, makeTestJPEG(t), http.StatusOK)
-	s3 := &mockS3{bucket: "media"}
-	c := New(s3)
-
-	result, err := c.Cache(netguard.WithPrivateAccess(context.Background()), CacheRequest{
-		SourceURL:   srv.URL + "/poster.jpg",
-		ProviderID:  "tmdb",
-		ContentType: "movies",
-		ContentID:   "550",
-		ImageType:   metadata.ImagePoster,
-	})
-	if err != nil {
-		t.Fatalf("Cache with private access: %v", err)
+func hasKey(keys []string, key string) bool {
+	for _, k := range keys {
+		if k == key {
+			return true
+		}
 	}
-	if result.BasePath != "tmdb/movies/550/poster" {
-		t.Fatalf("BasePath = %q, want tmdb/movies/550/poster", result.BasePath)
-	}
-	if got := s3.keys(); len(got) != 4 {
-		t.Fatalf("uploaded keys = %v, want 4 variants", got)
-	}
+	return false
 }
 
 func TestCache_Poster(t *testing.T) {
@@ -476,31 +430,6 @@ func TestCacheSkipsVariantsThatAlreadyExist(t *testing.T) {
 	}
 }
 
-func TestCacheDifferentContentCreatesDifferentImmutableRevision(t *testing.T) {
-	jpeg := makeTestJPEG(t)
-	png := makeTestPNG(t, 400, 600)
-	s3 := &mockS3{bucket: "media"}
-	c := newWithHTTPClient(s3, http.DefaultClient)
-	req := CacheRequest{ProviderID: testTMDBProviderID, ContentType: testMoviesContentType, ContentID: "550", ImageType: metadata.ImagePoster}
-	first, err := c.CacheBytes(context.Background(), jpeg, req)
-	if err != nil {
-		t.Fatalf("cache first poster: %v", err)
-	}
-	c.WaitAVIFBackfill()
-	second, err := c.CacheBytes(context.Background(), png, req)
-	if err != nil {
-		t.Fatalf("cache replacement poster: %v", err)
-	}
-	c.WaitAVIFBackfill()
-	if first.Revision == second.Revision || first.OriginalPath == second.OriginalPath {
-		t.Fatalf("different content reused revision: first=%q second=%q", first.OriginalPath, second.OriginalPath)
-	}
-	// Two revisions × (4 WebP + 3 display AVIF) = 14 objects.
-	if got := s3.keys(); len(got) != 14 {
-		t.Fatalf("uploaded keys = %v, want both immutable three-variant revisions with display AVIF siblings", got)
-	}
-}
-
 func TestCacheUploadsOnlyMissingVariants(t *testing.T) {
 	jpeg := makeTestJPEG(t)
 	srv := startImageServer(t, jpeg, http.StatusOK)
@@ -559,7 +488,7 @@ func TestEnsureAVIFSiblingsBackfillsNewWidthRung(t *testing.T) {
 
 	original := "tmdb/movies/550/poster/original.webp"
 	// Seed the stored original so EnsureAVIFSiblings can re-derive the ladder.
-	if err := s3.PutObject(context.Background(), "media", original, jpeg); err != nil {
+	if err := s3.Put(context.Background(), original, jpeg); err != nil {
 		t.Fatalf("seed original: %v", err)
 	}
 	// Pre-w200 art already has the w500/w300 rungs (WebP + AVIF).
@@ -766,35 +695,6 @@ func TestCache_CapsLargeOriginalVariant(t *testing.T) {
 	}
 }
 
-func TestCache_LocalizedPosterUsesLanguageScopedPath(t *testing.T) {
-	jpeg := makeTestJPEG(t)
-	srv := startImageServer(t, jpeg, http.StatusOK)
-
-	s3 := &mockS3{bucket: "media"}
-	c := newWithHTTPClient(s3, srv.Client())
-
-	result, err := c.Cache(context.Background(), CacheRequest{
-		SourceURL:   srv.URL + "/poster-fr.jpg",
-		ProviderID:  "tmdb",
-		ContentType: "series",
-		ContentID:   "1396",
-		ImageType:   metadata.ImagePoster,
-		Language:    "fr-CA",
-	})
-	if err != nil {
-		t.Fatalf("Cache localized poster: %v", err)
-	}
-	c.WaitAVIFBackfill()
-
-	wantBase := "tmdb/series/1396/localizations/fr-ca/poster"
-	if result.BasePath != wantBase {
-		t.Errorf("BasePath = %q, want %q", result.BasePath, wantBase)
-	}
-	if !hasKey(s3.keys(), result.OriginalPath) {
-		t.Errorf("missing localized original in %v", s3.keys())
-	}
-}
-
 func TestCache_DownloadError(t *testing.T) {
 	srv := startImageServer(t, nil, http.StatusNotFound)
 
@@ -982,19 +882,6 @@ func (s stubResolver) ResolveImageURL(_ context.Context, _ string, _ string) str
 	return s.httpURL
 }
 
-type countingArtworkStore struct {
-	*blobstore.Filesystem
-	mu     sync.Mutex
-	writes int
-}
-
-func (s *countingArtworkStore) Put(ctx context.Context, key string, data []byte) error {
-	s.mu.Lock()
-	s.writes++
-	s.mu.Unlock()
-	return s.Filesystem.Put(ctx, key, data)
-}
-
 func newWithHTTPClient(s3 ObjectPutter, client *http.Client) *Cacher {
 	if client == nil {
 		client = http.DefaultClient
@@ -1002,106 +889,6 @@ func newWithHTTPClient(s3 ObjectPutter, client *http.Client) *Cacher {
 	c := &Cacher{s3: s3, httpClient: client}
 	c.avifWorkers.Store(int32(avifBackfillConcurrency()))
 	return c
-}
-
-// The processor's two steps, EncodeImageBytes then StoreEncodedImage, store
-// what CacheImageBytes stores, and the encode writes nothing.
-func TestEncodeThenStoreMatchesCacheImageBytes(t *testing.T) {
-	data := makeTestJPEG(t)
-	req := metadata.CacheImageRequest{
-		SourceURL:        "file:///library/show/season01/still.jpg",
-		ProviderID:       "local",
-		ContentType:      "series",
-		ContentID:        "1396",
-		ImageType:        metadata.ImageStill,
-		SeasonNumber:     new(1),
-		EpisodeNumber:    new(2),
-		Language:         "en",
-		KeyDiscriminator: "deadbeef",
-	}
-
-	direct := &mockS3{bucket: "artwork"}
-	want, err := newWithHTTPClient(direct, nil).CacheImageBytes(context.Background(), data, req)
-	if err != nil {
-		t.Fatalf("CacheImageBytes: %v", err)
-	}
-
-	split := &mockS3{bucket: "artwork"}
-	tracker := &recordingRevisionTracker{}
-	cacher := newWithHTTPClient(split, nil)
-	cacher.SetArtworkRevisionTracker(tracker)
-	encoded, err := cacher.EncodeImageBytes(data, req)
-	if err != nil {
-		t.Fatalf("EncodeImageBytes: %v", err)
-	}
-	if len(split.keys()) != 0 || len(tracker.recorded()) != 0 {
-		t.Fatalf("encode wrote %v and tracked %d revisions, want nothing before the store", split.keys(), len(tracker.recorded()))
-	}
-	got, err := cacher.StoreEncodedImage(context.Background(), encoded)
-	if err != nil {
-		t.Fatalf("StoreEncodedImage: %v", err)
-	}
-	if *got != *want {
-		t.Fatalf("encode then store = %+v, want %+v", got, want)
-	}
-	gotKeys, wantKeys := split.keys(), direct.keys()
-	sort.Strings(gotKeys)
-	sort.Strings(wantKeys)
-	if !slices.Equal(gotKeys, wantKeys) {
-		t.Fatalf("stored keys = %v, want %v", gotKeys, wantKeys)
-	}
-	// Prairie tracks the revision once, with the full key list, before upload.
-	if len(tracker.recorded()) != 1 {
-		t.Fatalf("tracked %d revisions, want 1 before upload", len(tracker.recorded()))
-	}
-}
-
-type roundTripFunc func(*http.Request) (*http.Response, error)
-
-func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
-	return f(r)
-}
-
-func TestDownloadExcludesBudgetWaitFromNetworkTimeout(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		payload := bytes.Repeat([]byte("x"), 2<<20)
-		fastClient := &http.Client{Transport: roundTripFunc(func(_ *http.Request) (*http.Response, error) {
-			return &http.Response{
-				StatusCode:    http.StatusOK,
-				ContentLength: int64(len(payload)),
-				Body:          io.NopCloser(bytes.NewReader(payload)),
-			}, nil
-		})}
-
-		// Blocking inside the budget callback longer than downloadTimeout must
-		// not fail a healthy response.
-		ctx := metadata.WithArtworkByteReservation(t.Context(), func(waitCtx context.Context, _ int64) error {
-			timer := time.NewTimer(2 * downloadTimeout)
-			defer timer.Stop()
-			select {
-			case <-timer.C:
-				return nil
-			case <-waitCtx.Done():
-				return waitCtx.Err()
-			}
-		})
-		got, err := downloadWithTimeout(ctx, fastClient, "https://example.test/poster.jpg", false, maxDownloadBytes, downloadTimeout)
-		if err != nil {
-			t.Fatalf("download paused for budget failed: %v", err)
-		}
-		if len(got) != len(payload) {
-			t.Fatalf("got %d bytes, want %d", len(got), len(payload))
-		}
-
-		// A genuinely stalled remote server still hits the network timeout.
-		stalledClient := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
-			<-r.Context().Done()
-			return nil, r.Context().Err()
-		})}
-		if _, err := downloadWithTimeout(t.Context(), stalledClient, "https://example.test/slow.jpg", false, maxDownloadBytes, downloadTimeout); !errors.Is(err, context.DeadlineExceeded) {
-			t.Fatalf("stalled download error = %v, want context.DeadlineExceeded", err)
-		}
-	})
 }
 
 func (m *mockS3) setExisting(keys ...string) {

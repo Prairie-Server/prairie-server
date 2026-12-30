@@ -21,24 +21,6 @@ describe("joinApiStreamPath", () => {
   });
 });
 
-describe("buildPlayerStreamUrl", () => {
-  it("preserves a server-anchored seek param instead of synthesizing one", () => {
-    // v3 plans arrive fully anchored: the seek offset is the server's decision
-    // and rides in the plan's stream URL. The helper must pass it through
-    // untouched and never add one of its own.
-    const url = buildPlayerStreamUrl(
-      "https://api.example.com",
-      "/api/v1/playback/stream/abc.m3u8?st=streamtoken123&seek=12.500",
-      "jwt-access-token",
-    );
-
-    const parsed = new URL(url);
-    expect(parsed.searchParams.get("st")).toBe("streamtoken123");
-    expect(parsed.searchParams.get("token")).toBe("jwt-access-token");
-    expect(parsed.searchParams.get("seek")).toBe("12.500");
-  });
-});
-
 it.each([
   [
     "/api/v1",

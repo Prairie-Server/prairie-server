@@ -1,4 +1,5 @@
 export { useScanLibrary, useCancelLibraryScans } from "./scanControls";
+import type { ProfileRequestContextSnapshot } from "@/api/client";
 import { adminTaskJobFromV2 } from "@/api/v2/adminTasks";
 import { useAdminTaskJobs } from "@/hooks/queries/admin/taskJobs";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -16,6 +17,7 @@ import type {
   StaleMediaID,
   LibraryProviderChainResponse,
   SetLibraryChainRequest,
+  UnlinkedEpisodeFile,
   UnmatchedLibraryItem,
   UpsertLibraryRootOverrideRequest,
   FilesystemBrowseResponse,
@@ -42,7 +44,9 @@ import {
   type V2Body,
   type V2Result,
 } from "@/api/v2/request";
+import { rereadSeasonStates } from "@/components/realtimeCatalogInvalidation";
 import { adminKeys, libraryKeys } from "../keys";
+import { refreshUnlinkedEpisodeFiles } from "../mediaSurfaceRefresh";
 import { toast } from "sonner";
 import { t } from "@/i18n";
 import type { LibraryReorderEntry } from "@/pages/adminLibraryOrder";
@@ -365,11 +369,54 @@ export function flattenStaleMediaIDs(
   return data?.pages.flatMap((page) => page.staleIDs) ?? [];
 }
 
+/** Creates a library, which starts its first scan. Leaves reporting and caches to the caller. */
+export function createLibrary(
+  body: CreateLibraryRequest,
+  profileContext?: ProfileRequestContextSnapshot,
+): Promise<Library> {
+  return v2("POST /api/v2/libraries", { body: libraryCreateToV2(body), profileContext }).then(
+    libraryFromV2,
+  );
+}
+
+export const UNLINKED_EPISODE_FILES_PAGE_LIMIT = 50;
+
+/** Pages the files that belong to a series but to no episode. */
+export function useUnlinkedEpisodeFiles({
+  enabled = true,
+  search = "",
+}: { enabled?: boolean; search?: string } = {}) {
+  const query = search.trim();
+  return useInfiniteQuery({
+    queryKey: [...adminKeys.unlinkedEpisodeFiles(), query],
+    queryFn: ({ pageParam, signal }) =>
+      v2("GET /api/v2/libraries/unlinked-episode-files", {
+        query: {
+          limit: UNLINKED_EPISODE_FILES_PAGE_LIMIT,
+          ...(query ? { q: query } : {}),
+          ...(pageParam === undefined ? {} : { cursor: pageParam }),
+        },
+        signal,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: ({ page }) =>
+      page?.has_more && page.next_cursor ? page.next_cursor : undefined,
+    enabled,
+    staleTime: ADMIN_STALE_TIME,
+  });
+}
+
+/** Flattens the loaded pages of useUnlinkedEpisodeFiles into one list. */
+export function flattenUnlinkedEpisodeFiles(
+  data: { pages: { items: UnlinkedEpisodeFile[] }[] } | undefined,
+): UnlinkedEpisodeFile[] {
+  return data?.pages.flatMap((page) => page.items) ?? [];
+}
+
 export function useCreateLibrary() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: CreateLibraryRequest): Promise<Library> =>
-      v2("POST /api/v2/libraries", { body: libraryCreateToV2(body) }).then(libraryFromV2),
+    mutationFn: (body: CreateLibraryRequest) => createLibrary(body),
     onSuccess: (_created, body) => {
       toast.success(t("web.admin.libraries.toast.libraryCreated"));
       queryClient.invalidateQueries({ queryKey: adminKeys.libraries() });
@@ -606,14 +653,20 @@ export function useRetryLibraryMetadataMatchQueue() {
   });
 }
 
+export function fetchLibraryProviders(
+  libraryId: number,
+  signal?: AbortSignal,
+): Promise<LibraryProviderChainResponse> {
+  return v2("GET /api/v2/libraries/{id}/providers", {
+    path: { id: String(libraryId) },
+    signal,
+  }).then((d) => providerChainFromV2(d.levels));
+}
+
 export function useLibraryProviders(libraryId: number | null) {
   return useQuery({
     queryKey: adminKeys.libraryProviders(libraryId ?? 0),
-    queryFn: ({ signal }): Promise<LibraryProviderChainResponse> =>
-      v2("GET /api/v2/libraries/{id}/providers", {
-        path: { id: String(libraryId) },
-        signal,
-      }).then((d) => providerChainFromV2(d.levels)),
+    queryFn: ({ signal }) => fetchLibraryProviders(libraryId ?? 0, signal),
     enabled: libraryId !== null,
     staleTime: ADMIN_STALE_TIME,
   });
@@ -623,16 +676,20 @@ export function useLibraryProviders(libraryId: number | null) {
 // for a new library of the given type — the single source of truth the create
 // form renders instead of re-deriving defaults from plugin manifests.
 export function useLibraryProviderDefaults(libraryType: string) {
-  return useQuery({
+  return useQuery(libraryProviderDefaultsQuery(libraryType));
+}
+
+export function libraryProviderDefaultsQuery(libraryType: string) {
+  return {
     queryKey: adminKeys.libraryProviderDefaults(libraryType),
-    queryFn: ({ signal }): Promise<LibraryProviderChainResponse> =>
+    queryFn: ({ signal }: { signal: AbortSignal }): Promise<LibraryProviderChainResponse> =>
       v2("GET /api/v2/libraries/provider-defaults", {
         query: { library_type: libraryType },
         signal,
       }).then((d) => providerChainFromV2(d.levels)),
     enabled: libraryType !== "",
     staleTime: ADMIN_STALE_TIME,
-  });
+  };
 }
 
 export function useSetLibraryProviders() {
@@ -839,7 +896,11 @@ function setUnmatchedItemIgnored({ contentId, ignored }: UnmatchedItemIgnoreVari
  */
 export function useSetUnmatchedItemIgnored() {
   const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: adminKeys.unmatchedItems() });
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: adminKeys.unmatchedItems() }),
+      refreshUnlinkedEpisodeFiles(queryClient),
+    ]);
 
   const undoMutation = useMutation({
     mutationFn: (variables: UnmatchedItemIgnoreVariables) =>
@@ -907,9 +968,6 @@ export function useCatalogExportJobs(kind = "catalog_export") {
 }
 export function useCatalogImportJobs(kind = "catalog_import") {
   return useAdminTaskJobs(kind, 10);
-}
-export function useLibraryDeleteJobs(kind = "delete_library") {
-  return useAdminTaskJobs(kind, 20);
 }
 export function useLibraryRefreshJobs(kind = "library_refresh") {
   return useAdminTaskJobs(kind, 50);
@@ -1008,6 +1066,7 @@ export function useImportCatalogSeed() {
         queryClient.invalidateQueries({ queryKey: adminKeys.jobs("catalog_import") });
         return;
       }
+      void rereadSeasonStates(queryClient);
       toast.success(
         t("web.admin.libraries.toast.imported", {
           items: t("web.admin.libraries.toast.importedItems", {

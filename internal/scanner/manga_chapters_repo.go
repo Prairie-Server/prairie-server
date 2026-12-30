@@ -32,7 +32,3 @@ func upsertMangaChapter(ctx context.Context, exec ebookSQLExecutor, chapterID, s
 	}
 	return nil
 }
-
-// listMangaChapters returns the chapter_content_id values for all chapters
-// belonging to the given series, ordered by chapter_index (NULLs last) then
-// by content ID for a stable secondary sort.

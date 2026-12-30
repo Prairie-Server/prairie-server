@@ -6,14 +6,17 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/prairie-server/prairie-server/internal/nodeauth"
 	"github.com/prairie-server/prairie-server/internal/nodecontrol"
 	"github.com/prairie-server/prairie-server/internal/playback"
 	"github.com/prairie-server/prairie-server/internal/streamtoken"
 )
 
 // streamTokenHeader carries the stream token a relay forwards with a media
-// request. The node passes it to the core unread.
-const streamTokenHeader = "X-Prairie-Stream-Token"
+// request. The node passes it to the core unread. It is the header a relay
+// permit's signature covers, so a relay cannot swap the token of a request
+// it signed.
+const streamTokenHeader = nodeauth.RelayStreamTokenHeader
 
 // errNoCore is a node wired without the core's playback authority.
 var errNoCore = errors.New("transcode node has no core client")

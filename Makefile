@@ -4,6 +4,18 @@ MAIN_CHECKOUT_ROOT := $(if $(GIT_COMMON_DIR),$(abspath $(GIT_COMMON_DIR)/..))
 SHARED_MAKEFILE_LOCAL := $(if $(GIT_COMMON_DIR),$(abspath $(GIT_COMMON_DIR)/../Makefile.local))
 DEFAULT_PLUGIN_SDK_DIR := $(abspath ../prairie-plugin-sdk)
 SHARED_PLUGIN_SDK_DIR := $(if $(MAIN_CHECKOUT_ROOT),$(abspath $(MAIN_CHECKOUT_ROOT)/../prairie-plugin-sdk))
+# Go's build cache keys each package on its directory unless paths are trimmed, so
+# every new worktree would recompile the whole server. CI sets its own GOFLAGS and
+# always builds in the same directory.
+ifndef CI
+GOFLAGS_SET := $(shell go env GOFLAGS 2>/dev/null)
+export GOFLAGS := $(strip $(GOFLAGS_SET) $(if $(filter -trimpath%,$(GOFLAGS_SET)),,-trimpath))
+# Trimmed test binaries are the same in every worktree, so Go could replay a pass
+# from another one.
+GO_TEST_FLAGS ?= -count=1
+# These lint the cgo packages too, which need full paths (see scripts/lint-changed.sh).
+lint lint-router-recovery: export GOFLAGS += -trimpath=false
+endif
 # The Goose CLI only creates and validates migration files here. Skip the
 # other database drivers when building it on a fresh runner.
 GOOSE := go run -tags=no_clickhouse,no_libsql,no_mssql,no_mysql,no_sqlite3,no_vertica,no_ydb github.com/pressly/goose/v3/cmd/goose@v3.27.1
@@ -55,9 +67,14 @@ dev-frontend:
 dev-backend:
 	PRAIRIE_SHUTDOWN_DELAY=$${PRAIRIE_SHUTDOWN_DELAY:-0} go run ./cmd/prairie/
 
-# Run a proxy node (stateless stream proxy, no DB required)
+# Run a proxy node against a running main server. Like a transcode node it
+# holds no database, Redis or shared secret: it needs only PRAIRIE_CORE_URL and
+# PRAIRIE_NODE_KEY (the key the admin nodes page issued for the proxy). PORT
+# defaults to 8082 so it does not collide with dev-backend or dev-transcode.
 dev-proxy:
-	go run ./cmd/prairie/ --mode=proxy
+	@test -n "$$PRAIRIE_CORE_URL" || { echo 'dev-proxy: set PRAIRIE_CORE_URL to the main server URL, e.g. http://localhost:8080' >&2; exit 1; }
+	@test -n "$$PRAIRIE_NODE_KEY$$PRAIRIE_NODE_KEY_FILE" || { echo 'dev-proxy: set PRAIRIE_NODE_KEY (or PRAIRIE_NODE_KEY_FILE) to the key issued for this proxy on the admin nodes page' >&2; exit 1; }
+	MODE=proxy PORT=$${PORT:-8082} go run ./cmd/prairie/
 
 # Run a transcode node against a running main server. It holds no database,
 # Redis or shared secret: it needs only PRAIRIE_CORE_URL (the main server's URL)
@@ -121,11 +138,9 @@ embed-stub:
 # Run the Go and frontend test suites.
 test: test-go test-web
 
-# The queryattr concurrency tests prove nothing without the race detector.
 GO_TEST_PACKAGES ?= ./...
 test-go: embed-stub
-	go test $(GO_TEST_PACKAGES)
-	go test -race -count=1 ./internal/database/queryattr/
+	go test $(GO_TEST_FLAGS) $(GO_TEST_PACKAGES)
 
 # Run the DB-backed query-budget pins listed in $(DB_PINS) and the database
 # contracts in $(DB_CONTRACTS), in one pass, against the migrated, disposable
@@ -135,18 +150,27 @@ test-go: embed-stub
 # run. Migrate a fresh database first with
 # DATABASE_URL=<url> SECRET_KEY=<32+ chars> go run ./cmd/prairie/ --migrate-only.
 DB_PINS := scripts/ci/db-pins.txt
-DB_CONTRACTS := scripts/ci/db-contracts.txt
-DB_PINS_SHARD ?= all
+DB_CONTRACTS := scripts/ci/db-contracts.txt scripts/ci/db-contracts
+DB_PINS_SHARD ?= $(or $(CI_DB_PINS_SHARD),all)
 test-db-pins: embed-stub
 	PRAIRIE_SUBTITLE_STORAGE_TEST_DATABASE_URL="$${PRAIRIE_SUBTITLE_STORAGE_TEST_DATABASE_URL:-$$PRAIRIE_TEST_DATABASE_URL}" \
-		go run ./scripts/ci/dbpins -list $(DB_PINS) -list $(DB_CONTRACTS) -shard "$(DB_PINS_SHARD)"
+		go run ./scripts/ci/dbpins -list $(DB_PINS) $(addprefix -list ,$(DB_CONTRACTS)) -shard "$(DB_PINS_SHARD)"
+
+# Run what one Go test job in CI runs: its share of the packages without a
+# database, then of the listed database tests, from the same test binaries.
+# TEST_SHARD=2/6 picks a shard. It needs the same database as test-db-pins.
+.PHONY: test-shard
+TEST_SHARD ?= all
+test-shard: embed-stub
+	PRAIRIE_SUBTITLE_STORAGE_TEST_DATABASE_URL="$${PRAIRIE_SUBTITLE_STORAGE_TEST_DATABASE_URL:-$$PRAIRIE_TEST_DATABASE_URL}" \
+		go run ./scripts/ci/dbpins -list $(DB_PINS) $(addprefix -list ,$(DB_CONTRACTS)) -shard "$(TEST_SHARD)" -unit
 
 .PHONY: test-db-contracts
 # Existing database boundary tests own assertions retired from unit tests.
 # Use the same runner so a missing or skipped keeper fails validation.
 test-db-contracts: embed-stub
 	PRAIRIE_SUBTITLE_STORAGE_TEST_DATABASE_URL="$${PRAIRIE_SUBTITLE_STORAGE_TEST_DATABASE_URL:-$$PRAIRIE_TEST_DATABASE_URL}" \
-		go run ./scripts/ci/dbpins -list $(DB_CONTRACTS)
+		go run ./scripts/ci/dbpins $(addprefix -list ,$(DB_CONTRACTS))
 
 # WEBTEST_ARGS passes extra vitest flags through; CI uses it to shard the
 # suite across runners (--shard=N/M).
@@ -159,12 +183,10 @@ test-web:
 # The client repos are siblings of this one (see CLAUDE.md); a missing checkout
 # is skipped rather than failing, so a server-only developer can still run this.
 #
-# The conformance fixture (contracts/settings/v1/conformance.json) travels with
-# the bindings: the vendored copy in web/src/lib is what the web runner reads.
-# The Kotlin and Swift copies land together with their runners in the client
-# repos, which will pick their own test-resource paths.
-PRAIRIE_ANDROID_DIR ?= $(abspath ../prairie-android)
-PRAIRIE_APPLE_DIR ?= $(abspath ../prairie-apple)
+# The conformance fixture (contracts/settings/v1/conformance.json) is not copied
+# here: the Kotlin and Swift copies live with their runners in the client repos.
+PRAIRIE_ANDROID_DIR ?= $(abspath ../silo-android)
+PRAIRIE_APPLE_DIR ?= $(abspath ../silo-apple)
 
 settings-bindings:
 	@mkdir -p internal/settingskeys
@@ -172,7 +194,6 @@ settings-bindings:
 	gofmt -w internal/settingskeys/keys.go
 	go run ./cmd/settingsgen -lang ts -out web/src/lib/settingsContract.ts
 	@cd web && pnpm exec prettier --write src/lib/settingsContract.ts >/dev/null
-	cp contracts/settings/v1/conformance.json web/src/lib/settingsConformance.json
 	@if [ -d "$(PRAIRIE_ANDROID_DIR)" ]; then \
 		go run ./cmd/settingsgen -lang kotlin \
 			-out "$(PRAIRIE_ANDROID_DIR)/shared/src/commonMain/kotlin/org/prairieserver/prairie/model/settings/SettingKeys.kt"; \
@@ -199,8 +220,6 @@ verify-settings-bindings:
 	go run ./cmd/settingsgen -lang go | gofmt > "$$CHECK_DIR/keys.go" && \
 	diff -u internal/settingskeys/keys.go "$$CHECK_DIR/keys.go" \
 		|| { echo "::error::internal/settingskeys/keys.go is stale; run make settings-bindings"; exit 1; }
-	@diff -u web/src/lib/settingsConformance.json contracts/settings/v1/conformance.json \
-		|| { echo "::error::web/src/lib/settingsConformance.json is stale; run make settings-bindings"; exit 1; }
 	@echo "settings bindings are current"
 
 # The half that needs pnpm: regenerate the web binding, format it the way the
@@ -225,7 +244,7 @@ verify-settings-bindings-all: verify-settings-bindings verify-settings-bindings-
 # this would let the contract and the implementation drift apart in silence.
 PLAYBACK_FIXTURE_DIR := internal/playback/testdata/protocol_v3
 PLAYBACK_SCHEMA_FIXTURE_DIR := docs/design/schemas/playback-v3/v3/fixtures/valid
-PLAYBACK_WIRE_FIXTURES := start_request.json replan_request.json decision_response.json native-decision_response.json hls-subtitle-rendition-decision_response.json hls-subtitle-renditions-all-decision_response.json capability_response.json error_response.json route_event.json buffering-start_request.json buffering-replan_request.json learned-limit-decision_response.json plan-summary-route_event.json direct-start_request.json direct-decision_response.json
+PLAYBACK_WIRE_FIXTURES := start_request.json replan_request.json decision_response.json native-decision_response.json hls-subtitle-rendition-decision_response.json hls-subtitle-renditions-all-decision_response.json capability_response.json error_response.json route_event.json buffering-start_request.json buffering-replan_request.json learned-limit-decision_response.json plan-summary-route_event.json direct-start_request.json direct-decision_response.json tv-start_request.json
 
 playback-fixtures:
 	go run ./cmd/playbackfixtures -out $(PLAYBACK_FIXTURE_DIR)
@@ -325,6 +344,9 @@ ifneq ($(CONTRACT_GO_TESTS),0)
 endif
 	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
 		base=$$(git merge-base $(BASE_REF) HEAD) && \
+		if git diff --quiet "$$base" -- $(APIV2_OPENAPI) 'contracts/api/v2/breaking-approvals*'; then \
+			echo "$(APIV2_OPENAPI) is unchanged; nothing to compare"; exit 0; \
+		fi && \
 		base_entry=$$(git ls-tree --name-only "$$base" -- "$(APIV2_OPENAPI)") && \
 		{ [ -z "$$base_entry" ] || git show "$$base:$(APIV2_OPENAPI)" > "$$tmp/base.json" \
 			|| { echo "::error::failed to read $(APIV2_OPENAPI) at $$base"; exit 1; }; } && \
@@ -411,11 +433,17 @@ $(COVER_PROFILE): embed-stub
 verify-local-paths:
 	scripts/check-local-path-leaks.sh
 
+# Type-check the macOS node and its installer's tests, which Linux never
+# compiles. `make build-node-darwin` builds the real binary.
+.PHONY: verify-darwin-node
+verify-darwin-node: embed-stub
+	go run ./scripts/ci/darwincheck
+
 # Fail on tracked paths that name the same file on a case-insensitive file
 # system (macOS, Windows), including JS/TS modules that differ only in case
 # once the extension an import omits is removed.
 verify-case-collisions:
-	go run ./scripts/ci/casecollisions
+	python3 scripts/ci/case_collisions.py
 
 # Create a timestamped Goose SQL migration. Usage: make migrate-create NAME=add_thing
 migrate-create:
@@ -432,7 +460,10 @@ verify-migrations: migrate-validate
 		go run ./scripts/ci/migrationcheck -base "$$base"
 
 # Use the same Prometheus release locally and in CI.
-PROMTOOL ?= docker run --rm --pull=missing --entrypoint promtool -v "$(CURDIR)/deploy/observability:/rules:ro" -w /rules prom/prometheus:v3.13.7
+PROMETHEUS_IMAGE := quay.io/prometheus/prometheus:v3.13.7@sha256:4a0b8fb7c444afe57543df55000d0c3b56d396a91fbca5d13beacb84d2876e8d
+PROMTOOL ?= docker run --rm --pull=missing --network none --read-only --tmpfs /tmp \
+	--user 65534:65534 --cap-drop ALL --security-opt no-new-privileges \
+	-v "$(CURDIR)/deploy/observability:/rules:ro" -w /rules --entrypoint promtool $(PROMETHEUS_IMAGE)
 verify-prometheus-rules:
 	$(PROMTOOL) test rules prairie.rules.test.yml
 

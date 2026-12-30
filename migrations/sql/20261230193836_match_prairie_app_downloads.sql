@@ -9,6 +9,9 @@
 -- so that each one is seen by either the new trigger or the cleanup below.
 -- A running server locks downloads and monitors in either order, so a try that
 -- waits too long releases every lock it took and starts again.
+-- PostgreSQL cancels an autovacuum only for a lock that has waited out
+-- deadlock_timeout (1s by default), so take downloads, the largest table,
+-- first and wait longer for it, while holding nothing else.
 DO $$
 DECLARE
     deadline timestamptz := clock_timestamp() + interval '30 seconds';
@@ -16,9 +19,10 @@ DECLARE
 BEGIN
     LOOP
         BEGIN
+            PERFORM set_config('lock_timeout', '1500ms', true);
+            LOCK TABLE public.downloads IN ACCESS EXCLUSIVE MODE;
             PERFORM set_config('lock_timeout', '200ms', true);
             LOCK TABLE public.auth_device_keys IN SHARE ROW EXCLUSIVE MODE;
-            LOCK TABLE public.downloads IN ACCESS EXCLUSIVE MODE;
             LOCK TABLE public.download_subscriptions IN ACCESS EXCLUSIVE MODE;
             EXIT;
         EXCEPTION WHEN lock_not_available OR deadlock_detected THEN
@@ -137,9 +141,10 @@ DECLARE
 BEGIN
     LOOP
         BEGIN
+            PERFORM set_config('lock_timeout', '1500ms', true);
+            LOCK TABLE public.downloads IN ACCESS EXCLUSIVE MODE;
             PERFORM set_config('lock_timeout', '200ms', true);
             LOCK TABLE public.auth_device_keys IN SHARE ROW EXCLUSIVE MODE;
-            LOCK TABLE public.downloads IN ACCESS EXCLUSIVE MODE;
             LOCK TABLE public.download_subscriptions IN ACCESS EXCLUSIVE MODE;
             EXIT;
         EXCEPTION WHEN lock_not_available OR deadlock_detected THEN

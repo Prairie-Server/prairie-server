@@ -52,7 +52,7 @@ with open(profile) as f:
             continue
         # Derive package directory from file path in the profile.
         # Profiles use module-absolute paths like:
-        # github.com/prairie-server/prairie-server/internal/livetv/service.go
+        # github.com/prairie-server/prairie-server/internal/livetvlegacy/service.go
         pkg = path.rsplit("/", 1)[0]
         stmts[pkg][1] += num_stmt
         if count > 0:
@@ -62,8 +62,8 @@ def pct(covered, total):
     return 0.0 if total == 0 else 100.0 * covered / total
 
 def match_packages(pattern):
-    """Match package paths by exact suffix so internal/livetv does not also
-    pull in internal/livetv/hdhomerun."""
+    """Match package paths by exact suffix so internal/livetvlegacy does not also
+    pull in internal/livetvlegacy/hdhomerun."""
     pat = pattern.rstrip("/")
     matched = {}
     for pkg, v in stmts.items():
