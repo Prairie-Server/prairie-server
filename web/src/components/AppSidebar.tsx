@@ -14,6 +14,7 @@ import {
 import { PrairieBrand } from "@/components/PrairieBrand";
 import { findLibraryType } from "@/components/admin/libraries/libraryTypes";
 import { useAuth } from "@/hooks/useAuth";
+import { useLiveTVAvailable } from "@/hooks/queries/tv";
 import { useIntentPrefetch } from "@/hooks/useIntentPrefetch";
 import { speculationAllowed } from "@/lib/intentPrefetch";
 import {
@@ -71,6 +72,7 @@ import {
   Flag,
   FolderOpen,
   Heart,
+  Tv,
   Home,
   LayoutGrid,
   Library,
@@ -91,6 +93,7 @@ import { useUICustomization } from "@/hooks/useUICustomization";
 import { menuItemKey } from "@/lib/uiCustomization";
 import { Direction } from "radix-ui";
 import { getInitial } from "@/lib/text";
+import { LIVE_PATH } from "@/lib/tv/paths";
 
 // Same icons the admin library-type picker shows; Library only for a type the
 // picker does not know.
@@ -290,10 +293,13 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
   const showRequestsNav =
     requestsEnabled && (!profileRequestsBlocked || (ownRequests.data?.length ?? 0) > 0);
   const liveTVChannels = useLiveTVChannels();
-  const showLiveTVNav =
+  const showLiveTunerNav =
     location.pathname.startsWith("/livetv") ||
     (liveTVChannels.data?.some((ch) => ch.enabled) ?? false);
   const showIssuesNav = canReportIssues(useIssueStatus().data);
+  // Hidden until the capability says TV channels are on and this profile may
+  // use them, so the entry never shows and then goes.
+  const { available: showLiveTVNav } = useLiveTVAvailable({ enabled: Boolean(profile) });
   // Optimistic while loading (the setting defaults to on, so hiding until the
   // capability resolves would flash); hidden when the admin kill switch is off
   // or the server has no notifications API (worker modes → query errors).
@@ -438,7 +444,7 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
     });
   }, [libraries, pinLabel, primaryMenu, t]);
   const showDiscoverNav =
-    primaryMenuLinks === null || showRequestsNav || showLiveTVNav || showNotificationsNav;
+    primaryMenuLinks === null || showRequestsNav || showLiveTVNav || showLiveTunerNav || showNotificationsNav;
 
   const catalogState = useMemo(
     () =>
@@ -586,6 +592,8 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
     // moving overflow frame that narrows it to the 64px rail. The right border lives on a
     // border box, so the border rides along and lands exactly on the rail edge.
     <aside
+      // Arrowing into the sidebar lands on the current page's entry.
+      data-nav-group
       data-collapsed={railCollapsed ? "true" : undefined}
       className="border-sidebar-border/70 sidebar-surface fixed start-0 top-0 bottom-0 z-40 w-[260px] overflow-hidden border-e"
       onMouseEnter={handleMouseEnter}
@@ -949,7 +957,7 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
                     </ViewTransitionLink>
                   </li>
                 ) : null}
-                {showLiveTVNav && (
+                {showLiveTunerNav && (
                   <li>
                     <ViewTransitionLink
                       to="/livetv"
@@ -965,6 +973,25 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
                       )}
                       <Radio className="h-[18px] w-[18px] shrink-0" />
                       <SidebarLabel show={showLabels}>Live TV</SidebarLabel>
+                    </ViewTransitionLink>
+                  </li>
+                )}
+                {showLiveTVNav && (
+                  <li>
+                    <ViewTransitionLink
+                      to={LIVE_PATH}
+                      onClick={onNavigate}
+                      className={navLinkClass(LIVE_PATH)}
+                      aria-current={isActive(LIVE_PATH) ? "page" : undefined}
+                    >
+                      {isActive(LIVE_PATH) && (
+                        <span
+                          className="absolute start-0 top-1/2 h-[18px] w-[3px] -translate-y-1/2 rounded-e-sm"
+                          style={{ background: "var(--primary)" }}
+                        />
+                      )}
+                      <Tv className="h-[18px] w-[18px] shrink-0" />
+                      <SidebarLabel show={showLabels}>{t("web.tv.title")}</SidebarLabel>
                     </ViewTransitionLink>
                   </li>
                 )}

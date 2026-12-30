@@ -2,7 +2,7 @@
 
 Human-facing reference for the Prairie web app's design language. Native apps should mirror these foundations when shipping Phase 3 UI.
 
-Code-backed tokens and utility constants live in [../src/lib/design-system.ts](../src/lib/design-system.ts). CSS tokens and reusable utility classes live in [../src/app.css](../src/app.css). Theme catalog: [../src/lib/themes.ts](../src/lib/themes.ts).
+Shared hero height class strings live in [../src/lib/design-system.ts](../src/lib/design-system.ts). CSS tokens and reusable utility classes live in [../src/app.css](../src/app.css).
 
 ## Philosophy
 
@@ -29,7 +29,7 @@ Avoid purple-on-white AI clichés, cream+terracotta editorial looks, and broadsh
    Good: `bg-background text-foreground`
    Good: `bg-surface text-muted-foreground`
    Avoid: `bg-[#1a1a1f]`
-2. Spacing: use the existing Tailwind spacing scale and shared layout constants.
+2. Spacing: use the existing Tailwind spacing scale.
 3. Typography: use the defined type scale. Hero and display text should use `--font-display`; everything else should default to `--font-body`.
 4. Motion: use duration and easing variables for transitions instead of one-off timings. Prefer `.brand-reveal` and `.section-fade-in` for Phase 3 brand/section entrances.
 5. Patterns: prefer the existing utility classes in `app.css` before inventing new presentation patterns.
@@ -461,5 +461,5 @@ Implementation cues:
 
 ## Related Files
 
-- [../src/lib/design-system.ts](../src/lib/design-system.ts): code-backed constants and shared class strings
+- [../src/lib/design-system.ts](../src/lib/design-system.ts): shared hero height class strings
 - [../src/app.css](../src/app.css): CSS tokens and component utility classes

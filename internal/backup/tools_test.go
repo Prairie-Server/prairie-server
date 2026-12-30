@@ -142,27 +142,6 @@ func TestWithDatabase(t *testing.T) {
 	}
 }
 
-// A database URL with a secret is refused on the command line, where every
-// account on the host can read it.
-func TestHasSecret(t *testing.T) {
-	for dsn, want := range map[string]bool{
-		"postgres://prairie:pw@db/prairie":          true,
-		"postgres://prairie@db/prairie?password=pw": true,
-		"postgres://prairie@db/prairie":             false,
-		"host=db user=prairie password='p w'":       true,
-		"host=db user=prairie dbname=prairie":       false,
-		"host=db password='unterminated":            true,
-		"postgres://db/prairie?sslpassword=x":       true,
-		"host=db sslpassword=x":                     true,
-		"host=db sslinline=true":                    true,
-		"postgres://db/prairie?sslmode=require":     false,
-	} {
-		if got := HasSecret(dsn); got != want {
-			t.Errorf("HasSecret(%q) = %v, want %v", dsn, got, want)
-		}
-	}
-}
-
 // TestCheckSeparateTargets: a separate restore writes only into a new or
 // empty directory that is not the live server's storage, and never into
 // the live database, however its URL is written.

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-
+	"github.com/prairie-server/prairie-server/internal/database/workpoll"
 	"github.com/prairie-server/prairie-server/internal/mail"
 	"github.com/prairie-server/prairie-server/internal/secret"
 )
@@ -220,14 +220,18 @@ func (d *emailVerificationDispatcher) Nudge() {
 }
 
 // Run drains the outbox until ctx is canceled.
-func (d *emailVerificationDispatcher) Run(ctx context.Context) {
-	ticker := time.NewTicker(emailVerificationPollInterval)
-	defer ticker.Stop()
+func (d *emailVerificationDispatcher) Run(ctx context.Context, queues *workpoll.Poller) {
+	queued := queues.Watch(workpoll.Queue{
+		Name:    "email_verifications",
+		HasWork: `EXISTS (SELECT 1 FROM notification_email_verifications WHERE dispatch_state IN ('queued', 'sending'))`,
+		Every:   emailVerificationPollInterval,
+	})
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-queued.C:
+		case <-time.After(queued.Interval):
 		case <-d.nudge:
 			select {
 			case <-ctx.Done():

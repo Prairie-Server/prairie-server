@@ -1,6 +1,8 @@
 package buildinfo
 
 import (
+	"os"
+	"regexp"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -26,8 +28,21 @@ var (
 	builtAtOverride     string
 )
 
-// Info describes the running Prairie build as embedded by Go's VCS metadata,
-// plus optional marketing-version / update-channel fields.
+// versionFile holds the release version of a published release image. The
+// release workflow adds it as a layer on top of the image CI already built and
+// tested, so the binary itself never changes between a build and its release.
+// Builds outside Docker can set versionOverride with -ldflags instead.
+const versionFile = "/usr/share/prairie/version"
+
+// releaseVersion matches a release tag without its leading v: 0.24.0,
+// 1.0.0-beta.1 or 1.0.0-rc.1. Anything else in the file or the ldflag is ignored.
+var releaseVersion = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc)\.[1-9][0-9]*)?$`)
+
+// Info describes the running Prairie build from Go VCS metadata and CI-injected
+// container identity, plus optional marketing-version / update-channel fields.
+// Display is the release version when the build has one (the release image's
+// version file or the versionOverride build flag) and the short revision
+// otherwise.
 type Info struct {
 	Display   string `json:"display"`
 	Revision  string `json:"revision"`
@@ -57,17 +72,17 @@ type Info struct {
 // Current reads build metadata from the running binary.
 func Current() Info {
 	overrideRevision, overrideDirty := parseOverrides(revisionOverride, dirtyOverride)
-	version := strings.TrimSpace(versionOverride)
+	v := version()
 
 	var current Info
 	if info, ok := debug.ReadBuildInfo(); ok {
-		current = resolve(info.Settings, overrideRevision, overrideDirty, version)
+		current = resolve(info.Settings, overrideRevision, overrideDirty, v)
 	} else {
-		current = buildInfo(overrideRevision, overrideDirty, "", version)
+		current = buildInfo(overrideRevision, overrideDirty, "", v)
 	}
 	current.BuildNumber = parseBuildNumber(buildNumberOverride)
 	current.BuiltAt = strings.TrimSpace(builtAtOverride)
-	return current
+	return withVersion(current, v)
 }
 
 func parseBuildNumber(value string) uint64 {
@@ -76,6 +91,41 @@ func parseBuildNumber(value string) uint64 {
 		return 0
 	}
 	return buildNumber
+}
+
+// version is read once: the file belongs to the image and cannot change while
+// the process runs.
+var version = sync.OnceValue(func() string { return readVersion(versionOverride, versionFile) })
+
+func readVersion(override, path string) string {
+	if v := strings.TrimSpace(override); v != "" {
+		return validVersion(normalizeVersion(v))
+	}
+	data, err := os.ReadFile(path) //nolint:gosec // G304: versionFile in production, a temp file in tests
+	if err != nil {
+		return ""
+	}
+	return validVersion(normalizeVersion(string(data)))
+}
+
+func validVersion(v string) string {
+	if !releaseVersion.MatchString(v) {
+		return ""
+	}
+	return v
+}
+
+// withVersion names a release build by its version, keeping the revision in
+// Revision and a dirty tree visible in Display.
+func withVersion(info Info, version string) Info {
+	if version == "" || !info.Available {
+		return info
+	}
+	info.Display = version
+	if info.Dirty {
+		info.Display += "+dirty"
+	}
+	return info
 }
 
 // UserAgent names this Prairie build for third-party APIs that ask callers to
@@ -149,13 +199,6 @@ func buildInfo(revision string, dirty bool, vcsTime string, version string) Info
 	}
 	if dirty {
 		display += "+dirty"
-	}
-	// Prefer marketing version in the short display when stamped.
-	if version != "" {
-		display = version
-		if dirty {
-			display += "+dirty"
-		}
 	}
 
 	return Info{

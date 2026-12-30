@@ -85,17 +85,6 @@ func AtmosAudioTrack(track models.AudioTrack) bool {
 	return mediatrack.AtmosAudioTrack(track)
 }
 
-// BrowserSupportsAudioCodec returns true if the given audio codec can be
-// played natively by web browsers without transcoding.
-func BrowserSupportsAudioCodec(codec string) bool {
-	switch strings.ToLower(codec) {
-	case "aac", "mp3", "opus", "vorbis", "flac":
-		return true
-	default:
-		return false
-	}
-}
-
 // IsFragileLosslessAudioCodec reports codecs whose software decode path is
 // unreliable under HLS remux/transcode — notably TrueHD/MLP (quant_step_size
 // larger than huff_lsbs warnings that stall AAC muxing).

@@ -1,7 +1,12 @@
 import { useT } from "@/i18n";
 import { useNetworkAccessCapabilities } from "@/hooks/queries/admin/networkAccess";
 import type { AdminSession } from "@/api/types";
-import { getSessionRouteNodes, type ActivityRouteNode } from "@/pages/adminActivityPresentation";
+import { PrairieDirectBadge } from "@/components/PrairieDirectBadge";
+import {
+  getSessionRouteNodes,
+  isPrairieDirectSession,
+  type ActivityRouteNode,
+} from "@/pages/adminActivityPresentation";
 
 /** Decorative separator between values; not text, so not translated. */
 const SEPARATOR = "·";
@@ -47,6 +52,8 @@ function NetworkBadge({ name, title }: { name: string; title: string }) {
 
 /**
  * The selected access network and serving nodes, shared by all activity views.
+ * A Prairie Direct session shows that in place of the access network, which only
+ * carried its playback request.
  * showLocation={false} leaves out the Local/Remote badge for a view that shows
  * the location next to the client address instead.
  * showNetwork={false} leaves out the access-network provider badge when the
@@ -79,7 +86,9 @@ export function PlaybackRouteBadges({
         </span>
       )}
       {showNetwork ? (
-        provider ? (
+        isPrairieDirectSession(session) ? (
+          <PrairieDirectBadge session={session} />
+        ) : provider ? (
           <OverlayNetworkBadge provider={provider} />
         ) : (
           <NetworkBadge

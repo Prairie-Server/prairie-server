@@ -121,12 +121,13 @@ type Host struct {
 }
 
 type instance struct {
-	process   *plugin.Client
-	command   *exec.Cmd
-	usageOnce sync.Once
-	protocol  plugin.ClientProtocol
-	client    *Client
-	activity  *activity
+	process     *plugin.Client
+	command     *exec.Cmd
+	stopOnce    sync.Once
+	stopProcess func()
+	protocol    plugin.ClientProtocol
+	client      *Client
+	activity    *activity
 	// installationID lets stopInstance revoke the ingress token of a network
 	// access provider without a map lookup.
 	installationID int
@@ -269,12 +270,13 @@ func (h *Host) Start(ctx context.Context, req StartRequest) (*Client, error) {
 		SyncStdout:  os.Stdout,
 		SyncStderr:  os.Stderr,
 	})
+	protocol, stopProcess, err := startPlugin(command, process)
 	retained := false
 	defer func() {
 		if !retained {
 			// Kill waits for go-plugin's existing Wait goroutine before it
 			// returns. Only then is ProcessState safe to read.
-			process.Kill()
+			stopProcess()
 			processmetrics.Record(processmetrics.Plugin, command.ProcessState, nil, nil)
 			if provider != "" {
 				h.networkAccess.Revoke(req.InstallationID, ingressToken)
@@ -282,29 +284,24 @@ func (h *Host) Start(ctx context.Context, req StartRequest) (*Client, error) {
 		}
 	}()
 
-	protocol, err := process.Client()
 	if err != nil {
-		process.Kill()
 		return nil, fmt.Errorf("start plugin process: %w", err)
 	}
 
 	rawClient, err := protocol.Dispense(sdkruntime.PluginSetName)
 	if err != nil {
 		_ = protocol.Close()
-		process.Kill()
 		return nil, fmt.Errorf("dispense plugin runtime client: %w", err)
 	}
 
 	rpcClient, ok := rawClient.(*sdkruntime.Client)
 	if !ok {
 		_ = protocol.Close()
-		process.Kill()
 		return nil, fmt.Errorf("unexpected plugin runtime client type %T", rawClient)
 	}
 
 	if err := h.bindRuntimeHost(ctx, rpcClient, used, req.Manifest.GetPluginId(), req.InstallationID, provider, ingressToken, hostInfo, instanceState); err != nil {
 		_ = protocol.Close()
-		process.Kill()
 		return nil, fmt.Errorf("bind runtime host: %w", err)
 	}
 
@@ -314,12 +311,10 @@ func (h *Host) Start(ctx context.Context, req StartRequest) (*Client, error) {
 	liveManifestResponse, err := rpcClient.Runtime().GetManifest(controlCtx, &pluginv1.GetManifestRequest{})
 	if err != nil {
 		_ = protocol.Close()
-		process.Kill()
 		return nil, fmt.Errorf("fetch plugin manifest: %w", err)
 	}
 	if liveManifestResponse.GetManifest() == nil {
 		_ = protocol.Close()
-		process.Kill()
 		return nil, fmt.Errorf("plugin runtime returned an empty manifest")
 	}
 	// Fields and enum values from a newer SDK don't count as a mismatch: both
@@ -328,7 +323,6 @@ func (h *Host) Start(ctx context.Context, req StartRequest) (*Client, error) {
 	liveManifest := KnownManifest(liveManifestResponse.GetManifest())
 	if !proto.Equal(KnownManifest(req.Manifest), liveManifest) {
 		_ = protocol.Close()
-		process.Kill()
 		return nil, fmt.Errorf("plugin runtime manifest does not match installed manifest")
 	}
 	configureCtx, configureCancel := ensureDeadline(ctx, DefaultControlTimeout)
@@ -339,7 +333,6 @@ func (h *Host) Start(ctx context.Context, req StartRequest) (*Client, error) {
 	})
 	if err != nil && status.Code(err) != codes.Unimplemented {
 		_ = protocol.Close()
-		process.Kill()
 		return nil, fmt.Errorf("configure plugin runtime: %w", err)
 	}
 
@@ -349,6 +342,7 @@ func (h *Host) Start(ctx context.Context, req StartRequest) (*Client, error) {
 	monitorCtx, monitorCancel := context.WithCancel(context.Background())
 	instance := &instance{
 		process:        process,
+		stopProcess:    stopProcess,
 		command:        command,
 		protocol:       protocol,
 		client:         client,
@@ -609,8 +603,8 @@ func (h *Host) teardown(instance *instance, graceful bool) {
 		_ = instance.protocol.Close()
 	}
 	if instance.process != nil {
-		instance.process.Kill()
-		instance.usageOnce.Do(func() {
+		instance.stopOnce.Do(func() {
+			instance.stopProcess()
 			if instance.command != nil {
 				processmetrics.Record(processmetrics.Plugin, instance.command.ProcessState, nil, nil)
 			}
