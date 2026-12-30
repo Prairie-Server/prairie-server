@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tan
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { onTVSessionEnding } from "@/lib/tv/sessionEnded";
 import { v2Problem } from "@/api/v2/problems.test-support";
 import type {
   TVCapabilities,
@@ -299,6 +300,22 @@ describe("applyTVFrame", () => {
     off();
     expect(stale(seeded)).toEqual({ channels: false, guide: false });
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("passes on which session may end, and when, and nothing it cannot read", () => {
+    const listener = vi.fn();
+    const off = onTVSessionEnding(listener);
+    const ending = (data: Record<string, string>) =>
+      applyTVFrame(connectedClient(), PROFILE, "event", { event: "tv.session_ending", data });
+
+    ending({ session_id: "s-1" });
+    ending({ session_id: "s-1", ends_at: "soon" });
+    ending({ ends_at: "2026-12-30T20:00:00Z" });
+    expect(listener).not.toHaveBeenCalled();
+
+    ending({ session_id: "s-1", ends_at: "2026-12-30T20:00:00Z" });
+    off();
+    expect(listener).toHaveBeenCalledExactlyOnceWith("s-1", Date.UTC(2026, 11, 30, 20));
   });
 
   it("drops guide pages on tv.guide_changed even when the revision is the same", () => {

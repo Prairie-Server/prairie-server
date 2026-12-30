@@ -196046,6 +196046,18 @@
       "value": "\u200F\u202EThe channel stopped\u202C"
     }
   ],
+  "web.tv.live.ending.recording": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EA recording needs a tuner. This channel may stop in less than a minute.\u202C"
+    }
+  ],
+  "web.tv.live.ending.title": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis channel may stop soon\u202C"
+    }
+  ],
   "web.tv.live.info.behindLive": [
     {
       "type": 0,

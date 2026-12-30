@@ -7,7 +7,7 @@ import { v2Problem } from "@/api/v2/problems.test-support";
 import type { TVTune } from "@/api/v2/tv";
 import type { TVLiveSession, TVLiveSessionStart } from "@/api/v2/tvLive";
 import { browser } from "@/lib/tv/liveHevc.test-support";
-import { tellTVSessionEnded } from "@/lib/tv/sessionEnded";
+import { tellTVSessionEnded, tellTVSessionEnding } from "@/lib/tv/sessionEnded";
 import started from "../../../../contracts/api/v2/fixtures/tv_live_session_started.json";
 import {
   channel,
@@ -434,6 +434,26 @@ it("goes back to the guide and says there that the limit was reached when the st
   );
   // It is not started again by itself.
   expect(starts).toEqual(["ch-1"]);
+});
+
+it("says that a recording may stop the channel, until another channel plays", async () => {
+  lineupOf(3);
+  renderWatch(<TVWatch />, "/live/watch/ch-1");
+  await playing("N1");
+  // Another of this profile's streams is not the one on this page.
+  act(() => tellTVSessionEnding("s-other", Date.now() + 30_000));
+  expect(server.toastWarning).not.toHaveBeenCalled();
+  act(() => tellTVSessionEnding("s-ch-1", Date.now() + 30_000));
+  expect(server.toastWarning).toHaveBeenCalledExactlyOnceWith(
+    "This channel may stop soon",
+    expect.objectContaining({ description: expect.stringContaining("recording needs a tuner") }),
+  );
+  // Only a notice: the channel goes on.
+  expect(starts).toEqual(["ch-1"]);
+  server.toastDismiss.mockClear();
+  press("PageUp");
+  await playing("N2");
+  expect(server.toastDismiss).toHaveBeenCalledWith(server.toastWarning.mock.calls[0]![1].id);
 });
 
 it("does not go back to a channel that had stopped when the viewer left it", async () => {
