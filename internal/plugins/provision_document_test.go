@@ -91,3 +91,15 @@ func TestProvisionDocumentRejectsAmbiguousInputs(t *testing.T) {
 		t.Fatalf("explicit release: %v", err)
 	}
 }
+
+func TestReadProvisionDocumentReadsBothBrandSpellings(t *testing.T) {
+	for _, name := range []string{"PRAIRIE_CONFIG", "SILO_CONFIG"} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(name, `{"apiVersion":1,"plugins":{}}`)
+			document, err := ReadProvisionDocument()
+			if err != nil || document == nil {
+				t.Fatalf("ReadProvisionDocument() = %v, %v; want the declared document", document, err)
+			}
+		})
+	}
+}

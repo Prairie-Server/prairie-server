@@ -139,7 +139,7 @@ func loopbackHost(host string) bool {
 // through the node control plane (internal/nodecontrol). It returns when the
 // node has shut down; a broken environment exits the process.
 func runTranscodeNode() {
-	env, err := loadTranscodeNodeEnv(os.Getenv)
+	env, err := loadTranscodeNodeEnv(envutil.Getenv)
 	if err != nil {
 		slog.Error("transcode node cannot start", "error", err)
 		os.Exit(1)
@@ -269,7 +269,7 @@ func runTranscodeNode() {
 		}
 		return err
 	}
-	_, adjustments := tuning.Parse(os.Getenv)
+	_, adjustments := tuning.Parse(envutil.Getenv)
 	tuning.LogAdjustments(appCtx, adjustments)
 	netadmin.LogState(appCtx)
 	// A Mac tells the core its own address, so a paired node is confirmed

@@ -206,3 +206,14 @@ func TestBackupCommandsReadS3DB(t *testing.T) {
 		t.Fatalf("refused commands left %v", left)
 	}
 }
+
+func TestBackupSecretEnvReadsBothBrandSpellings(t *testing.T) {
+	for _, name := range []string{"PRAIRIE_BACKUP_S3_ACCESS_KEY", "SILO_BACKUP_S3_ACCESS_KEY"} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(name, "access")
+			if got, err := backupSecretEnv(envBackupS3AccessKey); err != nil || got != "access" {
+				t.Fatalf("backupSecretEnv() = %q, %v; want the value of %s", got, err, name)
+			}
+		})
+	}
+}

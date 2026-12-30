@@ -259,7 +259,7 @@ func (n *proxyNode) shutdown(ctx context.Context) error {
 // shut down; a broken environment, or a key that is not a proxy's, exits the
 // process.
 func runProxyNode() {
-	env, err := loadProxyNodeEnv(os.Getenv)
+	env, err := loadProxyNodeEnv(envutil.Getenv)
 	if err != nil {
 		slog.Error("proxy cannot start", "error", err)
 		os.Exit(1)
@@ -279,7 +279,7 @@ func runProxyNode() {
 	}
 	defer stopDebugListener()
 
-	tuningCfg, adjustments := tuning.Parse(os.Getenv)
+	tuningCfg, adjustments := tuning.Parse(envutil.Getenv)
 	opts := tcpcongestion.Options{
 		Congestion: tuningCfg.TCPCongestion == tuning.TCPCongestionBBR,
 		SendBuffer: tuningCfg.TCPSendBuffer,

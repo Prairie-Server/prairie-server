@@ -1081,7 +1081,7 @@ func main() {
 		if err != nil {
 			log.Fatalf("%v", err)
 		}
-		syncEnabled, err = config.ReadSyncEnabled(os.Getenv)
+		syncEnabled, err = config.ReadSyncEnabled(envutil.Getenv)
 		if err != nil {
 			log.Fatalf("%v", err)
 		}
@@ -1138,7 +1138,7 @@ func main() {
 	// and PRAIRIE_BACKUP_BEFORE_UPGRADE, on every server that migrates (an API
 	// server has already refused an invalid value), so a migration job's
 	// other variables can't stop it or drop those.
-	backupEnv := readBeforeMigrateEnv(os.Getenv)
+	backupEnv := readBeforeMigrateEnv(envutil.Getenv)
 	startupMigrations := database.StartupOptions{
 		Wait:          migrationWait,
 		BeforeMigrate: beforeMigrateBackup(bc, pool, dataCipher, migrationWait, backupEnv),
@@ -1432,7 +1432,7 @@ func main() {
 		defer stopQuerySummary()
 	}
 
-	tuningCfg, adjustments := tuning.Parse(os.Getenv)
+	tuningCfg, adjustments := tuning.Parse(envutil.Getenv)
 	tuning.LogAdjustments(ctx, adjustments)
 	netadmin.LogState(ctx)
 	opts := tcpcongestion.Options{
