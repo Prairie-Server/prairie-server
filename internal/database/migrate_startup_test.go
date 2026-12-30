@@ -363,3 +363,15 @@ func TestBusyEpisodeSortStartupDB(t *testing.T) {
 	boot("LOCK episode_catalog_entries IN SHARE UPDATE EXCLUSIVE MODE", 1, StartupOptions{})
 	boot("", 2, StartupOptions{})
 }
+
+func TestMigrationWaitReadsBothBrandSpellings(t *testing.T) {
+	t.Setenv("PRAIRIE_MIGRATION_WAIT", "")
+	t.Setenv("SILO_MIGRATION_WAIT", "7m")
+	if got := MigrationWait(); got != 7*time.Minute {
+		t.Fatalf("with SILO_MIGRATION_WAIT=7m MigrationWait = %s, want 7m", got)
+	}
+	t.Setenv("PRAIRIE_MIGRATION_WAIT", "9m")
+	if got := MigrationWait(); got != 9*time.Minute {
+		t.Fatalf("with both set MigrationWait = %s, want PRAIRIE's 9m", got)
+	}
+}

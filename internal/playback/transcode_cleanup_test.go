@@ -33,3 +33,16 @@ func TestCleanupOrphanedTranscodeDirsRequiresSeparatorBoundary(t *testing.T) {
 		}
 	}
 }
+
+func TestLiveScratchRootReadsBothBrandSpellings(t *testing.T) {
+	root, siloDir, prairieDir := t.TempDir(), t.TempDir(), t.TempDir()
+	t.Setenv("PRAIRIE_LIVETV_SCRATCH_DIR", "")
+	t.Setenv("SILO_LIVETV_SCRATCH_DIR", siloDir)
+	if got := LiveScratchRoot(root); got != siloDir {
+		t.Fatalf("with SILO_LIVETV_SCRATCH_DIR set LiveScratchRoot = %q, want %q", got, siloDir)
+	}
+	t.Setenv("PRAIRIE_LIVETV_SCRATCH_DIR", prairieDir)
+	if got := LiveScratchRoot(root); got != prairieDir {
+		t.Fatalf("with both set LiveScratchRoot = %q, want %q", got, prairieDir)
+	}
+}

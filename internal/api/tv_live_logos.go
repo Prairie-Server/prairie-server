@@ -3,13 +3,13 @@ package api
 import (
 	"context"
 	"log/slog"
-	"os"
 	"path/filepath"
 
 	"github.com/prairie-server/prairie-server/internal/api/handlers"
 	"github.com/prairie-server/prairie-server/internal/apiv2"
 	"github.com/prairie-server/prairie-server/internal/blobstore"
 	"github.com/prairie-server/prairie-server/internal/config"
+	"github.com/prairie-server/prairie-server/internal/envutil"
 	"github.com/prairie-server/prairie-server/internal/livetv"
 	"github.com/prairie-server/prairie-server/internal/livetv/channellogo"
 )
@@ -66,7 +66,7 @@ func liveTVImagesPossible(deps Dependencies) bool {
 // once.
 func newLiveTVImages(deps Dependencies, core *liveTV, dirEnv, name string, cfg channellogo.Config) *channellogo.Service {
 	server := deps.CurrentConfig()
-	cfg.Dir = os.Getenv(dirEnv)
+	cfg.Dir = envutil.Getenv(dirEnv)
 	if cfg.Dir == "" {
 		transcodeDir := server.Playback.TranscodeDir
 		if transcodeDir == "" {

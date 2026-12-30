@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/prairie-server/prairie-server/internal/envutil"
 )
 
 var orphanCleanupMu sync.Mutex
@@ -19,7 +21,7 @@ const LiveScratchEnv = "PRAIRIE_LIVETV_SCRATCH_DIR"
 // LiveScratchRoot belongs to the live packager. The leading dot excludes it
 // from the transport ID namespace, even on a case insensitive volume.
 func LiveScratchRoot(root string) string {
-	if dir := os.Getenv(LiveScratchEnv); dir != "" {
+	if dir := envutil.Getenv(LiveScratchEnv); dir != "" {
 		return filepath.Clean(dir)
 	}
 	return filepath.Join(root, ".livetv")

@@ -5,13 +5,13 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/prairie-server/prairie-server/internal/access"
 	"github.com/prairie-server/prairie-server/internal/auditmutation"
+	"github.com/prairie-server/prairie-server/internal/envutil"
 	"github.com/prairie-server/prairie-server/internal/livetv"
 	"github.com/prairie-server/prairie-server/internal/tv"
 )
@@ -103,7 +103,7 @@ func (h *TVSettingsHandler) SetScheduleStarter(start func()) { h.startSchedules 
 func (h *TVSettingsHandler) SetLiveReady(ready func() bool) { h.liveReady = ready }
 
 func NewTVSettingsHandler(store TVSettingsStore) *TVSettingsHandler {
-	return &TVSettingsHandler{store: store, reader: tv.NewSettingsReader(store), importDir: os.Getenv(livetv.ImportDirEnv)}
+	return &TVSettingsHandler{store: store, reader: tv.NewSettingsReader(store), importDir: envutil.Getenv(livetv.ImportDirEnv)}
 }
 
 // TVEnabled reports whether TV channels are turned on for the server.

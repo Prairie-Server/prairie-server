@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"log/slog"
 	"math/rand/v2"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -18,6 +17,8 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/lock"
+
+	"github.com/prairie-server/prairie-server/internal/envutil"
 )
 
 // migrationWrapperLockID spells "PRAIRIEMIGR". It wraps the whole startup
@@ -52,7 +53,7 @@ var ErrMigrationLockLost = errors.New("the database migration lock's session end
 // migration sequence: PRAIRIE_MIGRATION_WAIT, default 60 minutes. Zero or less
 // waits indefinitely. Unparseable falls back to the default.
 func MigrationWait() time.Duration {
-	raw := strings.TrimSpace(os.Getenv(migrationWaitEnv))
+	raw := strings.TrimSpace(envutil.Getenv(migrationWaitEnv))
 	if raw == "" {
 		return defaultMigrationWait
 	}

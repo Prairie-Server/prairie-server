@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/config"
 	"github.com/prairie-server/prairie-server/internal/database"
+	"github.com/prairie-server/prairie-server/internal/envutil"
 )
 
 // SkipBeforeUpgradeEnv skips the backup before startup migrations for the
@@ -24,7 +24,7 @@ const SkipBeforeUpgradeEnv = "PRAIRIE_SKIP_BACKUP_BEFORE_MIGRATE"
 // SkipBeforeUpgradeFromEnv reads SkipBeforeUpgradeEnv. A value that is not a
 // boolean does not skip: the backup is the safe default.
 func SkipBeforeUpgradeFromEnv() bool {
-	raw := strings.TrimSpace(os.Getenv(SkipBeforeUpgradeEnv))
+	raw := strings.TrimSpace(envutil.Getenv(SkipBeforeUpgradeEnv))
 	if raw == "" {
 		return false
 	}

@@ -5039,7 +5039,7 @@ func main() {
 	// storage admission loss sends one after it has already stopped storage
 	// writers, and an administrator's restart has told players it is
 	// restarting now. A listener failure stops at once too.
-	waitForAPIStop(sigCh, restartReqCh, errCh, apiShutdownDelay(os.Getenv(apiShutdownDelayEnv)), func() {
+	waitForAPIStop(sigCh, restartReqCh, errCh, apiShutdownDelay(envutil.Getenv(apiShutdownDelayEnv)), func() {
 		shuttingDown.Store(true)
 		stopLANDiscovery()
 		// Enrollment answers 503 and the capability marks the host draining; every

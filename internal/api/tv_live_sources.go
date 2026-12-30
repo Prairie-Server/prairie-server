@@ -2,9 +2,9 @@ package api
 
 import (
 	"context"
-	"os"
 
 	"github.com/prairie-server/prairie-server/internal/api/handlers"
+	"github.com/prairie-server/prairie-server/internal/envutil"
 	"github.com/prairie-server/prairie-server/internal/livetv"
 	"github.com/prairie-server/prairie-server/internal/livetv/ingest"
 	"github.com/prairie-server/prairie-server/internal/livetv/sourcestore"
@@ -42,7 +42,7 @@ func buildLiveTVSources(deps Dependencies, core *liveTV) error {
 	core.Sources = store
 	core.Adapters = ingest.Adapters{
 		tv.SourceKindTuner:    tuner,
-		tv.SourceKindPlaylist: ingest.NewPlaylist(os.Getenv(livetv.ImportDirEnv)),
+		tv.SourceKindPlaylist: ingest.NewPlaylist(envutil.Getenv(livetv.ImportDirEnv)),
 	}
 	core.Discoverer = ingest.NewDiscovery(tuner)
 	// The feeder reads the store and the adapters from the core on each
