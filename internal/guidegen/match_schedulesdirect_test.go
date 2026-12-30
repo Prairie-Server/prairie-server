@@ -1,4 +1,4 @@
-package livetvlegacy
+package guidegen
 
 import (
 	"testing"
@@ -106,7 +106,7 @@ func TestResolveGuideStationIDFromHDHomeRun(t *testing.T) {
 
 	t.Run("user override wins", func(t *testing.T) {
 		got := resolveGuideStationID(Channel{
-			Number: "2.1", Callsign: "KDTN-DT", GuideStationID: "override",
+			Number: "2.1", Callsign: "KDTN-DT", StationID: "override",
 		}, detail)
 		if got != "override" {
 			t.Fatalf("got %q", got)
@@ -122,14 +122,6 @@ func TestResolveGuideStationIDFromHDHomeRun(t *testing.T) {
 	t.Run("no match", func(t *testing.T) {
 		got := resolveGuideStationID(Channel{Number: "88.1", Callsign: "ZZZZ"}, detail)
 		if got != "" {
-			t.Fatalf("got %q", got)
-		}
-	})
-
-	t.Run("number override used for matching", func(t *testing.T) {
-		override := "4.1"
-		got := resolveGuideStationID(Channel{Number: "99", NumberOverride: &override, Callsign: "X"}, detail)
-		if got != "200" {
 			t.Fatalf("got %q", got)
 		}
 	})

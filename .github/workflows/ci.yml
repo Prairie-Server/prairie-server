@@ -378,6 +378,7 @@ jobs:
           # livetv service suite above already gates Live TV behavior.
           go test \
             ./internal/dvr/ \
+            ./internal/guidegen/ \
             ./internal/livetvlegacy/... \
             ./internal/artworkkey/ \
             ./internal/contentid/... \
