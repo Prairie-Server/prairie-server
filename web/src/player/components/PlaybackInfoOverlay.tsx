@@ -9,7 +9,7 @@ import {
 import type { DiskBufferContents } from "../diskBuffer";
 import type { BrowserEngineOutput } from "../engine";
 import type { PlanV3 } from "../protocol-v3";
-import type { PlayerFileVersion } from "../types";
+import type { PlayerAudioTrack, PlayerFileVersion } from "../types";
 import { useAppLanguage } from "@/i18n";
 import { PlaybackInfoPanel } from "./PlaybackInfoPanel";
 

@@ -444,7 +444,11 @@ export default function AppSidebar({ onNavigate, collapsed = false, swap }: AppS
     });
   }, [libraries, pinLabel, primaryMenu, t]);
   const showDiscoverNav =
-    primaryMenuLinks === null || showRequestsNav || showLiveTVNav || showLiveTunerNav || showNotificationsNav;
+    primaryMenuLinks === null ||
+    showRequestsNav ||
+    showLiveTVNav ||
+    showLiveTunerNav ||
+    showNotificationsNav;
 
   const catalogState = useMemo(
     () =>

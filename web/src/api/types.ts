@@ -9,6 +9,16 @@ export interface CommunityRating {
   count: number;
 }
 
+export interface DeviceLoginLookupResponse {
+  status: "pending" | "approved" | "denied" | "expired" | "consumed";
+  user_code?: string;
+  match_code?: string;
+  device_name?: string;
+  device_platform?: string;
+  ip_address_hint?: string;
+  expires_at?: string;
+}
+
 export interface LoginResponse {
   access_token: string;
   refresh_token: string;

@@ -404,7 +404,10 @@ export function LiveActivityTab() {
   }, [sessions, t]);
 
   const totals = useMemo(() => summarizeActivity(sessions), [sessions]);
-  const prairieDirectCount = useMemo(() => sessions.filter(isPrairieDirectSession).length, [sessions]);
+  const prairieDirectCount = useMemo(
+    () => sessions.filter(isPrairieDirectSession).length,
+    [sessions],
+  );
   const layout = useMemo(
     () => (showsSessionRoutes(sessions) ? TABLE_LAYOUT_WITH_ROUTE : TABLE_LAYOUT),
     [sessions],

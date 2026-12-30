@@ -11,6 +11,9 @@ vi.mock("@/api/v2/request", async (importOriginal) => ({
   v2: v2Mock,
 }));
 
+// Settled-state waits get a longer timeout than the 1 s default.
+const settled = { timeout: 3_000 };
+
 beforeEach(() => {
   setAccessToken("account-token");
   setProfileId("profile-1");

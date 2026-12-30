@@ -38,7 +38,7 @@
       "id": "api",
       "entrypoint": "internal/api.NewRouter",
       "description": "Main Prairie API listener: the /api/v2 handler, the retained /api/v1 probes and tombstone, and the routes mounted beside them.",
-      "route_count": 101
+      "route_count": 104
     },
     {
       "id": "api_v2",
@@ -60,8 +60,8 @@
     }
   ],
   "totals": {
-    "routes": 289,
-    "conditional_routes": 19,
+    "routes": 292,
+    "conditional_routes": 22,
     "streaming_routes": 29,
     "websocket_routes": 0
   },
@@ -129,11 +129,13 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
-        "apimw.ProvideActingAdmin(actingAdmin)"
+        "apimw.ProvideActingAdmin(actingAdmin)",
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]"
       ]
     },
     {
@@ -147,12 +149,17 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
-        "live.coordinator.requireTVPeer"
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
+        "authMiddleware.RequireAuth",
+        "deps.RateLimitMW.Handler [when deps.RateLimitMW != nil]",
+        "viewerAccessMiddleware.RequireViewerAccess [when viewerAccessMiddleware != nil]",
+        "apimw.RequireProfile"
       ]
     },
     {
@@ -166,11 +173,13 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodeControl.LimitNode"
       ]
@@ -186,11 +195,13 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodeControl.LimitNodeRegistration"
       ]
@@ -206,11 +217,13 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeProxy)",
         "nodeControl.LimitNode"
@@ -227,11 +240,13 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeProxy)",
         "nodeControl.LimitNodePlayback"
@@ -248,11 +263,13 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeProxy)",
         "nodeControl.LimitProxyAuthorize"
@@ -269,11 +286,13 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeProxy)",
         "nodeControl.LimitProxyDownloadBudget"
@@ -290,11 +309,13 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeProxy)",
         "nodeControl.LimitProxySync"
@@ -311,11 +332,13 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeTranscode)"
       ]
@@ -331,11 +354,13 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeTranscode)",
         "nodeControl.LimitNode"
@@ -352,11 +377,13 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeTranscode)",
         "nodeControl.LimitNodePlayback"
@@ -373,14 +400,36 @@
         "apimw.RequestLogger(deps.NodeID)",
         "middleware.Recoverer",
         "apimw.Metrics",
+        "deviceclass.Middleware",
         "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
         "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeTranscode)",
         "nodeControl.LimitNodeRegistration"
+      ]
+    },
+    {
+      "id": 20,
+      "middleware": [
+        "httpstream.NoSniff",
+        "apimw.RequestID",
+        "clientip.Middleware(deps.ClientIPResolver) [when deps.ClientIPResolver != nil]",
+        "adoptLiveHop(deps.liveCore) [when deps.liveCore != nil]",
+        "netaccess.Middleware(deps.NetworkAccess.Registry) [when deps.NetworkAccess != nil]",
+        "apimw.RequestLogger(deps.NodeID)",
+        "middleware.Recoverer",
+        "apimw.Metrics",
+        "deviceclass.Middleware",
+        "httpstream.CompressWithExclusions(skipNativeMediaCompression, skipNativeResponseCompression, nativeCompressibleTypes...)",
+        "activitylog.NewMiddleware(deps.ActivityLogWriter, deps.NodeID, deps.LogStreamHub) [when deps.ActivityLogWriter != nil]",
+        "profileedits.Middleware(deps.ProfileEditsWaker)",
+        "apimw.Recoverer",
+        "apimw.ProvideActingAdmin(actingAdmin)",
+        "live.coordinator.requireTVPeer"
       ]
     }
   ],
@@ -4217,7 +4266,7 @@
       "handler_expr": "live.coordinator.serveControl",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 8,
+      "middleware_chain": 20,
       "auth_class": "tv_peer_signed",
       "auth_traits": [
         "tv_peer_signed"
@@ -5509,6 +5558,102 @@
       "streams": false,
       "upgrades_websocket": false,
       "method_origin": "handle_all",
+      "success_statuses": null,
+      "error_codes": null,
+      "source_file": "internal/api/router.go"
+    },
+    {
+      "listener": "api",
+      "namespace": "api_v1",
+      "method": "GET",
+      "path": "/api/v1/livetv/live-hls/{playbackId}/{name}",
+      "route_group": "/",
+      "handler": "(*internal/api/handlers.LiveTVHandler).HandleLiveHLS",
+      "handler_expr": "liveTVHandler.HandleLiveHLS",
+      "handler_kind": "method",
+      "handler_resolved": true,
+      "middleware_chain": 8,
+      "auth_class": "profile_scoped",
+      "auth_traits": [
+        "authenticated",
+        "profile_required",
+        "rate_limited",
+        "viewer_access"
+      ],
+      "conditions": [
+        "liveTVHandler != nil && authMiddleware != nil"
+      ],
+      "conditional": true,
+      "request_kind": "none",
+      "response_media_kind": "json",
+      "delegates_to": "",
+      "streams": false,
+      "upgrades_websocket": false,
+      "method_origin": "explicit",
+      "success_statuses": null,
+      "error_codes": null,
+      "source_file": "internal/api/router.go"
+    },
+    {
+      "listener": "api",
+      "namespace": "api_v1",
+      "method": "GET",
+      "path": "/api/v1/livetv/sessions/{sessionId}/stream",
+      "route_group": "/",
+      "handler": "(*internal/api/handlers.LiveTVHandler).HandleSessionStream",
+      "handler_expr": "liveTVHandler.HandleSessionStream",
+      "handler_kind": "method",
+      "handler_resolved": true,
+      "middleware_chain": 8,
+      "auth_class": "profile_scoped",
+      "auth_traits": [
+        "authenticated",
+        "profile_required",
+        "rate_limited",
+        "viewer_access"
+      ],
+      "conditions": [
+        "liveTVHandler != nil && authMiddleware != nil"
+      ],
+      "conditional": true,
+      "request_kind": "none",
+      "response_media_kind": "json",
+      "delegates_to": "",
+      "streams": false,
+      "upgrades_websocket": false,
+      "method_origin": "explicit",
+      "success_statuses": null,
+      "error_codes": null,
+      "source_file": "internal/api/router.go"
+    },
+    {
+      "listener": "api",
+      "namespace": "api_v1",
+      "method": "HEAD",
+      "path": "/api/v1/livetv/sessions/{sessionId}/stream",
+      "route_group": "/",
+      "handler": "(*internal/api/handlers.LiveTVHandler).HandleSessionStream",
+      "handler_expr": "http.HandlerFunc(liveTVHandler.HandleSessionStream)",
+      "handler_kind": "method",
+      "handler_resolved": true,
+      "middleware_chain": 8,
+      "auth_class": "profile_scoped",
+      "auth_traits": [
+        "authenticated",
+        "profile_required",
+        "rate_limited",
+        "viewer_access"
+      ],
+      "conditions": [
+        "liveTVHandler != nil && authMiddleware != nil"
+      ],
+      "conditional": true,
+      "request_kind": "none",
+      "response_media_kind": "json",
+      "delegates_to": "",
+      "streams": false,
+      "upgrades_websocket": false,
+      "method_origin": "explicit",
       "success_statuses": null,
       "error_codes": null,
       "source_file": "internal/api/router.go"

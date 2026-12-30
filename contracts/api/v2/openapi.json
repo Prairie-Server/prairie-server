@@ -43987,6 +43987,29 @@
         ],
         "type": "object"
       },
+      "CatalogCommunityRating": {
+        "additionalProperties": false,
+        "properties": {
+          "average": {
+            "description": "Mean star rating, rounded to one decimal",
+            "format": "double",
+            "maximum": 5,
+            "minimum": 1,
+            "type": "number"
+          },
+          "count": {
+            "description": "Number of ratings behind the average",
+            "format": "int64",
+            "minimum": 3,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "average",
+          "count"
+        ],
+        "type": "object"
+      },
       "CatalogCustomTag": {
         "additionalProperties": false,
         "properties": {
@@ -129039,14 +129062,14 @@
         "tags": [
           "admin-catalog"
         ],
-        "x-silo-class": "permission_gated",
-        "x-silo-demo-restricted": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "edits the shared catalog under a delegated permission"
           }
         },
+        "x-silo-class": "permission_gated",
+        "x-silo-demo-restricted": true,
         "x-silo-permission": "metadata_curation",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
@@ -225025,13 +225048,13 @@
         "tags": [
           "app-keys"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "changes how the account signs in, or reads or hands out its other credentials"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -232053,14 +232076,14 @@
         "x-prairie-capability-for": [
           "getCJKSubtitleFont"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-conditional": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "a capability read: what the server offers this caller"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-conditional": true,
         "x-silo-service-backed": true
       }
     },
@@ -232688,14 +232711,14 @@
           "listCatalogItemUnavailableEpisodes",
           "getCatalogItemRequestState"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-conditional": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "a capability read: what the server offers this caller"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-conditional": true,
         "x-silo-service-backed": true
       }
     },
@@ -232898,14 +232921,14 @@
         "x-prairie-capability-for": [
           "getWatchDialogueLines"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-conditional": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "a capability read: what the server offers this caller"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-conditional": true,
         "x-silo-service-backed": true
       }
     },
@@ -234430,13 +234453,13 @@
         "tags": [
           "catalog"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "refused by decision: the tag list serves the metadata and profile editors, which such a session cannot use"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -235316,13 +235339,13 @@
         "tags": [
           "catalog"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -236924,13 +236947,13 @@
         "tags": [
           "catalog"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "finding, requesting and tracking titles under the profile's request rules"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -238558,13 +238581,13 @@
         "tags": [
           "catalog"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -246765,14 +246788,14 @@
         "tags": [
           "collections"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-demo-restricted": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "managing the acting profile's personal collections, including scheduled imports"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -263532,13 +263555,13 @@
         "tags": [
           "favorites"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "the profile's own state, which the person allowed the app to keep"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -266275,13 +266298,13 @@
         "tags": [
           "history"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "refused by decision: reads the person's links to external accounts"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -266484,14 +266507,14 @@
         "x-prairie-capability-for": [
           "getWrapped"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-conditional": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "a capability read: what the server offers this caller"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-conditional": true,
         "x-silo-service-backed": true
       }
     },
@@ -266681,14 +266704,14 @@
         "tags": [
           "history"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-demo-restricted": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "refused by decision: the profile's own, but it changes what the person's other devices show"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "non_retryable",
         "x-silo-service-backed": true
       }
@@ -282566,13 +282589,13 @@
         "tags": [
           "not-interested"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "the profile's own state, which the person allowed the app to keep"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -287855,14 +287878,14 @@
         "tags": [
           "notifications"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-demo-restricted": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "reaches the person's other devices"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "domain_identity",
         "x-silo-service-backed": true
       }
@@ -288194,14 +288217,14 @@
         "tags": [
           "notifications"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-demo-restricted": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "the profile's own inbox: reading it and marking it read"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -294774,6 +294797,131 @@
         "x-silo-service-backed": true
       }
     },
+    "/api/v2/playback/quality-ladder": {
+      "get": {
+        "operationId": "getPlaybackQualityLadder",
+        "parameters": [
+          {
+            "description": "Source video height in pixels; rungs above it are omitted. Absent or 0 lists the whole ladder.",
+            "explode": false,
+            "in": "query",
+            "name": "source_height",
+            "schema": {
+              "description": "Source video height in pixels; rungs above it are omitted. Absent or 0 lists the whole ladder.",
+              "format": "int64",
+              "maximum": 8640,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackQualityLadder"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "406": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Acceptable"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Read the transcode quality ladder clients render in their quality picker, optionally limited to a source height.",
+        "tags": [
+          "playback"
+        ],
+        "x-prairie-origin-decisions": {
+          "granted_app": {
+            "verdict": "allowed",
+            "reason": "starting playback and playing its own streams"
+          }
+        },
+        "x-silo-class": "authenticated"
+      }
+    },
     "/api/v2/playback/remote/operations": {
       "post": {
         "operationId": "requestRemotePlayback",
@@ -294970,14 +295118,14 @@
         "tags": [
           "playback"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-demo-restricted": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "reaches the person's other devices"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "domain_identity",
         "x-silo-service-backed": true
       }
@@ -295178,14 +295326,14 @@
         "tags": [
           "playback"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-demo-restricted": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "reaches the person's other devices"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "domain_identity",
         "x-silo-service-backed": true
       }
@@ -295386,14 +295534,14 @@
         "tags": [
           "playback"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-demo-restricted": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "reaches the person's other devices"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "coalescing",
         "x-silo-service-backed": true
       }
@@ -304306,14 +304454,14 @@
         "tags": [
           "profiles"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-demo-restricted": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "changes the household's profiles, PINs or limits"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -306365,13 +306513,13 @@
         "tags": [
           "ratings"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "the profile's own state, which the person allowed the app to keep"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "non_retryable",
         "x-silo-service-backed": true
       }
@@ -317510,14 +317658,14 @@
         "tags": [
           "settings"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-demo-restricted": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "refused by decision: some setting keys and scopes reach beyond the profile, and none has been read for that yet"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -322671,13 +322819,13 @@
         "tags": [
           "playback"
         ],
-        "x-silo-class": "authenticated",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "starting playback and playing its own streams"
           }
         },
+        "x-silo-class": "authenticated",
         "x-silo-raw-protocol": "subtitle-font",
         "x-silo-raw-reason": "A font file is streamed bytes with range and conditional semantics."
       }
@@ -329016,14 +329164,14 @@
           "listTVChannels",
           "getTVGuide"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-conditional": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "a capability read: what the server offers this caller"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-conditional": true,
         "x-silo-service-backed": true
       }
     },
@@ -329686,13 +329834,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -329855,13 +330003,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -330138,13 +330286,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "live TV sessions belong to the profile across its devices"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -330308,13 +330456,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -330478,13 +330626,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -330640,13 +330788,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "the profile's own state, which the person allowed the app to keep"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       },
@@ -330801,13 +330949,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "the profile's own state, which the person allowed the app to keep"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -330991,13 +331139,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -331473,13 +331621,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -331635,13 +331783,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "refused by decision: the profile's own, but it changes what the person's other devices show"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       },
@@ -331796,13 +331944,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "refused by decision: the profile's own, but it changes what the person's other devices show"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -331949,14 +332097,14 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-demo-restricted": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "refused by decision: the profile's own, but it changes what the person's other devices show"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-demo-restricted": true,
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       },
@@ -332126,13 +332274,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       },
       "put": {
@@ -332369,15 +332517,15 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
-        "x-silo-demo-restricted": true,
-        "x-silo-guarded": true,
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "refused by decision: the profile's own, but it changes what the person's other devices show"
           }
         },
+        "x-silo-class": "profile_scoped",
+        "x-silo-demo-restricted": true,
+        "x-silo-guarded": true,
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -333656,13 +333804,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -334151,13 +334299,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -334334,13 +334482,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "live TV sessions belong to the profile across its devices"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       },
@@ -334526,13 +334674,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "live TV sessions belong to the profile across its devices"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -334756,13 +334904,13 @@
         "tags": [
           "tv"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "live TV sessions belong to the profile across its devices"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -341721,13 +341869,13 @@
         "tags": [
           "watch"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -341933,13 +342081,13 @@
         "tags": [
           "watch"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "refused by decision: a question spends the server's AI budget"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "non_retryable",
         "x-silo-service-backed": true
       }
@@ -342182,13 +342330,13 @@
         "tags": [
           "watch"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -342412,13 +342560,13 @@
         "tags": [
           "watch"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "refused",
             "reason": "refused by decision: a recap spends the server's AI budget and writes a row every profile shares"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "coalescing",
         "x-silo-service-backed": true
       }
@@ -342630,13 +342778,13 @@
         "tags": [
           "watch"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "reading the catalog"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-service-backed": true
       }
     },
@@ -343002,13 +343150,13 @@
         "tags": [
           "watch"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "the profile's own state, which the person allowed the app to keep"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "non_retryable",
         "x-silo-service-backed": true
       }
@@ -343773,13 +343921,13 @@
         "tags": [
           "watchlist"
         ],
-        "x-silo-class": "profile_scoped",
         "x-prairie-origin-decisions": {
           "granted_app": {
             "verdict": "allowed",
             "reason": "the profile's own state, which the person allowed the app to keep"
           }
         },
+        "x-silo-class": "profile_scoped",
         "x-silo-retry-safety": "natural_idempotent",
         "x-silo-service-backed": true
       }
@@ -359043,6 +359191,9 @@
             "type": "boolean"
           },
           "copy_video_mpegts": {
+            "type": "boolean"
+          },
+          "dolby_vision_to_pq": {
             "type": "boolean"
           },
           "hls_variable_substitution": {

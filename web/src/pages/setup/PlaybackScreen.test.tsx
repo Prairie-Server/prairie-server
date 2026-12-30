@@ -98,7 +98,9 @@ it("asks about 4K unless a card passed its test", async () => {
   const { rerender } = render(<Screen />);
   await press("Continue");
   expect(onDone).not.toHaveBeenCalled();
-  expect(screen.getByRole("alert").textContent).toBe("Choose whether Prairie can convert 4K video.");
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Choose whether Prairie can convert 4K video.",
+  );
 
   // The card is handed over while the page waits.
   server.hardware = WORKING;
@@ -136,7 +138,9 @@ it("asks about 4K for downloads when playback doesn't convert", async () => {
   expect(onUnanswered).toHaveBeenLastCalledWith(true);
   await press("Continue");
   expect(onDone).not.toHaveBeenCalled();
-  expect(screen.getByRole("alert").textContent).toBe("Choose whether Prairie can convert 4K video.");
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Choose whether Prairie can convert 4K video.",
+  );
 });
 
 it("turns off only the online lookups for intros and credits", async () => {

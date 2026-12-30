@@ -1,6 +1,16 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { ArrowLeft, ArrowRight, Check, Heart, Loader2, Lock, SkipForward, Sparkles, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Heart,
+  Loader2,
+  Lock,
+  SkipForward,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import MediaCardArtwork, {
   MEDIA_CARD_TITLE_CLASS,

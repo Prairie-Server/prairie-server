@@ -9068,7 +9068,7 @@
       "response_headers": {
         "Cache-Control": "private, no-cache",
         "Content-Type": "application/json",
-        "ETag": "W/\"bedd1c750eadda1d1233225ceafc40c9e8082f0eff0a0e8b60dc53d022d80cc6\""
+        "ETag": "W/\"bf525df5b355cdecb135e9419ae1d8f8756f92463c884508727b8d804cc1c64f\""
       },
       "response_media_type": "application/json",
       "schema": "#/components/schemas/AppKeyCapability",
