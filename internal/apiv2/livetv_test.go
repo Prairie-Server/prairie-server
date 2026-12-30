@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -24,6 +25,9 @@ type fakeLiveTV struct {
 	startErr error
 	caps     livetv.ClientCapabilities
 	tunerID  string
+
+	tuner      *livetv.Tuner
+	installErr error
 }
 
 func (f *fakeLiveTV) ListChannels(_ context.Context, tunerID string) ([]livetv.Channel, error) {
@@ -205,4 +209,36 @@ func TestClientEventLimiterWindow(t *testing.T) {
 	if l.allow(1, now.Add(59*time.Second)) || !l.allow(2, now) || !l.allow(1, now.Add(time.Minute)) {
 		t.Fatal("window not per account or not reset after a minute")
 	}
+}
+
+func (f *fakeLiveTV) InstallTunerFirmware(_ context.Context, id string) (*livetv.Tuner, error) {
+	f.tunerID = id
+	return f.tuner, f.installErr
+}
+
+func TestAdminLiveTVV2TunerFirmware(t *testing.T) {
+	deps, _ := catalogDeps(t)
+	fake := &fakeLiveTV{tuner: &livetv.Tuner{ID: "t-1", Firmware: "1", FirmwareUpdate: "2", Status: livetv.TunerStatusUpdating}}
+	deps.LiveTV = fake
+	h := newTestHandler(t, deps)
+	const path = Prefix + "/admin/livetv/tuners/t-1/firmware-update"
+
+	rec := do(t, h, http.MethodPost, path, "", bearer(adminToken))
+	if rec.Code != 200 || fake.tunerID != "t-1" {
+		t.Fatalf("install: %d %s tuner=%q", rec.Code, rec.Body.String(), fake.tunerID)
+	}
+	if body := rec.Body.String(); !strings.Contains(body, `"firmware_update":"2"`) || !strings.Contains(body, `"status":"updating"`) {
+		t.Fatalf("install body %s", body)
+	}
+	for _, err := range []error{livetv.ErrFirmwareUpToDate, livetv.ErrFirmwareUpdating, livetv.ErrTunerInUse} {
+		fake.installErr = err
+		requireProblem(t, do(t, h, http.MethodPost, path, "", bearer(adminToken)), TypeConflict)
+	}
+	fake.installErr = fmt.Errorf("%w: %w", livetv.ErrTunerUnreachable, errors.New("dial http://10.0.0.5"))
+	rec = do(t, h, http.MethodPost, path, "", bearer(adminToken))
+	requireProblem(t, rec, TypeDependencyUnavailable)
+	if strings.Contains(rec.Body.String(), "10.0.0.5") {
+		t.Fatalf("tuner address leaked: %s", rec.Body.String())
+	}
+	requireProblem(t, do(t, h, http.MethodPost, path, "", viewerHeaders()), TypePermissionDenied)
 }

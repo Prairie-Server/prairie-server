@@ -1,18 +1,25 @@
 {
   "approvals": [
     {
-      "operation_id": "listLiveTVChannels",
-      "change_id": "response-optional-property-added",
-      "fingerprint": "099bd9240de77e15d6436a497afba519993a7f41c0ced7b36cd3a7ce060b178a",
-      "reason": "Adds the optional encrypted flag to Live TV channels; it is omitted when false, so existing channels are unchanged.",
-      "approved_in": "#288"
+      "operation_id": "listAdminLiveTVTuners",
+      "change_id": "response-required-property-added",
+      "fingerprint": "c590077484502f990f1228ee24f0c948d1b00ebaa79900c4b185df9e1ce61be9",
+      "reason": "Adds the available firmware version to the admin tuner response; it is empty when there is no update, and existing fields are unchanged.",
+      "approved_in": "#289"
     },
     {
-      "operation_id": "updateAdminLiveTVChannel",
-      "change_id": "response-optional-property-added",
-      "fingerprint": "47ce39dcc9942594e9b25926cac4e4287ad21aeeb07242e74d59ee290bcd5e02",
-      "reason": "Adds the optional encrypted flag to the updated Live TV channel; it is omitted when false, so existing channels are unchanged.",
-      "approved_in": "#288"
+      "operation_id": "addAdminLiveTVTuner",
+      "change_id": "response-required-property-added",
+      "fingerprint": "8166dc58a377ae2311f5fe4640352ae3bc4f06428993e85bd8bea1e2df470eb3",
+      "reason": "Adds the available firmware version to the admin tuner response; it is empty when there is no update, and existing fields are unchanged.",
+      "approved_in": "#289"
+    },
+    {
+      "operation_id": "scanAdminLiveTVTuner",
+      "change_id": "response-required-property-added",
+      "fingerprint": "4d2e49c176a72ae8be83a0cea77f6b2e9a53928340853846cbdbcfb34d6bf7ad",
+      "reason": "Adds the available firmware version to the admin tuner response; it is empty when there is no update, and existing fields are unchanged.",
+      "approved_in": "#289"
     }
   ]
 }

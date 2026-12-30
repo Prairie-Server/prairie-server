@@ -2,6 +2,7 @@ package livetv
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -57,7 +58,13 @@ func (r *Recorder) Process(ctx context.Context) (started, completed, failed int,
 		switch rec.Status {
 		case "scheduled":
 			if !rec.Start.After(now) && rec.Stop.After(now) {
-				if startErr := r.startRecording(ctx, &rec); startErr != nil {
+				startErr := r.startRecording(ctx, &rec)
+				if errors.Is(startErr, ErrFirmwareUpdating) {
+					// The tuner is back in a few minutes; the next pass tries again.
+					slog.InfoContext(ctx, "livetv dvr start waits for a tuner update", "recording_id", rec.ID)
+					continue
+				}
+				if startErr != nil {
 					slog.WarnContext(ctx, "livetv dvr start failed",
 						"recording_id", rec.ID, "error", startErr)
 					rec.Status = "failed"
@@ -116,6 +123,13 @@ func (r *Recorder) startRecording(ctx context.Context, rec *Recording) error {
 	if err := ValidateMediaFetchURL(ch.StreamURL); err != nil {
 		return err
 	}
+
+	// Held until the recording is stored, where a firmware update looks for it.
+	leave, ok := r.service.tuners.enter(ch.TunerID)
+	if !ok {
+		return ErrFirmwareUpdating
+	}
+	defer leave()
 
 	outPath := r.outputPath(rec)
 	sess, err := playback.StartLiveRecord(ctx, playback.LiveRecordOpts{

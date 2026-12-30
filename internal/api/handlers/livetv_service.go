@@ -72,6 +72,16 @@ func (h *LiveTVHandler) ScanTuner(ctx context.Context, id string) (*livetv.Tuner
 	if err := h.service.ScanTuner(ctx, id); err != nil {
 		return nil, err
 	}
+	return h.tunerByID(ctx, id)
+}
+
+// InstallTunerFirmware starts the firmware update a tuner offers and returns
+// the tuner as it was when the device accepted.
+func (h *LiveTVHandler) InstallTunerFirmware(ctx context.Context, id string) (*livetv.Tuner, error) {
+	return h.service.InstallTunerFirmware(ctx, id)
+}
+
+func (h *LiveTVHandler) tunerByID(ctx context.Context, id string) (*livetv.Tuner, error) {
 	tuners, err := h.service.ListTuners(ctx)
 	if err != nil {
 		return nil, err

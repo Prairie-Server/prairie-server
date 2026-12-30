@@ -21,6 +21,7 @@ type LiveTVAdminService interface {
 	AddTuner(context.Context, livetv.AddTunerInput) (*livetv.Tuner, error)
 	DeleteTuner(context.Context, string) error
 	ScanTuner(context.Context, string) (*livetv.Tuner, error)
+	InstallTunerFirmware(context.Context, string) (*livetv.Tuner, error)
 	PatchChannel(context.Context, string, livetv.ChannelPatch) (*livetv.Channel, error)
 	ListGuideSources(context.Context) ([]livetv.GuideSource, error)
 	LookupSchedulesDirectLineups(context.Context, livetv.SchedulesDirectLineupsRequest) ([]schedulesdirect.LineupOption, error)
@@ -45,6 +46,7 @@ type LiveTVTuner struct {
 	LastError       string   `json:"last_error"`
 	LastScanAt      *Instant `json:"last_scan_at,omitempty"`
 	TranscodeCodecs []string `json:"transcode_codecs" doc:"Device-side transcode profiles; empty on every current model"`
+	FirmwareUpdate  string   `json:"firmware_update" doc:"Firmware version the tuner offers to install, as of its last scan; empty when it is up to date"`
 }
 
 type LiveTVDiscoveredTuner struct {
@@ -247,6 +249,20 @@ func registerAdminLiveTV(reg *Registry) {
 		}
 		return &AdminLiveTVTunerOutput{Body: liveTVTunerOf(*tuner)}, nil
 	})
+	Register(reg, op(http.MethodPost, "/tuners/{tuner_id}/firmware-update", "installAdminLiveTVTunerFirmware", RetrySafetyNaturalIdempotent, "Start the firmware update a tuner offers and return the tuner with status updating. The device restarts and is rescanned when it is back. Conflicts when there is no update, one is already running, or the tuner is in use."), func(ctx context.Context, in *AdminLiveTVTunerInput) (*AdminLiveTVTunerOutput, error) {
+		svc, p := reg.liveTV()
+		if p != nil {
+			return nil, p
+		}
+		tuner, err := svc.InstallTunerFirmware(ctx, string(in.TunerID))
+		if err != nil {
+			return nil, liveTVProblem(err)
+		}
+		if tuner == nil {
+			return nil, liveTVProblem(livetv.ErrNotFound)
+		}
+		return &AdminLiveTVTunerOutput{Body: liveTVTunerOf(*tuner)}, nil
+	})
 	Register(reg, op(http.MethodPatch, "/channels/{channel_id}", "updateAdminLiveTVChannel", RetrySafetyNaturalIdempotent, "Enable or disable a channel, override its number, or map it to a guide station. Omitted members are unchanged."), func(ctx context.Context, in *AdminLiveTVChannelUpdateInput) (*AdminLiveTVChannelOutput, error) {
 		svc, p := reg.liveTV()
 		if p != nil {
@@ -359,7 +375,7 @@ func liveTVTunerOf(t livetv.Tuner) LiveTVTuner {
 	if codecs == nil {
 		codecs = []string{}
 	}
-	return LiveTVTuner{ID: ID(t.ID), Type: t.Type, DeviceID: t.DeviceID, DiscoverURL: t.DiscoverURL, BaseURL: t.BaseURL, Model: t.Model, Firmware: t.Firmware, TunerCount: t.TunerCount, Status: t.Status, ChannelCount: t.ChannelCount, LastError: t.LastError, LastScanAt: liveTVInstantPtr(t.LastScanAt), TranscodeCodecs: codecs}
+	return LiveTVTuner{ID: ID(t.ID), Type: t.Type, DeviceID: t.DeviceID, DiscoverURL: t.DiscoverURL, BaseURL: t.BaseURL, Model: t.Model, Firmware: t.Firmware, TunerCount: t.TunerCount, Status: t.Status, ChannelCount: t.ChannelCount, LastError: t.LastError, LastScanAt: liveTVInstantPtr(t.LastScanAt), TranscodeCodecs: codecs, FirmwareUpdate: t.FirmwareUpdate}
 }
 
 func liveTVGuideSourceOf(s livetv.GuideSource) LiveTVGuideSource {

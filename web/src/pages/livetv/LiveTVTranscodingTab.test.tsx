@@ -42,6 +42,7 @@ function tuner(overrides: Partial<LiveTVTuner> = {}): LiveTVTuner {
     base_url: "",
     model: "HDHR5-4K",
     firmware: "",
+    firmware_update: "",
     tuner_count: 4,
     status: "ready",
     channel_count: 12,

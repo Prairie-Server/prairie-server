@@ -1,21 +1,44 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { v2, type V2Body, type V2OptionalBody, type V2Query } from "@/api/v2/request";
 import type { components } from "@/api/v2/schema";
+import { t } from "@/i18n";
 import { adminKeys } from "./keys";
 
 const LIVETV_STALE_TIME = 30_000;
+
+/** How often to re-read tuners while one is installing firmware. */
+const TUNER_UPDATE_POLL_MS = 5_000;
 
 /** Well inside the server's stale-session TTL so a paused player keeps its tuner. */
 export const LIVETV_HEARTBEAT_INTERVAL_MS = 30_000;
 
 export function useLiveTVTuners() {
-  return useQuery({
+  const queryClient = useQueryClient();
+  const wasUpdating = useRef<string[]>([]);
+  const query = useQuery({
     queryKey: adminKeys.liveTVTuners(),
     queryFn: () => v2("GET /api/v2/admin/livetv/tuners").then((data) => data.items ?? []),
     staleTime: LIVETV_STALE_TIME,
+    refetchInterval: (query) =>
+      query.state.data?.some((tuner) => tuner.status === "updating") ? TUNER_UPDATE_POLL_MS : false,
   });
+
+  // The server rescans a tuner before it reports the update as finished, so its
+  // channels may have changed.
+  const tuners = query.data;
+  useEffect(() => {
+    if (!tuners) return;
+    const updating = tuners.filter((tuner) => tuner.status === "updating").map(({ id }) => id);
+    const finished = wasUpdating.current.some((id) => !updating.includes(id));
+    wasUpdating.current = updating;
+    if (finished) {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.liveTVChannels() });
+    }
+  }, [queryClient, tuners]);
+
+  return query;
 }
 
 export function useDiscoverLiveTVTuners() {
@@ -64,6 +87,27 @@ export function useScanLiveTVTuner() {
     },
     onError: (err) => {
       toast.error(err instanceof Error ? err.message : "Failed to scan tuner");
+    },
+  });
+}
+
+export function useInstallLiveTVTunerFirmware() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (tunerId: string) =>
+      v2("POST /api/v2/admin/livetv/tuners/{tuner_id}/firmware-update", {
+        path: { tuner_id: tunerId },
+      }),
+    onSuccess: () => {
+      toast.success(t("web.livetv.firmware.started"));
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : t("web.livetv.firmware.failed"));
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: adminKeys.liveTVTuners(),
+      });
     },
   });
 }
