@@ -377,6 +377,7 @@ jobs:
           # that package (~58k LOC) for two smoke tests dominated this job; the
           # livetv service suite above already gates Live TV behavior.
           go test \
+            ./internal/dvr/ \
             ./internal/livetvlegacy/... \
             ./internal/artworkkey/ \
             ./internal/contentid/... \
