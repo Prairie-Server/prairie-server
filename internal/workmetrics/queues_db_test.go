@@ -8,8 +8,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/prairie-server/prairie-server/internal/envutil"
 	"github.com/prometheus/client_golang/prometheus"
+
+	"github.com/prairie-server/prairie-server/internal/envutil"
 )
 
 // Exercise the migrated status-fencing trigger as well as the sampler: recipe
