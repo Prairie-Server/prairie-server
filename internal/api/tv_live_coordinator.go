@@ -9,7 +9,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -17,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/envutil"
 	"github.com/prairie-server/prairie-server/internal/livetv"
 	"github.com/prairie-server/prairie-server/internal/tv"
 )
@@ -85,7 +85,7 @@ type liveCoordinator struct {
 }
 
 func newLiveCoordinator(deps Dependencies, core *liveTV) *liveCoordinator {
-	origin, fault := strings.TrimSpace(os.Getenv("PRAIRIE_PEER_URL")), ""
+	origin, fault := strings.TrimSpace(envutil.Getenv("PRAIRIE_PEER_URL")), ""
 	if origin != "" && !livePeerOrigin(origin) {
 		fault = "PRAIRIE_PEER_URL is not an HTTP or HTTPS origin"
 	}

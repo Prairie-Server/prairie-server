@@ -39,3 +39,19 @@ func TestEnqueueArtworkRequeuesFinishedJobs(t *testing.T) {
 		}
 	}
 }
+
+func TestPositiveEnvReadsBothBrandSpellings(t *testing.T) {
+	t.Setenv("PRAIRIE_EXAMPLE_WORKERS", "")
+	t.Setenv("SILO_EXAMPLE_WORKERS", "3")
+	if got := PositiveEnv("PRAIRIE_EXAMPLE_WORKERS", 7); got != 3 {
+		t.Fatalf("legacy spelling: got %d, want 3", got)
+	}
+	t.Setenv("PRAIRIE_EXAMPLE_WORKERS", "5")
+	if got := PositiveEnv("PRAIRIE_EXAMPLE_WORKERS", 7); got != 5 {
+		t.Fatalf("both set: got %d, want 5", got)
+	}
+	t.Setenv("PRAIRIE_EXAMPLE_WORKERS", "-1")
+	if got := PositiveEnv("PRAIRIE_EXAMPLE_WORKERS", 7); got != 7 {
+		t.Fatalf("invalid value: got %d, want 7", got)
+	}
+}

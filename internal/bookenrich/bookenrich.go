@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
-	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +17,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/bookid"
 	"github.com/prairie-server/prairie-server/internal/catalog"
+	"github.com/prairie-server/prairie-server/internal/envutil"
 	"github.com/prairie-server/prairie-server/internal/metadata"
 	"github.com/prairie-server/prairie-server/internal/models"
 )
@@ -276,9 +276,9 @@ func StampRefreshed(ctx context.Context, pool *pgxpool.Pool, contentID string) e
 }
 
 // PositiveEnv returns the environment variable's value when it is a positive
-// integer, and fallback otherwise.
+// integer, and fallback otherwise. Both brand spellings of the name are read.
 func PositiveEnv(name string, fallback int) int {
-	if parsed, err := strconv.Atoi(os.Getenv(name)); err == nil && parsed > 0 {
+	if parsed, err := strconv.Atoi(envutil.FirstNonEmpty(name)); err == nil && parsed > 0 {
 		return parsed
 	}
 	return fallback

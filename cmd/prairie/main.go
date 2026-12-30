@@ -872,7 +872,7 @@ func addRedisBootstrapSettings(redisURL, redisURLVar string, configured map[stri
 func main() {
 	// The listener may also be set in .env, which is read later; starting it
 	// turns sampling on then.
-	debugserver.SetMemoryProfiling(os.Getenv(debugserver.ListenEnv) != "")
+	debugserver.SetMemoryProfiling(envutil.Getenv(debugserver.ListenEnv) != "")
 	// A node build has no image processing or web app, so it runs no
 	// subcommand but its own; flags still reach the transcode node.
 	if nodebuild.Node && len(os.Args) > 1 && os.Args[1] != "node" && !strings.HasPrefix(os.Args[1], "-") {
@@ -1420,7 +1420,7 @@ func main() {
 	defer stopOperationalLog()
 	if isPrimaryNode {
 		// Start after the admin log can capture even a single-batch pass.
-		storagePath := os.Getenv("PRAIRIE_POSTGRES_STORAGE_PATH")
+		storagePath := envutil.Getenv("PRAIRIE_POSTGRES_STORAGE_PATH")
 		if _, err := os.Stat("/run/prairie-omnibus/postgres.enabled"); storagePath == "" && err == nil {
 			// The service account can stat the mount but cannot enter PGDATA.
 			storagePath = "/config/postgres"

@@ -19,12 +19,9 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/prairie-server/prairie-server/internal/envutil"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -68,24 +65,16 @@ const (
 	enrichSweepLock int64 = 0x53494C4F4142454E
 )
 
-// positiveEnv is bookenrich.PositiveEnv with the legacy environment name fallback.
-func positiveEnv(name string, fallback int) int {
-	if parsed, err := strconv.Atoi(envutil.FirstNonEmpty(name)); err == nil && parsed > 0 {
-		return parsed
-	}
-	return fallback
-}
-
 // audiobookEnrichBatchSize returns the configured maximum sweep size.
 func audiobookEnrichBatchSize() int {
-	return positiveEnv("PRAIRIE_AUDIOBOOK_ENRICH_BATCH_SIZE", defaultEnrichBatchSize)
+	return bookenrich.PositiveEnv("PRAIRIE_AUDIOBOOK_ENRICH_BATCH_SIZE", defaultEnrichBatchSize)
 }
 
 // audiobookEnrichWorkers returns the configured number of parallel enrichment
 // workers, capped to the active batch size so workers never outnumber the batch
 // they drain.
 func audiobookEnrichWorkers(batchSize int) int {
-	workers := positiveEnv("PRAIRIE_AUDIOBOOK_ENRICH_WORKERS", defaultEnrichWorkers)
+	workers := bookenrich.PositiveEnv("PRAIRIE_AUDIOBOOK_ENRICH_WORKERS", defaultEnrichWorkers)
 	if batchSize > 0 {
 		workers = min(workers, batchSize)
 	}
