@@ -122,6 +122,8 @@ var excludedUserTables = map[string]string{
 	// account column: they go and come with the group's table.
 	"tv_profile_favorites":          excludedTVState,
 	"tv_profile_hidden_collections": excludedTVState,
+	"livetv_recordings":             "recordings on this server's channels and disk",
+	"livetv_series_rules":           "recording rules for this server's channels",
 	"tv_access_allowances":          "Live allowances, allowed again by an administrator",
 	// The grants of the build before allowances, kept equal to the
 	// profiles' collection allowances while servers of that build may run.
@@ -149,6 +151,7 @@ var excludedUserTables = map[string]string{
 	"admin_playback_history":             excludedPlaybackLogs,
 	"user_history_removed_files":         excludedPlaybackLogs,
 	"tv_live_history":                    excludedPlaybackLogs,
+	"livetv_sessions":                    excludedPlayback,
 	"activity_log":                       excludedLogs,
 	"media_transfers":                    excludedLogs,
 	"download_transfers":                 excludedLogs,
