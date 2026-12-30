@@ -180,8 +180,7 @@
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
         "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
-        "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
-        "nodeControl.LimitNode"
+        "live.coordinator.requireTVPeer"
       ]
     },
     {
@@ -203,7 +202,7 @@
         "apimw.ProvideActingAdmin(actingAdmin)",
         "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
-        "nodeControl.LimitNodeRegistration"
+        "nodeControl.LimitNode"
       ]
     },
     {
@@ -225,8 +224,7 @@
         "apimw.ProvideActingAdmin(actingAdmin)",
         "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
-        "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeProxy)",
-        "nodeControl.LimitNode"
+        "nodeControl.LimitNodeRegistration"
       ]
     },
     {
@@ -249,7 +247,7 @@
         "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeProxy)",
-        "nodeControl.LimitNodePlayback"
+        "nodeControl.LimitNode"
       ]
     },
     {
@@ -272,7 +270,7 @@
         "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeProxy)",
-        "nodeControl.LimitProxyAuthorize"
+        "nodeControl.LimitNodePlayback"
       ]
     },
     {
@@ -295,7 +293,7 @@
         "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeProxy)",
-        "nodeControl.LimitProxyDownloadBudget"
+        "nodeControl.LimitProxyAuthorize"
       ]
     },
     {
@@ -318,7 +316,7 @@
         "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeProxy)",
-        "nodeControl.LimitProxySync"
+        "nodeControl.LimitProxyDownloadBudget"
       ]
     },
     {
@@ -340,7 +338,8 @@
         "apimw.ProvideActingAdmin(actingAdmin)",
         "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
-        "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeTranscode)"
+        "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeProxy)",
+        "nodeControl.LimitProxySync"
       ]
     },
     {
@@ -362,8 +361,7 @@
         "apimw.ProvideActingAdmin(actingAdmin)",
         "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
-        "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeTranscode)",
-        "nodeControl.LimitNode"
+        "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeTranscode)"
       ]
     },
     {
@@ -386,7 +384,7 @@
         "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeTranscode)",
-        "nodeControl.LimitNodePlayback"
+        "nodeControl.LimitNode"
       ]
     },
     {
@@ -409,7 +407,7 @@
         "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
         "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
         "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeTranscode)",
-        "nodeControl.LimitNodeRegistration"
+        "nodeControl.LimitNodePlayback"
       ]
     },
     {
@@ -429,7 +427,10 @@
         "profileedits.Middleware(deps.ProfileEditsWaker)",
         "apimw.Recoverer",
         "apimw.ProvideActingAdmin(actingAdmin)",
-        "live.coordinator.requireTVPeer"
+        "authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret) [when authMiddleware != nil && deps.Config != nil]",
+        "nodecontrol.RequireNode(deps.NodeKeyRegistry)",
+        "nodecontrol.RequireNodeType(deps.NodeKeyRegistry, nodepool.NodeTypeTranscode)",
+        "nodeControl.LimitNodeRegistration"
       ]
     }
   ],
@@ -3714,7 +3715,7 @@
       "handler_expr": "nodeControl.HandleAddress",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 19,
+      "middleware_chain": 20,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -3745,7 +3746,7 @@
       "handler_expr": "nodeControl.HandleConfig",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 9,
+      "middleware_chain": 10,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -3775,7 +3776,7 @@
       "handler_expr": "nodeControl.HandleHealthChanged",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 17,
+      "middleware_chain": 18,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -3806,7 +3807,7 @@
       "handler_expr": "nodeControl.HandleLogs",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 9,
+      "middleware_chain": 10,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -3836,7 +3837,7 @@
       "handler_expr": "nodeControl.HandlePairing",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 17,
+      "middleware_chain": 18,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -3867,7 +3868,7 @@
       "handler_expr": "nodeControl.HandleProxyArtifactMissing",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 11,
+      "middleware_chain": 12,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -3898,7 +3899,7 @@
       "handler_expr": "nodeControl.HandleProxyAuthorize",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 13,
+      "middleware_chain": 14,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -3929,7 +3930,7 @@
       "handler_expr": "nodeControl.HandleProxyDownloadBudget",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 14,
+      "middleware_chain": 15,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -3960,7 +3961,7 @@
       "handler_expr": "nodeControl.HandleProxyDownloadTransfers",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 14,
+      "middleware_chain": 15,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -3991,7 +3992,7 @@
       "handler_expr": "nodeControl.HandleProxyRelayPermit",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 12,
+      "middleware_chain": 13,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -4022,7 +4023,7 @@
       "handler_expr": "nodeControl.HandleProxySync",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 15,
+      "middleware_chain": 16,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -4053,7 +4054,7 @@
       "handler_expr": "nodeControl.HandleRegistration",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 10,
+      "middleware_chain": 11,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -4083,7 +4084,7 @@
       "handler_expr": "nodeControl.HandleReport",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 9,
+      "middleware_chain": 10,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -4113,7 +4114,7 @@
       "handler_expr": "nodeControl.HandleResolve",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 18,
+      "middleware_chain": 19,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -4144,7 +4145,7 @@
       "handler_expr": "nodeControl.HandleRevokeRecipes",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 17,
+      "middleware_chain": 18,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -4175,7 +4176,7 @@
       "handler_expr": "nodeControl.HandleSourceOpen",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 18,
+      "middleware_chain": 19,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -4206,7 +4207,7 @@
       "handler_expr": "nodeControl.HandleSource",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 16,
+      "middleware_chain": 17,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -4236,7 +4237,7 @@
       "handler_expr": "nodeControl.HandleSource",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 16,
+      "middleware_chain": 17,
       "auth_class": "node_signed",
       "auth_traits": [
         "node_signed",
@@ -4266,7 +4267,7 @@
       "handler_expr": "live.coordinator.serveControl",
       "handler_kind": "method",
       "handler_resolved": true,
-      "middleware_chain": 20,
+      "middleware_chain": 9,
       "auth_class": "tv_peer_signed",
       "auth_traits": [
         "tv_peer_signed"
