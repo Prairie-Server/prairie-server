@@ -1,3 +1,5 @@
+# Revoking a connected app leaves its downloads running.
+./internal/auth TestGrantRevokesDownloadWorkDB
 # A removed or replayed passkey still signs in, or a real one stops working.
 ./internal/auth TestPasskeyDB
 # Turning on two-step sign-in locks an account out, or leaves it unprotected.
