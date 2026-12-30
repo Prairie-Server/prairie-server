@@ -264,13 +264,14 @@ func (h *EventsHandler) tvCue(r *http.Request, env evt.Envelope) {
 	}
 }
 
-// tvSessionFrame reports that an envelope on the tv channel is the one kind
-// that is forwarded as it is: tv.session_ended, addressed to one profile.
+// tvSessionFrame reports that an envelope on the tv channel is of a kind that
+// is forwarded as it is: tv.session_ended or tv.session_ending, addressed to
+// one profile.
 // allowsEventForClaims has already matched that profile to the connection.
 // One that names no profile is not a frame and, having no cue in it, is
 // then dropped as one.
 func tvSessionFrame(env evt.Envelope) bool {
-	return env.Event == tv.EventSessionEnded && env.UserID > 0 && env.ProfileID != ""
+	return tv.SessionFrame(env.Event) && env.UserID > 0 && env.ProfileID != ""
 }
 
 // tvFrame is the event a profile is sent: its lineup revision, or null when

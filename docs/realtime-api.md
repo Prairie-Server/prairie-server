@@ -366,8 +366,9 @@ The `tv` channel tells a profile that its TV lineup or guide changed. It
 carries two events for that, and each has the same body: the receiving
 profile's `lineup_revision`, the opaque value the channel list, the collection
 list, the guide and tune also return. Neither names a channel, a collection or
-a program. A third event, `tv.session_ended`, is about one of the profile's
-own live sessions and is described at the end of this section.
+a program. Two more events, `tv.session_ended` and `tv.session_ending`, are
+about one of the profile's own live sessions and are described at the end of
+this section.
 
 ```json
 {"type":"event","channel":"tv","event":"tv.guide_changed","event_id":"01KAC5…","timestamp":"2026-12-03T04:10:00.120Z","data":{"lineup_revision":"3f6c1d0a9b8e4c57a1d2e3f405162738"}}
@@ -483,6 +484,20 @@ profile's connections as it is and no other profile's, account's or
 administrator's. A player holding that session stops; one that misses the
 event learns the same from its next fetch or heartbeat. It is sent with TV
 channels turned off too, since turning them off is one of its causes.
+
+`tv.session_ending` tells a profile that one of its live TV sessions may be
+ended soon, because a recording is due and every connection its source allows
+is in use:
+
+```json
+{"type":"event","channel":"tv","event":"tv.session_ending","event_id":"01KAC5…","timestamp":"2026-12-06T19:59:00.120Z","data":{"session_id":"…","ends_at":"2026-12-06T20:00:00Z"}}
+```
+
+`ends_at` is when the recording takes the connection, in UTC. It is addressed
+as `tv.session_ended` is. It is a warning and nothing more: the session keeps
+playing, a client only shows a notice, and the session is spared if a
+connection comes free first. If it is ended, `tv.session_ended` follows with
+the reason `outranked`.
 
 `tv_admin` is admin-only, as `downloads` is, and refused to every other
 connection as `forbidden`. Its subscribe snapshot is `null`. It carries three

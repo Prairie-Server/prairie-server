@@ -59,6 +59,7 @@ func (r *Recorder) Process(ctx context.Context) (started, completed, failed int,
 		return 0, 0, 0, ErrNotConfigured
 	}
 	now := r.now()
+	lead, appends := r.appending()
 
 	recordings, err := r.store.ListRecordings(ctx, "")
 	if err != nil {
@@ -69,7 +70,7 @@ func (r *Recorder) Process(ctx context.Context) (started, completed, failed int,
 		rec := recordings[i]
 		switch rec.Status {
 		case StatusScheduled:
-			if !rec.Start.After(now) && rec.Stop.After(now) {
+			if !rec.Start.Add(-lead).After(now) && rec.Stop.After(now) {
 				startErr := r.startRecording(ctx, &rec)
 				if errors.Is(startErr, ErrNotReady) {
 					// The source is back in a few minutes; the next pass tries again.
@@ -98,6 +99,15 @@ func (r *Recorder) Process(ctx context.Context) (started, completed, failed int,
 				failed++
 			}
 		case StatusRecording:
+			if appends && rec.Stop.After(now) {
+				if resumeErr := r.resumeRecording(ctx, &rec); resumeErr != nil {
+					return started, completed, failed, resumeErr
+				}
+				continue
+			}
+			if appends && rec.Stop.Add(stopGrace).After(now) && r.capturing(rec.ID) {
+				continue // still taking down the end
+			}
 			if !rec.Stop.After(now) {
 				if finishErr := r.finishRecording(ctx, &rec, false); finishErr != nil {
 					slog.WarnContext(ctx, "livetv dvr finish failed",
@@ -115,6 +125,41 @@ func (r *Recorder) Process(ctx context.Context) (started, completed, failed int,
 	return started, completed, failed, nil
 }
 
+// appending reports whether captures add to the file a recording already has,
+// and how long before its start a recording is captured then.
+func (r *Recorder) appending() (lead time.Duration, ok bool) {
+	capturer, ok := r.capturer.(AppendingCapturer)
+	if !ok {
+		return 0, false
+	}
+	return capturer.Lead(), true
+}
+
+func (r *Recorder) capturing(id string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	_, ok := r.active[id]
+	return ok
+}
+
+// resumeRecording carries on a recording that nothing on this server captures:
+// the server restarted, or another one handed it over. A failure to is not the
+// recording's while there is time left, since its file may hold most of it.
+func (r *Recorder) resumeRecording(ctx context.Context, rec *Recording) error {
+	if r.capturing(rec.ID) {
+		return nil
+	}
+	err := r.startRecording(ctx, rec)
+	if err != nil && ctx.Err() != nil {
+		return err
+	}
+	if err != nil {
+		slog.WarnContext(ctx, "livetv dvr resume failed, trying again on the next pass",
+			"recording_id", rec.ID, "error", err)
+	}
+	return nil
+}
+
 func (r *Recorder) startRecording(ctx context.Context, rec *Recording) error {
 	r.mu.Lock()
 	if _, exists := r.active[rec.ID]; exists {
@@ -123,11 +168,17 @@ func (r *Recorder) startRecording(ctx context.Context, rec *Recording) error {
 	}
 	r.mu.Unlock()
 
-	outPath := r.outputPath(rec)
+	outPath := rec.Path
+	if outPath == "" {
+		outPath = r.outputPath(rec)
+	}
 	sess, release, err := r.capturer.Start(ctx, CaptureRequest{
 		ID:         rec.ID,
 		ChannelID:  rec.ChannelID,
+		UserID:     rec.UserID,
+		ProfileID:  rec.ProfileID,
 		OutputPath: outPath,
+		StartAt:    rec.Start,
 		StopAt:     rec.Stop.Add(stopGrace),
 	})
 	if err != nil {
@@ -159,7 +210,7 @@ func (r *Recorder) startRecording(ctx context.Context, rec *Recording) error {
 			delete(r.active, id)
 		}
 		r.mu.Unlock()
-		if stopping {
+		if stopping || errors.Is(sess.Err(), ErrYielded) {
 			return
 		}
 		// The capture ended early — mark failed on next tick via status still recording
@@ -212,9 +263,12 @@ func (r *Recorder) finishRecording(ctx context.Context, rec *Recording, cancel b
 	info, statErr := os.Stat(path)
 	if statErr != nil || info.Size() == 0 {
 		rec.Status = StatusFailed
-		if statErr != nil {
+		switch {
+		case sess != nil && sess.Err() != nil:
+			rec.LastError = sess.Err().Error()
+		case statErr != nil:
 			rec.LastError = statErr.Error()
-		} else {
+		default:
 			rec.LastError = "recording file empty"
 		}
 		if _, err := r.store.UpdateRecording(ctx, rec); err != nil {

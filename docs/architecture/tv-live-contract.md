@@ -2341,6 +2341,7 @@ the event payloads.
 | Event | Audience | Contents |
 | --- | --- | --- |
 | `tv.session_ended` | The session's profile | Session ID and terminal reason for a server initiated end. |
+| `tv.session_ending` | The session's profile | Session ID and the time a due recording may take its connection. The session may still be spared. |
 | `tv.source_updated` | `tv_admin` | Kind, ID and deletion flag after a source or guide write or refresh. |
 | `tv.capacity_changed` | `tv_admin` | No payload. At most once per second. |
 | `tv.admin_lineup_changed` | `tv_admin` | A lineup change while TV is off. |
