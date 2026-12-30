@@ -62,8 +62,8 @@ type LibraryHandler struct {
 	// ChapterThumbnailStoreReady reports whether a store exists to hold chapter
 	// thumbnails when ArtworkStore is not wired (Prairie).
 	ChapterThumbnailStoreReady bool
-	appCtx                context.Context
-	EventsHub             *evt.Hub
+	appCtx                     context.Context
+	EventsHub                  *evt.Hub
 	// ArtworkReservations reserves a poster upload's key with the artwork
 	// collector before the object is written. NewLibraryHandler sets it when
 	// it has a pool; an upload refuses to write while it is nil.

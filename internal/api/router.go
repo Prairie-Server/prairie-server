@@ -210,20 +210,20 @@ type Dependencies struct {
 	// the capability this API advertises cannot drift from whether the extraction
 	// service was actually constructed.
 	ChapterThumbnailStoreReady bool
-	S3Private         *s3client.Client              // private internal bucket client (may be nil)
-	BrandingService   *branding.Service             // white-label branding (nil when DB unavailable)
-	OverlayImages     *overlays.ImageLibrary        // card overlay image library (nil when DB unavailable)
-	CustomOverlays    *overlays.CustomStore         // custom card overlays (nil when DB unavailable)
-	EmailBrand        *mail.BrandLoader             // server branding for outgoing email (nil sends Prairie's default)
-	FolderRepo        *catalog.FolderRepository     // media folder repository (may be nil)
-	FileRepo          *scanner.FileRepository       // media file repository (may be nil)
-	StreamEnds        *playback.StreamEndRecorder   // stores where a transcode found a file's media ends (may be nil)
-	Scanner           *scanner.Scanner              // scanner instance (may be nil)
-	LibraryIngester   *libraryingest.Executor       // shared library ingest executor (may be nil)
-	ProbeEnsurer      handlers.PlaybackProbeEnsurer // on-demand probe repair for playback/detail (may be nil)
-	UserStoreProvider userstore.UserStoreProvider   // user store provider (may be nil)
-	SessionMgr        *playback.SessionManager      // playback session manager (may be nil)
-	StreamTelemetry   *streamtelemetry.Registry     // local observation-only stream telemetry (may be nil)
+	S3Private                  *s3client.Client              // private internal bucket client (may be nil)
+	BrandingService            *branding.Service             // white-label branding (nil when DB unavailable)
+	OverlayImages              *overlays.ImageLibrary        // card overlay image library (nil when DB unavailable)
+	CustomOverlays             *overlays.CustomStore         // custom card overlays (nil when DB unavailable)
+	EmailBrand                 *mail.BrandLoader             // server branding for outgoing email (nil sends Prairie's default)
+	FolderRepo                 *catalog.FolderRepository     // media folder repository (may be nil)
+	FileRepo                   *scanner.FileRepository       // media file repository (may be nil)
+	StreamEnds                 *playback.StreamEndRecorder   // stores where a transcode found a file's media ends (may be nil)
+	Scanner                    *scanner.Scanner              // scanner instance (may be nil)
+	LibraryIngester            *libraryingest.Executor       // shared library ingest executor (may be nil)
+	ProbeEnsurer               handlers.PlaybackProbeEnsurer // on-demand probe repair for playback/detail (may be nil)
+	UserStoreProvider          userstore.UserStoreProvider   // user store provider (may be nil)
+	SessionMgr                 *playback.SessionManager      // playback session manager (may be nil)
+	StreamTelemetry            *streamtelemetry.Registry     // local observation-only stream telemetry (may be nil)
 	// StreamTelemetryViewCache serves the merged global view with bounded
 	// staleness so the admin parity endpoint never rebuilds it per request.
 	StreamTelemetryViewCache *streamtelemetry.ViewCache
