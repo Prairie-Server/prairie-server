@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/prairie-server/prairie-server/internal/appkeys"
 	"github.com/prairie-server/prairie-server/internal/models"
 )
@@ -243,5 +245,68 @@ func TestGrantRedeemConcurrentDB(t *testing.T) {
 	}
 	if succeeded != 1 {
 		t.Fatalf("%d redemptions succeeded: %v", succeeded, errs)
+	}
+}
+
+// Revocation affects every profile and future registrations for this key,
+// even if work was queued before the grant ended.
+func TestGrantRevokesDownloadWorkDB(t *testing.T) {
+	env := newKeyEnv(t, "grantdl")
+	ctx := t.Context()
+	user := env.localAccount(t, "grantdl-user", models.RoleUser)
+	person, _, _ := env.enroll(t, user)
+	var folder, file int
+	if err := env.pool.QueryRow(ctx, "INSERT INTO media_folders (type, name) VALUES ('movies',$1) RETURNING id", uuid.NewString()).Scan(&folder); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if _, err := env.pool.Exec(ctx, "DELETE FROM media_folders WHERE id=$1", folder); err != nil {
+			t.Errorf("delete test media folder: %v", err)
+		}
+	}()
+	if err := env.pool.QueryRow(ctx, "INSERT INTO media_files (media_folder_id, file_path) VALUES ($1,$2) RETURNING id", folder, "/tmp/"+uuid.NewString()+".mp4").Scan(&file); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if _, err := env.pool.Exec(ctx, "DELETE FROM media_files WHERE id=$1", file); err != nil {
+			t.Errorf("delete test media file: %v", err)
+		}
+	}()
+	register := func() *KeySignInResult {
+		app := newTestKey(t)
+		grant, err := env.redeem(t, app, env.grantEnvelope(t, person, user.ID, app, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		device := "prairie-app-" + grant.DeviceID
+		if _, err := env.pool.Exec(ctx, "INSERT INTO user_devices (user_id,profile_id,device_id) VALUES ($1,'one',$2),($1,'two',$2)", user.ID, device); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, "INSERT INTO downloads (id,user_id,profile_id,device_id,media_file_id,content_id,status) VALUES ($1,$2,'one',$1,$3,'movie','preparing')", device, user.ID, file); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, "INSERT INTO download_subscriptions (id,user_id,profile_id,device_id,series_id,mode) VALUES ($1,$2,'two',$1,'series','all')", device, user.ID); err != nil {
+			t.Fatal(err)
+		}
+		return grant
+	}
+	first, second := register(), register()
+	if err := env.signIn.RevokeOwnDeviceKey(ctx, claimsOf(first), first.DeviceID); err != nil {
+		t.Fatal(err)
+	}
+	if !env.sessionLive(t, second.Pair.SessionID, user.ID) {
+		t.Fatal("revoking the first installation ended the second session")
+	}
+	for _, grant := range []*KeySignInResult{first, second} {
+		var revoked, active bool
+		if err := env.pool.QueryRow(ctx, "SELECT d.status='revoked',s.active FROM downloads d JOIN download_subscriptions s USING (id) WHERE d.id=$1", "prairie-app-"+grant.DeviceID).Scan(&revoked, &active); err != nil {
+			t.Fatal(err)
+		}
+		if revoked != (grant == first) || active != (grant == second) {
+			t.Errorf("revoked=%t active=%t for revoked key=%t", revoked, active, grant == first)
+		}
+	}
+	if _, err := env.pool.Exec(ctx, "INSERT INTO downloads (id,user_id,profile_id,device_id,media_file_id,content_id,status) VALUES ($1,$2,'one',$3,$4,'new','queued')", uuid.NewString(), user.ID, "prairie-app-"+first.DeviceID, file); err == nil {
+		t.Error("stale registration accepted after revocation")
 	}
 }

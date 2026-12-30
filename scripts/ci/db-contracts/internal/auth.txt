@@ -1,0 +1,2 @@
+# Revoking a connected app leaves its downloads running.
+./internal/auth TestGrantRevokesDownloadWorkDB
