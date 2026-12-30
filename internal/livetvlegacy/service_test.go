@@ -786,9 +786,6 @@ func TestFirstFreeIndexSkipsUsed(t *testing.T) {
 	if ok {
 		t.Fatal("expected no free index")
 	}
-	if stableSeriesID(" Evening  News ") != "evening-news" {
-		t.Fatalf("stableSeriesID = %q", stableSeriesID(" Evening  News "))
-	}
 }
 
 func TestGetChannel(t *testing.T) {

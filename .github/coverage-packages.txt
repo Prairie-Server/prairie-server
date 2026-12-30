@@ -8,6 +8,7 @@
 # .github/workflows/ci.yml so coverage.out contains its profile data.
 # jellycompat / imageutil run in parallel sibling CI jobs (no 95% gate).
 internal/dvr
+internal/guidegen
 internal/livetvlegacy
 internal/livetvlegacy/hdhomerun
 internal/contentid
