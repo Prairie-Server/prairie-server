@@ -1,5 +1,14 @@
 import { useRef, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  ArrowLeft,
+  RefreshCw,
+  RotateCcw,
+  SkipForward,
+  Loader2,
+  Check,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { readableErrorText } from "@/api/v2/request";
@@ -234,9 +243,13 @@ export function AIScreen({
               {/* Beside the buttons: the fields above are locked while it shows. */}
               <FinishNotice setup={setup} finish={finish} checking={checking} />
               <Button type="submit" size="lg" disabled={busy}>
+                {checking || busy ? <Loader2 className="animate-spin" /> : <Check />}
+
                 {finishText}
               </Button>
               <Button type="button" size="lg" variant="ghost" onClick={onBack} disabled={busy}>
+                <ArrowLeft />
+
                 {t("common.back")}
               </Button>
               {!busy && setup.needsRestart(answers()) ? (
@@ -255,6 +268,8 @@ export function AIScreen({
                 className={SETTINGS_BUTTON}
                 onClick={() => void list.refetch()}
               >
+                <RefreshCw />
+
                 {t("common.retry")}
               </Button>
             </div>
@@ -464,6 +479,8 @@ function FinishNotice({
         <div className="flex flex-wrap gap-2">
           {held ? (
             <Button type="button" size="sm" disabled={checking} onClick={() => void finish()}>
+              <RotateCcw />
+
               {t("web.setup.media.restart")}
             </Button>
           ) : null}
@@ -475,6 +492,8 @@ function FinishNotice({
             disabled={checking}
             onClick={held ? () => void finish({ wait: false }) : setup.stopWaiting}
           >
+            <SkipForward />
+
             {t("web.setup.ai.finishAnyway")}
           </Button>
         </div>
@@ -492,6 +511,8 @@ function FinishNotice({
           className={SETTINGS_BUTTON}
           onClick={setup.reload}
         >
+          <RefreshCw />
+
           {t("web.setup.choices.reload")}
         </Button>
       ) : null}

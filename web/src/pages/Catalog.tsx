@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { CheckSquare, RefreshCw, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { CheckSquare, RefreshCw, RotateCcw, Search, Trash2, X, ArrowRight } from "lucide-react";
 
 import { captureProfileRequestContext } from "@/api/client";
 import type { BrowseItem } from "@/api/types";
@@ -346,6 +346,8 @@ function CatalogResults({
       >
         <Button asChild variant="outline">
           <ViewTransitionLink to="/collections" up>
+            <ArrowRight />
+
             {t("web.catalog.page.allCollections")}
           </ViewTransitionLink>
         </Button>
@@ -494,6 +496,8 @@ function CatalogResults({
                         })
                       }
                     >
+                      <CheckSquare />
+
                       {t("web.catalog.page.selectLoaded")}
                     </Button>
                     <Button variant="ghost" size="sm" onClick={() => setSelectedHistory(new Map())}>

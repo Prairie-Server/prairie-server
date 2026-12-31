@@ -10,6 +10,7 @@ import { formatDateTime } from "@/lib/datetime";
 import { SettingFieldStatus } from "./SettingField";
 import { formatLocale, joinList } from "@/lib/appLocale";
 import { formatDecimal } from "@/lib/numberFormat";
+import { RefreshCw, Settings2 } from "lucide-react";
 
 /**
  * Read-only view of the catalog search index: which provider is answering
@@ -246,11 +247,15 @@ function SearchTaskLinks() {
     <div className="flex flex-wrap gap-2 py-3">
       <Button asChild size="sm" variant="outline">
         <Link to="/admin/tasks/rebuild_catalog_search_index">
+          <RefreshCw />
+
           {t("web.admin.settings.search.status.rebuildIndex")}
         </Link>
       </Button>
       <Button asChild size="sm" variant="ghost">
         <Link to="/admin/tasks/sync_catalog_search_index">
+          <Settings2 />
+
           {t("web.admin.settings.search.status.automaticMaintenance")}
         </Link>
       </Button>

@@ -26,6 +26,7 @@ import { formatDecimal } from "@/lib/numberFormat";
 import { DetailCard } from "@/pages/admin-users/detail/ui";
 
 import { useAdminTvPerformance } from "./liveQueries";
+import { RefreshCw } from "lucide-react";
 
 const AUTOMATIC = "automatic";
 /** What the server takes is any second from 6 to 30. */
@@ -55,6 +56,8 @@ export function PerformancePanel({ headingId }: { headingId: string }) {
             variant="outline"
             onClick={() => void performance.refetch()}
           >
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>

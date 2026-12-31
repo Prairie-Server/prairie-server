@@ -1,4 +1,4 @@
-import { ExternalLink, Loader2 } from "lucide-react";
+import { ExternalLink, Loader2, Unplug, Link2 } from "lucide-react";
 
 import { DirectConnectionsSection } from "@/components/admin/DirectConnectionsSection";
 import { Badge } from "@/components/ui/badge";
@@ -170,7 +170,7 @@ function HostRow({ provider, host }: { provider: string; host: NetworkAccessHost
             disabled={busy}
             onClick={() => disconnect.mutate({ provider, hosts: [host.host.id] })}
           >
-            {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+            {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Unplug />}
             {t("web.admin.settings.network.host.disconnect")}
           </Button>
         ) : (
@@ -181,7 +181,7 @@ function HostRow({ provider, host }: { provider: string; host: NetworkAccessHost
             title={unavailable ? t("web.admin.settings.network.host.startPluginFirst") : undefined}
             onClick={() => connect.mutate({ provider, hosts: [host.host.id] })}
           >
-            {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+            {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Link2 />}
             {t("web.admin.settings.network.host.connect")}
           </Button>
         )}

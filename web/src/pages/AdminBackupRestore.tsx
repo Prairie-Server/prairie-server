@@ -7,7 +7,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, Check, RefreshCw } from "lucide-react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -342,6 +342,8 @@ export default function AdminBackupRestore() {
           {t("web.admin.backups.restore.jobLoadFailed", { reason: backupErrorMessage(job.error) })}
         </p>
         <Button variant="outline" size="sm" onClick={() => void job.refetch()}>
+          <RefreshCw />
+
           {t("common.tryAgain")}
         </Button>
       </div>
@@ -394,6 +396,8 @@ export default function AdminBackupRestore() {
             setAcceptUnauthenticated(true);
           }}
         >
+          <Check />
+
           {t("web.admin.backups.restore.openAnyway")}
         </Button>
       </div>
@@ -410,6 +414,8 @@ export default function AdminBackupRestore() {
           )}
         </p>
         <Button variant="outline" size="sm" onClick={() => void preview.refetch()}>
+          <RefreshCw />
+
           {t("common.tryAgain")}
         </Button>
       </div>

@@ -36,6 +36,7 @@ import { serverClockOffsetMs } from "@/lib/tv/serverClock";
 import { ShelfCards, ShelfTitle } from "./ShelfCards";
 import { useOnNowShelves, SHELF_PLACEHOLDERS } from "./useOnNowShelves";
 import { GuideEmpty, GuideError, type GuideFilter } from "./GuideEmpty";
+import { ChevronDown } from "lucide-react";
 
 interface OnNowViewProps {
   filter: GuideFilter;
@@ -611,6 +612,8 @@ export function OnNowView({
       {!failure && moreToDraw ? (
         <div ref={moreRef} className="flex justify-center py-2">
           <Button type="button" variant="outline" onClick={() => more()}>
+            <ChevronDown />
+
             {t("web.tv.onNow.showMore")}
           </Button>
         </div>

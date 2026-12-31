@@ -21,6 +21,7 @@ import {
   Pin,
   Plus,
   RefreshCw,
+  Check,
 } from "lucide-react";
 
 import type { Library } from "@/api/types";
@@ -246,7 +247,13 @@ export function StarterPacksDialog({
       footerStart={footerStart}
       actions={
         <Button type="button" disabled={!canAdd} onClick={() => void add()}>
-          {newCount > 0 && !running ? <Plus aria-hidden className="size-4" /> : null}
+          {running ? (
+            <Loader2 aria-hidden className="size-4 animate-spin" />
+          ) : newCount > 0 ? (
+            <Plus aria-hidden className="size-4" />
+          ) : (
+            <Check aria-hidden className="size-4" />
+          )}
           {addLabel}
         </Button>
       }
@@ -609,6 +616,8 @@ function WhatWillHappen({
       <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
         <span>{t("web.collections.starterPacks.checkFailed")}</span>
         <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>

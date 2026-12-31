@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, Unlink } from "lucide-react";
+import { Search, Unlink, Loader2, ChevronDown } from "lucide-react";
 
 import type { StaleMediaID } from "@/api/types";
 import MatchItemDialog from "@/components/MatchItemDialog";
@@ -33,6 +33,7 @@ import { flattenStaleMediaIDs, useStaleMediaIDs } from "@/hooks/queries/admin/li
 import { useDebounce } from "@/hooks/useDebounce";
 import { numberText, useT } from "@/i18n";
 import { formatDateTime } from "@/lib/datetime";
+import { providerLabel } from "@/lib/seriesOrdering";
 import { cn } from "@/lib/utils";
 
 export function StaleIDsSection({
@@ -150,7 +151,7 @@ export function StaleIDsSection({
                     </span>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline">{s.provider}</Badge>
+                    <Badge variant="outline">{providerLabel(s.provider)}</Badge>
                   </TableCell>
                   <TableCell className="font-mono text-xs">{s.provider_id}</TableCell>
                   <TableCell className="text-muted-foreground text-xs tabular-nums">
@@ -180,7 +181,7 @@ export function StaleIDsSection({
                   <span dir="auto">{s.library_name}</span>
                 </CardField>
                 <CardField label={t("web.admin.libraries.column.provider")}>
-                  <Badge variant="outline">{s.provider}</Badge>
+                  <Badge variant="outline">{providerLabel(s.provider)}</Badge>
                 </CardField>
                 <CardField label={t("web.admin.libraries.column.providerId")}>
                   <code className="font-mono break-all" dir="ltr">
@@ -217,6 +218,8 @@ export function StaleIDsSection({
               void fetchNextPage();
             }}
           >
+            {isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
             {isFetchingNextPage
               ? t("web.admin.libraries.loadingMore")
               : t("web.admin.libraries.loadMore")}

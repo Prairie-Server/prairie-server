@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Folder, Search, TriangleAlert } from "lucide-react";
+import { Folder, Search, TriangleAlert, RefreshCw, ChevronDown, Plus } from "lucide-react";
 
 import { listAdminTvChannelIds, TV_CHANNEL_IDS_LIMIT } from "@/api/v2/adminTv";
 import { readableErrorText } from "@/api/v2/request";
@@ -181,6 +181,8 @@ export function CollectionGroupPicker({
             variant="outline"
             onClick={() => void (sources.isError ? sources.refetch() : read.refetch())}
           >
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>
@@ -254,6 +256,8 @@ export function CollectionGroupPicker({
                 disabled={read.isFetchingNextPage}
                 onClick={() => void read.fetchNextPage()}
               >
+                <ChevronDown />
+
                 {t("web.admin.tv.collections.contents.moreGroups")}
               </Button>
             </li>
@@ -306,6 +310,8 @@ export function CollectionGroupPicker({
         disabled={disabled || adding.pending || chosen.length === 0}
         onClick={() => void add()}
       >
+        <Plus />
+
         {t("web.admin.tv.collections.contents.addGroups", {
           count: chosen.length,
           count_text: formatCount(chosen.length),

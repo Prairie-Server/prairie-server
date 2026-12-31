@@ -10,6 +10,7 @@ import {
   Search,
   Square,
   X,
+  ScanSearch,
 } from "lucide-react";
 import type {
   AutoscanEvent,
@@ -872,6 +873,8 @@ export default function ActivityPanel() {
                 className="h-7"
                 onClick={() => switchHistoryView("scans")}
               >
+                <ScanSearch />
+
                 {t("web.admin.autoscan.activity.history.scans")}
               </Button>
               <Button
@@ -881,6 +884,8 @@ export default function ActivityPanel() {
                 className="h-7"
                 onClick={() => switchHistoryView("polls")}
               >
+                <RefreshCw />
+
                 {t("web.admin.autoscan.activity.history.polls")}
               </Button>
             </div>

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, X } from "lucide-react";
+import { ArrowDown, ArrowUp, X, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { v2ErrorText } from "@/api/v2/request";
+import { LoadingMark } from "@/components/LoadingMark";
 import { PageHeader } from "@/components/page/PageHeader";
 import { SettingsGroup } from "@/components/settings/SettingsGroup";
 import { Button } from "@/components/ui/button";
@@ -133,6 +134,8 @@ function OverrideNotice({
     <div className="border-border/70 bg-muted/25 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-muted-foreground text-sm">{children}</p>
       <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onAction}>
+        <RotateCcw />
+
         {action}
       </Button>
     </div>
@@ -147,7 +150,7 @@ function useCustomizationBlocker(): ReactNode {
   const t = useT();
   const customization = useUICustomization();
   if (customization.isLoading) {
-    return <p className="text-muted-foreground text-sm">{t("web.settings.interface.loading")}</p>;
+    return <LoadingMark size="panel" label={t("web.settings.interface.loading")} />;
   }
   if (customization.isUnavailable) {
     return (

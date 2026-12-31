@@ -7,6 +7,7 @@ import { isNotFoundProblem, readableErrorText } from "@/api/v2/request";
 import PageUnavailable from "@/components/PageUnavailable";
 import { Button } from "@/components/ui/button";
 import { useT, type MessageKey } from "@/i18n";
+import { ArrowLeft } from "lucide-react";
 
 /** The words for one kind of record: `all` links back to its list. */
 export type LoadedRecordText = Record<
@@ -54,7 +55,10 @@ export function LoadedRecord<T>({
     return (
       <PageUnavailable title={t(text.notFoundTitle)} description={t(text.notFoundDescription)}>
         <Button asChild variant="outline">
-          <Link to={listHref}>{t(text.all)}</Link>
+          <Link to={listHref}>
+            <ArrowLeft />
+            {t(text.all)}
+          </Link>
         </Button>
       </PageUnavailable>
     );

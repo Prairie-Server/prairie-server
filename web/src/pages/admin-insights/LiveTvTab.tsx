@@ -1,3 +1,4 @@
+import { LoadingMark } from "@/components/LoadingMark";
 import { ChannelBadge } from "@/components/tv/ChannelBadge";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
@@ -24,6 +25,7 @@ import { formatCount } from "@/lib/numberFormat";
 import { formatInsightsCount, type InsightsFilterState } from "./insightsHelpers";
 import { InsightKpiCard, InsightSectionError } from "./insightsShared";
 import { liveFailureText, liveReasonLabel } from "./liveTvText";
+import { ChevronDown } from "lucide-react";
 
 /**
  * The page's window as the live history reads it: the range, its days and
@@ -146,7 +148,7 @@ export function LiveTvTab({ filters }: { filters: InsightsFilterState }) {
   if (summary.error) {
     return <InsightSectionError error={summary.error} onRetry={() => void summary.refetch()} />;
   }
-  if (summary.isPending) return <p role="status">{t("common.loading")}</p>;
+  if (summary.isPending) return <LoadingMark label={t("common.loading")} />;
   const data = summary.data;
   const rows = history.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -297,6 +299,8 @@ export function LiveTvTab({ filters }: { filters: InsightsFilterState }) {
                 disabled={history.isFetchingNextPage}
                 onClick={() => void history.fetchNextPage()}
               >
+                <ChevronDown />
+
                 {t("web.admin.insights.liveTv.more")}
               </Button>
             </div>

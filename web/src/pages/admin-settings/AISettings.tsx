@@ -1,6 +1,16 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { AudioLines, Languages, Sparkles } from "lucide-react";
+import {
+  AudioLines,
+  Languages,
+  Sparkles,
+  X,
+  Settings2,
+  RefreshCw,
+  Loader2,
+  FlaskConical,
+  Plug,
+} from "lucide-react";
 import { toast } from "sonner";
 import { captureProfileRequestContext, isCapturedProfileAuthorityActive } from "@/api/client";
 
@@ -192,10 +202,14 @@ function ModelPanelActions({
         onClick={onTest}
         disabled={testDisabled || isTesting}
       >
+        {isTesting ? <Loader2 className="animate-spin" /> : <FlaskConical />}
+
         {isTesting ? pendingLabel : testLabel}
       </Button>
       {canCollapse ? (
         <Button type="button" size="sm" variant="outline" onClick={onCollapse}>
+          <X />
+
           {t("web.admin.settings.ai.tile.close")}
         </Button>
       ) : null}
@@ -353,6 +367,7 @@ function TextModelTile({
       }
       expanded={expanded}
       primaryAction={{
+        icon: Settings2,
         label: ready
           ? t("web.admin.settings.ai.tile.manage")
           : t("web.admin.settings.ai.tile.setUp"),
@@ -495,6 +510,7 @@ function SpeechModelTile({
       }
       expanded={expanded}
       primaryAction={{
+        icon: Settings2,
         label: ready
           ? t("web.admin.settings.ai.tile.manage")
           : t("web.admin.settings.ai.tile.setUp"),
@@ -561,7 +577,10 @@ function EmbeddingsSummaryRow({ provider, model }: { provider?: AIProvider; mode
       }
       headerActions={
         <Button asChild type="button" size="sm" variant="outline">
-          <Link to="/admin/recommendations">{t("web.admin.settings.ai.tile.manage")}</Link>
+          <Link to="/admin/recommendations">
+            <Settings2 />
+            {t("web.admin.settings.ai.tile.manage")}
+          </Link>
         </Button>
       }
     />
@@ -606,6 +625,7 @@ function ChatGPTProviderRow({
       state={inUse && email ? "connected" : "not_connected"}
       statePill={statePill}
       primaryAction={{
+        icon: email ? Settings2 : Plug,
         label: email
           ? t("web.admin.settings.ai.tile.manage")
           : t("web.admin.settings.ai.tile.connect"),
@@ -672,6 +692,8 @@ export default function AISettings() {
             if (providersFailed) void providerList.refetch();
           }}
         >
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>

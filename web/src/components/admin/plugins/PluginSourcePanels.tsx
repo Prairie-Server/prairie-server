@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Plus, Trash2, Upload, X } from "lucide-react";
+import { Plus, Trash2, Upload, X, PowerOff, Power } from "lucide-react";
 
 import type { PluginRepository } from "@/api/types";
 import { Button } from "@/components/ui/button";
@@ -152,6 +152,8 @@ export function PluginRepositoriesPanel({
             className="sm:flex-[2]"
           />
           <Button type="submit" size="sm" disabled={createRepository.isPending}>
+            <Plus />
+
             {t("web.admin.plugins.repositories.submit")}
           </Button>
         </form>
@@ -186,6 +188,8 @@ export function PluginRepositoriesPanel({
                       updateRepository.mutate({ id: repo.id, body: { enabled: !repo.enabled } })
                     }
                   >
+                    {repo.enabled ? <PowerOff /> : <Power />}
+
                     {repo.enabled
                       ? t("web.admin.plugins.repositories.disable")
                       : t("web.admin.plugins.repositories.enable")}

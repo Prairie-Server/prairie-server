@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { ExternalLink, Pencil, RotateCcw, Rows3, Trash2, type LucideIcon } from "lucide-react";
+import { ExternalLink, Pencil, RotateCcw, Rows3, Trash2, type LucideIcon, X } from "lucide-react";
 
 import type { DiscoverRow, DiscoverRowType } from "@/api/v2/adminRequests";
 import type { ActionMenuItem } from "@/components/calm/ActionMenu";
@@ -99,6 +99,8 @@ function RestoreDefaultsDialog({
           </p>
           <div className="flex gap-2">
             <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button variant="destructive" disabled={busy} onClick={onConfirm}>

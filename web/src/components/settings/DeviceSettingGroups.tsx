@@ -1,4 +1,4 @@
-import { Lock, RotateCcw } from "lucide-react";
+import { Lock, RotateCcw, SunMedium, Palette } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -371,6 +371,8 @@ function DeviceSettingControl({
         onClick={() => onOpenPanel?.(settingKey)}
         className="w-full max-sm:min-h-[max(2.75rem,calc(1lh+2px))] sm:h-8 sm:px-3 sm:text-sm @lg:w-auto"
       >
+        {settingKey === SETTING_KEYS.PLAYBACK_SUBTITLE_BRIGHTNESS ? <SunMedium /> : <Palette />}
+
         {settingKey === SETTING_KEYS.PLAYBACK_SUBTITLE_BRIGHTNESS
           ? t("web.settings.device.changeBrightness")
           : t("web.settings.deviceSettingGroups.changeAppearance")}

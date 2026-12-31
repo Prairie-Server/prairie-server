@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { AlertTriangle, ArrowUpRight, ChevronRight } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, ChevronRight, RefreshCw } from "lucide-react";
 import {
   classifyPlatform,
   formatRelative,
@@ -102,6 +102,8 @@ function AccountDeviceRows({
           {t("web.admin.users.detail.activity.devices.failed")}
         </p>
         <Button variant="outline" size="sm" onClick={() => void refetch()}>
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
-import { MoreHorizontal, Plus } from "lucide-react";
+import { MoreHorizontal, Plus, RefreshCw, X, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
 
 import type { AdminUser, UserLibrary } from "@/api/types";
@@ -130,6 +130,8 @@ export function ProfilesTab({ user, manageable }: { user: AdminUser; manageable:
               size="sm"
               onClick={() => void profiles.refetch()}
             >
+              <RefreshCw />
+
               {t("common.retry")}
             </Button>
           </div>
@@ -380,6 +382,8 @@ function ProfileEditor({
           <Skeleton className="h-8 w-full" />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
+              <X />
+
               {t("common.cancel")}
             </Button>
           </DialogFooter>
@@ -501,9 +505,13 @@ function SetPinForm({
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={update.isPending}>
+          {update.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
           {update.isPending
             ? t("web.admin.users.detail.common.saving")
             : t("web.admin.users.detail.profiles.savePin")}

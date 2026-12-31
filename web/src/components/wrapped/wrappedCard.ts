@@ -49,7 +49,7 @@ function reel(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: num
 
 export async function loadCardMark() {
   const mark = new Image();
-  mark.src = "/prairie-mark.svg";
+  mark.src = "/prairie-icon-128.webp";
   // Save and Share both need the PNG, even if the logo request never finishes.
   let timer: number | undefined;
   try {
@@ -78,15 +78,15 @@ export async function renderCard(card: CardText, portrait: boolean) {
   const rtl = document.documentElement.dir === "rtl";
   ctx.direction = rtl ? "rtl" : "ltr";
   ctx.textBaseline = "middle";
-  // Use the fixed Prairie website and docs palette, independent of server settings.
+  // Use the fixed palette of the Prairie icon, independent of server settings.
   const paper = "#101820";
   const ink = "#f1f4f8";
   const backing = "#05070d";
   const secondary = "#bfc8d3";
-  const stock = "#7ba4ff";
-  const blue = "#0034fb";
-  const red = "#f50b4f";
-  const orange = "#fa7604";
+  const sky = "#9fc6e3";
+  const teal = "#0b6e6a";
+  const clay = "#b85c26";
+  const amber = "#ffa420";
   const mark = await loadCardMark();
 
   // The detachable stub runs down the outside edge on desktop, across
@@ -143,9 +143,9 @@ export async function renderCard(card: CardText, portrait: boolean) {
   write(card.brand, center + gap / 2, mast, titleWidth, titleSize);
   const stripe = ctx.createLinearGradient(start(edge), 0, start(edge + body), 0);
   stripe.addColorStop(0, paper);
-  stripe.addColorStop(0.25, blue);
-  stripe.addColorStop(0.55, red);
-  stripe.addColorStop(0.8, orange);
+  stripe.addColorStop(0.25, teal);
+  stripe.addColorStop(0.55, clay);
+  stripe.addColorStop(0.8, amber);
   stripe.addColorStop(1, paper);
   block(edge, portrait ? 153 : 198, body, 4, stripe);
   write(card.heading, center, portrait ? 191 : 241, body - 110, 42, secondary);
@@ -202,7 +202,7 @@ export async function renderCard(card: CardText, portrait: boolean) {
     block(x, top + 14, 20, 13, "#394a60");
     block(x, bottom - 27, 20, 13, "#394a60");
   }
-  if (card.styleLine) write(card.styleLine, center, top + 78, body - 110, 50, stock);
+  if (card.styleLine) write(card.styleLine, center, top + 78, body - 110, 50, sky);
   else if (card.peak) write(card.peak, center, top + 78, body - 110, 42, ink);
   const max = Math.max(...card.months);
   const baseline = bottom - 94;
@@ -213,7 +213,7 @@ export async function renderCard(card: CardText, portrait: boolean) {
     const h = max ? Math.max(6, (seconds / max) * chartHeight) : 6;
     ctx.beginPath();
     ctx.roundRect(start(x) - slot * 0.36, baseline - h, slot * 0.72, h, 7);
-    ctx.fillStyle = seconds === 0 ? "#394a60" : seconds === max ? orange : stock;
+    ctx.fillStyle = seconds === 0 ? "#394a60" : seconds === max ? amber : sky;
     ctx.fill();
     write(monthName(i, "short"), x, baseline + 35, slot - 5, 32, secondary);
   });
@@ -223,8 +223,8 @@ export async function renderCard(card: CardText, portrait: boolean) {
   const field = portrait
     ? ctx.createLinearGradient(start(edge), seam, start(width - edge), height - edge)
     : ctx.createLinearGradient(start(seam), edge, start(width - edge), height - edge);
-  field.addColorStop(0, blue);
-  field.addColorStop(1, "#070b82");
+  field.addColorStop(0, teal);
+  field.addColorStop(1, "#063f3d");
   if (portrait) block(edge, seam, body, stub, field);
   else block(seam, edge, stub, length, field);
   const mid = seam + stub / 2;

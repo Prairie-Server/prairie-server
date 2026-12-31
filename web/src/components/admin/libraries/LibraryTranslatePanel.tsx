@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Languages } from "lucide-react";
+import { Languages, Square, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -143,10 +143,14 @@ export function LibraryTranslatePanel({ libraryId }: { libraryId: number }) {
             onClick={() => cancel.mutate(activeJob.id)}
             disabled={cancel.isPending}
           >
+            <Square />
+
             {t("web.admin.common.libraryEditor.translate.stop")}
           </Button>
         ) : (
           <Button type="button" size="sm" className="h-11 sm:h-8" onClick={start} disabled={busy}>
+            {translate.isPending ? <Loader2 className="animate-spin" /> : <Languages />}
+
             {translate.isPending
               ? t("web.admin.common.libraryEditor.translate.starting")
               : t("web.admin.common.libraryEditor.translate.translate")}
@@ -167,6 +171,8 @@ export function LibraryTranslatePanel({ libraryId }: { libraryId: number }) {
               onClick={() => cancel.mutate(job.id)}
               disabled={cancel.isPending}
             >
+              <Square />
+
               {t("web.admin.common.libraryEditor.translate.stop")}
             </Button>
           )}

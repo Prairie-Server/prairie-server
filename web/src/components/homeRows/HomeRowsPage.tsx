@@ -1,5 +1,12 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowDownToLine, ArrowUpToLine, House, Plus, type LucideIcon } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpToLine,
+  House,
+  Plus,
+  type LucideIcon,
+  RefreshCw,
+} from "lucide-react";
 import {
   ActionMenu,
   type ActionMenuAction,
@@ -246,6 +253,8 @@ export function HomeRowsPage({
         <div role="alert" className="surface-panel space-y-3 rounded-2xl p-6">
           <p>{adapter.error ?? t("web.home.rows.page.loadFailed")}</p>
           <Button variant="outline" onClick={() => void adapter.reload()}>
+            <RefreshCw />
+
             {t("web.home.rows.reloadRows")}
           </Button>
         </div>

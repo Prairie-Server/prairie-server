@@ -8,6 +8,7 @@ import { useWatchlistTitleToggle } from "@/hooks/useWatchlistTitleToggle";
 import { cardGridClasses } from "@/lib/uiCustomization";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 /**
  * TMDB titles on the library's poster grid, each with the hover watchlist
@@ -131,12 +132,16 @@ export function RequestResultsPager({
       className="flex items-center justify-center gap-3 pt-2"
     >
       <Button variant="outline" size="sm" disabled={disabled || !hasPrevious} onClick={onPrevious}>
+        <ArrowLeft />
+
         {t("web.requests.results.previous")}
       </Button>
       {position ? (
         <span className="text-muted-foreground text-sm tabular-nums">{position}</span>
       ) : null}
       <Button variant="outline" size="sm" disabled={disabled || !hasNext} onClick={onNext}>
+        <ArrowRight />
+
         {t("web.requests.results.next")}
       </Button>
     </nav>

@@ -6,7 +6,7 @@ export type SetupStep = "account" | "media" | "playback" | "choices" | "backups"
 export interface SetupScene {
   /** "ready" is the last screen, past the steps. */
   step: SetupStep | "ready";
-  /** The person's own words, set into the step's bar of the logo. */
+  /** The person's own words, set on the hillside under the step's sun. */
   words?: string[];
   /** How far along the step is, 0 to 1. The light rises with it. */
   progress?: number;

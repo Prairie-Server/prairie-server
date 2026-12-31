@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
-import { ArrowUpDown, CalendarDays, Tv } from "lucide-react";
+import { ArrowUpDown, CalendarDays, Tv, RefreshCw, ChevronDown } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -675,6 +675,8 @@ function ChannelsPage() {
                   void refreshPages();
                 }}
               >
+                <RefreshCw />
+
                 {t("common.retry")}
               </Button>
             </div>
@@ -695,6 +697,8 @@ function ChannelsPage() {
                   size="sm"
                   onClick={() => controls.onState("all")}
                 >
+                  <ChevronDown />
+
                   {t("web.admin.tv.channels.showAll")}
                 </Button>
               ) : null}

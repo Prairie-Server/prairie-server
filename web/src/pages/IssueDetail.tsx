@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, RefreshCw, RotateCcw, Check, Undo2, Send } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -61,6 +61,8 @@ export default function IssueDetail() {
           </p>
           {!isNotFoundProblem(report.error) ? (
             <Button variant="outline" size="sm" onClick={() => void report.refetch()}>
+              <RefreshCw />
+
               {t("common.tryAgain")}
             </Button>
           ) : null}
@@ -206,6 +208,8 @@ function IssueReportView({ report }: { report: IssueReport }) {
               run({ action: "reopen" }, () => toast.success(t("web.issues.detail.reopened")))
             }
           >
+            <RotateCcw />
+
             {t("web.issues.detail.reopen")}
           </Button>
         </div>
@@ -234,6 +238,8 @@ function IssueReportView({ report }: { report: IssueReport }) {
                 run({ action: "resolve" }, () => toast.success(t("web.issues.detail.fixedThanks")))
               }
             >
+              <Check />
+
               {t("web.issues.detail.fixedForMe")}
             </Button>
           </ExitAction>
@@ -245,6 +251,8 @@ function IssueReportView({ report }: { report: IssueReport }) {
             disabled={action.isPending}
             onClick={() => setConfirmWithdraw(true)}
           >
+            <Undo2 />
+
             {t("web.issues.detail.withdraw")}
           </Button>
         </ExitAction>
@@ -255,6 +263,7 @@ function IssueReportView({ report }: { report: IssueReport }) {
         onOpenChange={setConfirmWithdraw}
         title={t("web.issues.detail.withdrawConfirm.title")}
         description={t("web.issues.detail.withdrawConfirm.description")}
+        icon={Undo2}
         confirmLabel={t("web.issues.detail.withdraw")}
         variant="destructive"
         isPending={action.isPending}
@@ -364,6 +373,8 @@ function CommentForm({
         </p>
       ) : null}
       <Button type="submit" size="sm" disabled={pending || !trimmed || tooLong}>
+        <Send />
+
         {t("web.issues.detail.commentSend")}
       </Button>
     </form>

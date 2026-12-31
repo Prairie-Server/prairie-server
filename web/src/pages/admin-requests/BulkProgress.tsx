@@ -1,4 +1,4 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import type { BulkRequestProgress } from "@/hooks/queries/admin/requests";
@@ -56,6 +56,8 @@ export function BulkProgress({
             : t("web.admin.requests.bulk.declineResult", resultValues)}
         </p>
         <Button size="sm" variant="ghost" onClick={onDismiss}>
+          <X />
+
           {t("web.admin.requests.bulk.dismiss")}
         </Button>
       </div>

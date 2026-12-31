@@ -8,6 +8,7 @@ import { useT } from "@/i18n";
 import { formatLastSeen, formatShortDate } from "../format";
 import { DetailCard } from "../ui";
 import { formatLocale } from "@/lib/appLocale";
+import { ChevronDown, RefreshCw } from "lucide-react";
 
 const WINDOW_DAYS = 30;
 const NEW_ADDRESS_DAYS = 7;
@@ -45,6 +46,8 @@ export function IPAddressesCard({ userId }: { userId: number }) {
       actions={
         canExpand ? (
           <Button variant="ghost" size="sm" onClick={() => setExpanded(true)}>
+            <ChevronDown />
+
             {history.hasNextPage
               ? t("web.admin.users.detail.activity.ips.showAll")
               : t("web.admin.users.detail.activity.showAllCount", { count: ips.length })}
@@ -60,6 +63,8 @@ export function IPAddressesCard({ userId }: { userId: number }) {
             disabled={history.isFetchingNextPage}
             onClick={() => void history.fetchNextPage()}
           >
+            <ChevronDown />
+
             {t("web.admin.users.detail.common.loadMore")}
           </Button>
         ) : undefined
@@ -71,6 +76,8 @@ export function IPAddressesCard({ userId }: { userId: number }) {
             {t("web.admin.users.detail.activity.ips.failed")}
           </span>
           <Button variant="outline" size="sm" onClick={() => void history.restart()}>
+            <RefreshCw />
+
             {t("web.admin.users.detail.activity.ips.reload")}
           </Button>
         </div>

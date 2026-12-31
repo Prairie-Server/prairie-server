@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type DragEvent } from "react";
-import { FileUp, LoaderCircle } from "lucide-react";
+import { FileUp, LoaderCircle, Upload, X, ArrowRight, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
@@ -279,6 +279,8 @@ export function UploadBackupDialog({ open, onOpenChange, maxBytes }: UploadBacku
           <FileUp aria-hidden="true" className="text-muted-foreground size-6" />
           <p className="text-sm">{t("web.admin.backups.upload.drop")}</p>
           <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
+            <Upload />
+
             {t("web.admin.backups.upload.choose")}
           </Button>
           <input
@@ -320,6 +322,8 @@ export function UploadBackupDialog({ open, onOpenChange, maxBytes }: UploadBacku
       );
       footer = (
         <Button variant="outline" onClick={cancel}>
+          <X />
+
           {t("common.cancel")}
         </Button>
       );
@@ -345,6 +349,8 @@ export function UploadBackupDialog({ open, onOpenChange, maxBytes }: UploadBacku
             void navigate(uploadRestorePath(upload.id));
           }}
         >
+          <ArrowRight />
+
           {t("web.admin.backups.upload.chooseWhat")}
         </Button>
       );
@@ -370,10 +376,14 @@ export function UploadBackupDialog({ open, onOpenChange, maxBytes }: UploadBacku
       footer = (
         <>
           <Button variant="outline" onClick={cancel}>
+            <X />
+
             {copy.resumable ? t("common.cancel") : t("web.admin.backups.upload.close")}
           </Button>
           {copy.resumable && upload ? (
             <Button onClick={() => void resume(upload, from)}>
+              <RefreshCw />
+
               {phase.failure.kind === "check_failed"
                 ? t("web.admin.backups.upload.checkAgain")
                 : t("common.tryAgain")}
@@ -385,6 +395,8 @@ export function UploadBackupDialog({ open, onOpenChange, maxBytes }: UploadBacku
                 setPhase({ step: "choose" });
               }}
             >
+              <Upload />
+
               {t("web.admin.backups.upload.chooseAnother")}
             </Button>
           )}

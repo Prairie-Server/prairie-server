@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Search, UserPlus, ChevronDown, FolderInput, X, Plus, Loader2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -243,6 +243,8 @@ export function AccessGroupMembers({
           disabled={!users.isSuccess || !groupsReady}
           onClick={() => setAdding(true)}
         >
+          <UserPlus />
+
           {t("web.admin.access.groups.members.addUsers")}
         </Button>
       </div>
@@ -362,6 +364,8 @@ export function AccessGroupMembers({
           className="w-full sm:w-auto"
           onClick={() => setVisibleCount((count) => count + MEMBER_PAGE_SIZE)}
         >
+          <ChevronDown />
+
           {t("web.admin.downloads.deviceCopies.showMore")}
         </Button>
       )}
@@ -398,6 +402,8 @@ export function AccessGroupMembers({
               if (target) setPending({ users: selectedMembers, target });
             }}
           >
+            <FolderInput />
+
             {selectedMembers.length > 0
               ? t("web.admin.access.groups.members.moveSelectedCount", {
                   count: String(selectedMembers.length),
@@ -551,6 +557,8 @@ function AddUsersDialog({
                 className="mt-2 w-full"
                 onClick={() => setVisibleCount((count) => count + PICKER_PAGE_SIZE)}
               >
+                <ChevronDown />
+
                 {t("web.admin.downloads.deviceCopies.showMore")}
               </Button>
             )}
@@ -558,6 +566,8 @@ function AddUsersDialog({
         )}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button
@@ -565,6 +575,8 @@ function AddUsersDialog({
             disabled={selectedEligible.length === 0}
             onClick={() => onChoose(selectedEligible)}
           >
+            <Plus />
+
             {selectedEligible.length > 0
               ? t("web.admin.access.groups.addUsers.addSelectedCount", {
                   count: String(selectedEligible.length),
@@ -701,7 +713,10 @@ function ConfirmMoveDialog({
           })}
         </div>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={saving}>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel disabled={saving}>
+            <X />
+            {t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction
             disabled={saving || unresolved || termsLoading || termsFailed}
             onClick={(event) => {
@@ -709,6 +724,8 @@ function ConfirmMoveDialog({
               onConfirm();
             }}
           >
+            {saving ? <Loader2 className="animate-spin" /> : <FolderInput />}
+
             {saving
               ? t("web.admin.access.groups.moveConfirm.moving")
               : t("web.admin.access.groups.moveConfirm.move")}

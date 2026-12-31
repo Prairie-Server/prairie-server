@@ -1,5 +1,5 @@
 import { Children, isValidElement, useMemo, type ReactNode } from "react";
-import { Activity, AlertTriangle, Clock, Sparkles, Subtitles } from "lucide-react";
+import { Activity, AlertTriangle, Clock, Sparkles, Subtitles, X } from "lucide-react";
 import { platformKindLabel, type PlatformKind } from "@/components/admin/deviceOverrides";
 import { cn } from "@/lib/utils";
 import { numberText, useT } from "@/i18n";
@@ -419,6 +419,8 @@ export function FilterRail({
               onClick={onClearAll}
               className="text-muted-foreground hover:text-foreground italic transition-colors"
             >
+              <X className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
               {t("web.admin.devices.filters.clear")}
             </button>
           ) : null

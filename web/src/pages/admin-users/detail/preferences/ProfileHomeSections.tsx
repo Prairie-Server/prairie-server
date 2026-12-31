@@ -24,6 +24,7 @@ import { TOUCH_TARGETS } from "@/lib/touchTargets";
 import { fetchRecipeCatalog } from "@/lib/recipes";
 
 import { DetailCard } from "../ui";
+import { RotateCcw } from "lucide-react";
 
 // The field codes of the scoped save's refusals. Their details are for API
 // callers and are English only, so the editor shows its generic message.
@@ -151,6 +152,8 @@ export function ProfileHomeSections({
         })}
         actions={
           <Button variant="outline" size="sm" disabled={busy} onClick={() => setConfirmReset(true)}>
+            <RotateCcw />
+
             {t("web.admin.users.detail.preferences.home.reset")}
           </Button>
         }
@@ -166,6 +169,7 @@ export function ProfileHomeSections({
         description={t("web.admin.users.detail.preferences.home.resetDescription", {
           profile: profileName,
         })}
+        icon={RotateCcw}
         confirmLabel={t("web.admin.users.detail.preferences.home.resetConfirm")}
         className={TOUCH_TARGETS}
         onConfirm={() => {

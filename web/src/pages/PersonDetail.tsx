@@ -273,6 +273,7 @@ export default function PersonDetail() {
           <div className="flex gap-1.5">
             {(["all", "movie", "series"] as const).map((filter) => (
               <button
+                aria-pressed={typeFilter === filter}
                 key={filter}
                 type="button"
                 onClick={() => {

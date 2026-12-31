@@ -635,7 +635,10 @@ export default function ConnectionsPanel() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -645,6 +648,8 @@ export default function ConnectionsPanel() {
                 }
               }}
             >
+              <Trash2 />
+
               {t("web.admin.autoscan.connections.delete.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>

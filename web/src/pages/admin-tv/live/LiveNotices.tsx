@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { CircleAlert, PauseCircle } from "lucide-react";
+import { CircleAlert, PauseCircle, PowerOff, Power } from "lucide-react";
 import { Link } from "react-router";
 
 import type { AdminTvSource } from "@/api/v2/adminTvLive";
@@ -217,6 +217,7 @@ function TurnOffDialog({
       onOpenChange={(open) => (open || dialog.pending ? undefined : dialog.onClose())}
       title={dialog.title}
       description={said}
+      icon={PowerOff}
       confirmLabel={t("web.admin.tv.live.switch.offConfirm")}
       variant={watching === 0 ? "default" : "destructive"}
       isPending={dialog.pending}
@@ -362,6 +363,7 @@ function SourceOnConfirm({ source, pending, onConfirm, onClose }: SwitchDialog) 
       onOpenChange={(open) => (open || pending ? undefined : onClose())}
       title={t("web.admin.tv.live.switch.onTitle", { name: source.name })}
       description={description + dueText}
+      icon={Power}
       confirmLabel={t("web.admin.tv.live.switch.onConfirm")}
       isPending={pending}
       className={TOUCH_TARGETS}

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Plus, XCircle } from "lucide-react";
+import { CheckCircle2, Plus, XCircle, Loader2, Plug, X } from "lucide-react";
 
 import type { AutoscanConnectionTestInput, AutoscanConnectionTestResult } from "@/api/types";
 import { Button } from "@/components/ui/button";
@@ -377,6 +377,8 @@ export function InlineConnectionPicker({
               onClick={handleTest}
               disabled={!canTest || testConnection.isPending}
             >
+              {testConnection.isPending ? <Loader2 className="animate-spin" /> : <Plug />}
+
               {testConnection.isPending
                 ? t("web.admin.autoscan.connections.form.testing")
                 : t("web.admin.autoscan.connections.form.test")}
@@ -392,6 +394,8 @@ export function InlineConnectionPicker({
                 }}
                 disabled={createConnection.isPending}
               >
+                <X />
+
                 {t("common.cancel")}
               </Button>
               <Button

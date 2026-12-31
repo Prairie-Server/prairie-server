@@ -293,6 +293,7 @@ export function CatalogPluginTile({
             source: sourceLabel(entry.source_kind),
             notice,
           })}
+          icon={Download}
           confirmLabel={t("web.admin.plugins.tile.confirmInstall")}
           onConfirm={install}
           isPending={installPlugin.isPending}

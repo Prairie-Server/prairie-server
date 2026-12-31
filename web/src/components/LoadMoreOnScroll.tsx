@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { Loader2, RefreshCw, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
 import { useT } from "@/i18n";
@@ -47,6 +47,8 @@ export function LoadMoreOnScroll({
       <div className="flex flex-col items-center gap-3 py-6 text-center">
         <p className="text-muted-foreground text-sm">{errorMessage}</p>
         <Button variant="outline" size="sm" onClick={onLoadMore}>
+          <RefreshCw />
+
           {t("common.tryAgain")}
         </Button>
       </div>
@@ -56,6 +58,8 @@ export function LoadMoreOnScroll({
     <div ref={sentinelRef} className="flex justify-center py-4">
       {typeof IntersectionObserver === "undefined" ? (
         <Button variant="outline" size="sm" onClick={onLoadMore}>
+          <ChevronDown />
+
           {t("web.common.ui.loadMore.button")}
         </Button>
       ) : null}

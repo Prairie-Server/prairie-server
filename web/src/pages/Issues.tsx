@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, RefreshCw, Loader2, ChevronDown } from "lucide-react";
 
 import type { IssueReport, IssueStatus } from "@/api/v2/issues";
 import { PageHeader } from "@/components/page/PageHeader";
@@ -87,6 +87,8 @@ export default function Issues() {
         <div className="border-border bg-card flex flex-col items-center gap-3 rounded-lg border px-4 py-10 text-center">
           <p className="text-sm">{t("web.issues.list.loadFailed")}</p>
           <Button variant="outline" size="sm" onClick={() => void reports.refetch()}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>
@@ -116,6 +118,8 @@ export default function Issues() {
           disabled={reports.isFetchingNextPage}
           onClick={() => void reports.fetchNextPage()}
         >
+          {reports.isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
           {reports.isFetchingNextPage
             ? t("web.issues.list.loadingMore")
             : t("web.issues.list.loadMore")}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ImageUp } from "lucide-react";
+import { ImageUp, Check } from "lucide-react";
 
 import { TV_LOGO_ACCEPT } from "@/api/v2/adminTv";
 import { OnScreenLogo } from "@/components/tv/OnScreenLogo";
@@ -407,6 +407,8 @@ function ScreenImageField({
             variant="ghost"
             onClick={() => onChange(stored ? { kind: "remove" } : KEEP_LOGO)}
           >
+            <Check />
+
             {t("web.admin.tv.channels.screenLogo.imageUseLogo")}
           </Button>
         ) : null}

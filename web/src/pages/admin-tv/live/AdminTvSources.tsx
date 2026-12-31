@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from "react";
-import { Antenna, CalendarClock, Gauge, Plus, Radio } from "lucide-react";
+import { Antenna, CalendarClock, Gauge, Plus, Radio, RefreshCw } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 
@@ -376,6 +376,8 @@ function SourceRows<T>({
     <div role="alert" className="flex flex-wrap items-center gap-2 p-4 text-sm sm:p-5">
       {t("web.admin.tv.live.sources.loadFailed")}
       <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
+        <RefreshCw />
+
         {t("common.retry")}
       </Button>
     </div>

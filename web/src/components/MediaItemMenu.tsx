@@ -33,6 +33,7 @@ import {
   RotateCcw,
   ThumbsDown,
   X,
+  RefreshCw,
 } from "lucide-react";
 import { useLocation } from "react-router";
 import { captureProfileRequestContext, isCapturedProfileAuthorityActive } from "@/api/client";
@@ -835,6 +836,8 @@ function MetadataActionStatusDialog({
               {error instanceof Error ? error.message : t("web.item.menu.pleaseTryAgain")}
             </p>
             <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+              <RefreshCw />
+
               {retryLabel ?? t("web.item.menu.tryAgain")}
             </Button>
           </div>

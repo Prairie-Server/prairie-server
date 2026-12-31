@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Lock } from "lucide-react";
+import { Lock, ArchiveRestore, ArrowDown } from "lucide-react";
 
 import type {
   RestoreDataTypeId,
@@ -148,6 +148,8 @@ function SectionIndex({
                 onClick={() => scrollToSection(section.id)}
                 className="border-border hover:bg-accent focus-visible:ring-ring/50 rounded-full border px-3 py-1 text-xs whitespace-nowrap outline-none focus-visible:ring-[3px]"
               >
+                <ArrowDown className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {t("web.admin.backups.restore.choose.chip", {
                   section: t(SECTION_TITLES[section.id]),
                   progress: sectionProgress(section, selection),
@@ -763,6 +765,8 @@ export function RestoreChoose({
             </p>
           ) : null}
           <Button className="w-full lg:shrink-0" disabled={selection.size === 0} onClick={onReview}>
+            <ArchiveRestore />
+
             {t("web.admin.backups.restore.choose.review")}
           </Button>
         </div>

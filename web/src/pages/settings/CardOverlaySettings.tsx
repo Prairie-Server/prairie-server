@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Check, SlidersHorizontal } from "lucide-react";
+import { Check, SlidersHorizontal, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -601,6 +601,7 @@ export function CardOverlaySettings({ onShortcutsPicked }: { onShortcutsPicked?:
         onOpenChange={setConfirmBadgeResetOpen}
         title={t("web.settings.cardOverlay.resetBadgesConfirmTitle")}
         description={t("web.settings.cardOverlay.resetBadgesConfirmDescription")}
+        icon={RotateCcw}
         confirmLabel={t("web.settings.cardOverlay.resetBadges")}
         variant="destructive"
         isPending={isResetting}

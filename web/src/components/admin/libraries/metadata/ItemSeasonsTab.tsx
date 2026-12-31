@@ -2,7 +2,7 @@
 // season summary card, episode list, episode edit dialog, and still lock toggle.
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ImageIcon, Loader2, Lock, RotateCw } from "lucide-react";
+import { ImageIcon, Loader2, Lock, RotateCw, RefreshCw, Pencil, X } from "lucide-react";
 import { catalogKeys } from "@/hooks/queries/keys";
 import {
   fetchCatalogSeasonEpisodes,
@@ -82,6 +82,8 @@ export function SeasonsEditor({
       >
         <p className="text-muted-foreground text-sm">{t("web.admin.metadata.loadFailed")}</p>
         <Button size="sm" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+          <RefreshCw />
+
           {t("web.admin.metadata.retry")}
         </Button>
       </div>
@@ -196,6 +198,8 @@ function SeasonBlock({
           disabled={seasonFetching}
           onClick={() => void refetchSeason()}
         >
+          <RefreshCw />
+
           {t("web.admin.metadata.retry")}
         </Button>
       </div>
@@ -248,6 +252,8 @@ function SeasonBlock({
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => setEditing({})}>
+            <Pencil />
+
             {t("web.admin.metadata.editSeason")}
           </Button>
           {canEditImages && (
@@ -373,6 +379,8 @@ function EpisodeList({
         >
           <p className="text-muted-foreground text-sm">{t("web.admin.metadata.loadFailed")}</p>
           <Button size="sm" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+            <RefreshCw />
+
             {t("web.admin.metadata.retry")}
           </Button>
         </div>
@@ -423,6 +431,8 @@ function EpisodeList({
                   )}
                   <div className="mt-2.5 flex flex-wrap items-center gap-2">
                     <Button size="sm" variant="outline" onClick={() => edit(ep.content_id)}>
+                      <Pencil />
+
                       {t("web.admin.metadata.editEpisode")}
                     </Button>
                     {canEditImages && (
@@ -514,9 +524,13 @@ function EpisodeEditDialog({
             <p className="text-muted-foreground text-sm">{t("web.admin.metadata.loadFailed")}</p>
             <DialogFooter>
               <Button variant="outline" size="sm" onClick={onClose}>
+                <X />
+
                 {t("web.ui.close")}
               </Button>
               <Button size="sm" disabled={isFetching} onClick={() => void refetch()}>
+                <RefreshCw />
+
                 {t("web.admin.metadata.retry")}
               </Button>
             </DialogFooter>

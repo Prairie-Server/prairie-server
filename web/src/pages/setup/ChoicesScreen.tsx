@@ -26,6 +26,7 @@ import {
   publicOrigin,
   withScheme,
 } from "./webAddress";
+import { ArrowRight, ArrowLeft, Check, EyeOff, Eye } from "lucide-react";
 
 const DEFAULT_NAME = "Prairie";
 const ADDRESS_EXAMPLE = "https://prairie.example.com";
@@ -138,9 +139,13 @@ export function ChoicesScreen({
           actions={
             <>
               <Button type="submit" size="lg">
+                <ArrowRight />
+
                 {t("web.ui.continue")}
               </Button>
               <Button type="button" size="lg" variant="ghost" onClick={onBack}>
+                <ArrowLeft />
+
                 {t("common.back")}
               </Button>
             </>
@@ -199,6 +204,8 @@ export function ChoicesScreen({
                 className="justify-self-start"
                 onClick={() => setAddress(thisAddress)}
               >
+                <Check />
+
                 {t("web.setup.choices.addressUse", { address: thisAddress })}
               </Button>
             ) : null}
@@ -241,6 +248,8 @@ export function ChoicesScreen({
                 className="justify-self-start"
                 onClick={() => setLocalAddress(thisLocalAddress)}
               >
+                <Check />
+
                 {t("web.setup.choices.addressUse", { address: thisLocalAddress })}
               </Button>
             ) : null}
@@ -270,6 +279,12 @@ export function ChoicesScreen({
                       aria-expanded={showRelay}
                       onClick={() => setShowRelay((shown) => !shown)}
                     >
+                      {showRelay ? (
+                        <EyeOff className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+                      ) : (
+                        <Eye className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+                      )}
+
                       {showRelay
                         ? t("web.setup.features.pushDisclosureHide")
                         : t("web.setup.features.pushDisclosureShow")}

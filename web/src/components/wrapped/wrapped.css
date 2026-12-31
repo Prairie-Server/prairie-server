@@ -2,7 +2,7 @@
   /* One hundredth of the screen. Wide, short screens go by their height, so
      a scene scales like a slide and fits a laptop without scrolling. */
   --wr-vw: 1vw;
-  --wr-light: var(--wr-blue);
+  --wr-light: var(--wr-teal);
   --wr-side: 88%;
   --edge: clamp(1.15rem, calc(5.5 * var(--wr-vw)), 6rem);
   position: relative;
@@ -33,10 +33,10 @@
   --wr-side: 88%;
 }
 .wr-story:is([data-scene="origins"], [data-scene="actor"], [data-scene="busiest"]) {
-  --wr-light: var(--wr-orange);
+  --wr-light: var(--wr-amber);
 }
 .wr-story:is([data-scene="rewatch"], [data-scene="audience"], [data-scene="streak"]) {
-  --wr-light: var(--wr-red);
+  --wr-light: var(--wr-clay);
 }
 .wr-story:is(
   [data-scene="episodeRun"],
@@ -283,7 +283,7 @@
   width: min(calc(50 * var(--wr-vw)), 72dvh);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: linear-gradient(155deg, var(--wr-orange), var(--wr-red) 54%, var(--wr-blue));
+  background: linear-gradient(155deg, var(--wr-amber), var(--wr-clay) 54%, var(--wr-teal));
   mask-image:
     linear-gradient(black 38%, transparent 38%),
     repeating-linear-gradient(
@@ -313,7 +313,7 @@
   position: absolute;
   inset-inline-start: calc(-0.48rem - 1px);
   border-radius: 50%;
-  background: var(--wr-orange);
+  background: var(--wr-amber);
   top: 0.23rem;
   width: 0.96rem;
   height: 0.96rem;
@@ -344,7 +344,7 @@
 .wr-chart i {
   width: 100%;
   min-height: 3px;
-  background: color-mix(in srgb, var(--wr-blue-text) 72%, var(--wr-navy));
+  background: color-mix(in srgb, var(--wr-sky) 72%, var(--wr-navy));
   border-radius: 0.3rem 0.3rem 0 0;
   transform-origin: bottom;
 }
@@ -355,7 +355,7 @@
   background: currentColor;
 }
 .wr-chart + p {
-  color: var(--wr-blue-text);
+  color: var(--wr-sky);
 }
 .wr-chart + p + p {
   margin-top: 0.4rem;
@@ -367,7 +367,7 @@
   margin-block: clamp(0.75rem, 4dvh, 4rem);
 }
 .wr-pair strong {
-  background: var(--wr-blue);
+  background: var(--wr-teal);
   color: var(--contrast-boost);
   display: block;
   padding: 0.75em 0.9em;
@@ -621,11 +621,11 @@
   inset-inline: -50vw 12%;
   background: linear-gradient(
     180deg,
-    var(--wr-blue) 0 31%,
+    var(--wr-teal) 0 31%,
     transparent 31% 34%,
-    var(--wr-red) 34% 65%,
+    var(--wr-clay) 34% 65%,
     transparent 65% 68%,
-    var(--wr-orange) 68%
+    var(--wr-amber) 68%
   );
   transform: skewY(-8deg);
   mask-image: linear-gradient(to left, black, transparent 44%);
@@ -650,11 +650,11 @@
   inset: 0;
   transform-origin: 50% 90%;
   transform: rotate(calc(-25deg * var(--dir-sign)));
-  background: var(--wr-blue);
+  background: var(--wr-teal);
   border-radius: 0.5rem;
 }
 .wr-story[data-scene="rewatch"] .wr-artwork::after {
-  background: var(--wr-red);
+  background: var(--wr-clay);
   transform: rotate(calc(-13deg * var(--dir-sign)));
 }
 .wr-story[data-scene="rewatch"] .wr-feature p {
@@ -690,7 +690,7 @@
 .wr-story[data-scene="episodeRun"] .wr-feature p:first-of-type {
   order: 1;
   font-size: clamp(2.4rem, min(calc(10 * var(--wr-vw)), 10dvh), 9rem);
-  color: var(--wr-blue-text);
+  color: var(--wr-sky);
   font-weight: 800;
   letter-spacing: -0.05em;
   line-height: 1.05;
@@ -826,7 +826,7 @@
   font-size: max(0.55em, 0.88rem);
 }
 .wr-ranked-title p {
-  color: var(--wr-blue-text);
+  color: var(--wr-sky);
   font-size: clamp(0.95rem, calc(1.5 * var(--wr-vw)), 1.6rem);
 }
 .wr-ranked-title i {
@@ -835,7 +835,7 @@
   height: clamp(0.35rem, 1.5dvh, 1rem);
   margin-block-start: 0.25rem;
   border-radius: 100vmax;
-  background: linear-gradient(90deg, var(--wr-blue), var(--wr-blue-text));
+  background: linear-gradient(90deg, var(--wr-teal), var(--wr-sky));
 }
 .wr-story[data-scene="topMovies"] .wr-ranking {
   text-align: center;
@@ -896,13 +896,13 @@
     conic-gradient(
       from 143deg at 61% 17%,
       transparent 3deg,
-      color-mix(in srgb, var(--wr-orange) 10%, transparent) 3.1deg 37deg,
+      color-mix(in srgb, var(--wr-amber) 10%, transparent) 3.1deg 37deg,
       transparent 37.1deg
     ),
     conic-gradient(
       from 182deg at 86% 17%,
       transparent 3deg,
-      color-mix(in srgb, var(--wr-orange) 9%, transparent) 3.1deg 30deg,
+      color-mix(in srgb, var(--wr-amber) 9%, transparent) 3.1deg 30deg,
       transparent 30.1deg
     );
   z-index: -1;
@@ -918,12 +918,12 @@
   flex: 1;
   max-width: 8rem;
   aspect-ratio: 1.4;
-  border-block: clamp(3px, calc(0.65 * var(--wr-vw)), 10px) dashed var(--wr-blue-text);
+  border-block: clamp(3px, calc(0.65 * var(--wr-vw)), 10px) dashed var(--wr-sky);
   background: var(--wr-line) content-box;
   padding-block: clamp(3px, calc(0.65 * var(--wr-vw)), 10px);
 }
 .wr-strip i:nth-child(even) {
-  background-color: var(--wr-blue);
+  background-color: var(--wr-teal);
 }
 .wr-month {
   display: flex;

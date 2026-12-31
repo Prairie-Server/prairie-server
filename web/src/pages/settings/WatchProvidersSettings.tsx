@@ -255,7 +255,7 @@ function AuthCodeBlock({
           onClick={onPoll}
           className="sm:flex-1"
         >
-          {pollPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {pollPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check />}
           {t("web.settings.watchProviders.auth.entered")}
         </Button>
       </div>
@@ -839,6 +839,8 @@ function WatchProviderCard({
                           updateConnection.mutate(updateConnection.variables);
                       }}
                     >
+                      <Check />
+
                       {t("web.settings.watchProviders.conflict.apply")}
                     </Button>
                     <Button
@@ -847,6 +849,8 @@ function WatchProviderCard({
                       disabled={isFetching}
                       onClick={() => updateConnection.reset()}
                     >
+                      <Check />
+
                       {t("web.settings.watchProviders.conflict.useLatest")}
                     </Button>
                   </div>

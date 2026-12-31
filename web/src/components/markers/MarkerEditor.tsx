@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Loader2, Trash2, X } from "lucide-react";
+import { Loader2, Trash2, X, Save } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -399,7 +399,7 @@ function MarkerEditorForm({
           {t("common.cancel")}
         </Button>
         <Button onClick={handleSave} disabled={saving}>
-          {saving && <Loader2 className="size-4 animate-spin" />}
+          {saving ? <Loader2 className="size-4 animate-spin" /> : <Save />}
           {t("web.markers.save")}
         </Button>
       </DialogFooter>

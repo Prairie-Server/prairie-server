@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2, RefreshCw, ChevronDown } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
@@ -492,6 +492,8 @@ function GuideChannelsPanel({
                     size="sm"
                     onClick={() => void found.refetch()}
                   >
+                    <RefreshCw />
+
                     {t("common.retry")}
                   </Button>
                 </div>
@@ -523,6 +525,8 @@ function GuideChannelsPanel({
                   disabled={found.isFetchingNextPage}
                   onClick={() => void found.fetchNextPage()}
                 >
+                  <ChevronDown />
+
                   {t("web.admin.tv.live.mapping.more")}
                 </Button>
               ) : null}

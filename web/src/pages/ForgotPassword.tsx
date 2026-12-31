@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AuthCard, SignInHint } from "@/components/auth/AuthCard";
 import { useT } from "@/i18n";
+import { ArrowLeft, RefreshCw, Loader2, Send } from "lucide-react";
 
 export default function ForgotPassword() {
   const [searchParams] = useSearchParams();
@@ -60,7 +61,10 @@ export default function ForgotPassword() {
           {t("web.auth.forgotPassword.spamHint")}
         </p>
         <Button asChild className="w-full">
-          <Link to="/login">{t("web.auth.forgotPassword.backToSignIn")}</Link>
+          <Link to="/login">
+            <ArrowLeft />
+            {t("web.auth.forgotPassword.backToSignIn")}
+          </Link>
         </Button>
       </AuthCard>
     );
@@ -73,6 +77,8 @@ export default function ForgotPassword() {
         description={t("web.auth.forgotPassword.unreachable")}
       >
         <Button className="w-full" onClick={capability.retry}>
+          <RefreshCw />
+
           {t("common.tryAgain")}
         </Button>
         <SignInHint />
@@ -141,6 +147,8 @@ export default function ForgotPassword() {
           />
         </div>
         <Button type="submit" className="w-full" disabled={submitting}>
+          {submitting ? <Loader2 className="animate-spin" /> : <Send />}
+
           {submitting ? t("web.auth.forgotPassword.sending") : t("web.auth.forgotPassword.send")}
         </Button>
       </form>

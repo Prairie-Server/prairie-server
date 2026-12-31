@@ -75,11 +75,11 @@
       "groupName": "cargo (non-major)"
     },
     {
-      "description": "Major updates stay ungrouped and require dashboard approval",
-      "matchUpdateTypes": [
-        "major"
+      "description": "Wait two days before offering an npm release: pnpm 12 refuses to install versions published less than a day ago, so a fresher PR would fail its checks.",
+      "matchDatasources": [
+        "npm"
       ],
-      "dependencyDashboardApproval": true
+      "minimumReleaseAge": "2 days"
     },
     {
       "description": "Renovate merges non-major updates itself once every check on the PR has passed. A repository without PR checks never automerges.",

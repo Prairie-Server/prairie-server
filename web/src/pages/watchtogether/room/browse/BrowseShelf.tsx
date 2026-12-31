@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, useRef, useEffect } from "react";
-import { ChevronDown, ChevronUp, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, Search, Undo2, RefreshCw, EyeOff } from "lucide-react";
 import type { WatchTogetherRoomConnectionResult } from "@/player/hooks/useWatchTogetherRoomConnection";
 import { usePickerDismissals } from "../picker/usePickerDismissals";
 import { personalPicks } from "../picker/history";
@@ -300,6 +300,8 @@ export function BrowseShelf({
             disabled={saving}
             onClick={() => void dismiss(latestDismissal, false)}
           >
+            <Undo2 />
+
             {t("watchParty.next.undo")}
           </Button>
         </div>
@@ -326,6 +328,8 @@ export function BrowseShelf({
             >
               {t("web.watchTogether.browse.searchFailed")}
               <Button variant="outline" size="sm" onClick={() => void search.refetch()}>
+                <RefreshCw />
+
                 {t("common.retry")}
               </Button>
             </div>
@@ -356,6 +360,8 @@ export function BrowseShelf({
             >
               {t("web.watchTogether.actions.genericFailed")}
               <Button variant="outline" size="sm" onClick={retry}>
+                <RefreshCw />
+
                 {t("common.retry")}
               </Button>
             </div>
@@ -428,6 +434,8 @@ export function BrowseShelf({
                         )
                       }
                     >
+                      <EyeOff className="me-1.5 size-[1.15em] shrink-0" />
+
                       {t("watchParty.next.hide")}
                     </button>
                   ) : null}

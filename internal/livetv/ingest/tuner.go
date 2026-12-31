@@ -293,3 +293,34 @@ func (a *Tuner) Open(ctx context.Context, ref livetv.SourceRef, config livetv.So
 }
 
 func (a *Tuner) Forget(ref livetv.SourceRef) { a.clients.forget(ref) }
+
+// StoredTunerChannel is a tuner's channel as Prairie's earlier Live TV
+// stored it.
+type StoredTunerChannel struct {
+	Number, Name, URL, VideoCodec, AudioCodec string
+	Encrypted                                 bool
+}
+
+// StoredTunerLineup is the lineup the device would list, made from channels
+// the server already has, so that a setup is carried over without the device
+// being reachable. The channels are keyed as a refresh from the device keys
+// them, and held to the device's host in the same way.
+func StoredTunerLineup(ctx context.Context, address string, channels []StoredTunerChannel) (livetv.Lineup, error) {
+	base, err := tunerBase(livetv.SourceConfig{Tuner: &livetv.TunerConfig{BaseURL: livetv.NewSecret(address)}})
+	if err != nil {
+		return livetv.Lineup{}, err
+	}
+	addrs, err := deviceAddrs(ctx, base)
+	if err != nil {
+		return livetv.Lineup{}, err
+	}
+	entries := make([]tunerChannel, 0, len(channels))
+	for _, c := range channels {
+		entry := tunerChannel{GuideNumber: c.Number, GuideName: c.Name, URL: c.URL, VideoCodec: c.VideoCodec, AudioCodec: c.AudioCodec}
+		if c.Encrypted {
+			entry.DRM = 1
+		}
+		entries = append(entries, entry)
+	}
+	return tunerLineup(base, entries, addrs), nil
+}

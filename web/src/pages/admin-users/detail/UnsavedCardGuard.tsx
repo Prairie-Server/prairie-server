@@ -16,6 +16,7 @@ import { TOUCH_TARGETS } from "@/lib/touchTargets";
 
 import { ACCESS_CARD_TITLE_KEYS, useCardEditing } from "./cardEditing";
 import { parseUserDetailTab } from "./userDetailTabs";
+import { Loader2, Pencil, Save, Undo2 } from "lucide-react";
 
 function tabOf(search: string) {
   return parseUserDetailTab(new URLSearchParams(search).get("tab"));
@@ -94,6 +95,8 @@ export function UnsavedCardGuard() {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <Button variant="ghost" disabled={saving} onClick={stay}>
+            <Pencil />
+
             {t("web.admin.users.detail.common.unsaved.keepEditing")}
           </Button>
           <Button
@@ -104,9 +107,13 @@ export function UnsavedCardGuard() {
               leave();
             }}
           >
+            <Undo2 />
+
             {t("web.admin.users.detail.common.unsaved.discard")}
           </Button>
           <Button disabled={saving} onClick={() => void saveAndContinue()}>
+            {saving ? <Loader2 className="animate-spin" /> : <Save />}
+
             {saving
               ? t("web.admin.users.detail.common.saving")
               : t("web.admin.users.detail.common.unsaved.saveAndContinue")}

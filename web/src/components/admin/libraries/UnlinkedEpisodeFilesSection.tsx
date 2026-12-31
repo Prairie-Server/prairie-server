@@ -33,6 +33,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useT } from "@/i18n";
 import { buildItemHref } from "@/lib/mediaNavigation";
 import { cn } from "@/lib/utils";
+import { RefreshCw, Loader2, ChevronDown } from "lucide-react";
 
 const MESSAGE_CLASS =
   "border-border/40 bg-background/40 rounded-xl border px-4 py-8 text-center text-sm";
@@ -99,6 +100,8 @@ export function UnlinkedEpisodeFilesSection() {
         <div role="alert" className={cn(MESSAGE_CLASS, "text-destructive space-y-2")}>
           <p>{t("web.admin.libraries.unlinkedEpisodeFiles.loadFailed")}</p>
           <Button variant="outline" size="sm" disabled={isFetching} onClick={() => void refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>
@@ -187,6 +190,8 @@ export function UnlinkedEpisodeFilesSection() {
               void fetchNextPage();
             }}
           >
+            {isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
             {isFetchingNextPage
               ? t("web.admin.libraries.loadingMore")
               : t("web.admin.libraries.loadMore")}

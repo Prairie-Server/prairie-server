@@ -36,6 +36,7 @@ import { toast } from "sonner";
 import { LearnedLimitRow, PlaybackConnection } from "./PlaybackConnection";
 import { LiveTVPlaybackSettings } from "./LiveBufferSetting";
 import { NextUpPromptSetting } from "./NextUpPromptSetting";
+import { Check } from "lucide-react";
 
 /**
  * Every preference on this screen is the profile's own choice. A device, a
@@ -430,6 +431,8 @@ function LegacyAudiobookImportRow({ prefs }: { prefs: ReturnType<typeof useSeekP
           disabled={prefs.isSaving || prefs.isLoading || Boolean(prefs.error)}
           onClick={() => void runImport()}
         >
+          <Check />
+
           {t("web.settings.playback.legacy.button")}
         </Button>
       </div>

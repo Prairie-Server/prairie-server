@@ -1,7 +1,7 @@
 import { type ReactNode, useLayoutEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { buildItemHref } from "@/lib/mediaNavigation";
-import { ChevronLeft, ChevronRight, Ellipsis, RotateCcw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Ellipsis, RotateCcw, RefreshCw } from "lucide-react";
 import type { EpisodeListItem, Season } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { useCarouselEmbla } from "@/hooks/useCarouselEmbla";
@@ -262,6 +262,8 @@ export default function EpisodeCarousel({
         <div role="alert" className="flex items-center gap-3 text-sm">
           {t("web.detail.page.itemLoadFailed")}
           <Button variant="outline" size="sm" onClick={retryPlayback}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>
@@ -280,6 +282,8 @@ export default function EpisodeCarousel({
         <div className="flex items-center gap-3 text-sm" role="alert">
           {t("detail.error.loadEpisodes")}
           <Button variant="outline" onClick={retry}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>

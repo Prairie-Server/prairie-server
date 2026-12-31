@@ -1,5 +1,15 @@
 import { useId, useRef, useState, type RefObject } from "react";
-import { Check, ImageIcon, LayoutGrid, Link2, Pencil, Trash2, Upload } from "lucide-react";
+import {
+  Check,
+  ImageIcon,
+  LayoutGrid,
+  Link2,
+  Pencil,
+  Trash2,
+  Upload,
+  RefreshCw,
+  X,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -206,6 +216,8 @@ function ArtworkTile({
           {t("web.collections.fields.artworkSaveFailed", { ...slotValues, error })}
           {onRetry ? (
             <Button type="button" size="sm" variant="outline" className="h-7" onClick={onRetry}>
+              <RefreshCw />
+
               {t("common.retry")}
             </Button>
           ) : null}
@@ -293,9 +305,13 @@ function PasteLinkBox({
       />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button type="button" size="sm" disabled={!link.trim()} onClick={use}>
+          <Link2 />
+
           {t("web.collections.fields.useLink")}
         </Button>
       </div>

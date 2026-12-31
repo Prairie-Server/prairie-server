@@ -11,6 +11,7 @@ import { t, type MessageKey } from "@/i18n";
 import { seasonDisplayName } from "@/lib/seasonLabels";
 import { episodeOwnTitle, formatEpisodeCode } from "@/lib/episodeCardLabels";
 import { formatTime } from "@/player/utils/formatTime";
+import { humanizeCode } from "@/lib/humanize";
 
 /*
  * Labels for issues, shared by the viewer's pages and the admin
@@ -53,7 +54,7 @@ export function issueStatusChangeText(statusTo: string | undefined): string {
       return t("web.issues.activity.reopened");
     default:
       return statusTo
-        ? t("web.issues.activity.statusChanged", { status: statusTo })
+        ? t("web.issues.activity.statusChanged", { status: humanizeCode(statusTo) })
         : t("web.issues.activity.updated");
   }
 }

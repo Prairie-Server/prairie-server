@@ -33,6 +33,7 @@ import {
   Trash2,
   Type,
   Volume2,
+  List,
 } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
@@ -1054,6 +1055,8 @@ export default function EbookReader() {
                         className="h-auto w-full justify-start py-2 text-start text-sm whitespace-normal"
                         style={{ paddingInlineStart: `${0.5 + entry.depth * 1}rem` }}
                       >
+                        <List />
+
                         {entry.label}
                       </Button>
                     ))
@@ -1103,6 +1106,8 @@ export default function EbookReader() {
                         onClick={() => readerRef.current?.goTo(result.cfi)}
                         className="h-auto w-full justify-start py-2 text-start whitespace-normal"
                       >
+                        <Search />
+
                         <span className="min-w-0">
                           {result.label && (
                             <span className="text-muted-foreground block text-xs">
@@ -1136,8 +1141,10 @@ export default function EbookReader() {
                             onClick={() => handleAnnotationNavigate(annotation)}
                             className="h-auto min-w-0 flex-1 justify-start px-1 py-1 text-start whitespace-normal"
                           >
+                            <StickyNote />
+
                             <span className="min-w-0">
-                              <span className="text-muted-foreground block text-xs capitalize">
+                              <span className="text-muted-foreground block text-xs first-letter:uppercase">
                                 {t("web.reader.notes.kind", { kind: annotation.kind })}
                               </span>
                               <span className="block">

@@ -1,5 +1,5 @@
 import { Link, Navigate, useLocation, useSearchParams } from "react-router";
-import { Smartphone } from "lucide-react";
+import { Smartphone, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AuthBackground } from "@/components/auth/AuthBackground";
@@ -68,6 +68,8 @@ function AppHandoff({ appLink, hubHref }: { appLink: string; hubHref: string }) 
           </p>
           <Button asChild variant="outline" className="w-full">
             <Link to={hubHref} replace>
+              <ArrowRight />
+
               {t("web.watchTogether.invite.continueBrowser")}
             </Link>
           </Button>

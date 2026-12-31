@@ -16,6 +16,7 @@ import { SaveBar } from "@/components/SaveBar";
 import { FieldGroup } from "./FieldGroup";
 import { SettingField } from "./SettingField";
 import { effectiveDownloadArtifactDir } from "./settingsPathDefaults";
+import { RefreshCw } from "lucide-react";
 
 // Decimal GB, matching how drives and object stores are sold and reported.
 const BYTES_PER_GB = 1_000_000_000;
@@ -91,6 +92,8 @@ export default function DownloadsSettings() {
         <SettingsPageHeader title={t("web.admin.settings.downloads.title")} />
         <p role="alert">{t("web.admin.settings.downloads.loadError")}</p>
         <Button variant="outline" onClick={() => void form.retryLoad()}>
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>

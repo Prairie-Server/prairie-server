@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { joinList } from "@/lib/appLocale";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, X, Save } from "lucide-react";
 import { Link } from "react-router";
 import { useSettingsForm } from "@/hooks/useSettingsForm";
 import { useRestartKeys } from "@/hooks/useRestartKeys";
@@ -8,6 +8,7 @@ import { useHWAccelDetection } from "@/hooks/queries/admin/system";
 import { useAdminNodes } from "@/hooks/queries/admin/nodes";
 import { useLibraryCapabilities } from "@/hooks/queries/admin/libraries";
 import { useAdminTrickplayLibraries } from "@/hooks/queries/admin/trickplay";
+import { LoadingMark } from "@/components/LoadingMark";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -239,7 +240,7 @@ export default function PlaybackSettings() {
     />
   ) : null;
 
-  if (form.isLoading) return <div>{t("web.admin.settings.playback.loading")}</div>;
+  if (form.isLoading) return <LoadingMark label={t("web.admin.settings.playback.loading")} />;
 
   return (
     <div className="flex h-full flex-col">
@@ -670,8 +671,13 @@ export default function PlaybackSettings() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction onClick={() => void form.save().catch(() => {})}>
+              <Save />
+
               {t("common.save")}
             </AlertDialogAction>
           </AlertDialogFooter>

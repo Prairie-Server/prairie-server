@@ -6,6 +6,7 @@ import {
   hideCollectionsTitle,
 } from "@/lib/collections/copy";
 import { useT } from "@/i18n";
+import { EyeOff } from "lucide-react";
 
 /**
  * Asks before hiding a server collection that Home or library page rows
@@ -46,6 +47,7 @@ export function HideCollectionDialog({
           ? hideCollectionsDescription(rowCount)
           : hideCollectionDescription(libraryNames, rowCount, rowPlaces)
       }
+      icon={EyeOff}
       confirmLabel={t("web.collections.hideDialog.confirm")}
       onConfirm={onConfirm}
     />

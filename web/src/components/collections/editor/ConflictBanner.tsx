@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { conflictTitle, joinNames } from "@/lib/collections/copy";
@@ -41,9 +41,13 @@ export function ConflictBanner({
       </p>
       <span className="flex gap-2">
         <Button type="button" size="sm" variant="outline" onClick={onUseTheirs}>
+          <Check />
+
           {t("web.collections.editor.useTheirs")}
         </Button>
         <Button type="button" size="sm" onClick={onKeepMine}>
+          <Check />
+
           {t("web.collections.editor.keepMine")}
         </Button>
       </span>

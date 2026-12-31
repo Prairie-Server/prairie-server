@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 
 import { tvCreateErrorText } from "../tvText";
 import { useSingleFlight } from "../useGuardedEditor";
+import { X, Loader2, Plus } from "lucide-react";
 
 /**
  * Makes a TV collection of one group of a live source: one that keeps the
@@ -159,9 +160,13 @@ export function GroupCollectionDialog({
           </fieldset>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={making.pending} onClick={onClose}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={making.pending}>
+              {making.pending ? <Loader2 className="animate-spin" /> : <Plus />}
+
               {making.pending ? t("web.ui.saving") : t("web.admin.tv.live.groupCollection.submit")}
             </Button>
           </DialogFooter>

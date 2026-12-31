@@ -1,6 +1,17 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Film, FolderPlus, ListPlus, Loader2, Plus, Search, Users, X } from "lucide-react";
+import {
+  Film,
+  FolderPlus,
+  ListPlus,
+  Loader2,
+  Plus,
+  Search,
+  Users,
+  X,
+  RefreshCw,
+  Check,
+} from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import type { Collection } from "@/api/types";
@@ -194,6 +205,8 @@ function AddToCollectionPanel({
         <div role="alert" className="grid justify-items-center gap-3 py-8 text-center">
           <p className="font-semibold">{t("web.collections.addToCollection.loadFailed")}</p>
           <Button variant="outline" onClick={() => void list.refetch()}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>
@@ -297,6 +310,8 @@ function AddToCollectionPanel({
       <DialogFooter className="items-center sm:justify-between">
         <p className="text-muted-foreground text-sm">{inCollections(tickedCount)}</p>
         <Button variant="outline" onClick={onClose}>
+          <Check />
+
           {t("common.done")}
         </Button>
       </DialogFooter>
@@ -464,7 +479,7 @@ function NewCollectionForm({
           onChange={(event) => setName(event.target.value)}
         />
         <Button type="submit" className="h-10 gap-2" disabled={!trimmed || creating}>
-          {creating ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
+          {creating ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <Plus />}
           {t("web.collections.addToCollection.createAndAdd")}
         </Button>
       </div>

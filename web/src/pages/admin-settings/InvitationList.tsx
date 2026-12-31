@@ -29,7 +29,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAccessGroups } from "@/hooks/queries/admin/accessGroups";
-import { useT } from "@/i18n";
+import { useT, type Translate } from "@/i18n";
 import { formatDate } from "@/lib/datetime";
 import { emailDir } from "@/lib/direction";
 import { cn } from "@/lib/utils";
@@ -37,6 +37,13 @@ import { cn } from "@/lib/utils";
 import { DeliveryLabel } from "./InvitationDisplay";
 import { STATUS_BADGES, isLinkInvitation } from "./invitationRules";
 import { MENU_ITEM_CLASS } from "./touchClasses";
+import { humanizeCode } from "@/lib/humanize";
+
+function roleLabel(t: Translate, role: string): string {
+  if (role === "admin") return t("web.admin.settings.invitations.create.roleAdmin");
+  if (role === "user") return t("web.admin.settings.invitations.create.roleUser");
+  return humanizeCode(role);
+}
 
 /** What the invitations list needs from the tab, shared by every row. */
 export interface InvitationListProps {
@@ -248,7 +255,7 @@ function InvitationRow({ invitation, shared }: RowProps) {
         </div>
         {row.detailsLine}
       </TableCell>
-      <TableCell className="text-muted-foreground capitalize">{invitation.role}</TableCell>
+      <TableCell className="text-muted-foreground">{roleLabel(t, invitation.role)}</TableCell>
       <TableCell className="text-muted-foreground whitespace-normal">
         <span className="block max-w-48 min-w-28 wrap-anywhere">
           {shared.groupName(invitation)}
@@ -311,9 +318,7 @@ function InvitationCard({ invitation, shared }: RowProps) {
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="secondary" className="capitalize">
-          {invitation.role}
-        </Badge>
+        <Badge variant="secondary">{roleLabel(t, invitation.role)}</Badge>
         <Badge variant={row.badge.variant}>{t(row.badge.label)}</Badge>
         {row.expires && <span className="text-muted-foreground text-xs">{row.expires}</span>}
       </div>

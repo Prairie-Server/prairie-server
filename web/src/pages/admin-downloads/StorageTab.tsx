@@ -1,6 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { AlertTriangle, Info, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  Info,
+  RefreshCw,
+  FolderOpen,
+  Pencil,
+  type LucideIcon,
+  ListChecks,
+  Smartphone,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { AdminDownloadStorageLocation } from "@/api/v2/adminDownloadStorage";
 import { V2ProblemError } from "@/api/v2/request";
@@ -50,6 +59,13 @@ const SEGMENT_CLASS: Record<MeterSegmentKind, string> = {
   free: "bg-border/70",
 };
 
+const WARNING_ACTION_ICONS: Record<NonNullable<StorageWarning["action"]>, LucideIcon> = {
+  edit_location: Pencil,
+  review_untracked: ListChecks,
+  review_devices: Smartphone,
+  view_location: FolderOpen,
+};
+
 const WARNING_ACTION_LABELS: Record<NonNullable<StorageWarning["action"]>, MessageKey> = {
   edit_location: "web.admin.downloads.storage.editLocation",
   review_untracked: "web.admin.downloads.storage.review",
@@ -93,6 +109,8 @@ export default function StorageTab({
       <div className="surface-panel space-y-3 rounded-2xl p-6">
         <p>{t("web.admin.downloads.storage.loadError")}</p>
         <Button variant="outline" size="sm" onClick={() => void storage.refetch()}>
+          <RefreshCw />
+
           {t("common.tryAgain")}
         </Button>
       </div>
@@ -298,6 +316,7 @@ function untrackedDeleteError(t: Translate, error: Error, name: string): ReactNo
 function WarningBanner({ warning, onAction }: { warning: StorageWarning; onAction: () => void }) {
   const t = useT();
   const Icon = warning.tone === "warning" ? AlertTriangle : Info;
+  const ActionIcon = warning.action ? WARNING_ACTION_ICONS[warning.action] : null;
   return (
     <div
       role={warning.tone === "warning" ? "alert" : "status"}
@@ -316,8 +335,9 @@ function WarningBanner({ warning, onAction }: { warning: StorageWarning; onActio
       <p className="flex-1">
         <span className="font-semibold">{warning.title}</span> {warning.body}
       </p>
-      {warning.action ? (
+      {warning.action && ActionIcon ? (
         <Button variant="outline" size="sm" className="self-start" onClick={onAction}>
+          <ActionIcon />
           {t(WARNING_ACTION_LABELS[warning.action])}
         </Button>
       ) : null}
@@ -545,9 +565,13 @@ function LocationCard({
         </span>
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={onBrowse}>
+            <FolderOpen />
+
             {t("web.admin.downloads.storage.card.browse")}
           </Button>
           <Button variant="outline" size="sm" onClick={onEdit}>
+            <Pencil />
+
             {t("web.admin.downloads.storage.editLocation")}
           </Button>
         </div>

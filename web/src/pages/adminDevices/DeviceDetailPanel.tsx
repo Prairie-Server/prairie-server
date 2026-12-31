@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { AlertTriangle, ArrowUpRight } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, X, Save, RefreshCw, RotateCcw } from "lucide-react";
 import { DeviceConnections } from "@/components/admin/DeviceConnections";
 import {
   type AdminDeviceSetting,
@@ -223,6 +223,7 @@ export function DeviceDetailPanel({
         }}
         title={t("web.admin.devices.resetSetting.title")}
         description={t("web.admin.devices.resetSetting.description")}
+        icon={RotateCcw}
         confirmLabel={t("web.admin.devices.resetSetting.confirm")}
         variant="destructive"
         onConfirm={() => {
@@ -244,6 +245,7 @@ export function DeviceDetailPanel({
             : t("web.admin.devices.resetProfile.titleFallback")
         }
         description={t("web.admin.devices.resetProfile.description")}
+        icon={RotateCcw}
         confirmLabel={t("web.admin.devices.resetProfile.confirm")}
         variant="destructive"
         onConfirm={() => {
@@ -324,6 +326,8 @@ export function DeviceDetailPanel({
             />
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" onClick={closeJsonEditor}>
+                <X />
+
                 {t("common.cancel")}
               </Button>
               <Button
@@ -338,6 +342,8 @@ export function DeviceDetailPanel({
                   );
                 }}
               >
+                <Save />
+
                 {t("web.admin.devices.jsonEditor.save")}
               </Button>
             </div>
@@ -535,6 +541,8 @@ export function DeviceDetailPanel({
               if (capabilitiesError) void capabilities.refetch();
             }}
           >
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

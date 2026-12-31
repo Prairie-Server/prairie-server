@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Copy, Plus } from "lucide-react";
+import { Copy, Plus, Ban, ChevronDown, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import type { Profile } from "@/api/types";
@@ -10,6 +10,7 @@ import {
   type PersonalAPIKeyScopes,
 } from "@/api/v2/personalApiKeys";
 import { V2ProblemError } from "@/api/v2/request";
+import { LoadingMark } from "@/components/LoadingMark";
 import { PageHeader } from "@/components/page/PageHeader";
 import { SettingsGroup } from "@/components/settings/SettingsGroup";
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,7 @@ export default function ApiKeysSettings() {
   const [revoking, setRevoking] = useState<PersonalAPIKey | null>(null);
 
   if (capability.isLoading || keys.isLoading) {
-    return <div className="text-muted-foreground pt-4">{t("web.settings.apiKeys.loading")}</div>;
+    return <LoadingMark label={t("web.settings.apiKeys.loading")} />;
   }
 
   const rows = keys.data?.pages.flatMap((page) => page.items) ?? [];
@@ -174,6 +175,8 @@ export default function ApiKeysSettings() {
                   aria-label={t("web.settings.apiKeys.list.revokeNamed", { label: key.label })}
                   onClick={() => setRevoking(key)}
                 >
+                  <Ban />
+
                   {t("web.settings.apiKeys.list.revoke")}
                 </Button>
               </li>
@@ -186,6 +189,8 @@ export default function ApiKeysSettings() {
             disabled={keys.isFetchingNextPage}
             onClick={() => void keys.fetchNextPage()}
           >
+            <ChevronDown />
+
             {t("web.settings.apiKeys.list.loadMore")}
           </Button>
         ) : null}
@@ -380,9 +385,13 @@ function CreateKeyDialog({
             {error ? <p role="alert">{error}</p> : null}
             <DialogFooter>
               <Button type="button" variant="outline" disabled={create.isPending} onClick={onClose}>
+                <X />
+
                 {t("common.cancel")}
               </Button>
               <Button type="submit" disabled={create.isPending || chosen.length === 0}>
+                {create.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
+
                 {create.isPending
                   ? t("web.settings.apiKeys.create.creating")
                   : t("web.settings.apiKeys.create.submit")}
@@ -491,9 +500,13 @@ function RevokeKeyDialog({
         {failed ? <p role="alert">{t("web.settings.apiKeys.revoke.failed")}</p> : null}
         <DialogFooter>
           <Button variant="outline" disabled={revoke.isPending} onClick={onClose}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button variant="destructive" disabled={revoke.isPending} onClick={() => void confirm()}>
+            {revoke.isPending ? <Loader2 className="animate-spin" /> : <Ban />}
+
             {revoke.isPending
               ? t("web.settings.apiKeys.revoke.working")
               : t("web.settings.apiKeys.list.revoke")}

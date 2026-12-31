@@ -120,7 +120,10 @@ export function PolicyDecisionLogTable({ domains }: PolicyDecisionLogTableProps)
           <p>
             {messageFromError(decisions.error, t("web.admin.access.policy.decisions.loadFailed"))}
           </p>
-          <Button onClick={resetFilters}>{t("web.admin.access.policy.decisions.restart")}</Button>
+          <Button onClick={resetFilters}>
+            <RotateCcw />
+            {t("web.admin.access.policy.decisions.restart")}
+          </Button>
         </div>
       )}
       <div className="surface-panel-subtle grid gap-3 rounded-2xl p-4 md:grid-cols-[minmax(160px,220px)_120px_130px_1fr_1fr_auto] md:items-end">

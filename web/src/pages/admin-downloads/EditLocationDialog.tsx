@@ -21,6 +21,7 @@ import { PathText } from "@/components/PathText";
 import { useAdminNodes, useUpdateNode } from "@/hooks/queries/admin/nodes";
 import { useT } from "@/i18n";
 import { countValues, formatStorageBytes, preparedBytes } from "./downloadStoragePresentation";
+import { X, Settings2, Loader2, Save } from "lucide-react";
 
 const BYTES_PER_GB = 1e9;
 
@@ -121,10 +122,14 @@ function ServerLocationInfo({
       </dl>
       <DialogFooter>
         <Button variant="ghost" onClick={onClose}>
+          <X />
+
           {t("web.admin.downloads.location.close")}
         </Button>
         <Button asChild>
           <Link to="/admin/settings/downloads">
+            <Settings2 />
+
             {t("web.admin.downloads.location.openSettings")}
           </Link>
         </Button>
@@ -173,6 +178,8 @@ function NodeLocationForm({
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
+            <X />
+
             {t("web.admin.downloads.location.close")}
           </Button>
         </DialogFooter>
@@ -362,9 +369,13 @@ function NodeLocationFields({
       </div>
       <DialogFooter>
         <Button variant="ghost" onClick={onClose}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button onClick={save} disabled={!!dirError || !!gbError || update.isPending}>
+          {update.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
           {update.isPending ? t("web.admin.downloads.location.saving") : t("common.save")}
         </Button>
       </DialogFooter>
