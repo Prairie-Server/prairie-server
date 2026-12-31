@@ -53,6 +53,14 @@ func (r resetGuardFileRepo) GetByEpisodeID(context.Context, string) ([]*models.M
 	return []*models.MediaFile{r.file}, nil
 }
 
+func (r resetGuardFileRepo) ListByEpisodeIDs(_ context.Context, ids []string) (map[string][]*models.MediaFile, error) {
+	out := make(map[string][]*models.MediaFile, len(ids))
+	for _, id := range ids {
+		out[id] = []*models.MediaFile{r.file}
+	}
+	return out, nil
+}
+
 // A reset of a season or episode resolves only when the reset guard accepts
 // it, asked about the series and the library of the file the job would scan;
 // other modes never ask.

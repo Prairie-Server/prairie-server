@@ -789,6 +789,9 @@ func (r *Repository) RecordDecision(ctx context.Context, sourceContentID, target
 	return err
 }
 
+// GetSummaryForContentID reads one; see ListSummariesForContentIDs for many.
+//
+//prairie:batch ListSummariesForContentIDs
 func (r *Repository) GetSummaryForContentID(ctx context.Context, contentID string, filter catalog.AccessFilter) (*catalog.WorkSummary, error) {
 	if r == nil || r.pool == nil {
 		return nil, fmt.Errorf("literary works repository requires a database pool")

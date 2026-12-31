@@ -3,11 +3,15 @@ package diagnostics
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/prairie-server/prairie-server/internal/settingread"
 )
 
 const (
@@ -81,12 +85,12 @@ func SeedDefaults(ctx context.Context, store SettingsStore) error {
 		KeyConsentNoticeVersion:   defaultConsentNoticeStr,
 		KeyCleanupIntervalMinutes: defaultCleanupIntervalStr,
 	}
+	existing, err := settingread.Many(ctx, store, slices.Collect(maps.Keys(defaults))...)
+	if err != nil {
+		return fmt.Errorf("seed diagnostics defaults: %w", err)
+	}
 	for key, value := range defaults {
-		existing, err := store.Get(ctx, key)
-		if err != nil {
-			return fmt.Errorf("seed diagnostics defaults for %s: %w", key, err)
-		}
-		if existing != "" {
+		if existing[key] != "" {
 			continue
 		}
 		if err := store.Set(ctx, key, value); err != nil {

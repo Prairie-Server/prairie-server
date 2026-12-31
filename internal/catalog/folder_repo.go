@@ -191,6 +191,30 @@ func WithoutFolderReadCache(ctx context.Context) context.Context {
 	return context.WithValue(ctx, folderReadCacheKey{}, (*folderReadCache)(nil))
 }
 
+// get returns a copy of a folder read within the TTL and not superseded since,
+// or nil. The caller holds mu, as for prune and put.
+func (c *folderReadCache) get(key cachedFolderKey, revision uint64, now time.Time) *models.MediaFolder {
+	cached, ok := c.folders[key]
+	if !ok || cached.revision != revision || !now.Before(cached.expires) {
+		return nil
+	}
+	return cloneCachedFolder(cached.folder)
+}
+
+// prune drops expired and superseded entries, so a long ingest holds only
+// folders read within the TTL.
+func (c *folderReadCache) prune(revision uint64, now time.Time) {
+	for key, entry := range c.folders {
+		if entry.revision != revision || !now.Before(entry.expires) {
+			delete(c.folders, key)
+		}
+	}
+}
+
+func (c *folderReadCache) put(key cachedFolderKey, folder *models.MediaFolder, revision uint64, now time.Time) {
+	c.folders[key] = cachedFolder{folder: cloneCachedFolder(folder), expires: now.Add(folderReadCacheTTL), revision: revision}
+}
+
 func cloneCachedFolder(folder *models.MediaFolder) *models.MediaFolder {
 	cloned := *folder
 	cloned.Paths = slices.Clone(folder.Paths)
@@ -532,6 +556,8 @@ func CreateFolderInTx(ctx context.Context, tx pgx.Tx, input CreateFolderInput) (
 }
 
 // GetByID retrieves a media folder by its numeric ID.
+//
+//prairie:batch GetByIDs
 func (r *FolderRepository) GetByID(ctx context.Context, id int) (*models.MediaFolder, error) {
 	cache, ok := ctx.Value(folderReadCacheKey{}).(*folderReadCache)
 	if !ok || cache == nil {
@@ -544,24 +570,16 @@ func (r *FolderRepository) GetByID(ctx context.Context, id int) (*models.MediaFo
 	}
 	revision := folderReadRevision.Load()
 	key := cachedFolderKey{pool: r.pool, id: id}
-	cached, ok := cache.folders[key]
 	now := time.Now()
-	if ok && cached.revision == revision && now.Before(cached.expires) {
-		return cloneCachedFolder(cached.folder), nil
+	if folder := cache.get(key, revision, now); folder != nil {
+		return folder, nil
 	}
 	folder, err := r.getByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	// Entries are keyed by folder, so a refresh replaces its own entry. Drop
-	// other expired or superseded entries too, so a long ingest holds only
-	// folders read within the TTL.
-	for k, entry := range cache.folders {
-		if entry.revision != revision || !now.Before(entry.expires) {
-			delete(cache.folders, k)
-		}
-	}
-	cache.folders[key] = cachedFolder{folder: cloneCachedFolder(folder), expires: now.Add(folderReadCacheTTL), revision: revision}
+	cache.prune(revision, now)
+	cache.put(key, folder, revision, now)
 	return folder, nil
 }
 
@@ -658,6 +676,68 @@ func (r *FolderRepository) ExistingIDs(ctx context.Context, ids []int) ([]int, e
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("checking folder IDs: %w", err)
+	}
+	return out, nil
+}
+
+// GetByIDs is GetByID for several folders in one round trip, keyed by folder
+// ID. Like GetByID it returns disabled folders too, and an ID that names no
+// folder is absent from the map. It shares GetByID's ingest cache.
+func (r *FolderRepository) GetByIDs(ctx context.Context, ids []int) (map[int]*models.MediaFolder, error) {
+	if len(ids) == 0 {
+		return map[int]*models.MediaFolder{}, nil
+	}
+	cache, ok := ctx.Value(folderReadCacheKey{}).(*folderReadCache)
+	if !ok || cache == nil {
+		return r.getByIDs(ctx, ids)
+	}
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	revision, now := folderReadRevision.Load(), time.Now()
+	out := make(map[int]*models.MediaFolder, len(ids))
+	var missing []int
+	for _, id := range ids {
+		if folder := cache.get(cachedFolderKey{pool: r.pool, id: id}, revision, now); folder != nil {
+			out[id] = folder
+		} else {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) == 0 {
+		return out, nil
+	}
+	read, err := r.getByIDs(ctx, missing)
+	if err != nil {
+		return nil, err
+	}
+	cache.prune(revision, now)
+	for id, folder := range read {
+		cache.put(cachedFolderKey{pool: r.pool, id: id}, folder, revision, now)
+		out[id] = folder
+	}
+	return out, nil
+}
+
+func (r *FolderRepository) getByIDs(ctx context.Context, ids []int) (map[int]*models.MediaFolder, error) {
+	rows, err := r.pool.Query(ctx, `SELECT `+folderColumns+` FROM media_folders WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("getting folders by IDs: %w", err)
+	}
+	defer rows.Close()
+
+	folders, err := scanFolders(rows)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.loadPaths(ctx, folders); err != nil {
+		return nil, fmt.Errorf("loading paths for IDs: %w", err)
+	}
+	out := make(map[int]*models.MediaFolder, len(folders))
+	for _, folder := range folders {
+		out[folder.ID] = folder
 	}
 	return out, nil
 }

@@ -941,11 +941,15 @@ func (s *Service) exportFolders(ctx context.Context, libraryIDs []int) ([]Librar
 			return nil, fmt.Errorf("listing folders for export: %w", err)
 		}
 	} else {
+		byID, err := folderRepo.GetByIDs(ctx, libraryIDs)
+		if err != nil {
+			return nil, fmt.Errorf("loading folders for export: %w", err)
+		}
 		folders = make([]*models.MediaFolder, 0, len(libraryIDs))
 		for _, libraryID := range libraryIDs {
-			folder, err := folderRepo.GetByID(ctx, libraryID)
-			if err != nil {
-				return nil, fmt.Errorf("loading folder %d for export: %w", libraryID, err)
+			folder, ok := byID[libraryID]
+			if !ok {
+				return nil, fmt.Errorf("loading folder %d for export: %w", libraryID, catalog.ErrFolderNotFound)
 			}
 			folders = append(folders, folder)
 		}

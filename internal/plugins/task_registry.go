@@ -30,12 +30,14 @@ type scheduledTaskResolver interface {
 
 type taskInstallationStore interface {
 	ListEnabled(context.Context) ([]*Installation, error)
-	ListCapabilities(context.Context, int) ([]*Capability, error)
+	ListCapabilities(ctx context.Context, installationID int) ([]*Capability, error)
+	ListCapabilitiesFor(ctx context.Context, installationIDs []int) (map[int][]*Capability, error)
 }
 
 type scheduledTaskStore interface {
 	ListEnabledWithCapabilityTypes(ctx context.Context, capabilityTypes []string) ([]*Installation, error)
 	ListCapabilities(ctx context.Context, installationID int) ([]*Capability, error)
+	ListCapabilitiesFor(ctx context.Context, installationIDs []int) (map[int][]*Capability, error)
 }
 
 type taskBindingStore interface {
@@ -257,6 +259,11 @@ func (r *TaskRegistry) scan(ctx context.Context) ([]pluginTaskSpec, error) {
 		bindings[pluginTaskKey(binding.InstallationID, binding.CapabilityID)] = binding
 	}
 
+	capabilitiesByInstallation, err := r.installations.ListCapabilitiesFor(ctx, InstallationIDs(installations))
+	if err != nil {
+		return nil, fmt.Errorf("list plugin capabilities: %w", err)
+	}
+
 	var specs []pluginTaskSpec
 	for _, installation := range installations {
 		// Builtin installations expose no scheduled tasks and cannot be
@@ -264,11 +271,7 @@ func (r *TaskRegistry) scan(ctx context.Context) ([]pluginTaskSpec, error) {
 		if installation.IsBuiltin() {
 			continue
 		}
-		capabilities, err := r.installations.ListCapabilities(ctx, installation.ID)
-		if err != nil {
-			return nil, fmt.Errorf("list plugin capabilities for installation %d: %w", installation.ID, err)
-		}
-		for _, capability := range capabilities {
+		for _, capability := range capabilitiesByInstallation[installation.ID] {
 			if capability == nil || capability.Type != "scheduled_task.v1" {
 				continue
 			}

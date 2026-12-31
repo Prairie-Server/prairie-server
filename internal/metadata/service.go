@@ -73,6 +73,7 @@ type UnmatchedItemLister interface {
 // The concrete *catalog.ItemRepository satisfies this interface.
 type metadataItemRepo interface {
 	GetByID(ctx context.Context, contentID string) (*models.MediaItem, error)
+	GetByIDs(ctx context.Context, contentIDs []string) ([]*models.MediaItem, error)
 	GetByExternalID(ctx context.Context, tmdbID, imdbID, tvdbID, itemType string) (*models.MediaItem, error)
 	Upsert(ctx context.Context, item *models.MediaItem) error
 	SetStatusUnlessMatched(ctx context.Context, contentID, status string) (bool, error)
@@ -115,8 +116,10 @@ type metadataTrailerRefreshRepo interface {
 
 type metadataProviderIDRepo interface {
 	GetByContentID(ctx context.Context, contentID string) ([]*models.MediaItemProviderID, error)
+	GetByContentIDs(ctx context.Context, contentIDs []string) (map[string][]*models.MediaItemProviderID, error)
 	ReplaceByContentID(ctx context.Context, contentID string, providerIDs map[string]string) error
 	FindContentIDByProviderIDs(ctx context.Context, providerIDs map[string]string, itemType, excludeContentID string) (string, error)
+	FindContentIDsByEachProviderID(ctx context.Context, providerIDs map[string]string, itemType, excludeContentID string) (map[string]string, error)
 }
 
 type metadataStaleIDRepo interface {
@@ -153,6 +156,7 @@ type metadataLibraryRepo interface {
 // satisfies this through its Get and ClaimRoot methods.
 type metadataRootClaimRepo interface {
 	Get(ctx context.Context, folderID int, rootPath string) (*models.MediaItemRoot, error)
+	ListByRoots(ctx context.Context, folderID int, rootPaths []string) ([]*models.MediaItemRoot, error)
 	ClaimRoot(ctx context.Context, folderID int, rootPath, contentID string) error
 }
 
@@ -235,6 +239,8 @@ type metadataEpisodeLocalizationRepo interface {
 // for looking up per-library settings like metadata language.
 type metadataFolderRepo interface {
 	GetByID(ctx context.Context, id int) (*models.MediaFolder, error)
+	// GetByIDs returns the folders among ids that exist, enabled or not.
+	GetByIDs(ctx context.Context, ids []int) (map[int]*models.MediaFolder, error)
 	// ListByIDs returns the enabled folders among ids.
 	ListByIDs(ctx context.Context, ids []int) ([]*models.MediaFolder, error)
 }
@@ -1182,16 +1188,13 @@ func (s *MetadataService) resolveAllowedVideoKinds(ctx context.Context, contentI
 	}
 	allowed := make(map[models.ExtraKind]bool)
 	resolvedAny := false
-	for _, id := range folderIDs {
-		folder, err := s.folderRepo.GetByID(ctx, id)
-		switch {
-		case err != nil && !errors.Is(err, catalog.ErrFolderNotFound):
-			slog.WarnContext(ctx, "metadata: reading library trailer kinds failed; treating video scope as unknown",
-				"component", "metadata", "content_id", contentID, "folder_id", id, "error", err)
-			return nil
-		case err != nil, folder == nil:
-			continue
-		}
+	folders, err := s.folderRepo.GetByIDs(ctx, folderIDs)
+	if err != nil {
+		slog.WarnContext(ctx, "metadata: reading library trailer kinds failed; treating video scope as unknown",
+			"component", "metadata", "content_id", contentID, "folder_ids", folderIDs, "error", err)
+		return nil
+	}
+	for _, folder := range folders {
 		resolvedAny = true
 		for _, kind := range folder.TrailerKinds {
 			allowed[models.ExtraKind(kind)] = true
@@ -1569,6 +1572,39 @@ func (s *MetadataService) loadDurableProviderIDs(ctx context.Context, contentID 
 		return nil, err
 	}
 	return providerIDMapFromRows(ids), nil
+}
+
+// loadDurableProviderIDsFor returns the stored provider IDs of each item in
+// contentIDs. Items with none may be missing from the result.
+func (s *MetadataService) loadDurableProviderIDsFor(ctx context.Context, contentIDs []string) (map[string]map[string]string, error) {
+	if s == nil || s.providerIDRepo == nil || len(contentIDs) == 0 {
+		return nil, nil
+	}
+	rows, err := s.providerIDRepo.GetByContentIDs(ctx, contentIDs)
+	if err != nil {
+		return nil, err
+	}
+	stored := make(map[string]map[string]string, len(rows))
+	for contentID, ids := range rows {
+		stored[contentID] = providerIDMapFromRows(ids)
+	}
+	return stored, nil
+}
+
+// loadItemsByID returns the items in contentIDs that exist, by content ID.
+func (s *MetadataService) loadItemsByID(ctx context.Context, contentIDs []string) (map[string]*models.MediaItem, error) {
+	if len(contentIDs) == 0 {
+		return nil, nil
+	}
+	items, err := s.itemRepo.GetByIDs(ctx, contentIDs)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]*models.MediaItem, len(items))
+	for _, item := range items {
+		byID[item.ContentID] = item
+	}
+	return byID, nil
 }
 
 func (s *MetadataService) loadRecordedStaleProviderIDs(ctx context.Context, contentID string) (providerIDValueSet, error) {
@@ -9690,12 +9726,27 @@ func (s *MetadataService) findDurableProviderIDOwner(
 	if s.providerIDRepo == nil {
 		return nil, nil
 	}
+	keys := providerIDLookupKeys(ids)
+	lookup := make(map[string]string, len(keys))
+	for _, key := range keys {
+		lookup[key] = ids[key]
+	}
+	owners, err := s.providerIDRepo.FindContentIDsByEachProviderID(ctx, lookup, itemType, excludeContentID)
+	if err != nil {
+		return nil, err
+	}
+	ownerIDs := slices.Compact(slices.Sorted(maps.Values(owners)))
+	items, err := s.loadItemsByID(ctx, ownerIDs)
+	if err != nil {
+		return nil, err
+	}
+	storedByID, err := s.loadDurableProviderIDsFor(ctx, ownerIDs)
+	if err != nil {
+		return nil, err
+	}
 	refused := make(map[string]*models.MediaItem)
-	for _, key := range providerIDLookupKeys(ids) {
-		contentID, err := s.providerIDRepo.FindContentIDByProviderIDs(ctx, map[string]string{key: ids[key]}, itemType, excludeContentID)
-		if err != nil {
-			return nil, err
-		}
+	for _, key := range keys {
+		contentID := owners[strings.TrimSpace(key)]
 		if contentID == "" {
 			continue
 		}
@@ -9703,15 +9754,11 @@ func (s *MetadataService) findDurableProviderIDOwner(
 			contested[key] = owner
 			continue
 		}
-		item, err := s.itemRepo.GetByID(ctx, contentID)
-		if err != nil {
-			return nil, err
+		item, ok := items[contentID]
+		if !ok {
+			return nil, catalog.ErrItemNotFound
 		}
-		same, err := s.sameTitleAs(ctx, item, ids, itemType)
-		if err != nil {
-			return nil, err
-		}
-		if same {
+		if !identityProviderIDsContradict(itemType, ids, itemIdentityProviderIDs(item, storedByID[contentID])) {
 			return item, nil
 		}
 		refused[contentID] = item
@@ -9938,16 +9985,22 @@ func (s *MetadataService) seriesContentIDForGroup(ctx context.Context, folderID,
 	if err != nil {
 		return "", fmt.Errorf("loading series group files: %w", err)
 	}
-	provisional := ""
-	checked := map[string]bool{}
+	var contentIDs []string
 	for _, member := range files {
-		if member == nil || member.ID == excludeFileID || member.ContentID == "" || checked[member.ContentID] {
+		if member == nil || member.ID == excludeFileID || member.ContentID == "" || slices.Contains(contentIDs, member.ContentID) {
 			continue
 		}
-		checked[member.ContentID] = true
-		item, err := s.itemRepo.GetByID(ctx, member.ContentID)
-		if err != nil {
-			return "", fmt.Errorf("loading series group item: %w", err)
+		contentIDs = append(contentIDs, member.ContentID)
+	}
+	items, err := s.loadItemsByID(ctx, contentIDs)
+	if err != nil {
+		return "", fmt.Errorf("loading series group items: %w", err)
+	}
+	provisional := ""
+	for _, contentID := range contentIDs {
+		item, ok := items[contentID]
+		if !ok {
+			return "", fmt.Errorf("loading series group item: %w", catalog.ErrItemNotFound)
 		}
 		if item == nil || item.Type != matchContentTypeSeries {
 			continue

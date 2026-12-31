@@ -166,11 +166,20 @@ func (s *DetailService) PatchMediaItemsCustomTags(
 ) ([]string, int, error) {
 	changedIDs, unchanged, err := s.itemRepo.PatchCustomTagsBatch(ctx, contentIDs, addTags, removeTags)
 	if errors.Is(err, ErrItemNotFound) {
+		items, lookupErr := s.itemRepo.GetByIDs(ctx, contentIDs)
+		if lookupErr != nil {
+			return changedIDs, unchanged, err
+		}
+		found := make(map[string]bool, len(items))
+		for _, item := range items {
+			found[item.ContentID] = true
+		}
 		for _, id := range contentIDs {
-			if _, lookupErr := s.itemRepo.GetByID(ctx, id); errors.Is(lookupErr, ErrItemNotFound) {
-				if targetErr := s.customTagsTargetMissing(ctx, id); errors.Is(targetErr, ErrCustomTagsUnsupported) {
-					return nil, 0, ErrCustomTagsUnsupported
-				}
+			if found[id] {
+				continue
+			}
+			if targetErr := s.customTagsTargetMissing(ctx, id); errors.Is(targetErr, ErrCustomTagsUnsupported) {
+				return nil, 0, ErrCustomTagsUnsupported
 			}
 		}
 	}

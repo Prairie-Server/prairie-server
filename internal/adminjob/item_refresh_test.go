@@ -325,6 +325,10 @@ func (r *itemRefreshTestFileRepo) GetByEpisodeID(_ context.Context, _ string) ([
 	return nil, nil
 }
 
+func (r *itemRefreshTestFileRepo) ListByEpisodeIDs(_ context.Context, _ []string) (map[string][]*models.MediaFile, error) {
+	return nil, nil
+}
+
 func (r *itemRefreshTestFileRepo) GetByFolderAndPathPrefix(_ context.Context, _ int, _ string) ([]*models.MediaFile, error) {
 	r.reads++
 	if r.clearedPath != "" && r.reads <= r.unlinkedReads {

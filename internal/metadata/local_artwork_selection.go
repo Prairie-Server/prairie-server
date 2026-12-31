@@ -454,7 +454,7 @@ func (f *artworkFence) plan(ctx context.Context, existing *models.MediaItem, ima
 	if err != nil {
 		return nil, err
 	}
-	var eligible []selectionMember
+	var eligibleIDs []int
 	for _, folderID := range members {
 		if conflicting[folderID] {
 			continue
@@ -463,17 +463,16 @@ func (f *artworkFence) plan(ctx context.Context, existing *models.MediaItem, ima
 		if err != nil {
 			return nil, err
 		}
-		if len(sources) == 0 {
-			continue
+		if len(sources) > 0 {
+			eligibleIDs = append(eligibleIDs, folderID)
 		}
-		var roots []string
-		if f.s.folderRepo != nil {
-			folder, err := f.s.folderRepo.GetByID(ctx, folderID)
-			if err != nil {
-				return nil, fmt.Errorf("loading library %d: %w", folderID, err)
-			}
-			roots = folder.Paths
-		}
+	}
+	roots, err := f.s.rootPathsOf(ctx, eligibleIDs)
+	if err != nil {
+		return nil, err
+	}
+	var eligible []selectionMember
+	for _, folderID := range eligibleIDs {
 		scoped := folderID == f.scope
 		var fresh LocalArtworkView
 		if scoped {
@@ -482,7 +481,7 @@ func (f *artworkFence) plan(ctx context.Context, existing *models.MediaItem, ima
 		}
 		eligible = append(eligible, selectionMember{
 			folderID: folderID,
-			roots:    roots,
+			roots:    roots[folderID],
 			view:     mergeObservedView(fresh, scoped, stored[folderID]),
 			listed:   listedSources(stored[folderID]),
 		})

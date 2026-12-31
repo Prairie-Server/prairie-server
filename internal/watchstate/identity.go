@@ -93,6 +93,12 @@ type batchEpisodeLookup interface {
 	GetByIDs(ctx context.Context, contentIDs []string) ([]*models.Episode, error)
 }
 
+// batchItemLookup is the same idea for items. catalog.ItemRepository
+// implements it.
+type batchItemLookup interface {
+	GetByIDs(ctx context.Context, contentIDs []string) ([]*models.MediaItem, error)
+}
+
 // batchProviderIDLookup is the same idea for provider IDs, letting a series
 // mark resolve every distinct series in one query instead of one per episode.
 type batchProviderIDLookup interface {
@@ -155,6 +161,7 @@ func (r *StableIdentityResolver) ResolveHistoryIdentities(ctx context.Context, m
 	}
 
 	providerIDsByContent := r.loadProviderIDsBatch(ctx, append(append([]string{}, seriesIDs...), movieCandidates...))
+	items := r.loadItems(ctx, movieCandidates)
 
 	for _, mediaItemID := range ids {
 		if episode, ok := episodes[mediaItemID]; ok {
@@ -176,11 +183,8 @@ func (r *StableIdentityResolver) ResolveHistoryIdentities(ctx context.Context, m
 			continue
 		}
 
-		if r.items == nil {
-			continue
-		}
-		item, err := r.items.GetByID(ctx, mediaItemID)
-		if err != nil || item == nil || item.Type != "movie" {
+		item := items[mediaItemID]
+		if item == nil || item.Type != "movie" {
 			continue
 		}
 		itemIDs := providerIDMap(providerIDsByContent[mediaItemID])
@@ -221,6 +225,33 @@ func (r *StableIdentityResolver) loadEpisodes(ctx context.Context, ids []string)
 		}
 	}
 	return episodes
+}
+
+// loadItems returns the items among ids, batching when the lookup supports it
+// and falling back to per-ID reads otherwise.
+func (r *StableIdentityResolver) loadItems(ctx context.Context, ids []string) map[string]*models.MediaItem {
+	items := make(map[string]*models.MediaItem, len(ids))
+	if r.items == nil || len(ids) == 0 {
+		return items
+	}
+	if batch, ok := r.items.(batchItemLookup); ok {
+		found, err := batch.GetByIDs(ctx, ids)
+		if err == nil {
+			for _, item := range found {
+				if item != nil {
+					items[item.ContentID] = item
+				}
+			}
+			return items
+		}
+	}
+	for _, mediaItemID := range ids {
+		item, err := r.items.GetByID(ctx, mediaItemID)
+		if err == nil && item != nil {
+			items[mediaItemID] = item
+		}
+	}
+	return items
 }
 
 // loadProviderIDsBatch groups provider IDs by content ID, batching when the

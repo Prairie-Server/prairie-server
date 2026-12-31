@@ -23,6 +23,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/prairie-server/prairie-server/internal/settingread"
 	"github.com/prairie-server/prairie-server/internal/settingscontract"
 	"github.com/prairie-server/prairie-server/internal/userstore"
 )
@@ -301,19 +302,25 @@ func (r *Resolver) adminDefaults(
 	if r.serverSettings == nil {
 		return nil
 	}
+	var settingKeys []string
+	for _, key := range known {
+		if defs[key].AdminDefault {
+			settingKeys = append(settingKeys, settingscontract.AdminDefaultSettingKey(key))
+		}
+	}
+	values, err := settingread.Many(ctx, r.serverSettings, settingKeys...)
+	if err != nil {
+		slog.WarnContext(ctx, "using the contract defaults: reading the administrator defaults failed",
+			"component", "settingsresolve", "keys", settingKeys, "error", err)
+		return nil
+	}
 	var out map[string]json.RawMessage
 	for _, key := range known {
 		def := defs[key]
 		if !def.AdminDefault {
 			continue
 		}
-		value, err := r.serverSettings.Get(ctx, settingscontract.AdminDefaultSettingKey(key))
-		if err != nil {
-			slog.WarnContext(ctx, "using the contract default: reading the administrator default failed",
-				"component", "settingsresolve", "key", key, "error", err)
-			continue
-		}
-		raw := json.RawMessage(strings.TrimSpace(value))
+		raw := json.RawMessage(strings.TrimSpace(values[settingscontract.AdminDefaultSettingKey(key)]))
 		if len(raw) == 0 {
 			continue
 		}

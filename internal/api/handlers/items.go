@@ -1123,8 +1123,8 @@ func (h *ItemsHandler) listEpisodeFiles(ctx context.Context, episodeIDs []string
 	if h.fileRepo == nil || len(episodeIDs) == 0 {
 		return nil
 	}
-	if _, ok := h.fileRepo.(batchEpisodeFileProvider); ok {
-		files, err := h.listEpisodeFilesStrict(ctx, episodeIDs)
+	if batchProvider, ok := h.fileRepo.(batchEpisodeFileProvider); ok {
+		files, err := batchProvider.ListByEpisodeIDs(ctx, episodeIDs)
 		if err != nil {
 			return nil
 		}

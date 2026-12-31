@@ -98,8 +98,8 @@ func (h *PersonalDataHandler) anyAccessibleEpisodeOrSeason(ctx context.Context, 
 		}
 	}
 	if h.seasonRepo != nil {
-		for _, id := range ids {
-			if season, err := h.seasonRepo.GetByID(ctx, id); err == nil && season != nil {
+		if seasons, err := h.seasonRepo.GetByIDs(ctx, ids); err == nil {
+			for _, season := range seasons {
 				parentSet[season.SeriesID] = struct{}{}
 			}
 		}

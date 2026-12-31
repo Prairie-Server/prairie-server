@@ -1429,6 +1429,8 @@ func (r *Repo) DeleteProfileRecommendationCache(ctx context.Context, userID int,
 
 // GetRecommendationCache retrieves cached recommendation results that have not
 // yet expired. Returns nil, nil on cache miss or expiry.
+//
+//prairie:batch ListRecommendationCache
 func (r *Repo) GetRecommendationCache(ctx context.Context, userID int, profileID, recType, sourceItemID string) ([]ScoredItem, error) {
 	var itemsJSON []byte
 	query, args := recommendationCacheLookup(userID, profileID, recType, sourceItemID)
@@ -1480,6 +1482,46 @@ func (r *Repo) ListRecommendationCache(ctx context.Context, userID int, profileI
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterate recommendation cache: %w", err)
+	}
+	return cached, nil
+}
+
+// ListRecommendationCacheForSources retrieves a profile's cached recType rows
+// for several source items, keyed by source item. A row that was never cached,
+// or has expired, is missing from the map; one cached empty holds an empty
+// list.
+func (r *Repo) ListRecommendationCacheForSources(ctx context.Context, userID int, profileID, recType string, sourceItemIDs []string) (map[string][]ScoredItem, error) {
+	cached := make(map[string][]ScoredItem, len(sourceItemIDs))
+	if len(sourceItemIDs) == 0 {
+		return cached, nil
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT source_item_id, items
+		FROM   recommendation_cache
+		WHERE  user_id = $1
+		  AND  profile_id = $2
+		  AND  rec_type = $3
+		  AND  source_item_id = ANY($4::text[])
+		  AND  expires_at > NOW()`, userID, profileID, recType, sourceItemIDs)
+	if err != nil {
+		return nil, fmt.Errorf("list recommendation cache for sources: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var sourceItemID string
+		var itemsJSON []byte
+		if err := rows.Scan(&sourceItemID, &itemsJSON); err != nil {
+			return nil, fmt.Errorf("scan recommendation cache for sources: %w", err)
+		}
+		var items []ScoredItem
+		if err := json.Unmarshal(itemsJSON, &items); err != nil {
+			return nil, fmt.Errorf("unmarshaling cached items: %w", err)
+		}
+		cached[sourceItemID] = items
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate recommendation cache for sources: %w", err)
 	}
 	return cached, nil
 }

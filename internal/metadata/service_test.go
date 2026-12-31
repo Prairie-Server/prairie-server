@@ -81,6 +81,21 @@ func (r *fakeItemRepo) GetByID(_ context.Context, contentID string) (*models.Med
 	return nil, fmt.Errorf("%w: %s", catalog.ErrItemNotFound, contentID)
 }
 
+func (r *fakeItemRepo) GetByIDs(ctx context.Context, contentIDs []string) ([]*models.MediaItem, error) {
+	items := make([]*models.MediaItem, 0, len(contentIDs))
+	for _, contentID := range contentIDs {
+		item, err := r.GetByID(ctx, contentID)
+		if errors.Is(err, catalog.ErrItemNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, nil
+}
+
 func (r *fakeItemRepo) GetByExternalID(_ context.Context, tmdbID, imdbID, tvdbID, itemType string) (*models.MediaItem, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -948,6 +963,20 @@ func (r *fakeMetadataFolderRepo) GetByID(_ context.Context, id int) (*models.Med
 	return nil, catalog.ErrFolderNotFound
 }
 
+func (r *fakeMetadataFolderRepo) GetByIDs(_ context.Context, ids []int) (map[int]*models.MediaFolder, error) {
+	out := make(map[int]*models.MediaFolder, len(ids))
+	for _, id := range ids {
+		if err, ok := r.lookupErrs[id]; ok {
+			return nil, err
+		}
+		if folder, ok := r.folders[id]; ok {
+			cp := *folder
+			out[id] = &cp
+		}
+	}
+	return out, nil
+}
+
 func (r *fakeMetadataFolderRepo) ListByIDs(_ context.Context, ids []int) ([]*models.MediaFolder, error) {
 	var out []*models.MediaFolder
 	for _, id := range ids {
@@ -984,6 +1013,16 @@ func (r *fakeRootClaimRepo) Get(_ context.Context, folderID int, rootPath string
 		}, nil
 	}
 	return nil, nil
+}
+
+func (r *fakeRootClaimRepo) ListByRoots(ctx context.Context, folderID int, rootPaths []string) ([]*models.MediaItemRoot, error) {
+	var claims []*models.MediaItemRoot
+	for _, root := range rootPaths {
+		if claim, _ := r.Get(ctx, folderID, root); claim != nil {
+			claims = append(claims, claim)
+		}
+	}
+	return claims, nil
 }
 
 func (r *fakeRootClaimRepo) ClaimRoot(_ context.Context, folderID int, rootPath, contentID string) error {

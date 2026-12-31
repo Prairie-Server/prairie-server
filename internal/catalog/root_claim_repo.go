@@ -68,6 +68,8 @@ func scanRootClaims(rows pgx.Rows) ([]*models.MediaItemRoot, error) {
 
 // Get returns the root claim for the given folder and canonical root path,
 // or nil if no claim exists.
+//
+//prairie:batch ListByRoots
 func (r *RootClaimRepository) Get(ctx context.Context, folderID int, rootPath string) (*models.MediaItemRoot, error) {
 	row := r.pool.QueryRow(ctx, `
 		SELECT `+rootClaimColumns+`
@@ -196,6 +198,24 @@ func (r *RootClaimRepository) ClaimAndRelinkFiles(ctx context.Context, folderID 
 		return 0, fmt.Errorf("commit claim-and-relink transaction: %w", err)
 	}
 	return int(tag.RowsAffected()), nil
+}
+
+// ListByRoots returns the claims that exist for the given canonical root paths
+// of a folder.
+func (r *RootClaimRepository) ListByRoots(ctx context.Context, folderID int, rootPaths []string) ([]*models.MediaItemRoot, error) {
+	if len(rootPaths) == 0 {
+		return nil, nil
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT `+rootClaimColumns+`
+		FROM media_item_roots
+		WHERE media_folder_id = $1 AND canonical_root_path = ANY($2::text[])
+	`, folderID, rootPaths)
+	if err != nil {
+		return nil, fmt.Errorf("listing root claims by path: %w", err)
+	}
+	defer rows.Close()
+	return scanRootClaims(rows)
 }
 
 // ListByContentID returns all root claims for the given content_id, ordered by

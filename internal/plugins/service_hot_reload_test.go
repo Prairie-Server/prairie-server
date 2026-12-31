@@ -448,3 +448,15 @@ func (f *fakeServiceHost) Running(_ int) bool {
 	_, err := f.Client(0)
 	return err == nil
 }
+
+func (s *fakeServiceInstallationStore) ListCapabilitiesFor(ctx context.Context, ids []int) (map[int][]*Capability, error) {
+	byInstallation := make(map[int][]*Capability, len(ids))
+	for _, id := range ids {
+		capabilities, err := s.ListCapabilities(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		byInstallation[id] = capabilities
+	}
+	return byInstallation, nil
+}

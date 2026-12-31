@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/prairie-server/prairie-server/internal/blobstore"
+	"github.com/prairie-server/prairie-server/internal/settingread"
 )
 
 // maxCachedAssetBytes is the largest asset the in-memory cache keeps. The
@@ -317,8 +318,14 @@ func (s *Service) ReconcileMissingAssets(ctx context.Context) (checked, cleared 
 	if s.store == nil {
 		return 0, 0, nil
 	}
+	keys := make([]string, 0, len(assetSpecs))
+	for _, spec := range assetSpecs {
+		keys = append(keys, spec.settingKey)
+	}
+	// Refs that cannot be read are left as they are.
+	refs, _ := settingread.Many(ctx, s.settings, keys...)
 	for kind, spec := range assetSpecs {
-		ref, _ := s.settings.Get(ctx, spec.settingKey)
+		ref := refs[spec.settingKey]
 		if ref == "" {
 			continue
 		}

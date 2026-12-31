@@ -53,12 +53,12 @@ func (r *Reader) GetWatchTonight(ctx context.Context, userID int, profileID stri
 		if err != nil {
 			return WatchTonightResult{}, err
 		}
+		becauseWatched, err := r.repo.ListRecommendationCacheForSources(ctx, userID, profileID, RecTypeBecauseWatched, anchors)
+		if err != nil {
+			return WatchTonightResult{}, err
+		}
 		for _, sourceID := range anchors {
-			items, err := r.repo.GetRecommendationCache(ctx, userID, profileID, RecTypeBecauseWatched, sourceID)
-			if err != nil {
-				return WatchTonightResult{}, err
-			}
-			pool.merge(items, 0.55, 0.75)
+			pool.merge(becauseWatched[sourceID], 0.55, 0.75)
 		}
 
 		// 3. Similar-users-liked — lower band (0.35–0.55).
