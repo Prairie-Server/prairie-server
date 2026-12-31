@@ -22,7 +22,24 @@ runs:
   steps:
     # A digest is uploaded only after its image was pushed, and artifacts are
     # scoped to this run, so they are all from the same commit.
+    # GitHub can list an artifact uploaded seconds earlier before it can serve
+    # it ("No artifacts found for ID"), so a failed download is tried once more.
     - name: Download digests
+      id: download
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        path: ${{ runner.temp }}/manifest-digests
+        pattern: digests-*
+        merge-multiple: true
+
+    - name: Wait before downloading again
+      if: steps.download.outcome == 'failure'
+      shell: bash
+      run: sleep 30
+
+    - name: Download digests again
+      if: steps.download.outcome == 'failure'
       uses: actions/download-artifact@v8
       with:
         path: ${{ runner.temp }}/manifest-digests

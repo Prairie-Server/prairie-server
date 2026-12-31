@@ -895,7 +895,7 @@ const FoliateBookReader = forwardRef<FoliateBookReaderHandle, FoliateBookReaderP
             event.preventDefault();
             const href = (event as CustomEvent<{ href?: unknown }>).detail?.href;
             if (typeof href !== "string") return;
-            let scheme = "";
+            let scheme: string;
             try {
               scheme = new URL(href).protocol;
             } catch {

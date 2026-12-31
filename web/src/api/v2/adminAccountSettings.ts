@@ -61,7 +61,7 @@ export async function listAdminSettingValues(
   const values = [];
   const visited = new Set<string>();
   let cursor: string | undefined;
-  let revision = 0;
+  let revision: number;
   do {
     current(authority);
     const page = await v2("GET /api/v2/admin/users/{id}/settings/values", {

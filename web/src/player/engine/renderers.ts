@@ -966,7 +966,7 @@ async function testPresenter(adapter: GPUAdapter): Promise<boolean | null> {
   });
   let frame: VideoFrame | null = null;
   let threw = false;
-  let error: GPUError | null = null;
+  let error: GPUError | null;
   device.pushErrorScope("validation");
   try {
     const size: PictureSize = { width: 2, height: 2, rotation: 0, flip: false };

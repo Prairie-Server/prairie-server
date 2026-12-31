@@ -88698,6 +88698,24 @@
       "value": "\u200F\u202EChoose a server type to continue.\u202C"
     }
   ],
+  "web.admin.settings.requests.serverEditor.connection": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAutoscan connection\u202C"
+    }
+  ],
+  "web.admin.settings.requests.serverEditor.connectionHint": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EUse the address and API key saved in Autoscan. This server keeps its own copy, so a changed key must be updated in both places.\u202C"
+    }
+  ],
+  "web.admin.settings.requests.serverEditor.connectionManual": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EEnter address and key manually\u202C"
+    }
+  ],
   "web.admin.settings.requests.serverEditor.deleteBlocked": [
     {
       "type": 0,

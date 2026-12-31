@@ -54,12 +54,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useDebounce } from "@/hooks/useDebounce";
 import {
+  useAdminRequestCapabilities,
   useCreateRequestIntegration,
   useDeleteRequestIntegration,
   useLoadRequestIntegrationOptions,
   useRequestRouting,
   useUpdateRequestIntegration,
 } from "@/hooks/queries/admin/requests";
+import { useAutoscanConnections } from "@/hooks/queries/useAutoscan";
 import { useT, type Translate } from "@/i18n";
 import { cn } from "@/lib/utils";
 
@@ -69,6 +71,7 @@ import { supportedMediaTypesForConfig } from "./requestIntegrationMediaTypes";
 import {
   installationOptionLabel,
   installationOptionValue,
+  reusableAutoscanConnections,
   ROUTING_OWNED_CONFIG_KEYS,
   serverConfigSchema,
   serverInstallation,
@@ -343,6 +346,12 @@ export function RequestServersGroup({
   );
 }
 
+/** One shared value, so effects that depend on the options stay quiet. */
+const NO_OPTIONS: RequestIntegrationOptions = {};
+
+/** The "enter it by hand" choice; Select items cannot have an empty value. */
+const MANUAL_CONNECTION = "__none__";
+
 // Host-owned connection chrome; everything *arr-specific is the plugin's
 // config, rendered from its form descriptor by SchemaForm.
 interface ServerFormState {
@@ -352,6 +361,8 @@ interface ServerFormState {
   base_url: string;
   /** A newly typed key; empty keeps the saved one. */
   api_key_ref: string;
+  /** The autoscan connection to take the address and key from; empty for none. */
+  autoscan_connection_id: string;
   has_api_key: boolean;
   installation_id: string;
   capability_id: string;
@@ -367,6 +378,7 @@ function serverForm(
     enabled: server?.enabled ?? true,
     base_url: server?.base_url ?? "",
     api_key_ref: "",
+    autoscan_connection_id: "",
     has_api_key: server?.has_api_key ?? false,
     installation_id: server?.installation_id
       ? String(server.installation_id)
@@ -391,6 +403,7 @@ function useServerOptions(
   draft: {
     base_url: string;
     api_key_ref: string;
+    autoscan_connection_id: string;
     has_api_key: boolean;
     installation_id?: number;
     capability_id: string;
@@ -402,7 +415,8 @@ function useServerOptions(
   },
 ) {
   const load = useLoadRequestIntegrationOptions();
-  const [options, setOptions] = useState<RequestIntegrationOptions>({});
+  // The last answer, with the connection (`sig`) it came from.
+  const [loaded, setLoaded] = useState({ sig: "", options: NO_OPTIONS });
   const [status, setStatus] = useState<OptionsStatus>("idle");
   const [problem, setProblem] = useState<ProbeProblem | null>(null);
   // Bumped whenever the connection changes. A probe that finishes under a
@@ -414,11 +428,13 @@ function useServerOptions(
     (draft.base_url.trim().length > 0 || !draft.needs_base_url) &&
     Boolean(draft.installation_id) &&
     draft.capability_id.trim().length > 0 &&
-    (Boolean(draft.api_key_ref.trim() || draft.has_api_key) || !draft.needs_api_key);
+    (Boolean(draft.api_key_ref.trim() || draft.autoscan_connection_id || draft.has_api_key) ||
+      !draft.needs_api_key);
 
   const sig = JSON.stringify({
     u: draft.base_url,
     k: draft.api_key_ref,
+    a: draft.autoscan_connection_id,
     i: draft.installation_id,
     c: draft.capability_id,
   });
@@ -431,6 +447,7 @@ function useServerOptions(
     return {
       base_url: current.base_url,
       api_key_ref: current.api_key_ref.trim() || undefined,
+      autoscan_connection_id: current.autoscan_connection_id || undefined,
       capability_id: current.capability_id,
       installation_id: current.installation_id,
       plugin_config: current.plugin_config,
@@ -446,15 +463,15 @@ function useServerOptions(
     const conn = connRef.current;
     setStatus("loading");
     try {
-      const loaded = await load.mutateAsync({ id: connectionID || "new", body: body() });
+      const answer = await load.mutateAsync({ id: connectionID || "new", body: body() });
       if (conn !== connRef.current) return null;
-      setOptions(loaded);
+      setLoaded({ sig, options: answer });
       setStatus("idle");
       setProblem(null);
-      return loaded;
+      return answer;
     } catch (error) {
       if (conn !== connRef.current) return null;
-      setOptions({});
+      setLoaded({ sig, options: NO_OPTIONS });
       setStatus("error");
       setProblem(probeProblem(error));
       throw error;
@@ -473,7 +490,7 @@ function useServerOptions(
   useEffect(() => {
     if (!canLoad) {
       connRef.current += 1;
-      setOptions({});
+      setLoaded({ sig, options: NO_OPTIONS });
       setStatus("idle");
       setProblem(null);
       return;
@@ -484,6 +501,9 @@ function useServerOptions(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the connection identity decides when to probe again
   }, [debouncedSig, canLoad]);
 
+  // Another connection's choices are never offered, not even while the next
+  // probe waits or runs.
+  const options = loaded.sig === sig ? loaded.options : NO_OPTIONS;
   return { options, status, problem, canLoad, probe };
 }
 
@@ -555,6 +575,21 @@ export function RequestServerEditor({
   const nameId = useId();
   const urlId = useId();
   const typeId = useId();
+  const connectionId = useId();
+  const canReuseConnection = useAdminRequestCapabilities().data?.autoscan_connections ?? false;
+  const autoscanConnections = useAutoscanConnections().data;
+  const connections = useMemo(
+    () => (canReuseConnection ? reusableAutoscanConnections(autoscanConnections ?? []) : []),
+    [canReuseConnection, autoscanConnections],
+  );
+  const reusesConnection = form.autoscan_connection_id !== "";
+  // The server uses the connection's address as it is now, which may have
+  // changed since it was picked.
+  const baseURL =
+    connections.find((candidate) => candidate.id === form.autoscan_connection_id)?.base_url ??
+    form.base_url;
+  useEffect(() => setTest(null), [baseURL]);
+  const showConnections = connections.length > 0 || reusesConnection;
 
   const installationID = Number(form.installation_id);
   const hasInstallation = Number.isInteger(installationID) && installationID > 0;
@@ -583,8 +618,9 @@ export function RequestServerEditor({
     canLoad,
     probe,
   } = useServerOptions(form.id, {
-    base_url: form.base_url,
+    base_url: baseURL,
     api_key_ref: form.api_key_ref,
+    autoscan_connection_id: form.autoscan_connection_id,
     has_api_key: form.has_api_key,
     installation_id: hasInstallation ? installationID : undefined,
     capability_id: selected?.capability.id ?? "",
@@ -686,6 +722,18 @@ export function RequestServerEditor({
     setPluginConfig({});
   }
 
+  // The connection's address is shown but not editable; the server takes both
+  // it and the key from the connection. Going back to manual restores the
+  // address the server was saved with, since a saved key belongs to it.
+  function changeConnection(value: string) {
+    const connection = connections.find((candidate) => candidate.id === value);
+    patch({
+      autoscan_connection_id: connection?.id ?? "",
+      base_url: connection?.base_url ?? source?.base_url ?? "",
+      api_key_ref: "",
+    });
+  }
+
   async function reload() {
     try {
       const latest = await getAdminRequestIntegrationV2(form.id);
@@ -726,13 +774,13 @@ export function RequestServerEditor({
     }
   }
 
-  const hasKey = form.api_key_ref.trim().length > 0 || form.has_api_key;
+  const hasKey = form.api_key_ref.trim().length > 0 || reusesConnection || form.has_api_key;
   const saving = createServer.isPending || updateServer.isPending;
   const canSave =
     !conflict &&
     (isNew || Boolean(etag)) &&
     form.name.trim().length > 0 &&
-    (form.base_url.trim().length > 0 || !needsBaseURL) &&
+    (baseURL.trim().length > 0 || !needsBaseURL) &&
     (hasKey || !needsAPIKey) &&
     hasInstallation &&
     (!descriptor || schemaValid);
@@ -755,8 +803,9 @@ export function RequestServerEditor({
       etag,
       name: form.name.trim(),
       enabled: form.enabled,
-      base_url: form.base_url.trim(),
+      base_url: baseURL.trim(),
       api_key_ref: form.api_key_ref.trim() || undefined,
+      autoscan_connection_id: form.autoscan_connection_id || undefined,
       capability_id: selected?.capability.id ?? "",
       installation_id: hasInstallation ? installationID : undefined,
       supported_media_types: supportedMediaTypesForConfig(nextConfig, source),
@@ -789,7 +838,8 @@ export function RequestServerEditor({
   const shownKeys = new Set([
     "name",
     "base_url",
-    "api_key_ref",
+    ...(reusesConnection ? [] : ["api_key_ref"]),
+    ...(showConnections ? ["autoscan_connection_id"] : []),
     ...(installations.length > 1 ? ["installation_id", "capability_id"] : []),
     ...(descriptor?.fields ?? [])
       .map((field) => field.key)
@@ -802,6 +852,11 @@ export function RequestServerEditor({
     formError && !unshownErrors.some(([, detail]) => detail === formError) ? formError : null;
   const urlError = fieldErrors.base_url ?? probeError?.fields.base_url;
   const keyError = fieldErrors.api_key_ref ?? probeError?.fields.api_key_ref;
+  const connectionError =
+    fieldErrors.autoscan_connection_id ??
+    probeError?.fields.autoscan_connection_id ??
+    // The key field is hidden while a connection supplies it.
+    (reusesConnection ? keyError : undefined);
 
   return (
     <>
@@ -877,6 +932,33 @@ export function RequestServerEditor({
             className={SETTINGS_CONTROL_WIDTH}
           />
         </SettingFieldRow>
+        {showConnections ? (
+          <SettingFieldRow
+            label={t("web.admin.settings.requests.serverEditor.connection")}
+            htmlFor={connectionId}
+            description={t("web.admin.settings.requests.serverEditor.connectionHint")}
+            status={<FieldError>{connectionError}</FieldError>}
+          >
+            <Select
+              value={form.autoscan_connection_id || MANUAL_CONNECTION}
+              onValueChange={changeConnection}
+            >
+              <SelectTrigger id={connectionId} className={SETTINGS_CONTROL_WIDTH}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={MANUAL_CONNECTION}>
+                  {t("web.admin.settings.requests.serverEditor.connectionManual")}
+                </SelectItem>
+                {connections.map((connection) => (
+                  <SelectItem key={connection.id} value={connection.id}>
+                    {connection.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </SettingFieldRow>
+        ) : null}
         <SettingFieldRow
           label={t(
             needsBaseURL
@@ -889,35 +971,38 @@ export function RequestServerEditor({
           <Input
             dir="ltr"
             id={urlId}
-            value={form.base_url}
+            value={baseURL}
             onChange={(event) => patch({ base_url: event.target.value })}
             onBlur={() => {
               const next = withScheme(form.base_url);
               if (next !== form.base_url) patch({ base_url: next });
             }}
             placeholder={URL_PLACEHOLDER}
+            disabled={reusesConnection}
             aria-invalid={Boolean(urlError)}
             className={SETTINGS_CONTROL_WIDTH}
           />
         </SettingFieldRow>
-        <SecretField
-          label={t(
-            needsAPIKey
-              ? "web.admin.settings.requests.serverEditor.apiKey"
-              : "web.admin.settings.requests.serverEditor.apiKeyOptional",
-          )}
-          value={form.api_key_ref}
-          configured={form.has_api_key}
-          onChange={(value) => patch({ api_key_ref: value })}
-          hint={
-            form.has_api_key
-              ? t("web.admin.settings.requests.serverEditor.apiKeySaved")
-              : needsAPIKey
-                ? t("web.admin.settings.requests.serverEditor.apiKeyHint")
-                : t("web.admin.settings.requests.serverEditor.apiKeyNotNeeded")
-          }
-          status={<FieldError>{keyError}</FieldError>}
-        />
+        {reusesConnection ? null : (
+          <SecretField
+            label={t(
+              needsAPIKey
+                ? "web.admin.settings.requests.serverEditor.apiKey"
+                : "web.admin.settings.requests.serverEditor.apiKeyOptional",
+            )}
+            value={form.api_key_ref}
+            configured={form.has_api_key}
+            onChange={(value) => patch({ api_key_ref: value })}
+            hint={
+              form.has_api_key
+                ? t("web.admin.settings.requests.serverEditor.apiKeySaved")
+                : needsAPIKey
+                  ? t("web.admin.settings.requests.serverEditor.apiKeyHint")
+                  : t("web.admin.settings.requests.serverEditor.apiKeyNotNeeded")
+            }
+            status={<FieldError>{keyError}</FieldError>}
+          />
+        )}
         <SettingFieldRow
           label={t("web.admin.settings.requests.serverEditor.enabled")}
           htmlFor={`${nameId}-enabled`}

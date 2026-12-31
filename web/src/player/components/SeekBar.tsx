@@ -385,7 +385,7 @@ export function SeekBar({
         else onSkip.forward();
         return;
       }
-      let newTime: number | null = null;
+      let newTime: number;
       switch (e.key) {
         case "ArrowRight":
           newTime = Math.min(duration, displayTime + 5);

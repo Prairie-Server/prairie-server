@@ -114,7 +114,7 @@ export function UploadBackupDialog({ open, onOpenChange, maxBytes }: UploadBacku
     abort.current = controller;
     const limits = { sizeBytes: chosen.size, limitBytes: maxBytes };
     setPhase({ step: "uploading", upload });
-    let sent = upload;
+    let sent: AdminBackupUpload;
     try {
       sent = await sendParts({
         upload,

@@ -2,6 +2,7 @@ package apiv2
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -21,6 +22,9 @@ type fakeAdminRequests struct {
 	// failed gives every returned request the errors a failed submission
 	// leaves (withSubmissionErrors).
 	failed bool
+	// received is the integration the last create or options probe was given.
+	received       mediarequests.Integration
+	reusesAutoscan bool
 }
 
 func fixtureAdminRequests() *fakeAdminRequests {
@@ -54,6 +58,7 @@ func (f *fakeAdminRequests) ListIntegrations(_ context.Context, v mediarequests.
 func (f *fakeAdminRequests) CreateIntegration(_ context.Context, v mediarequests.Viewer, r mediarequests.Integration) (*mediarequests.Integration, error) {
 	f.viewer = v
 	f.writes++
+	f.received = r
 	r.ID = "created-1"
 	r.UpdatedAt = fixedTime()
 	r.Revision = 4
@@ -73,8 +78,11 @@ func (f *fakeAdminRequests) DeleteIntegrationConditional(_ context.Context, v me
 	return nil
 }
 func (f *fakeAdminRequests) LoadIntegrationOptions(_ context.Context, v mediarequests.Viewer, r mediarequests.Integration) (map[string][]mediarequests.RouterOption, error) {
-	panic("unused")
+	f.viewer = v
+	f.received = r
+	return map[string][]mediarequests.RouterOption{}, nil
 }
+func (f *fakeAdminRequests) ReusesAutoscanConnections() bool { return f.reusesAutoscan }
 
 func (f *fakeAdminRequests) ListAdmin(_ context.Context, v mediarequests.Viewer, filter mediarequests.ListFilter) ([]*mediarequests.Request, error) {
 	f.viewer = v
@@ -114,6 +122,36 @@ func adminRequestsHandler(f *fakeAdminRequests) http.Handler {
 var actingRequestAdmin = with(bearer(adminToken), "X-Profile-Id", "p-primary")
 
 const requestIntegrationBody = `{"name":"Router","capability_id":"arr","installation_id":"7","supported_media_types":["movie"],"plugin_config":{},"enabled":true,"base_url":"https://router.example.test","api_key_ref":"private-key"}`
+
+func TestAdminRequestIntegrationAutoscanConnection(t *testing.T) {
+	for _, tc := range []struct {
+		path, body string
+		want       int
+	}{
+		{"/admin/request-integrations", strings.Replace(requestIntegrationBody, `"base_url":"https://router.example.test","api_key_ref":"private-key"`, `"base_url":"ftp://ignored.example.test","autoscan_connection_id":"autoscan-1"`, 1), http.StatusCreated},
+		{"/admin/request-integrations/new/options", `{"capability_id":"arr","installation_id":"7","base_url":"ftp://ignored.example.test","autoscan_connection_id":"autoscan-1"}`, http.StatusOK},
+	} {
+		f := fixtureAdminRequests()
+		w := do(t, adminRequestsHandler(f), http.MethodPost, Prefix+tc.path, tc.body, actingRequestAdmin)
+		if w.Code != tc.want {
+			t.Fatalf("%s: status = %d, want %d: %s", tc.path, w.Code, tc.want, w.Body)
+		}
+		if f.received.AutoscanConnectionID != "autoscan-1" {
+			t.Errorf("%s: connection = %q, want autoscan-1", tc.path, f.received.AutoscanConnectionID)
+		}
+		if f.received.BaseURL != "" {
+			t.Errorf("%s: base URL = %q, want none", tc.path, f.received.BaseURL)
+		}
+	}
+	for _, supported := range []bool{true, false} {
+		f := fixtureAdminRequests()
+		f.reusesAutoscan = supported
+		w := do(t, adminRequestsHandler(f), http.MethodGet, Prefix+"/admin/requests/capabilities", "", actingRequestAdmin)
+		if want := fmt.Sprintf(`"autoscan_connections":%t`, supported); !strings.Contains(w.Body.String(), want) {
+			t.Errorf("capabilities = %s, want %s", w.Body, want)
+		}
+	}
+}
 
 func TestAdminRequestIntegrationSecretsAndGuard(t *testing.T) {
 	f := fixtureAdminRequests()

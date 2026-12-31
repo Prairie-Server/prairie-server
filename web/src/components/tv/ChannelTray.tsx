@@ -463,8 +463,11 @@ export function ChannelTray({
       else moveTo(rows.length - 1);
     } else if (wide && key === (rtl ? "ArrowRight" : "ArrowLeft")) focusGroup(group.key);
     else if (/^[0-9.-]$/.test(key)) goToNumber((typedNumber + key).slice(-8));
-    else if (key === "Backspace" && typedNumber) goToNumber(typedNumber.slice(0, -1));
-    else if (key.length === 1 && key !== " " && !event.nativeEvent.isComposing) {
+    else if (key === "Backspace" && typedNumber) {
+      // Stopped here: the dialog around it closes on Backspace, a remote's Back.
+      event.stopPropagation();
+      goToNumber(typedNumber.slice(0, -1));
+    } else if (key.length === 1 && key !== " " && !event.nativeEvent.isComposing) {
       // A letter starts a search with it and the digits before it: "3sat" is a name, not channel 3.
       setSearch((before) => before + typedNumber + key);
       goToNumber("");

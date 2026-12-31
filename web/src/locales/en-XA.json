@@ -91754,6 +91754,24 @@
       "value": "⟦Çĥööšé å šéŕṽéŕ ţýþé ţö çöñţîñûé.~~~~~~~~~~~~~~⟧"
     }
   ],
+  "web.admin.settings.requests.serverEditor.connection": [
+    {
+      "type": 0,
+      "value": "⟦Åûţöšçåñ çöññéçţîöñ~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.requests.serverEditor.connectionHint": [
+    {
+      "type": 0,
+      "value": "⟦Ûšé ţĥé åđđŕéšš åñđ ÅÞÎ ķéý šåṽéđ îñ Åûţöšçåñ. Ţĥîš šéŕṽéŕ ķééþš îţš öŵñ çöþý, šö å çĥåñĝéđ ķéý ɱûšţ ƀé ûþđåţéđ îñ ƀöţĥ þļåçéš.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.requests.serverEditor.connectionManual": [
+    {
+      "type": 0,
+      "value": "⟦Éñţéŕ åđđŕéšš åñđ ķéý ɱåñûåļļý~~~~~~~~~~~~⟧"
+    }
+  ],
   "web.admin.settings.requests.serverEditor.deleteBlocked": [
     {
       "type": 0,
