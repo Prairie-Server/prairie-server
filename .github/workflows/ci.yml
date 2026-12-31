@@ -57,6 +57,8 @@ jobs:
               - 'migrations/**'
               - 'scripts/ci/startup-smoke.sh'
               - 'scripts/ci/db-contracts.txt'
+              - 'scripts/ci/db-pins.txt'
+              - 'scripts/ci/dbpins/**'
               - 'scripts/ci/db-contracts/**'
               - '.github/workflows/ci.yml'
             go_jellycompat:
@@ -488,14 +490,20 @@ jobs:
           SECRET_KEY: startup-smoke-throwaway-secret-key-000000
         run: scripts/ci/startup-smoke.sh "$RUNNER_TEMP/prairie"
 
-  # The full-router tests skip without a database, so the Go jobs above never
-  # run them. This runs the ones pinned for internal/api.
-  router-db-tests:
-    name: Router database tests
+  # Database-backed tests skip without a database, so the Go jobs above never run
+  # them. This runs every listed one (see `make test-db-pins`); dbpins fails on a
+  # listed test that is missing, skipped or failing. Shard 1 takes the router and
+  # apiv2 packages, the others split the rest.
+  db-tests:
+    name: Database tests (${{ matrix.shard }}/4)
     needs: changes
     if: needs.changes.outputs.startup == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: pgvector/pgvector:pg18
@@ -506,10 +514,12 @@ jobs:
         ports:
           - 5432:5432
         options: >-
+          --shm-size 1g
           --health-cmd "pg_isready -h 127.0.0.1 -U prairie"
           --health-interval 2s --health-timeout 5s --health-retries 30
     env:
       PRAIRIE_TEST_DATABASE_URL: postgres://prairie:prairie@127.0.0.1:5432/prairie?sslmode=disable
+      PRAIRIE_SUBTITLE_STORAGE_TEST_DATABASE_URL: postgres://prairie:prairie@127.0.0.1:5432/prairie?sslmode=disable
     steps:
       - name: Check out sources
         uses: actions/checkout@v7
@@ -519,11 +529,15 @@ jobs:
       - name: Install libvips
         uses: ./.github/actions/install-libvips
 
-      # The live TV router tests skip without ffmpeg, and dbpins fails on a skip.
-      - name: Install ffmpeg
+      # Some tests skip without ffmpeg. The backup tests run pg_dump and
+      # pg_restore, which must be at least as new as the server.
+      - name: Install ffmpeg and the PostgreSQL 18 client
         run: |
+          set -euo pipefail
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo apt-get install -y --no-install-recommends ffmpeg postgresql-client-18
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -542,12 +556,15 @@ jobs:
           SECRET_KEY: startup-smoke-throwaway-secret-key-000000
         run: go run ./cmd/prairie --migrate-only
 
-      - name: Run the pinned internal/api tests
+      - name: Run the listed database tests
+        env:
+          SHARD: ${{ matrix.shard }}/4
         run: |
-          grep '^\./internal/api ' scripts/ci/db-contracts.txt > "$RUNNER_TEMP/api-older.txt"
           go run ./scripts/ci/dbpins \
-            -list scripts/ci/db-contracts/internal/api.txt \
-            -list "$RUNNER_TEMP/api-older.txt"
+            -list scripts/ci/db-pins.txt \
+            -list scripts/ci/db-contracts.txt \
+            -list scripts/ci/db-contracts \
+            -shard "$SHARD"
 
   # Every Go package that the coverage-gated job and the jellycompat /
   # imageutil siblings do not run. Before this job, metadata, api/handlers,

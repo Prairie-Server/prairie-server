@@ -142,7 +142,7 @@ func (h *NotificationsHandler) NotificationCapabilities(ctx context.Context) Not
 		if h.system.Settings.ApplePushDeliveryEnabled(ctx) {
 			applePush = capabilityPush{
 				Available:      true,
-				Provider:       notifications.PushProviderSiloRelay,
+				Provider:       notifications.PushProviderPrairieRelay,
 				SupportedModes: []string{notifications.PushModePrivatePush, notifications.PushModeInAppOnly},
 				DisplayToken:   h.displayTokens != nil,
 			}
@@ -150,7 +150,7 @@ func (h *NotificationsHandler) NotificationCapabilities(ctx context.Context) Not
 		if h.system.Settings.AndroidPushDeliveryEnabled(ctx) {
 			androidPush = capabilityPush{
 				Available:      true,
-				Provider:       notifications.PushProviderSiloRelay,
+				Provider:       notifications.PushProviderPrairieRelay,
 				SupportedModes: []string{notifications.PushModePrivatePush, notifications.PushModeInAppOnly},
 			}
 		}
