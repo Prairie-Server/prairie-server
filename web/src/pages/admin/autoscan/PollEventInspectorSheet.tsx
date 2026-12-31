@@ -38,7 +38,7 @@ import {
 import {
   CHANGE_OUTCOME_ORDER,
   CHANGE_OUTCOME_TONES,
-  SCAN_STATUS_FILTER_LABELS,
+  SCAN_STATUS_LABELS,
   SCAN_STATUS_ORDER,
   SEPARATOR,
   changeReasonText,
@@ -515,7 +515,7 @@ function PollEventInspectorBody({
                         setScanStatusFilter(status);
                         setScansPage(0);
                       }}
-                      label={t(SCAN_STATUS_FILTER_LABELS[status])}
+                      label={t(SCAN_STATUS_LABELS[status])}
                       count={count}
                     />
                   ))}

@@ -114,16 +114,7 @@ export function scanStatusClass(
   }
 }
 
-// Lowercase: the badge capitalizes the first letter with CSS.
 export const SCAN_STATUS_LABELS: Record<AutoscanScanStatus | ScanRun["status"], MessageKey> = {
-  accepted: "web.admin.autoscan.activity.scanStatus.queued",
-  running: "web.admin.autoscan.activity.scanStatus.running",
-  completed: "web.admin.autoscan.activity.scanStatus.completed",
-  failed: "web.admin.autoscan.activity.scanStatus.failed",
-  cancelled: "web.admin.autoscan.activity.scanStatus.cancelled",
-};
-
-export const SCAN_STATUS_FILTER_LABELS: Record<AutoscanScanStatus, MessageKey> = {
   accepted: "web.admin.autoscan.activity.scanFilter.queued",
   running: "web.admin.autoscan.activity.scanFilter.running",
   completed: "web.admin.autoscan.activity.scanFilter.completed",
