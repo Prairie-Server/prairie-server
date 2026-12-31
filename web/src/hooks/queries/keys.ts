@@ -75,8 +75,10 @@ export const catalogKeys = {
     ["catalog", "count", params] as const,
   itemDetail: (id: string, libraryId?: number) =>
     ["catalog", "items", id, "detail", libraryId ?? "default"] as const,
+  // Outside ["catalog", "items", id], and with the ids in one entry: a change to
+  // one item must refresh the cards of a list, which belong to no single item.
   itemCards: (surface: string, ids: readonly string[]) =>
-    ["catalog", "items", "cards", surface, ...ids] as const,
+    ["catalog", "itemCards", surface, ids] as const,
   itemVersions: (id: string) => ["catalog", "items", id, "versions"] as const,
   audiobookGroups: (libraryId: number, groupBy: string, sort: string, search: string) =>
     ["catalog", "audiobookGroups", libraryId, groupBy, sort, search] as const,

@@ -796,6 +796,8 @@ export interface BrowseItem {
   backdrop_avif_url?: string;
   backdrop_png_url?: string;
   backdrop_thumbhash: string;
+  /** An episode card's series backdrop; its own backdrop is the episode still. */
+  series_backdrop_url?: string;
   added_at?: string;
   release_date?: string | null;
   last_air_date?: string | null;

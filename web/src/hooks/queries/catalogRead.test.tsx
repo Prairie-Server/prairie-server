@@ -24,8 +24,22 @@ describe("useCatalogItemCards", () => {
     v2.mockImplementation(async (_operation: string, { body }: { body: { ids: string[] } }) => ({
       items: body.ids
         .filter((id) => id !== "hidden")
-        .map((id) => ({ content_id: id, type: "movie", title: `Title ${id}` })),
+        .map((id) => ({
+          content_id: id,
+          type: "movie",
+          title: `Title ${id}`,
+          series_backdrop_url: "https://images.example.test/series.jpg",
+        })),
     }));
+  });
+
+  it("carries the series backdrop an episode is shown with", async () => {
+    const { result } = renderHook(() => useCatalogItemCards(["a"]), { wrapper });
+    await waitFor(() =>
+      expect(result.current.data?.a?.series_backdrop_url).toBe(
+        "https://images.example.test/series.jpg",
+      ),
+    );
   });
 
   it("reads several items in one request, asking for a repeated one once", async () => {
