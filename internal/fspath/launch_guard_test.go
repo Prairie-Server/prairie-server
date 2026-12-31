@@ -57,6 +57,7 @@ var launchesOutsideFspath = map[string]string{
 	"internal/scanbench/live_metrics.go:runPSQL":                                             "docker exec psql for benchmark database queries",
 	"internal/scanbench/live_metrics.go:resolveContainer":                                    "docker inspect for the benchmark container ID and PID",
 	"internal/scanbench/report.go:detectGitState":                                            "git rev-parse and git status for report metadata",
+	"internal/trailers/ytdlp.go:Fetch":                                                       "yt-dlp on a YouTube address it builds itself; it runs FFmpeg only on the files it just downloaded",
 }
 
 // Every process launch outside internal/fspath and internal/procgroup is one
