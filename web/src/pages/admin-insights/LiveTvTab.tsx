@@ -1,3 +1,4 @@
+import { LoadingMark } from "@/components/LoadingMark";
 import { ChannelBadge } from "@/components/tv/ChannelBadge";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
@@ -147,7 +148,7 @@ export function LiveTvTab({ filters }: { filters: InsightsFilterState }) {
   if (summary.error) {
     return <InsightSectionError error={summary.error} onRetry={() => void summary.refetch()} />;
   }
-  if (summary.isPending) return <p role="status">{t("common.loading")}</p>;
+  if (summary.isPending) return <LoadingMark label={t("common.loading")} />;
   const data = summary.data;
   const rows = history.data?.pages.flatMap((page) => page.items) ?? [];
 

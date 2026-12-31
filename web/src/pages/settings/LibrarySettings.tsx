@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { UserLibrary } from "@/api/types";
+import { LoadingMark } from "@/components/LoadingMark";
 import { PageHeader } from "@/components/page/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { LanguageSelect } from "@/components/settings/LanguageSelect";
@@ -632,7 +633,7 @@ export default function LibrarySettings() {
   );
 
   if (librariesLoading || libraryPrefsLoading || profileLoading || playbackPrefsLoading) {
-    return <div className="text-muted-foreground pt-4">{t("web.settings.library.loading")}</div>;
+    return <LoadingMark label={t("web.settings.library.loading")} />;
   }
 
   if (!libraries || libraries.length === 0) {

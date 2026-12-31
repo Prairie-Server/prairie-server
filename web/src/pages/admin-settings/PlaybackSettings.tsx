@@ -8,6 +8,7 @@ import { useHWAccelDetection } from "@/hooks/queries/admin/system";
 import { useAdminNodes } from "@/hooks/queries/admin/nodes";
 import { useLibraryCapabilities } from "@/hooks/queries/admin/libraries";
 import { useAdminTrickplayLibraries } from "@/hooks/queries/admin/trickplay";
+import { LoadingMark } from "@/components/LoadingMark";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -239,7 +240,7 @@ export default function PlaybackSettings() {
     />
   ) : null;
 
-  if (form.isLoading) return <div>{t("web.admin.settings.playback.loading")}</div>;
+  if (form.isLoading) return <LoadingMark label={t("web.admin.settings.playback.loading")} />;
 
   return (
     <div className="flex h-full flex-col">

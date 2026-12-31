@@ -1,6 +1,6 @@
 import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
 
-import wordmark from "@/assets/setup/prairie-wordmark.svg";
+import { LoadingMark } from "@/components/LoadingMark";
 import { PrairieBrand } from "@/components/PrairieBrand";
 import { AuthLanguagePicker } from "@/components/auth/AuthLanguagePicker";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,7 @@ export function SetupPage({
   return (
     <div className="setup-page" data-step={scene}>
       <header className="setup-top">
-        <PrairieBrand className="setup-brand" prairie={wordmark} />
+        <PrairieBrand className="setup-brand" />
         {step ? (
           <ol className="setup-progress" aria-label={t("web.setup.progress.label")}>
             {STEPS.map((entry, index) => (
@@ -70,12 +70,7 @@ export function SetupHeading({ title, lede }: { title: string; lede?: ReactNode 
 }
 
 export function SetupLoading() {
-  const t = useT();
-  return (
-    <div role="status" className="setup-loading">
-      {t("web.ui.loading")}
-    </div>
-  );
+  return <LoadingMark size="screen" />;
 }
 
 /** A screen that only explains a problem and offers to try again. */

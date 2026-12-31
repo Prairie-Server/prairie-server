@@ -1,3 +1,4 @@
+import { LoadingMark } from "@/components/LoadingMark";
 import { JobPageControls } from "@/components/admin/JobPageControls";
 import { Fragment, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useSortableAccessibility } from "@/hooks/useSortableAccessibility";
@@ -272,7 +273,7 @@ function LibrariesPage() {
       });
   }, [activeScansByLibraryId, libraries, t]);
 
-  if (isLoading) return <div className="pb-8">{t("web.admin.libraries.page.loading")}</div>;
+  if (isLoading) return <LoadingMark label={t("web.admin.libraries.page.loading")} />;
 
   const rows = orderedLibraries.map(rowFor);
   const activeRefreshEntries: LibraryRefreshEntry[] = rows

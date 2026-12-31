@@ -7,6 +7,7 @@ import {
   type SignInLinkRedeemed,
 } from "@/api/v2/appCodes";
 import { V2ProblemError } from "@/api/v2/request";
+import { LoadingMark } from "@/components/LoadingMark";
 import { appCodesAvailable } from "@/components/appKeys/appCodeAvailability";
 import { useAppKeyCapability } from "@/hooks/queries/appKeySession";
 import { SessionCodeStep } from "@/components/appKeys/AppCodeStep";
@@ -163,7 +164,7 @@ export default function SignInLink() {
             </Button>
           </>
         ) : (
-          <p role="status">{t("common.loading")}</p>
+          <LoadingMark size="panel" label={t("common.loading")} />
         )}
         <LeaveDialog blocker={leave} />
       </AuthCard>

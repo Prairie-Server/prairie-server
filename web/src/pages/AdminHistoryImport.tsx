@@ -11,6 +11,7 @@ import { adminKeys } from "@/hooks/queries/keys";
 import { useOptionalAuth } from "@/hooks/useAuth";
 import { useState, useMemo, useCallback, useId } from "react";
 import { useSearchParams } from "react-router";
+import { LoadingMark } from "@/components/LoadingMark";
 import { useEventChannel } from "@/components/realtimeEventsContext";
 import {
   AlertTriangle,
@@ -1969,7 +1970,7 @@ function AdminHistoryImportPage() {
   const hasActiveRuns = runs.some(importRunActive);
 
   if (capabilities.isLoading || sourcesLoading)
-    return <p>{t("web.admin.historyImport.page.loading")}</p>;
+    return <LoadingMark label={t("web.admin.historyImport.page.loading")} />;
   if (
     !capabilities.data?.available ||
     !capabilities.data.guarded_configuration ||

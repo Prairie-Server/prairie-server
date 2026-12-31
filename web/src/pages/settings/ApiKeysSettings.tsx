@@ -10,6 +10,7 @@ import {
   type PersonalAPIKeyScopes,
 } from "@/api/v2/personalApiKeys";
 import { V2ProblemError } from "@/api/v2/request";
+import { LoadingMark } from "@/components/LoadingMark";
 import { PageHeader } from "@/components/page/PageHeader";
 import { SettingsGroup } from "@/components/settings/SettingsGroup";
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,7 @@ export default function ApiKeysSettings() {
   const [revoking, setRevoking] = useState<PersonalAPIKey | null>(null);
 
   if (capability.isLoading || keys.isLoading) {
-    return <div className="text-muted-foreground pt-4">{t("web.settings.apiKeys.loading")}</div>;
+    return <LoadingMark label={t("web.settings.apiKeys.loading")} />;
   }
 
   const rows = keys.data?.pages.flatMap((page) => page.items) ?? [];

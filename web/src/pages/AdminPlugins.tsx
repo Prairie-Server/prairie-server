@@ -4,6 +4,7 @@ import { Blocks, Download, Package, X, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { PluginCatalogEntry, PluginInstallation } from "@/api/types";
+import { LoadingMark } from "@/components/LoadingMark";
 import { CommunityCatalogControl } from "@/components/admin/plugins/CommunityCatalogControl";
 import { PluginProvisioningStatus } from "@/components/admin/plugins/PluginProvisioningStatus";
 import { FilterChips, PluginSearchField } from "@/components/admin/plugins/PluginListControls";
@@ -204,9 +205,7 @@ function PluginsBoard() {
       <div className="space-y-6 pb-4 sm:pb-6">
         {header}
         {provisioningStatus}
-        <div className="text-muted-foreground py-12 text-center text-sm">
-          {t("web.admin.plugins.page.loading")}
-        </div>
+        <LoadingMark label={t("web.admin.plugins.page.loading")} />
       </div>
     );
   }
