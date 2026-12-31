@@ -22,6 +22,8 @@ const (
 	ModelListingGemini ModelListing = "gemini"
 	// ModelListingOllama is Ollama's /api/tags.
 	ModelListingOllama ModelListing = "ollama"
+	// ModelListingWyoming is a Wyoming server's describe event.
+	ModelListingWyoming ModelListing = "wyoming"
 )
 
 // Model kinds a listing reports. An empty kind is a model none of Prairie's jobs
@@ -57,6 +59,13 @@ var modelListHTTP = &http.Client{
 // from the provider when it reports them and from the model's name otherwise.
 func ListModels(ctx context.Context, listing ModelListing, baseURL, apiKey string) ([]ListedModel, error) {
 	baseURL = strings.TrimRight(baseURL, "/")
+	if listing == ModelListingWyoming {
+		models, err := listWyomingModels(ctx, baseURL)
+		if err != nil {
+			return nil, err
+		}
+		return tidyModels(models), nil
+	}
 	var url string
 	switch listing {
 	case ModelListingGemini:
@@ -140,9 +149,14 @@ func ListModels(ctx context.Context, listing ModelListing, baseURL, apiKey strin
 			models = append(models, ListedModel{ID: m.ID, Kind: modelKindFromName(m.ID)})
 		}
 	}
+	return tidyModels(models), nil
+}
+
+// tidyModels drops unnamed models and duplicates, and sorts the rest by id.
+func tidyModels(models []ListedModel) []ListedModel {
 	models = slices.DeleteFunc(models, func(m ListedModel) bool { return strings.TrimSpace(m.ID) == "" })
 	slices.SortFunc(models, func(a, b ListedModel) int { return strings.Compare(a.ID, b.ID) })
-	return slices.CompactFunc(models, func(a, b ListedModel) bool { return a.ID == b.ID }), nil
+	return slices.CompactFunc(models, func(a, b ListedModel) bool { return a.ID == b.ID })
 }
 
 // modelKindFromName guesses a model's kind from its id, for providers whose
