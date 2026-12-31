@@ -481,20 +481,22 @@ func (r *serviceFakeRepo) ListPendingHistoryExportsByHistoryIDs(_ context.Contex
 	return exports, nil
 }
 
-func (r *serviceFakeRepo) MarkHistoryExportStatus(_ context.Context, id string, status string, lastError string) error {
+func (r *serviceFakeRepo) MarkHistoryExportStatuses(_ context.Context, status string, lastErrors map[string]string) error {
+	if len(lastErrors) == 0 {
+		return nil
+	}
 	if r.markHistoryStatusErr != nil {
 		return r.markHistoryStatusErr
 	}
 	for i := range r.historyExports {
-		if r.historyExports[i].ID == id {
-			if r.historyExports[i].Status == historyExportStatusSent || r.historyExports[i].Status == historyExportStatusSatisfiedByScrobble || r.historyExports[i].Status == historyExportStatusNotFound {
-				return nil
-			}
-			r.historyExports[i].Status = status
-			r.historyExports[i].AttemptCount++
-			r.historyExports[i].LastError = lastError
-			return nil
+		export := &r.historyExports[i]
+		lastError, ok := lastErrors[export.ID]
+		if !ok || export.Status == historyExportStatusSent || export.Status == historyExportStatusSatisfiedByScrobble || export.Status == historyExportStatusNotFound {
+			continue
 		}
+		export.Status = status
+		export.AttemptCount++
+		export.LastError = lastError
 	}
 	return nil
 }
@@ -639,24 +641,28 @@ func (r *serviceFakeRepo) markListItem(connectionID string, kind ListKind, media
 	}
 }
 
-func (r *serviceFakeRepo) MarkListItemRemoteRemoved(_ context.Context, connectionID string, kind ListKind, mediaItemID string, removedAt time.Time) error {
-	r.markListItem(connectionID, kind, mediaItemID, func(s *ListItemState) {
-		s.RemotePresent = false
-		s.LastRemovedRemoteAt = &removedAt
-		s.LastError = ""
-	})
+func (r *serviceFakeRepo) MarkListItemsRemoteRemoved(_ context.Context, connectionID string, kind ListKind, mediaItemIDs []string, removedAt time.Time) error {
+	for _, mediaItemID := range mediaItemIDs {
+		r.markListItem(connectionID, kind, mediaItemID, func(s *ListItemState) {
+			s.RemotePresent = false
+			s.LastRemovedRemoteAt = &removedAt
+			s.LastError = ""
+		})
+	}
 	return nil
 }
 
-func (r *serviceFakeRepo) MarkListItemLocalRemoved(_ context.Context, connectionID string, kind ListKind, mediaItemID string, removedAt time.Time) error {
+func (r *serviceFakeRepo) MarkListItemsLocalRemoved(_ context.Context, connectionID string, kind ListKind, mediaItemIDs []string, removedAt time.Time) error {
 	if r.markLocalRemovedErr != nil {
 		return r.markLocalRemovedErr
 	}
-	r.markListItem(connectionID, kind, mediaItemID, func(s *ListItemState) {
-		s.LocalPresent = false
-		s.LastRemovedLocalAt = &removedAt
-		s.LastError = ""
-	})
+	for _, mediaItemID := range mediaItemIDs {
+		r.markListItem(connectionID, kind, mediaItemID, func(s *ListItemState) {
+			s.LocalPresent = false
+			s.LastRemovedLocalAt = &removedAt
+			s.LastError = ""
+		})
+	}
 	return nil
 }
 

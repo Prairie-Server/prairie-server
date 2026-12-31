@@ -79,7 +79,7 @@ func TestListItemsSharingProviderKeyDB(t *testing.T) {
 		t.Fatalf("pending exports = %d, want %d", len(pending), len(states))
 	}
 	for _, state := range states {
-		if err := repo.MarkListItemExported(ctx, conn.ID, ListKindFavorites, state.MediaItemID, now); err != nil {
+		if err := repo.MarkListItemsExported(ctx, conn.ID, ListKindFavorites, []string{state.MediaItemID}, now); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -99,7 +99,7 @@ func TestListItemsSharingProviderKeyDB(t *testing.T) {
 	localRemove := func(ids ...string) {
 		t.Helper()
 		for _, id := range ids {
-			if err := repo.MarkListItemLocalRemoved(ctx, conn.ID, ListKindFavorites, id, now); err != nil {
+			if err := repo.MarkListItemsLocalRemoved(ctx, conn.ID, ListKindFavorites, []string{id}, now); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -126,10 +126,10 @@ func TestListItemsSharingProviderKeyDB(t *testing.T) {
 	}
 
 	// An item deleted from the catalog no longer holds its key.
-	if err := repo.MarkListItemRemoteRemoved(ctx, conn.ID, ListKindFavorites, a, now); err != nil {
+	if err := repo.MarkListItemsRemoteRemoved(ctx, conn.ID, ListKindFavorites, []string{a}, now); err != nil {
 		t.Fatal(err)
 	}
-	if err := repo.MarkListItemRemoteRemoved(ctx, conn.ID, ListKindFavorites, b, now); err != nil {
+	if err := repo.MarkListItemsRemoteRemoved(ctx, conn.ID, ListKindFavorites, []string{b}, now); err != nil {
 		t.Fatal(err)
 	}
 	localRemove(d)

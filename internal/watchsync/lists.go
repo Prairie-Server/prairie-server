@@ -500,12 +500,12 @@ func (s *Service) applyRemoteListTombstone(
 			// Counted once the local list changed, so a failed bookkeeping
 			// write below still reports the change.
 			result.Removed++
-			if err := s.repo.MarkListItemLocalRemoved(ctx, conn.ID, b.kind, state.MediaItemID, now); err != nil {
+			if err := s.repo.MarkListItemsLocalRemoved(ctx, conn.ID, b.kind, []string{state.MediaItemID}, now); err != nil {
 				return nil, err
 			}
 			state.LocalPresent = false
 		}
-		if err := s.repo.MarkListItemRemoteRemoved(ctx, conn.ID, b.kind, state.MediaItemID, now); err != nil {
+		if err := s.repo.MarkListItemsRemoteRemoved(ctx, conn.ID, b.kind, []string{state.MediaItemID}, now); err != nil {
 			return nil, err
 		}
 		state.RemotePresent = false
@@ -565,11 +565,11 @@ func (s *Service) reconcileMissingRemoteListItems(ctx context.Context, conn Conn
 				return err
 			}
 			result.Removed++
-			if err := s.repo.MarkListItemLocalRemoved(ctx, conn.ID, b.kind, state.MediaItemID, now); err != nil {
+			if err := s.repo.MarkListItemsLocalRemoved(ctx, conn.ID, b.kind, []string{state.MediaItemID}, now); err != nil {
 				return err
 			}
 		}
-		if err := s.repo.MarkListItemRemoteRemoved(ctx, conn.ID, b.kind, state.MediaItemID, now); err != nil {
+		if err := s.repo.MarkListItemsRemoteRemoved(ctx, conn.ID, b.kind, []string{state.MediaItemID}, now); err != nil {
 			return err
 		}
 	}
@@ -627,15 +627,17 @@ func (s *Service) exportList(ctx context.Context, conn Connection, cfg ServerCon
 			byMedia[item.MediaItemID] = item
 		}
 		toSend := make([]LocalFavorite, 0, len(pending))
+		var gone []string
 		for _, state := range pending {
 			item, ok := byMedia[state.MediaItemID]
 			if !ok {
-				if err := s.repo.MarkListItemLocalRemoved(ctx, conn.ID, b.kind, state.MediaItemID, s.now()); err != nil {
-					return result, err
-				}
+				gone = append(gone, state.MediaItemID)
 				continue
 			}
 			toSend = append(toSend, item)
+		}
+		if err := s.repo.MarkListItemsLocalRemoved(ctx, conn.ID, b.kind, gone, s.now()); err != nil {
+			return result, err
 		}
 		if len(toSend) == 0 {
 			continue
@@ -651,19 +653,20 @@ func (s *Service) exportList(ctx context.Context, conn Connection, cfg ServerCon
 			if _, limited := AsRateLimited(err); limited {
 				return result, err
 			}
+			failed := make(map[string]string, len(toSend))
 			for _, item := range toSend {
-				_ = s.repo.MarkListItemError(ctx, conn.ID, b.kind, item.MediaItemID, err.Error())
+				failed[item.MediaItemID] = err.Error()
 			}
+			_ = s.repo.MarkListItemErrors(ctx, conn.ID, b.kind, failed)
 			result.Failed += len(toSend)
 			return result, err
 		}
-		now := s.now()
+		var sentIDs []string
+		failed := make(map[string]string)
+		var warnings []string
 		for _, item := range toSend {
 			if sent, _ := exportItemOutcome(exportResult, item.MediaItemID, item.ProviderItemKey); sent {
-				if err := s.repo.MarkListItemExported(ctx, conn.ID, b.kind, item.MediaItemID, now); err != nil {
-					return result, err
-				}
-				result.Sent++
+				sentIDs = append(sentIDs, item.MediaItemID)
 				continue
 			}
 			// Anything not confirmed sent (not_found, failed, or omitted from the
@@ -671,11 +674,17 @@ func (s *Service) exportList(ctx context.Context, conn Connection, cfg ServerCon
 			// set this run; the next run's UpsertListItemStates clears the error
 			// and re-attempts, so transient failures still retry.
 			msg := exportFailureReason(exportResult, item, b.kind)
-			if err := s.repo.MarkListItemError(ctx, conn.ID, b.kind, item.MediaItemID, msg); err != nil {
-				return result, err
-			}
-			result.Warnings = append(result.Warnings, msg+": "+item.MediaItemID)
+			failed[item.MediaItemID] = msg
+			warnings = append(warnings, msg+": "+item.MediaItemID)
 		}
+		if err := s.repo.MarkListItemsExported(ctx, conn.ID, b.kind, sentIDs, s.now()); err != nil {
+			return result, err
+		}
+		result.Sent += len(sentIDs)
+		if err := s.repo.MarkListItemErrors(ctx, conn.ID, b.kind, failed); err != nil {
+			return result, err
+		}
+		result.Warnings = append(result.Warnings, warnings...)
 	}
 	now := s.now()
 	update := flowSucceeded(now)
@@ -727,18 +736,19 @@ func (s *Service) removePendingListItems(ctx context.Context, conn Connection, c
 			// Leave the rows pending so the next scheduled run retries them.
 			return removed, err
 		}
-		now := s.now()
+		var gone []string
 		for _, item := range items {
 			attempted[item.MediaItemID] = true
 			// Sent (removed) and NotFound (already absent remotely) both reconcile
 			// the row; true failures stay pending for the next run.
 			if sent, notFound := exportItemOutcome(result, item.MediaItemID, item.ProviderItemKey); sent || notFound {
-				if err := s.repo.MarkListItemRemoteRemoved(ctx, conn.ID, b.kind, item.MediaItemID, now); err != nil {
-					return removed, err
-				}
-				removed++
+				gone = append(gone, item.MediaItemID)
 			}
 		}
+		if err := s.repo.MarkListItemsRemoteRemoved(ctx, conn.ID, b.kind, gone, s.now()); err != nil {
+			return removed, err
+		}
+		removed += len(gone)
 	}
 }
 
@@ -864,10 +874,12 @@ func (s *Service) processLocalListEvent(ctx context.Context, event LocalListEven
 			}
 		case ListChangeRemoved:
 			now := s.now()
+			unlisted := make([]string, 0, len(event.Items))
 			for _, item := range event.Items {
-				if err := s.repo.MarkListItemLocalRemoved(ctx, conn.ID, b.kind, item.MediaItemID, now); err != nil {
-					return err
-				}
+				unlisted = append(unlisted, item.MediaItemID)
+			}
+			if err := s.repo.MarkListItemsLocalRemoved(ctx, conn.ID, b.kind, unlisted, now); err != nil {
+				return err
 			}
 			if !b.removalsEnabled(conn) || !b.capRemove(provider.Capabilities()) {
 				continue
@@ -888,12 +900,14 @@ func (s *Service) processLocalListEvent(ctx context.Context, event LocalListEven
 				s.recordLocalWatchEventError(ctx, conn, err)
 				continue
 			}
+			var gone []string
 			for _, item := range toRemove {
 				if sent, notFound := exportItemOutcome(result, item.MediaItemID, item.ProviderItemKey); sent || notFound {
-					if err := s.repo.MarkListItemRemoteRemoved(ctx, conn.ID, b.kind, item.MediaItemID, now); err != nil {
-						return err
-					}
+					gone = append(gone, item.MediaItemID)
 				}
+			}
+			if err := s.repo.MarkListItemsRemoteRemoved(ctx, conn.ID, b.kind, gone, now); err != nil {
+				return err
 			}
 		}
 	}
@@ -962,12 +976,14 @@ func (s *Service) exportLocalListItems(ctx context.Context, conn Connection, cfg
 		return err
 	}
 	now := s.now()
+	var sentIDs []string
 	for _, item := range toSend {
 		if sent, _ := exportItemOutcome(result, item.MediaItemID, item.ProviderItemKey); sent {
-			if err := s.repo.MarkListItemExported(ctx, conn.ID, b.kind, item.MediaItemID, now); err != nil {
-				return err
-			}
+			sentIDs = append(sentIDs, item.MediaItemID)
 		}
+	}
+	if err := s.repo.MarkListItemsExported(ctx, conn.ID, b.kind, sentIDs, now); err != nil {
+		return err
 	}
 	update := flowSucceeded(now)
 	b.setLastSync(&update, now)
