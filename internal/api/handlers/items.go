@@ -948,13 +948,32 @@ func (h *ItemsHandler) listBookAuthors(ctx context.Context, items []*models.Medi
 }
 
 // listInProgressPositions returns the profile's visible progress on the items
-// it has started and not finished, with one progress read for the page.
-// Series, seasons, and ebooks have no playback position of their own and are
-// not looked up. The caller still drops items user_state reports played.
+// it has started and not finished, with one progress read for the page. The
+// caller still drops items user_state reports played.
 func (h *ItemsHandler) listInProgressPositions(ctx context.Context, v ItemViewer, items []*models.MediaItem) map[string]userstore.WatchProgress {
 	store, profileID, ok := h.viewerUserStore(ctx, v)
 	if !ok {
 		return nil
+	}
+	progress, err := startedProgress(ctx, store, profileID, items)
+	if err != nil {
+		slog.Log(ctx, ctxerr.LogLevel(ctx, err, slog.LevelWarn), "listing browse card positions", "component", "api", "error", err)
+		return nil
+	}
+	for id, p := range progress {
+		if p.DurationSeconds <= 0 {
+			delete(progress, id)
+		}
+	}
+	return progress
+}
+
+// startedProgress reads, with one query for all of items, the profile's
+// visible progress on those it has started and not finished. Series, seasons,
+// and ebooks have no playback position of their own and are not looked up.
+func startedProgress(ctx context.Context, store userstore.UserStore, profileID string, items []*models.MediaItem) (map[string]userstore.WatchProgress, error) {
+	if store == nil || profileID == "" {
+		return nil, nil
 	}
 	ids := make([]string, 0, len(items))
 	for _, item := range items {
@@ -962,25 +981,24 @@ func (h *ItemsHandler) listInProgressPositions(ctx context.Context, v ItemViewer
 			continue
 		}
 		switch item.Type {
-		case "series", "season", itemTypeEbook:
+		case itemTypeSeries, itemTypeSeason, itemTypeEbook:
 			continue
 		}
 		ids = append(ids, item.ContentID)
 	}
 	if len(ids) == 0 {
-		return nil
+		return nil, nil
 	}
 	progress, err := store.ListProgressByMediaItems(ctx, profileID, ids)
 	if err != nil {
-		slog.Log(ctx, ctxerr.LogLevel(ctx, err, slog.LevelWarn), "listing browse card positions", "component", "api", "error", err)
-		return nil
+		return nil, err
 	}
 	for id, p := range progress {
-		if p.Completed || p.PositionSeconds <= 0 || p.DurationSeconds <= 0 {
+		if p.Completed || p.PositionSeconds <= 0 {
 			delete(progress, id)
 		}
 	}
-	return progress
+	return progress, nil
 }
 
 // episodeResponseShell maps an already-localized episode onto the response

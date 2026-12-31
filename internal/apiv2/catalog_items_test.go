@@ -233,6 +233,28 @@ func (f *fakeCatalog) SeasonEpisodes(_ context.Context, _ handlers.ItemViewer, i
 	return []handlers.EpisodeView{fakeEpisode(1), fakeEpisode(2)}, nil
 }
 
+// ItemCardsBatch answers one started episode, one never started, and lists
+// every other id as missing.
+func (f *fakeCatalog) ItemCardsBatch(_ context.Context, v handlers.ItemViewer, ids []string) (handlers.CatalogItemsBatchResult, error) {
+	f.lastViewer = v
+	res := handlers.CatalogItemsBatchResult{}
+	for _, id := range ids {
+		detail := &catalogpkg.ItemDetail{ContentID: id, Type: "episode", SeriesID: "series:signal-harbor", SeriesTitle: "Signal Harbor",
+			SeasonNumber: new(1), UserState: &catalogpkg.ItemUserState{}}
+		switch id {
+		case "episode:signal-harbor-S01E01":
+			detail.Title, detail.EpisodeNumber = "Landfall", new(1)
+			res.Items = append(res.Items, handlers.CatalogItemBatchCard{Detail: detail, PositionSeconds: new(600.0), DurationSeconds: new(2700.0)})
+		case "episode:signal-harbor-S01E02":
+			detail.Title, detail.EpisodeNumber = "Undertow", new(2)
+			res.Items = append(res.Items, handlers.CatalogItemBatchCard{Detail: detail})
+		default:
+			res.MissingIDs = append(res.MissingIDs, id)
+		}
+	}
+	return res, f.err
+}
+
 func catalogDeps(t *testing.T) (Dependencies, *fakeCatalog) {
 	t.Helper()
 	deps := libraryViewDeps(t)

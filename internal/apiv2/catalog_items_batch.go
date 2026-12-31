@@ -95,6 +95,7 @@ func (reg *Registry) getCatalogItemsBatch(ctx context.Context, in *CatalogItemsB
 			card.UserState.WatchedCount = entry.WatchedCount
 			card.UserState.UnplayedCount = entry.UnplayedCount
 		}
+		card.PositionSeconds, card.DurationSeconds = entry.PositionSeconds, entry.DurationSeconds
 		cards = append(cards, card)
 	}
 	ptrs := make([]*CatalogItem, len(cards))

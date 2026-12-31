@@ -1692,8 +1692,17 @@ Episode cards include stored IMDb and TMDB ratings when available.
 The episode still appears in `poster_url`, so `poster_width` sets its target
 width, just as it does for an individual episode. Cards carry viewer `user_state`
 (`played`, `is_favorite`, `in_watchlist`, `not_interested`, and `watched_count`
-/ `unplayed_count` on series and seasons) plus custom overlays. Any requested
-ID that does not exist or that the viewer cannot access is returned in
+/ `unplayed_count` on series and seasons) plus custom overlays.
+
+A card for a title the profile has started and not finished also carries its
+resume point: `position_seconds`, and `duration_seconds` when the progress
+record holds a length. Finished titles (`played` is true), titles never
+started, series, seasons and ebooks carry neither. The server reads progress
+once for the whole batch. `items_batch_progress` on
+`GET /api/v2/catalog/search/capabilities` advertises these fields. Without that
+flag, a card with no position says nothing about whether the title was started.
+
+Any requested ID that does not exist or that the viewer cannot access is returned in
 `missing_ids` without distinguishing hidden from absent titles. Admitted to
 `catalog:read` API keys and advertised by `items_batch` on
 `GET /api/v2/catalog/search/capabilities`.

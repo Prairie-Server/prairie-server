@@ -44432,7 +44432,7 @@
             "type": "array"
           },
           "duration_seconds": {
-            "description": "The length position_seconds is measured against, in seconds, as the progress record holds it. Present with position_seconds; a card draws its progress bar and time left from the pair",
+            "description": "The length position_seconds is measured against, in seconds, as the progress record holds it. Present with position_seconds; a card draws its progress bar and time left from the pair. A getCatalogItemsBatch card omits it when the progress record holds no length",
             "format": "double",
             "type": "number"
           },
@@ -44526,7 +44526,7 @@
             "type": "string"
           },
           "position_seconds": {
-            "description": "The profile's resume position, in seconds. On a Continue Watching card, and on a catalog browse or box set card for a title the profile has started and not finished (absent while user_state.played is true). Shuffle cards include it for unfinished episodes only when both position_seconds and duration_seconds are positive. Other listings leave it absent. Series, seasons, and ebooks never carry it on a browse card",
+            "description": "The profile's resume position, in seconds. On a Continue Watching card, and on a catalog browse, box set, or getCatalogItemsBatch card for a title the profile has started and not finished (absent while user_state.played is true). Shuffle cards include it for unfinished episodes only when both position_seconds and duration_seconds are positive. Other listings leave it absent. Series, seasons, and ebooks never carry it on a browse or getCatalogItemsBatch card",
             "format": "double",
             "type": "number"
           },
@@ -44953,7 +44953,7 @@
             "type": "string"
           },
           "duration_seconds": {
-            "description": "The length position_seconds is measured against, in seconds, as the progress record holds it. Present with position_seconds; a card draws its progress bar and time left from the pair",
+            "description": "The length position_seconds is measured against, in seconds, as the progress record holds it. Present with position_seconds; a card draws its progress bar and time left from the pair. A getCatalogItemsBatch card omits it when the progress record holds no length",
             "format": "double",
             "type": "number"
           },
@@ -45136,7 +45136,7 @@
             "type": "array"
           },
           "position_seconds": {
-            "description": "The profile's resume position, in seconds. On a Continue Watching card, and on a catalog browse or box set card for a title the profile has started and not finished (absent while user_state.played is true). Shuffle cards include it for unfinished episodes only when both position_seconds and duration_seconds are positive. Other listings leave it absent. Series, seasons, and ebooks never carry it on a browse card",
+            "description": "The profile's resume position, in seconds. On a Continue Watching card, and on a catalog browse, box set, or getCatalogItemsBatch card for a title the profile has started and not finished (absent while user_state.played is true). Shuffle cards include it for unfinished episodes only when both position_seconds and duration_seconds are positive. Other listings leave it absent. Series, seasons, and ebooks never carry it on a browse or getCatalogItemsBatch card",
             "format": "double",
             "type": "number"
           },
@@ -46120,6 +46120,10 @@
           },
           "items_batch": {
             "description": "getCatalogItemsBatch (POST /api/v2/catalog/items/batch) fetches up to 100 catalog cards by content identifier in one request",
+            "type": "boolean"
+          },
+          "items_batch_progress": {
+            "description": "getCatalogItemsBatch cards carry position_seconds for a title the profile has started and not finished, so a card without it has no resume point; servers that predate it omit this, and there an absent position says nothing",
             "type": "boolean"
           },
           "keyword_rules": {
@@ -55736,7 +55740,7 @@
             "type": "array"
           },
           "duration_seconds": {
-            "description": "The length position_seconds is measured against, in seconds, as the progress record holds it. Present with position_seconds; a card draws its progress bar and time left from the pair",
+            "description": "The length position_seconds is measured against, in seconds, as the progress record holds it. Present with position_seconds; a card draws its progress bar and time left from the pair. A getCatalogItemsBatch card omits it when the progress record holds no length",
             "format": "double",
             "type": "number"
           },
@@ -55830,7 +55834,7 @@
             "type": "string"
           },
           "position_seconds": {
-            "description": "The profile's resume position, in seconds. On a Continue Watching card, and on a catalog browse or box set card for a title the profile has started and not finished (absent while user_state.played is true). Shuffle cards include it for unfinished episodes only when both position_seconds and duration_seconds are positive. Other listings leave it absent. Series, seasons, and ebooks never carry it on a browse card",
+            "description": "The profile's resume position, in seconds. On a Continue Watching card, and on a catalog browse, box set, or getCatalogItemsBatch card for a title the profile has started and not finished (absent while user_state.played is true). Shuffle cards include it for unfinished episodes only when both position_seconds and duration_seconds are positive. Other listings leave it absent. Series, seasons, and ebooks never carry it on a browse or getCatalogItemsBatch card",
             "format": "double",
             "type": "number"
           },
@@ -86238,7 +86242,7 @@
             "type": "array"
           },
           "duration_seconds": {
-            "description": "The length position_seconds is measured against, in seconds, as the progress record holds it. Present with position_seconds; a card draws its progress bar and time left from the pair",
+            "description": "The length position_seconds is measured against, in seconds, as the progress record holds it. Present with position_seconds; a card draws its progress bar and time left from the pair. A getCatalogItemsBatch card omits it when the progress record holds no length",
             "format": "double",
             "type": "number"
           },
@@ -86332,7 +86336,7 @@
             "type": "string"
           },
           "position_seconds": {
-            "description": "The profile's resume position, in seconds. On a Continue Watching card, and on a catalog browse or box set card for a title the profile has started and not finished (absent while user_state.played is true). Shuffle cards include it for unfinished episodes only when both position_seconds and duration_seconds are positive. Other listings leave it absent. Series, seasons, and ebooks never carry it on a browse card",
+            "description": "The profile's resume position, in seconds. On a Continue Watching card, and on a catalog browse, box set, or getCatalogItemsBatch card for a title the profile has started and not finished (absent while user_state.played is true). Shuffle cards include it for unfinished episodes only when both position_seconds and duration_seconds are positive. Other listings leave it absent. Series, seasons, and ebooks never carry it on a browse or getCatalogItemsBatch card",
             "format": "double",
             "type": "number"
           },
@@ -86684,7 +86688,7 @@
             "type": "array"
           },
           "duration_seconds": {
-            "description": "The length position_seconds is measured against, in seconds, as the progress record holds it. Present with position_seconds; a card draws its progress bar and time left from the pair",
+            "description": "The length position_seconds is measured against, in seconds, as the progress record holds it. Present with position_seconds; a card draws its progress bar and time left from the pair. A getCatalogItemsBatch card omits it when the progress record holds no length",
             "format": "double",
             "type": "number"
           },
@@ -86778,7 +86782,7 @@
             "type": "string"
           },
           "position_seconds": {
-            "description": "The profile's resume position, in seconds. On a Continue Watching card, and on a catalog browse or box set card for a title the profile has started and not finished (absent while user_state.played is true). Shuffle cards include it for unfinished episodes only when both position_seconds and duration_seconds are positive. Other listings leave it absent. Series, seasons, and ebooks never carry it on a browse card",
+            "description": "The profile's resume position, in seconds. On a Continue Watching card, and on a catalog browse, box set, or getCatalogItemsBatch card for a title the profile has started and not finished (absent while user_state.played is true). Shuffle cards include it for unfinished episodes only when both position_seconds and duration_seconds are positive. Other listings leave it absent. Series, seasons, and ebooks never carry it on a browse or getCatalogItemsBatch card",
             "format": "double",
             "type": "number"
           },

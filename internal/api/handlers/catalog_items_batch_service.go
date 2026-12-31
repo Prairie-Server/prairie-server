@@ -19,6 +19,18 @@ type CatalogItemBatchCard struct {
 	Detail        *catalog.ItemDetail
 	WatchedCount  *int
 	UnplayedCount *int
+	// PositionSeconds and DurationSeconds are the profile's resume point on a
+	// title it has started and not finished. DurationSeconds is nil when the
+	// player never reported one.
+	PositionSeconds *float64
+	DurationSeconds *float64
+}
+
+// batchCardState is the viewer's state for the cards of one batch, by content
+// identifier.
+type batchCardState struct {
+	items    map[string]*itemUserStateResponse
+	progress map[string]userstore.WatchProgress
 }
 
 // CatalogItemsBatchResult preserves request order for found cards and lists
@@ -43,7 +55,7 @@ func (h *CatalogResourceHandler) ItemCardsBatch(ctx context.Context, v ItemViewe
 	if err != nil {
 		return CatalogItemsBatchResult{}, apiError(http.StatusInternalServerError, "internal_error", "Failed to load catalog items")
 	}
-	userStates, err := h.resolveBatchCardState(ctx, v, details)
+	state, err := h.resolveBatchCardState(ctx, v, details)
 	if err != nil {
 		return CatalogItemsBatchResult{}, apiError(http.StatusInternalServerError, "internal_error", "Failed to load catalog item state")
 	}
@@ -58,7 +70,7 @@ func (h *CatalogResourceHandler) ItemCardsBatch(ctx context.Context, v ItemViewe
 			continue
 		}
 		card := CatalogItemBatchCard{Detail: d}
-		if st := userStates[id]; st != nil {
+		if st := state.items[id]; st != nil {
 			d.UserState = &catalog.ItemUserState{
 				Played:        st.Played,
 				IsFavorite:    st.IsFavorite,
@@ -75,6 +87,13 @@ func (h *CatalogResourceHandler) ItemCardsBatch(ctx context.Context, v ItemViewe
 			if !rollup.Played {
 				card.WatchedCount = &rollup.WatchedCount
 				card.UnplayedCount = &rollup.UnplayedCount
+			}
+		}
+		// A card is finished or partway, never both: played wins.
+		if p, ok := state.progress[id]; ok && (d.UserState == nil || !d.UserState.Played) {
+			card.PositionSeconds = &p.PositionSeconds
+			if p.DurationSeconds > 0 {
+				card.DurationSeconds = &p.DurationSeconds
 			}
 		}
 		out.Items = append(out.Items, card)
@@ -135,9 +154,9 @@ func (h *CatalogResourceHandler) loadBatchCards(ctx context.Context, v ItemViewe
 	return details, nil
 }
 
-func (h *CatalogResourceHandler) resolveBatchCardState(ctx context.Context, v ItemViewer, details map[string]*catalog.ItemDetail) (map[string]*itemUserStateResponse, error) {
+func (h *CatalogResourceHandler) resolveBatchCardState(ctx context.Context, v ItemViewer, details map[string]*catalog.ItemDetail) (batchCardState, error) {
 	if len(details) == 0 {
-		return nil, nil
+		return batchCardState{}, nil
 	}
 	userID := v.accountID(ctx)
 	var store userstore.UserStore
@@ -145,10 +164,10 @@ func (h *CatalogResourceHandler) resolveBatchCardState(ctx context.Context, v It
 		var err error
 		store, err = h.items.storeProvider.ForUser(ctx, userID)
 		if err != nil {
-			return nil, err
+			return batchCardState{}, err
 		}
 		if store == nil {
-			return nil, errors.New("catalog viewer store unavailable")
+			return batchCardState{}, errors.New("catalog viewer store unavailable")
 		}
 	}
 	mediaItems := make([]*models.MediaItem, 0, len(details))
@@ -187,8 +206,18 @@ func (h *CatalogResourceHandler) resolveBatchCardState(ctx context.Context, v It
 		access.UserID, access.ProfileID = userID, v.ProfileID
 		h.watchlistPromoter.PromoteWatchlistItems(ctx, access, watchlistIDs)
 	}
-	return resolveItemUserStatesWithOptions(ctx, store, v.ProfileID, h.items.episodeRepo, mediaItems, itemUserStateOptions{
+	items, err := resolveItemUserStatesWithOptions(ctx, store, v.ProfileID, h.items.episodeRepo, mediaItems, itemUserStateOptions{
 		UserID:             userID,
 		EbookProgressStore: h.items.ebookProgressStore,
 	})
+	if err != nil {
+		return batchCardState{}, err
+	}
+	// Clients read an absent position as "not started", so a failed read fails
+	// the batch instead of being dropped as it is on a browse page.
+	progress, err := startedProgress(ctx, store, v.ProfileID, mediaItems)
+	if err != nil {
+		return batchCardState{}, err
+	}
+	return batchCardState{items: items, progress: progress}, nil
 }
