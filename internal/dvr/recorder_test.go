@@ -394,3 +394,25 @@ func TestCaptureSaysWhyItGotNothing(t *testing.T) {
 		t.Fatalf("recording = %+v", got)
 	}
 }
+
+func TestCloseLeavesRecordingsToTheNextStart(t *testing.T) {
+	store := newFakeStore(dueRecording("rec"))
+	capturer := &fakeCapturer{}
+	r := NewRecorder(store, capturer, t.TempDir(), clock)
+	wantCounts(t, r, 1, 0, 0)
+
+	if err := r.Close(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "the capture to be let go", func() bool { return !r.capturing("rec") })
+	if got := store.get("rec"); got.Status != StatusRecording || got.LastError != "" {
+		t.Fatalf("recording after Close = %+v", got)
+	}
+	rec := dueRecording("rec")
+	if err := r.startRecording(t.Context(), &rec); !errors.Is(err, ErrNotReady) {
+		t.Fatalf("a start after Close = %v", err)
+	}
+	if len(capturer.requests) != 1 {
+		t.Fatalf("%d captures were asked for", len(capturer.requests))
+	}
+}

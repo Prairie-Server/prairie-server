@@ -53,6 +53,7 @@ type liveTV struct {
 	guideStart           liveTVGuideStart
 	sourcesPart          liveSourcesPart
 	carryoverPart        liveCarryoverPart
+	recordingsPart       liveRecordingsPart
 	stopHLS              func(context.Context) error
 	logos, programImages *channellogo.Service
 	coordinator          *liveCoordinator

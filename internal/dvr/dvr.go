@@ -34,6 +34,9 @@ var (
 	// recording itself is still wanted. The recording stays as it is, for the
 	// next pass, here or on another server, to carry on (AppendingCapturer).
 	ErrYielded = errors.New("livetv: recording handed over")
+	// ErrAlreadyScheduled is returned by a Store when the series rule already
+	// has a recording of the airing.
+	ErrAlreadyScheduled = errors.New("livetv: this airing is already scheduled")
 )
 
 type Recording struct {

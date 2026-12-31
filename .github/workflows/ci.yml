@@ -496,7 +496,8 @@ jobs:
         run: scripts/ci/startup-smoke.sh "$RUNNER_TEMP/prairie"
 
   # The full-router tests skip without a database, so the Go jobs above never
-  # run them. This runs the ones pinned for internal/api.
+  # run them. This runs the ones pinned for internal/api, and those of
+  # internal/dvr, whose store.go the coverage gate leaves to them.
   router-db-tests:
     name: Router database tests
     needs: changes
@@ -548,6 +549,9 @@ jobs:
           DATABASE_URL: ${{ env.PRAIRIE_TEST_DATABASE_URL }}
           SECRET_KEY: startup-smoke-throwaway-secret-key-000000
         run: go run ./cmd/prairie --migrate-only
+
+      - name: Run the pinned internal/dvr tests
+        run: go run ./scripts/ci/dbpins -list scripts/ci/db-contracts/internal/dvr.txt
 
       - name: Run the pinned internal/api tests
         run: |
@@ -688,6 +692,8 @@ jobs:
           name: web-vitest-blob-${{ matrix.shard }}
           path: web/.vitest/blob
           include-hidden-files: true
+          # A re-run job must replace its first report, or the gate can merge the old failure.
+          overwrite: true
           if-no-files-found: error
           retention-days: 1
 

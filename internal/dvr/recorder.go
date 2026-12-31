@@ -29,6 +29,7 @@ type Recorder struct {
 	mu       sync.Mutex
 	active   map[string]Capture
 	stopping map[string]struct{}
+	closing  bool
 }
 
 // NewRecorder creates a recorder writing under root.
@@ -62,9 +63,14 @@ func (r *Recorder) Process(ctx context.Context) (started, completed, failed int,
 	now := r.now()
 	lead, appends := r.appending()
 
-	recordings, err := r.store.ListRecordings(ctx, "")
-	if err != nil {
-		return 0, 0, 0, err
+	// Only what is not over: the finished ones pile up for years.
+	var recordings []Recording
+	for _, status := range []string{StatusRecording, StatusScheduled} {
+		listed, listErr := r.store.ListRecordings(ctx, status)
+		if listErr != nil {
+			return 0, 0, 0, listErr
+		}
+		recordings = append(recordings, listed...)
 	}
 
 	for i := range recordings {
@@ -163,11 +169,15 @@ func (r *Recorder) resumeRecording(ctx context.Context, rec *Recording) error {
 
 func (r *Recorder) startRecording(ctx context.Context, rec *Recording) error {
 	r.mu.Lock()
-	if _, exists := r.active[rec.ID]; exists {
-		r.mu.Unlock()
+	_, exists := r.active[rec.ID]
+	closing := r.closing
+	r.mu.Unlock()
+	if exists {
 		return nil
 	}
-	r.mu.Unlock()
+	if closing {
+		return fmt.Errorf("%w: the server is stopping", ErrNotReady)
+	}
 
 	outPath := rec.Path
 	if outPath == "" {
@@ -207,11 +217,12 @@ func (r *Recorder) startRecording(ctx context.Context, rec *Recording) error {
 		<-sess.Done()
 		r.mu.Lock()
 		_, stopping := r.stopping[id]
+		closing := r.closing
 		r.mu.Unlock()
 		if stopping {
 			return // finishRecording lets go of it
 		}
-		if sess.Err() == nil || errors.Is(sess.Err(), ErrYielded) {
+		if closing || sess.Err() == nil || errors.Is(sess.Err(), ErrYielded) {
 			r.drop(id, sess)
 			return
 		}
@@ -232,6 +243,34 @@ func (r *Recorder) startRecording(ctx context.Context, rec *Recording) error {
 	slog.InfoContext(ctx, "livetv dvr recording started",
 		"recording_id", rec.ID, "path", outPath)
 	return nil
+}
+
+// Close ends every capture and leaves its recording as it is, for the next
+// start to resume. Process must not be running, and starts nothing afterwards.
+func (r *Recorder) Close(ctx context.Context) error {
+	r.mu.Lock()
+	r.closing = true
+	held := maps.Clone(r.active)
+	r.mu.Unlock()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		var ending sync.WaitGroup
+		for _, sess := range held {
+			ending.Add(1)
+			go func() {
+				defer ending.Done()
+				_ = sess.Close()
+			}()
+		}
+		ending.Wait()
+	}()
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // drop lets go of a capture, unless the recording has another by now.
