@@ -52,3 +52,18 @@ func derivedValue(ctx context.Context, g getter, items []item) {
 		}()
 	}
 }
+
+// The loops set variables that were declared before them.
+func declaredBefore(ctx context.Context, r *repo, ids []string) {
+	var id string
+	for _, id = range ids {
+		_, _ = r.get(ctx, id) // want "call getMany once"
+	}
+	i := 0
+	for ; i < len(ids); i++ {
+		_, _ = r.get(ctx, ids[i]) // want "call getMany once"
+	}
+	for i = 0; i < len(ids); i += 2 {
+		_, _ = r.get(ctx, ids[i]) // want "call getMany once"
+	}
+}

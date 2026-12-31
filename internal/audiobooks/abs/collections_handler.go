@@ -188,17 +188,8 @@ func (h *Handler) visibleCollections(r *http.Request, a ctxAuth, access catalog.
 		lib   AudiobookLibrary
 		items []CollectionItem
 	}
-	collectionIDs := make([]string, len(rows))
-	for i, c := range rows {
-		collectionIDs[i] = c.ID
-	}
-	itemsByCollection, err := h.deps.CollectionStore.ListItemsForCollections(ctx, collectionIDs)
-	if err != nil {
-		return nil, 0, err
-	}
 	candidates := make([]candidate, 0, len(rows))
-	allBookIDs := make([]string, 0)
-	seenBook := map[string]bool{}
+	collectionIDs := make([]string, 0, len(rows))
 	for _, c := range rows {
 		lib, ok := collectionLibrary(c.LibraryID, libs)
 		if library != nil {
@@ -210,14 +201,23 @@ func (h *Handler) visibleCollections(r *http.Request, a ctxAuth, access catalog.
 		if !ok {
 			continue
 		}
-		items := itemsByCollection[c.ID]
-		for _, it := range items {
+		candidates = append(candidates, candidate{c: c, lib: lib})
+		collectionIDs = append(collectionIDs, c.ID)
+	}
+	itemsByCollection, err := h.deps.CollectionStore.ListItemsForCollections(ctx, collectionIDs)
+	if err != nil {
+		return nil, 0, err
+	}
+	allBookIDs := make([]string, 0)
+	seenBook := map[string]bool{}
+	for i := range candidates {
+		candidates[i].items = itemsByCollection[candidates[i].c.ID]
+		for _, it := range candidates[i].items {
 			if !seenBook[it.LibraryItemID] {
 				seenBook[it.LibraryItemID] = true
 				allBookIDs = append(allBookIDs, it.LibraryItemID)
 			}
 		}
-		candidates = append(candidates, candidate{c: c, lib: lib, items: items})
 	}
 	var byID map[string]*models.MediaItem
 	if len(allBookIDs) > 0 {

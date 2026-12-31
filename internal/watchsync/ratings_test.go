@@ -2,6 +2,7 @@ package watchsync
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"sort"
 	"strings"
@@ -57,6 +58,24 @@ func TestSyncRatingsIgnoresAgreedRatingsOfAnotherAccount(t *testing.T) {
 	}
 	if len(h.provider.exported) != 1 || h.provider.exported[0].MediaItemID != ratingTestMovieA {
 		t.Fatalf("exported = %#v, want movie A sent to the new account", h.provider.exported)
+	}
+}
+
+// The provider already took these writes, so the run reports them.
+func TestSendRatingsCountsAcceptedWritesWhenTheLocalReadFails(t *testing.T) {
+	readErr := errors.New("read failed")
+	for _, removal := range []bool{false, true} {
+		h := newRatingHarness(t)
+		h.store.getManyErr = readErr
+		items := []*ratingItem{{identity: h.media[ratingTestMovieA], local: 8}, {identity: h.media[ratingTestMovieB], local: 6}}
+		sets, removals := items, []*ratingItem(nil)
+		if removal {
+			sets, removals = nil, items
+		}
+		sent, _, err := h.service.sendRatings(context.Background(), h.conn, ServerConfig{}, h.provider, sets, removals, 0)
+		if !errors.Is(err, readErr) || sent != 2 {
+			t.Errorf("removal=%v: sent = %d, err = %v, want 2 and the read error", removal, sent, err)
+		}
 	}
 }
 
@@ -189,6 +208,7 @@ type fakeRatingStore struct {
 	clock     time.Time
 	// afterWrite runs after each applied import write when set.
 	afterWrite func()
+	getManyErr error
 }
 
 func newFakeRatingStore() *fakeRatingStore {
@@ -224,6 +244,9 @@ func (s *fakeRatingStore) ListAll(_ context.Context, _ int, _ string) ([]catalog
 }
 
 func (s *fakeRatingStore) GetMany(_ context.Context, _ int, _ string, ids []string) (map[string]catalog.UserRating, error) {
+	if s.getManyErr != nil {
+		return nil, s.getManyErr
+	}
 	ratings := make(map[string]catalog.UserRating, len(ids))
 	for _, id := range ids {
 		if rating, ok := s.ratings[id]; ok {

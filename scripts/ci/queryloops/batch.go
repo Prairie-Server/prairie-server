@@ -125,7 +125,7 @@ func (w *walker) loopCalls(body *ast.BlockStmt) []loopCall {
 }
 
 // takesLoopValue reports whether an argument of call uses a variable that one of
-// the loops declares, other than a context.
+// the loops declares or steps, other than a context.
 func (w *walker) takesLoopValue(call *ast.CallExpr, loops []ast.Node) bool {
 	found := false
 	for _, arg := range call.Args {
@@ -142,7 +142,7 @@ func (w *walker) takesLoopValue(call *ast.CallExpr, loops []ast.Node) bool {
 				return true
 			}
 			for _, loop := range loops {
-				if v.Pos() >= loop.Pos() && v.Pos() < loop.End() {
+				if (v.Pos() >= loop.Pos() && v.Pos() < loop.End()) || w.steps(loop, v) {
 					found = true
 				}
 			}
@@ -150,4 +150,27 @@ func (w *walker) takesLoopValue(call *ast.CallExpr, loops []ast.Node) bool {
 		})
 	}
 	return found
+}
+
+// steps reports whether the header of loop sets v on each turn, for a variable
+// declared before the loop: `for _, v = range` or `for ; ; v++`.
+func (w *walker) steps(loop ast.Node, v *types.Var) bool {
+	var set []ast.Expr
+	switch s := loop.(type) {
+	case *ast.RangeStmt:
+		set = []ast.Expr{s.Key, s.Value}
+	case *ast.ForStmt:
+		switch post := s.Post.(type) {
+		case *ast.IncDecStmt:
+			set = []ast.Expr{post.X}
+		case *ast.AssignStmt:
+			set = post.Lhs
+		}
+	}
+	for _, expr := range set {
+		if id, ok := expr.(*ast.Ident); ok && w.pkg.TypesInfo.Uses[id] == v {
+			return true
+		}
+	}
+	return false
 }
