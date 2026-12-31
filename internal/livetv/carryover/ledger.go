@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/prairie-server/prairie-server/internal/database/pglock"
@@ -78,10 +77,7 @@ func (l PgLedger) SaveTuner(ctx context.Context, legacyID string, tuner CopiedTu
 		return err
 	}
 	tuner.Address = sealed
-	copied, err := json.Marshal(tuner)
-	if err != nil {
-		return err
-	}
+	copied, _ := json.Marshal(tuner) // plain strings and booleans cannot fail
 	_, err = l.Pool.Exec(ctx, `INSERT INTO livetv_carryover (kind, legacy_id, new_id, copied) VALUES ('tuner', $1, $2, $3)
 		ON CONFLICT (kind, legacy_id) DO UPDATE SET new_id = EXCLUDED.new_id, copied = EXCLUDED.copied, updated_at = now()`,
 		legacyID, tuner.SourceID, copied)
@@ -105,10 +101,7 @@ func (l PgLedger) Channels(ctx context.Context) (map[string]CopiedChannel, error
 func (l PgLedger) SaveChannels(ctx context.Context, channels map[string]CopiedChannel) error {
 	var ids, newIDs, copied []string
 	for id, channel := range channels {
-		encoded, err := json.Marshal(channel)
-		if err != nil {
-			return err
-		}
+		encoded, _ := json.Marshal(channel) // plain strings and booleans cannot fail
 		ids, newIDs, copied = append(ids, id), append(newIDs, channel.ChannelID), append(copied, string(encoded))
 	}
 	_, err := l.Pool.Exec(ctx, `INSERT INTO livetv_carryover (kind, legacy_id, new_id, copied)
@@ -123,10 +116,18 @@ func (l PgLedger) each(ctx context.Context, query string, row func(id, newID str
 	if err != nil {
 		return fmt.Errorf("read what was carried over: %w", err)
 	}
-	var (
-		id, newID string
-		copied    []byte
-	)
-	_, err = pgx.ForEachRow(rows, []any{&id, &newID, &copied}, func() error { return row(id, newID, copied) })
-	return err
+	defer rows.Close()
+	for rows.Next() {
+		var (
+			id, newID string
+			copied    []byte
+		)
+		if err := rows.Scan(&id, &newID, &copied); err != nil {
+			return err
+		}
+		if err := row(id, newID, copied); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
 }
