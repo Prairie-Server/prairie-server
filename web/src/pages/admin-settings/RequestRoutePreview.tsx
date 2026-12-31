@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Film, Tv } from "lucide-react";
 
 import type { RequestIntegration } from "@/api/types";
 import type {
@@ -338,6 +338,7 @@ export function RequestRoutePreview({ scope }: { scope: RoutingScope }) {
                     setPicked(result);
                   }}
                 >
+                  {mediaType === "movie" ? <Film /> : <Tv />}
                   {result.title}
                   {result.year ? (
                     <span className="text-muted-foreground">

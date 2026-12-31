@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { LocalErrorBoundary } from "@/components/LocalErrorBoundary";
 import { lazyWithExtraMessages, useAdminMessages, useT } from "@/i18n";
 import type { ItemMetadataDialogProps } from "./ItemMetadataDialog";
+import { RefreshCw } from "lucide-react";
 
 const ItemMetadataDialog = lazyWithExtraMessages(() => import("./ItemMetadataDialog"));
 
@@ -46,6 +47,7 @@ function LoadFailed({ onClose }: { onClose: () => void }) {
       }}
       title={t("web.shell.errorBoundary.title")}
       description={t("web.shell.errorBoundary.description")}
+      icon={RefreshCw}
       confirmLabel={t("web.shell.errorBoundary.refresh")}
       cancelLabel={t("web.ui.close")}
       onConfirm={() => window.location.reload()}

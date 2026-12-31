@@ -1,19 +1,19 @@
-/* Prairie's website and docs use the mark's three colors for the header rule.
+/* The Prairie icon's colors: sky, teal hills and the amber horizon.
    Keep the controls on the app's theme, including custom server accents. */
 .wr-invite,
 .wr-story {
-  --wr-blue: #0034fb;
-  --wr-red: #f50b4f;
-  --wr-orange: #fa7604;
+  --wr-teal: #0b6e6a;
+  --wr-clay: #b85c26;
+  --wr-amber: #ffa420;
   --wr-night: #05070d;
   --wr-navy: #101820;
-  --wr-blue-text: #7ba4ff;
+  --wr-sky: #9fc6e3;
   --wr-stripe: linear-gradient(
     90deg,
     transparent,
-    var(--wr-blue) 25%,
-    var(--wr-red) 55%,
-    var(--wr-orange) 80%,
+    var(--wr-teal) 25%,
+    var(--wr-clay) 55%,
+    var(--wr-amber) 80%,
     transparent
   );
   --wr-line: color-mix(in srgb, var(--foreground) 16%, transparent);

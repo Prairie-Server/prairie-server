@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Shield } from "lucide-react";
+import { Shield, X, EyeOff } from "lucide-react";
 
 import type { PluginCatalogSettings } from "@/api/types";
 import {
@@ -79,11 +79,16 @@ export function CommunityCatalogControl({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={disableCommunityCatalog}
               disabled={updateSettings.isPending}
             >
+              <EyeOff />
+
               {t("web.admin.plugins.communityCatalog.hideConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>

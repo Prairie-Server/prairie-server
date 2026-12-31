@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { UserLibrary } from "@/api/types";
+import { LoadingMark } from "@/components/LoadingMark";
 import { PageHeader } from "@/components/page/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { LanguageSelect } from "@/components/settings/LanguageSelect";
@@ -362,7 +363,7 @@ function LibraryCard({
             <span dir="auto" className="truncate text-sm font-medium">
               {library.name}
             </span>
-            <Badge variant="outline" className="shrink-0 capitalize">
+            <Badge variant="outline" className="shrink-0">
               {libraryTypeLabel(library.type)}
             </Badge>
             {hasOverride && (
@@ -632,7 +633,7 @@ export default function LibrarySettings() {
   );
 
   if (librariesLoading || libraryPrefsLoading || profileLoading || playbackPrefsLoading) {
-    return <div className="text-muted-foreground pt-4">{t("web.settings.library.loading")}</div>;
+    return <LoadingMark label={t("web.settings.library.loading")} />;
   }
 
   if (!libraries || libraries.length === 0) {
@@ -745,9 +746,7 @@ export default function LibrarySettings() {
             <div className="surface-panel flex items-center gap-3 rounded-[1.5rem] px-4 py-4 shadow-lg">
               <GripVertical className="text-muted-foreground h-4 w-4" />
               <span className="text-sm font-medium">{activeLibrary.name}</span>
-              <Badge variant="outline" className="capitalize">
-                {libraryTypeLabel(activeLibrary.type)}
-              </Badge>
+              <Badge variant="outline">{libraryTypeLabel(activeLibrary.type)}</Badge>
             </div>
           ) : null}
         </DragOverlay>

@@ -32,6 +32,7 @@ import { MARKER_SHARING_DISCLOSURE_KEY } from "@/lib/markers";
 import { providerMonogram } from "@/lib/monogram";
 import { pluginPagePath } from "@/lib/pluginPresentation";
 import { useT, type Translate } from "@/i18n";
+import { Loader2, Save, Plug, X, Wrench, Settings2 } from "lucide-react";
 
 const INTEGER_INPUT_PATTERN = /^[+-]?\d+$/;
 const CONFIDENCE_PERCENT_FORMAT = new Intl.NumberFormat("en-US", {
@@ -317,6 +318,7 @@ function MarkerProviderTile({
       busy={updateProvider.isPending || validateProvider.isPending}
       expanded={expanded}
       primaryAction={{
+        icon: test && !test.ok ? Wrench : Settings2,
         label:
           test && !test.ok
             ? t("web.admin.settings.markers.provider.fix")
@@ -489,6 +491,8 @@ function MarkerProviderTile({
           onClick={save}
           disabled={!dirty || !priorityValid || !confidenceValid || updateProvider.isPending}
         >
+          {updateProvider.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
           {updateProvider.isPending
             ? t("web.admin.settings.markers.provider.saving")
             : t("common.save")}
@@ -506,12 +510,16 @@ function MarkerProviderTile({
             onClick={validate}
             disabled={validateProvider.isPending}
           >
+            {validateProvider.isPending ? <Loader2 className="animate-spin" /> : <Plug />}
+
             {validateProvider.isPending
               ? t("web.admin.settings.markers.provider.testing")
               : t("web.admin.settings.markers.provider.testConnection")}
           </Button>
         )}
         <Button type="button" size="sm" variant="outline" onClick={onCollapse}>
+          <X />
+
           {t("web.admin.settings.markers.provider.close")}
         </Button>
       </ProviderPanelActions>

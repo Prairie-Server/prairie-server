@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight, Lock } from "lucide-react";
+import { ArrowUpRight, Lock, Trash2 } from "lucide-react";
 
 import type {
   AccessGroup,
@@ -421,6 +421,8 @@ export function LibraryAccessCard({
                         }))
                       }
                     >
+                      <Trash2 />
+
                       {t("web.admin.users.detail.access.library.removeFromAccount")}
                     </Button>
                   ) : null}

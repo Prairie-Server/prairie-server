@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { CircleAlert, CircleOff, RotateCcw, Search } from "lucide-react";
+import { CircleAlert, CircleOff, RotateCcw, Search, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { adminTvScope, captureAdminTvAuthority, isTvEditConflict } from "@/api/v2/adminTv";
@@ -358,6 +358,8 @@ function PickerBody({
                   disabled={found.isFetchingNextPage}
                   onClick={() => void found.fetchNextPage()}
                 >
+                  <ChevronDown />
+
                   {t("web.admin.tv.live.mapping.more")}
                 </Button>
               ) : null}

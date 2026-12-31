@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, GripVertical, X } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, X, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { AdminTvChannel } from "@/api/v2/adminTv";
@@ -259,6 +259,8 @@ export function CollectionChannelList({
               void read.refetch();
             }}
           >
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

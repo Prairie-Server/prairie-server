@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Plus, Radar, RefreshCw, Trash2, X } from "lucide-react";
+import { Plus, Radar, RefreshCw, Trash2, X, Check, Pencil } from "lucide-react";
 import type { LiveTVDiscoveredTuner } from "@/api/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,13 @@ import type { LiveTVLineup } from "@/api/types";
 import { useT } from "@/i18n";
 import { LiveTVTranscodingTab } from "@/pages/livetv/LiveTVTranscodingTab";
 import { TunerFirmwareButton } from "@/pages/livetv/TunerFirmware";
+import { humanizeCode } from "@/lib/humanize";
+import {
+  guideSourceStatusLabel,
+  guideSourceTypeLabel,
+  recordingStatusLabel,
+  tunerStatusLabel,
+} from "@/lib/liveTVLabels";
 
 const LIVETV_TABS = ["tuners", "channels", "guide", "recordings", "transcoding"] as const;
 type LiveTVTab = (typeof LIVETV_TABS)[number];
@@ -41,7 +48,7 @@ function normalizeTab(value: string | null): LiveTVTab {
 function kindLabel(kind: string): string {
   if (kind === "dispatcharr") return "Dispatcharr";
   if (kind === "hdhomerun") return "HDHomeRun";
-  return kind || "Tuner";
+  return kind ? humanizeCode(kind) : "Tuner";
 }
 
 function TunersTab() {
@@ -219,7 +226,7 @@ function TunersTab() {
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{tuner.model || tuner.device_id}</span>
-                  <Badge variant="secondary">{tuner.status}</Badge>
+                  <Badge variant="secondary">{tunerStatusLabel(t, tuner.status)}</Badge>
                   <Badge variant="outline">{tuner.channel_count} channels</Badge>
                   {tuner.firmware_update ? (
                     <Badge>
@@ -378,6 +385,7 @@ function ChannelsTab() {
                         size="sm"
                         onClick={() => setEditingStation(null)}
                       >
+                        <Check />
                         Done
                       </Button>
                     </div>
@@ -389,6 +397,8 @@ function ChannelsTab() {
                       className="text-muted-foreground h-auto px-0"
                       onClick={() => setEditingStation(channel.id)}
                     >
+                      <Pencil />
+
                       {mapped ? "Override mapping" : "Set mapping manually"}
                     </Button>
                   )}
@@ -422,6 +432,7 @@ function ChannelsTab() {
 }
 
 function GuideTab() {
+  const t = useT();
   const sources = useLiveTVGuideSources();
   const createSource = useCreateLiveTVGuideSource();
   const updateSource = useUpdateLiveTVGuideSource();
@@ -770,10 +781,12 @@ function GuideTab() {
             <li key={source.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{source.display_name || source.type}</span>
-                  <Badge variant="secondary">{source.type}</Badge>
+                  <span className="font-medium">
+                    {source.display_name || guideSourceTypeLabel(t, source.type)}
+                  </span>
+                  <Badge variant="secondary">{guideSourceTypeLabel(t, source.type)}</Badge>
                   <Badge variant="outline">priority {source.priority}</Badge>
-                  <Badge variant="outline">{source.status}</Badge>
+                  <Badge variant="outline">{guideSourceStatusLabel(t, source.status)}</Badge>
                 </div>
                 <p className="text-muted-foreground truncate text-xs">
                   {source.config?.lineup || "No lineup"}
@@ -834,6 +847,7 @@ function GuideTab() {
 }
 
 function RecordingsTab() {
+  const t = useT();
   const recordings = useLiveTVRecordings();
   const cancelRecording = useCancelLiveTVRecording();
 
@@ -851,7 +865,7 @@ function RecordingsTab() {
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{rec.title || "Untitled"}</span>
-              <Badge variant="secondary">{rec.status}</Badge>
+              <Badge variant="secondary">{recordingStatusLabel(t, rec.status)}</Badge>
             </div>
             <p className="text-muted-foreground text-xs">
               {rec.start && rec.stop

@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from "react";
-import { Check, ChevronDown, Disc3, Layers3 } from "lucide-react";
+import { Check, ChevronDown, Disc3, Layers3, Sparkles } from "lucide-react";
 
 import type { FileVersion, PlaybackVariant } from "@/api/types";
 import { Badge } from "@/components/ui/badge";
@@ -130,6 +130,8 @@ function VersionDropdown({
               }}
               className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm ${!versionPicked ? "bg-accent text-accent-foreground" : "hover:bg-accent/50"}`}
             >
+              <Sparkles className="me-1.5 size-[1.15em] shrink-0" />
+
               {t("web.player.quality.auto")}
               {!versionPicked && <Check className="text-primary size-4 shrink-0" />}
             </button>

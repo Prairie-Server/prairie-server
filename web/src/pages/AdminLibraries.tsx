@@ -1,3 +1,4 @@
+import { LoadingMark } from "@/components/LoadingMark";
 import { JobPageControls } from "@/components/admin/JobPageControls";
 import { Fragment, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { useSortableAccessibility } from "@/hooks/useSortableAccessibility";
@@ -57,7 +58,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Navigate, useLocation, useSearchParams } from "react-router";
-import { FolderOpen, GripVertical, Plus, RefreshCw, ScanLine, Square } from "lucide-react";
+import { FolderOpen, GripVertical, Plus, RefreshCw, ScanLine, Square, Pencil } from "lucide-react";
 import { legacyLibrariesAutoscanTarget } from "@/pages/autoscanSearchParams";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { cn } from "@/lib/utils";
@@ -272,7 +273,7 @@ function LibrariesPage() {
       });
   }, [activeScansByLibraryId, libraries, t]);
 
-  if (isLoading) return <div className="pb-8">{t("web.admin.libraries.page.loading")}</div>;
+  if (isLoading) return <LoadingMark label={t("web.admin.libraries.page.loading")} />;
 
   const rows = orderedLibraries.map(rowFor);
   const activeRefreshEntries: LibraryRefreshEntry[] = rows
@@ -691,6 +692,8 @@ function LibraryTable({
                             aria-label={t("web.admin.libraries.list.edit", { name: lib.name })}
                             onClick={row.edit}
                           >
+                            <Pencil />
+
                             {t("web.admin.libraries.list.editAction")}
                           </Button>
                           <LibraryActionMenu row={row} />

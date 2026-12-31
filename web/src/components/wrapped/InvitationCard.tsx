@@ -44,6 +44,8 @@ export function InvitationCard({
             <span>{watch}</span>
           </button>
           <button type="button" onClick={onLater}>
+            <X className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.wrapped.inviteLater")}
           </button>
         </div>

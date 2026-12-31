@@ -1,5 +1,5 @@
 import { useIsMutating } from "@tanstack/react-query";
-import { Info, Loader2 } from "lucide-react";
+import { Info, Loader2, Pencil } from "lucide-react";
 import { episodeOrderSaveKey, useEpisodeOrder } from "@/hooks/queries/episodeOrder";
 import { useT } from "@/i18n";
 import { episodeOrderSummary } from "@/lib/seriesOrdering";
@@ -39,6 +39,8 @@ export default function EpisodeOrderSummary({
           disabled={disabled}
           className="text-primary -my-1 rounded px-1 py-1 font-medium enabled:hover:underline disabled:opacity-50"
         >
+          <Pencil className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("web.item.episodeOrder.change")}
         </button>
       )}

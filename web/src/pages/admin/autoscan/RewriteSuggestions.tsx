@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronRight, RefreshCw, Plus, X } from "lucide-react";
 
 import { isCapturedProfileAuthorityActive } from "@/api/client";
 import type { AutoscanPathRewrite, AutoscanRewriteSuggestions } from "@/api/types";
@@ -179,9 +179,13 @@ export function RewriteSuggestions({
 
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" disabled={selected.size === 0} onClick={applySelected}>
+              <Plus />
+
               {t("web.admin.autoscan.rewrites.addSelected")}
             </Button>
             <Button type="button" variant="outline" size="sm" onClick={() => setPreview(null)}>
+              <X />
+
               {t("web.admin.autoscan.rewrites.dismiss")}
             </Button>
           </div>

@@ -21,6 +21,11 @@ import {
   Unplug,
   Webhook as WebhookIcon,
   X,
+  Check,
+  Link2,
+  BellOff,
+  Bell,
+  Save,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page/PageHeader";
@@ -99,6 +104,7 @@ import {
   enableWebPush,
   webPushSupport,
 } from "@/lib/webPush";
+import { webhookTypeLabel } from "@/lib/webhookTypeLabel";
 
 /** Example URL in the create dialog's URL field; a URL, so not translated. */
 const DISCORD_WEBHOOK_URL_EXAMPLE = "https://discord.com/api/webhooks/…";
@@ -322,7 +328,11 @@ function EmailDestinationRow({ prefs }: { prefs: NotificationEmailPreferences })
             className="max-w-xs"
           />
           <Button type="submit" size="sm" disabled={requestAddress.isPending || !address.trim()}>
-            {requestAddress.isPending && <Loader2 className="me-1 h-3 w-3 animate-spin" />}
+            {requestAddress.isPending ? (
+              <Loader2 className="me-1 h-3 w-3 animate-spin" />
+            ) : (
+              <Check />
+            )}
             {t("web.settings.notifications.email.requestVerification")}
           </Button>
         </form>
@@ -501,7 +511,11 @@ function DiscordSection() {
             </div>
           </div>
           <Button size="sm" disabled={!canManage || linkInit.isPending} onClick={startLink}>
-            {linkInit.isPending && <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" />}
+            {linkInit.isPending ? (
+              <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Link2 />
+            )}
             {t("web.settings.notifications.discord.linkButton")}
           </Button>
         </div>
@@ -745,7 +759,7 @@ function WebPushSection() {
             disabled={busy}
             onClick={() => void (subscribedHere ? disable() : enable())}
           >
-            {busy && <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" />}
+            {busy ? <Loader2 className="animate-spin" /> : subscribedHere ? <BellOff /> : <Bell />}
             {subscribedHere
               ? t("web.settings.notifications.push.disable")
               : t("web.settings.notifications.push.enable")}
@@ -955,7 +969,7 @@ function WebhookFormDialog({
             {t("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={pending || !name.trim()}>
-            {pending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+            {pending ? <Loader2 className="animate-spin" /> : editing ? <Save /> : <Plus />}
             {editing ? t("common.save") : t("web.settings.notifications.webhooks.create")}
           </Button>
         </DialogFooter>
@@ -1015,7 +1029,7 @@ function WebhookCard({
     <div className="border-border/60 space-y-2 rounded-xl border p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">{webhook.name}</span>
-        <Badge variant="secondary">{webhook.type}</Badge>
+        <Badge variant="secondary">{webhookTypeLabel(t, webhook.type)}</Badge>
         <span className="text-muted-foreground text-xs">{webhook.url_host}</span>
         <div className="ms-auto flex items-center gap-1.5">
           <span className="text-muted-foreground text-xs">

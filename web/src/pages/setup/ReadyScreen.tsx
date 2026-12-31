@@ -9,6 +9,11 @@ import {
   History,
   UserPlus,
   type LucideIcon,
+  ScanSearch,
+  Copy,
+  Plus,
+  Play,
+  House,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -143,9 +148,15 @@ function Ready({ settings }: { settings: Record<string, string> }) {
         <SetupHeading title={t("web.setup.done.title")} lede={lede ? t(lede) : undefined} />
         <Button asChild size="lg" className="setup-start">
           {noLibraries ? (
-            <Link to="/admin/libraries">{t("web.setup.ready.addLibrary")}</Link>
+            <Link to="/admin/libraries">
+              <Plus />
+              {t("web.setup.ready.addLibrary")}
+            </Link>
           ) : (
-            <Link to="/">{t(hasTitles ? "web.setup.ready.watch" : "web.setup.ready.goHome")}</Link>
+            <Link to="/">
+              {hasTitles ? <Play /> : <House />}
+              {t(hasTitles ? "web.setup.ready.watch" : "web.setup.ready.goHome")}
+            </Link>
           )}
         </Button>
       </div>
@@ -220,6 +231,8 @@ function LibraryScan({ library, scans }: { library: Library; scans: ScanRun[] })
           disabled={scan.isPending}
           onClick={() => scan.mutate(library.id)}
         >
+          <ScanSearch />
+
           {t("web.setup.ready.scanNow")}
         </Button>
       ) : null}
@@ -291,6 +304,8 @@ function Address({ address, label }: { address: string; label?: string }) {
             )
           }
         >
+          <Copy />
+
           {t("web.setup.ready.copyAddress")}
         </Button>
       </div>

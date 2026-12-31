@@ -303,6 +303,8 @@ function CalendarEmpty({
             className="text-primary text-sm"
             onClick={() => onSelectPreset(link.value)}
           >
+            <CalendarDays />
+
             {t(link.label)}
           </Button>
         ))}

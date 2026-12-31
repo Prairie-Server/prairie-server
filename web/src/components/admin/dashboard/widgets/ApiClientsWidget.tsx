@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, LogOut } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SignsBackInNote } from "@/components/appKeys/SignsBackInNote";
@@ -223,6 +223,8 @@ function ApiClientDetail({ client, hours }: { client: AdminApiClient; hours: num
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {client.session_active ? (
           <Button size="sm" variant="outline" onClick={() => setConfirming(true)}>
+            <LogOut />
+
             {t("web.admin.dashboard.widgets.apiClients.signOut")}
           </Button>
         ) : (

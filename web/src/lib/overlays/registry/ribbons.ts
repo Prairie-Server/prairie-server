@@ -1,5 +1,6 @@
 import { t } from "@/i18n";
 import type { OverlayData, OverlayDef } from "../types";
+import { showStatusKey, showStatusLabel } from "@/lib/showStatus";
 
 // "Ribbon" overlays — status badges that sit in the visual register of corner
 // ribbons. Only entries backed by a real API field belong in this registry;
@@ -15,48 +16,6 @@ function availabilityState(d: OverlayData): "complete" | "partial" | null {
   const total = d.availability_total;
   if (have == null || total == null || total <= 0) return null;
   return have >= total ? "complete" : "partial";
-}
-
-type ShowStatusKey = "Returning" | "Ended" | "Cancelled" | "Upcoming";
-
-/**
- * The status as the English badge key a viewer's per-value image matches (see
- * `getValueKey`), or the API's own value when it is not one we know.
- */
-function showStatusKey(value: string | undefined): string | null {
-  if (!value) return null;
-  switch (value.toLowerCase()) {
-    case "returning":
-    case "returning series":
-    case "continuing":
-    case "in_production":
-    case "in production":
-      return "Returning";
-    case "ended":
-      return "Ended";
-    case "cancelled":
-    case "canceled":
-      return "Cancelled";
-    case "upcoming":
-    case "planned":
-      return "Upcoming";
-    default:
-      return value;
-  }
-}
-
-const SHOW_STATUS_LABELS: Record<ShowStatusKey, () => string> = {
-  Returning: () => t("web.settings.overlays.badge.showStatus.value.returning"),
-  Ended: () => t("web.settings.overlays.badge.showStatus.value.ended"),
-  Cancelled: () => t("web.settings.overlays.badge.showStatus.value.cancelled"),
-  Upcoming: () => t("web.settings.overlays.badge.showStatus.value.upcoming"),
-};
-
-/** The badge text: the known statuses in the interface language, any other value as the API sent it. */
-function formatShowStatus(value: string | undefined): string | null {
-  const key = showStatusKey(value);
-  if (key === null) return null;
-  return Object.hasOwn(SHOW_STATUS_LABELS, key) ? SHOW_STATUS_LABELS[key as ShowStatusKey]() : key;
 }
 
 export const RIBBON_OVERLAYS: readonly OverlayDef[] = [
@@ -76,7 +35,7 @@ export const RIBBON_OVERLAYS: readonly OverlayDef[] = [
     get availabilityNote() {
       return t("web.settings.overlays.badge.showStatus.availabilityNote");
     },
-    getValue: (d) => formatShowStatus(d.show_status),
+    getValue: (d) => showStatusLabel(d.show_status),
     getValueKey: (d) => showStatusKey(d.show_status),
     valueKeySuggestions: ["Returning", "Ended", "Cancelled", "Upcoming"],
   },

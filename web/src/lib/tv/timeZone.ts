@@ -1,4 +1,5 @@
 import { cachedFormat, preferredDateLocale } from "@/lib/datetime";
+import { codeWords } from "@/lib/humanize";
 
 /** Every zone this browser can name, for the viewer to pick from. */
 export function timeZoneChoices(): string[] {
@@ -64,7 +65,7 @@ const ABBREVIATION_LOCALES = ["en-US", "en-GB", "en-AU", "en-IN"];
 
 /** The city part of a zone id, for telling apart zones that share a name. */
 export function timeZoneCity(zone: string): string {
-  return (zone.split("/").at(-1) ?? zone).replaceAll("_", " ");
+  return codeWords(zone.split("/").at(-1) ?? zone);
 }
 
 /** A zone in the picker: the city that identifies it, then its name. */

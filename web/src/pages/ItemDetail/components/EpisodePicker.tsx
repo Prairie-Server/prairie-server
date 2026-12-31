@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Search, ListVideo } from "lucide-react";
 import type { EpisodeListItem } from "@/api/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -161,6 +161,7 @@ export default function EpisodePicker({
                 onTarget();
               }}
             >
+              <ListVideo />
               {t("web.home.rows.kinds.nextUp")} {targetLabel}
             </Button>
           )}
@@ -171,6 +172,7 @@ export default function EpisodePicker({
               className="h-auto max-w-full flex-wrap whitespace-normal"
               onClick={() => select(latest, latest.content_id)}
             >
+              <ListVideo />
               {t("web.notifications.series.sortLatestEpisode")} {name(latest)}
             </Button>
           )}
@@ -206,6 +208,8 @@ export default function EpisodePicker({
             ))}
             {matches.length > limit && (
               <Button variant="ghost" className="w-full" onClick={() => setLimit(limit + 20)}>
+                <ChevronDown />
+
                 {t("web.common.ui.loadMore.button")}
               </Button>
             )}

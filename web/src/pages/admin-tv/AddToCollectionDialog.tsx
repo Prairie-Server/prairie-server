@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { Plus } from "lucide-react";
+import { Plus, RefreshCw, ArrowLeft, X, Loader2 } from "lucide-react";
 
 import {
   captureAdminTvAuthority,
@@ -140,6 +140,8 @@ export function AddToCollectionDialog({
                 size="sm"
                 onClick={() => void collections.refetch()}
               >
+                <RefreshCw />
+
                 {t("common.retry")}
               </Button>
             </div>
@@ -187,6 +189,8 @@ export function AddToCollectionDialog({
                   setWantsNew(!creating);
                 }}
               >
+                {creating ? <ArrowLeft /> : <Plus />}
+
                 {creating ? (
                   t("common.back")
                 ) : (
@@ -198,9 +202,13 @@ export function AddToCollectionDialog({
               </Button>
             )}
             <Button type="button" variant="outline" disabled={adding.pending} onClick={onClose}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={adding.pending || (!creating && !collectionId)}>
+              {adding.pending ? <Loader2 className="animate-spin" /> : <Plus />}
+
               {adding.pending
                 ? t("web.ui.saving")
                 : creating

@@ -2,7 +2,7 @@ import { DiskBuffer, type DiskBufferContents } from "../diskBuffer";
 import { diskBufferLimitBytes } from "../diskBuffer/settings";
 import { PartyActivityCard } from "@/components/watchtogether/PartyActivityCard";
 import { canSeekInParty } from "@/lib/watchTogether";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, X, RefreshCw, LogOut, ArrowLeft } from "lucide-react";
 import { indexOfEpisodeRow } from "@/lib/episodeRange";
 import { airDateWithTitle, episodeAirDateLabel, episodeOwnTitle } from "@/lib/episodeCardLabels";
 import "@/styles/player-hud.css";
@@ -6525,9 +6525,13 @@ export function VideoPlayer({
             <p className="mt-2 text-sm text-[var(--hud-ash)]">{watchTogether.replacementReason}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               <button type="button" onClick={watchTogether.rejoinRoom} className="hud-primary-btn">
+                <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {t("web.player.room.rejoin")}
               </button>
               <button type="button" onClick={() => void handleExit()} className="hud-secondary-btn">
+                <LogOut className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {t("web.player.room.leave")}
               </button>
             </div>
@@ -6641,6 +6645,8 @@ export function VideoPlayer({
                   type="button"
                   className="hud-primary-btn"
                 >
+                  <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                   {t("common.tryAgain")}
                 </button>
               )}
@@ -6652,6 +6658,8 @@ export function VideoPlayer({
                 type="button"
                 className="hud-secondary-btn"
               >
+                <ArrowLeft className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {t("player.goBack")}
               </button>
             </div>
@@ -6675,6 +6683,8 @@ export function VideoPlayer({
               type="button"
               className="hud-secondary-btn"
             >
+              <ArrowLeft className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
               {t("player.goBack")}
             </button>
           </div>

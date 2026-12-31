@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { joinList } from "@/lib/appLocale";
 import type { MouseEvent } from "react";
-import { Film, RefreshCw, Tv } from "lucide-react";
+import { Film, RefreshCw, Tv, ChevronsLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCanRequest } from "@/hooks/useCanRequest";
 import { useRequestSearch } from "@/hooks/queries/useRequests";
@@ -374,6 +374,8 @@ function GridVariant({
             {t("common.retry")}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => changePage(1)}>
+            <ChevronsLeft />
+
             {t("web.requests.toAdd.firstPage")}
           </Button>
         </div>

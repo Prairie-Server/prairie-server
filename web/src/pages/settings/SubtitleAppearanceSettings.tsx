@@ -40,6 +40,7 @@ import { toast } from "sonner";
 
 import { ResetButton } from "./ResetButton";
 import { SubtitleOffsetControl } from "./SubtitleOffsetControl";
+import { Save, Undo2 } from "lucide-react";
 
 /* Languages, subtitle behavior and subtitle appearance are profile preferences. */
 
@@ -342,6 +343,8 @@ function ProfileSubtitleAppearanceSettings() {
         )}
         <div className="flex flex-wrap gap-2">
           <Button onClick={handleSave} disabled={!hasUnsavedChanges || saving}>
+            <Save />
+
             {brightnessSetting.isSupported
               ? t("common.save")
               : t("web.settings.subtitleAppearance.preview.save")}
@@ -351,6 +354,8 @@ function ProfileSubtitleAppearanceSettings() {
             onClick={discardLocalChanges}
             disabled={!hasUnsavedChanges || saving}
           >
+            <Undo2 />
+
             {t("web.settings.subtitleAppearance.preview.discard")}
           </Button>
         </div>

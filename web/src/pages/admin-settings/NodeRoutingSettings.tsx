@@ -262,6 +262,7 @@ export function NodeRoutingSettings() {
           <div className="flex flex-wrap justify-end gap-2">
             {Object.entries(ROUTING_PRESETS).map(([id, preset]) => (
               <Button
+                aria-pressed={activeRoutingPreset === preset}
                 key={id}
                 type="button"
                 size="sm"

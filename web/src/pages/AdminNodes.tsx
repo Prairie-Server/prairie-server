@@ -23,6 +23,7 @@ import {
   useSetNodeDrain,
   useToggleNode,
 } from "@/hooks/queries/admin/nodes";
+import { LoadingMark } from "@/components/LoadingMark";
 import { PageHeader } from "@/components/page/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +60,12 @@ import {
   FolderX,
   KeyRound,
   type LucideIcon,
+  ChevronDown,
+  RotateCcw,
+  Loader2,
+  Save,
+  Check,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { LoadMeter } from "@/components/admin/LoadMeter";
@@ -562,6 +569,8 @@ function NodeKeyLine({ node, onKey }: { node: StreamNode; onKey?: (node: StreamN
           }
           onClick={() => onKey(node)}
         >
+          {issued ? <RefreshCw /> : <KeyRound />}
+
           {issued ? t("web.admin.nodes.key.rotate") : t("web.admin.nodes.key.issue")}
         </Button>
       )}
@@ -969,6 +978,8 @@ function NodeSection({
           </p>
           {activeGroup !== null ? (
             <Button variant="outline" size="sm" onClick={onClearGroup}>
+              <ChevronDown />
+
               {t("web.admin.nodes.section.showAllGroups")}
             </Button>
           ) : (
@@ -1068,6 +1079,8 @@ function NodeDevicePicker({
         </p>
         {selectedCount > 0 && !disabled && (
           <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={onInherit}>
+            <RotateCcw />
+
             {t("web.admin.nodes.devicePicker.useClusterDefault")}
           </Button>
         )}
@@ -1507,6 +1520,8 @@ function NodeForm({
         )}
 
         <Button type="submit" className="w-full" disabled={isPending || pathMappingsIncomplete}>
+          {isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
           {isPending ? t("web.admin.nodes.form.saving") : t("common.save")}
         </Button>
       </fieldset>
@@ -1649,7 +1664,10 @@ function NodeKeyDialog({ target, onClose }: { target: NodeKeyTarget; onClose: ()
           </p>
         )}
         <DialogFooter>
-          <Button onClick={onClose}>{t("web.admin.nodes.key.saved")}</Button>
+          <Button onClick={onClose}>
+            <Check />
+            {t("web.admin.nodes.key.saved")}
+          </Button>
         </DialogFooter>
       </>
     );
@@ -1666,6 +1684,8 @@ function NodeKeyDialog({ target, onClose }: { target: NodeKeyTarget; onClose: ()
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
+            <X />
+
             {t("web.admin.nodes.key.close")}
           </Button>
         </DialogFooter>
@@ -1693,6 +1713,8 @@ function NodeKeyDialog({ target, onClose }: { target: NodeKeyTarget; onClose: ()
         )}
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={onClose}>
+            <X />
+
             {target.rotate ? t("common.cancel") : t("web.admin.nodes.key.later")}
           </Button>
           <Button
@@ -1700,6 +1722,8 @@ function NodeKeyDialog({ target, onClose }: { target: NodeKeyTarget; onClose: ()
             disabled={busy}
             onClick={() => issue.mutate(target.node, setNodeKey)}
           >
+            {target.rotate ? <RefreshCw /> : <KeyRound />}
+
             {target.rotate ? t("web.admin.nodes.key.rotate") : t("web.admin.nodes.key.issue")}
           </Button>
         </DialogFooter>
@@ -1871,7 +1895,7 @@ export default function AdminNodes() {
     }
   }
 
-  if (isLoading) return <div className="pb-8">{t("web.admin.nodes.page.loading")}</div>;
+  if (isLoading) return <LoadingMark label={t("web.admin.nodes.page.loading")} />;
 
   return (
     <div className="space-y-8 pb-4 sm:pb-6">

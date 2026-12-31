@@ -1,4 +1,4 @@
-import { Copy, Link2, Mail, MailX } from "lucide-react";
+import { Copy, Link2, Mail, MailX, Check } from "lucide-react";
 
 import type { AdminInvitation as Invitation } from "@/api/v2/invitations";
 import { PathText } from "@/components/PathText";
@@ -52,6 +52,8 @@ export function ClaimLinkBox({
           <Copy className="me-1.5 h-4 w-4" /> {t("web.admin.settings.invitations.claimLink.copy")}
         </Button>
         <Button className={TOUCH_FIELD_CLASS} onClick={onDone}>
+          <Check />
+
           {t("common.done")}
         </Button>
       </div>

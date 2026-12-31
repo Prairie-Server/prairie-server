@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { ChevronRight, Info, MoreHorizontal } from "lucide-react";
+import { ChevronRight, Info, MoreHorizontal, UserCheck, Eye, KeyRound } from "lucide-react";
 
 import type { AdminUser } from "@/api/types";
 import { Badge } from "@/components/ui/badge";
@@ -233,6 +233,8 @@ export function UserDetailHeader({
                 </span>
                 {manageable && available ? (
                   <Button type="button" variant="outline" size="sm" onClick={onEnable}>
+                    <UserCheck />
+
                     {t("web.admin.users.detail.header.enableAccount")}
                   </Button>
                 ) : null}
@@ -253,6 +255,8 @@ export function UserDetailHeader({
               disabled={!available || viewAsDisabled}
               aria-description={viewAsReason}
             >
+              <Eye />
+
               {t("web.admin.users.detail.header.viewAs")}
             </Button>
           </span>
@@ -269,6 +273,8 @@ export function UserDetailHeader({
                 onClick={onResetPassword}
                 disabled={!available}
               >
+                <KeyRound />
+
                 {t("web.admin.users.detail.header.resetPassword")}
               </Button>
             </span>
@@ -283,6 +289,8 @@ export function UserDetailHeader({
                 onClick={onSetPassword}
                 disabled={!available || !user.enabled}
               >
+                <KeyRound />
+
                 {t("web.admin.users.detail.header.setPassword")}
               </Button>
             </span>

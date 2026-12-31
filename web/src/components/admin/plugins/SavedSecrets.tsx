@@ -2,6 +2,7 @@ import type { PluginAdminFormField } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import { humanizeConfigKey } from "./configSchemaAdminForm";
+import { Check, X } from "lucide-react";
 
 /**
  * Lists the secrets that hold a saved value. Each one that isn't required or
@@ -40,6 +41,8 @@ export function SavedSecretsList({
             </span>
             {!required && !isLocked ? (
               <Button type="button" size="xs" variant="ghost" onClick={() => onToggle(key)}>
+                {cleared ? <Check /> : <X />}
+
                 {cleared
                   ? t("web.admin.plugins.configForm.keepSecret")
                   : t("web.admin.plugins.configForm.clearSecret")}

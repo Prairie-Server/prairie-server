@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useT } from "@/i18n";
 import { activeRecentRoom, leaveRecentRoom, type RecentRoom } from "./hooks/useRecentRooms";
+import { LogOut } from "lucide-react";
 
 export function LeavePartyDialog({
   room: current,
@@ -27,6 +28,7 @@ export function LeavePartyDialog({
               .filter(Boolean)
               .join(" · ")
       }
+      icon={LogOut}
       confirmLabel={t("watchParty.soloGuard.confirm")}
       onOpenChange={(open) => {
         if (open) return;

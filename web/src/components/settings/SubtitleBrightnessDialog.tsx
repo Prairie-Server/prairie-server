@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { useT } from "@/i18n";
 import type { SubtitleBrightness } from "@/lib/subtitleBrightness";
+import { RotateCcw, Save } from "lucide-react";
 
 interface SubtitleBrightnessDialogProps {
   title: string;
@@ -88,6 +89,8 @@ export function SubtitleBrightnessDialog({
               disabled={pending}
               onClick={() => void submit(onReset, resetError)}
             >
+              <RotateCcw />
+
               {t("web.settings.resetButton.label")}
             </Button>
           )}
@@ -98,6 +101,8 @@ export function SubtitleBrightnessDialog({
               else onClose();
             }}
           >
+            <Save />
+
             {t("common.save")}
           </Button>
         </DialogFooter>

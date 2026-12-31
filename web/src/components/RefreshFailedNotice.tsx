@@ -2,6 +2,7 @@ import { V2TimeoutError } from "@/api/v2/request";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { RefreshCw } from "lucide-react";
 
 interface RefreshFailedNoticeProps {
   /** What failed, e.g. "Couldn't refresh this library." */
@@ -58,6 +59,8 @@ export default function RefreshFailedNotice({
           : message}
       </p>
       <Button type="button" variant="outline" size="sm" onClick={onRetry} disabled={retrying}>
+        <RefreshCw />
+
         {t("common.tryAgain")}
       </Button>
     </div>

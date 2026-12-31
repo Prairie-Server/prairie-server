@@ -41,6 +41,7 @@ import { SUGGESTION_REASON, useGuideSuggestions } from "./guideSuggestions";
 import { hasGuide } from "./liveLogic";
 import { useAdminTvGuideChannels } from "./liveQueries";
 import { matchReason, matchText } from "./liveText";
+import { Check, ChevronDown, X, Loader2, Save } from "lucide-react";
 
 type Choice = "auto" | "override" | "off";
 
@@ -330,6 +331,8 @@ export function ChannelEditDialog({
                   size="sm"
                   onClick={() => setNumber(base.source_number ?? "")}
                 >
+                  <Check />
+
                   {t("web.admin.tv.live.channel.useSourceNumber")}
                 </Button>
               </p>
@@ -500,6 +503,8 @@ export function ChannelEditDialog({
                       disabled={found.isFetchingNextPage}
                       onClick={() => void found.fetchNextPage()}
                     >
+                      <ChevronDown />
+
                       {t("web.admin.tv.live.mapping.more")}
                     </Button>
                   ) : null}
@@ -562,12 +567,16 @@ export function ChannelEditDialog({
           ) : null}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving.pending} onClick={onClose}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button
               type="submit"
               disabled={saving.pending || gone || (!identityChanged && !guideChanged)}
             >
+              {saving.pending ? <Loader2 className="animate-spin" /> : <Save />}
+
               {saving.pending ? t("web.ui.saving") : t("common.save")}
             </Button>
           </DialogFooter>

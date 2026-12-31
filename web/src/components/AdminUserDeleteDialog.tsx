@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { Info } from "lucide-react";
+import { Info, RefreshCw, X, PowerOff, Trash2 } from "lucide-react";
 import { getAdminUser, type AdminUserEditor } from "@/api/v2/adminUsers";
 import { V2ProblemError } from "@/api/v2/request";
 import { useDeleteUser, useUpdateUser } from "@/hooks/queries/admin/users";
@@ -150,16 +150,22 @@ export function AdminUserDeleteDialog({
           <>
             <p>{t("web.admin.users.deleteDialog.conflict")}</p>
             <Button disabled={pending} onClick={() => void reload()}>
+              <RefreshCw />
+
               {t("web.admin.users.deleteDialog.reload")}
             </Button>
           </>
         )}
         <AlertDialogFooter>
           <Button variant="ghost" disabled={pending} onClick={onClose}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           {offerDisable && (
             <Button variant="outline" disabled={pending || conflict} onClick={disable}>
+              <PowerOff />
+
               {t("web.admin.users.deleteDialog.disableInstead")}
             </Button>
           )}
@@ -168,6 +174,8 @@ export function AdminUserDeleteDialog({
             disabled={pending || conflict || !confirmed}
             onClick={remove}
           >
+            <Trash2 />
+
             {t("web.admin.users.deleteDialog.confirm")}
           </Button>
         </AlertDialogFooter>

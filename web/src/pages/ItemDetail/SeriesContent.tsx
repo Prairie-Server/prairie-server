@@ -53,6 +53,7 @@ import { isEpisodeUnwatched, isEpisodeStill } from "@/lib/episodeSpoilers";
 import { countRegularSeasons } from "@/lib/seasonLabels";
 import CrewList from "@/components/CrewList";
 import MediaLocations from "@/components/MediaLocations";
+import { RefreshCw } from "lucide-react";
 
 const MediaInfoDialog = lazy(() => import("./components/MediaInfoDialog"));
 const EpisodeOrderDialog = lazy(() => import("@/components/EpisodeOrderDialog"));
@@ -214,6 +215,8 @@ export default function SeriesContent({
     <div className="page-shell flex items-center gap-4 py-4" role="alert">
       {seasonsError ? t("web.detail.page.itemLoadFailed") : t("web.detail.seasons.notFound")}
       <Button variant="outline" onClick={() => void retrySeasons()}>
+        <RefreshCw />
+
         {t("common.tryAgain")}
       </Button>
     </div>

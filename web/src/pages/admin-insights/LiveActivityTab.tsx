@@ -2,6 +2,7 @@ import type { MouseEvent as ReactMouseEvent, ReactNode, RefObject } from "react"
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useLivePlaybackPosition } from "@/hooks/admin/useLivePlaybackPosition";
+import { LoadingMark } from "@/components/LoadingMark";
 import { AdminSessionActions } from "@/components/AdminSessionActions";
 import { JellyfinSessionPill } from "@/components/JellyfinSessionPill";
 import { TvOriginPill } from "@/components/admin/TvOriginPill";
@@ -90,6 +91,8 @@ import {
   Search,
   Terminal,
   X,
+  RefreshCw,
+  Network,
 } from "lucide-react";
 import { formatDateTime, formatTime } from "@/lib/datetime";
 import { formatLocale, joinList } from "@/lib/appLocale";
@@ -528,8 +531,7 @@ export function LiveActivityTab() {
     setDetailsSessionId(null);
   }
 
-  if (isLoading)
-    return <div className="text-muted-foreground pb-8">{t("web.admin.activity.page.loading")}</div>;
+  if (isLoading) return <LoadingMark label={t("web.admin.activity.page.loading")} />;
   // A failed load has no list to show; an empty one would read as "nothing is playing".
   // The toolbar stays, since IP lookup doesn't need the list.
   const loadFailed = loadedSessions === undefined && sessionsError !== null;
@@ -722,6 +724,8 @@ export function LiveActivityTab() {
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
           {t("web.admin.tv.live.streams.loadFailed")}
           <Button type="button" variant="outline" size="sm" onClick={() => void live.retry()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>
@@ -1606,6 +1610,8 @@ function ViewerCell({
               dir="ltr"
               className={`${ROW_LINK_CLASS} min-w-0 tabular-nums`}
             >
+              <Network className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
               <RowLinkText>{clientIP}</RowLinkText>
             </button>
           ) : null}
@@ -1666,6 +1672,8 @@ function MethodLine({
           title={joinList(rest.map((reason) => reason.label))}
           className="text-muted-foreground hover:text-foreground border-border shrink-0 rounded border px-1 text-[0.6875rem] leading-4 tabular-nums transition-colors"
         >
+          <ChevronDown className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("web.admin.activity.row.moreReasons", { count_text: rest.length })}
         </button>
       ) : null}
@@ -1933,6 +1941,8 @@ function PlaybackExpandedPanel({
                   title={t("web.admin.activity.ipLookup.heading")}
                   className={`${ROW_LINK_CLASS} ms-1 tabular-nums`}
                 >
+                  <Network className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                   <span dir="ltr">{clientIP}</span>
                 </button>
               ) : null}
@@ -2103,6 +2113,8 @@ function IPLookupDialog({
   const { data: ipUsers = [], isLoading: ipLoading } = ipHistory;
   const reloadHistoryButton = (
     <Button onClick={() => void ipHistory.restart()}>
+      <RefreshCw />
+
       {t("web.admin.activity.ipLookup.reload")}
     </Button>
   );
@@ -2192,6 +2204,8 @@ function IPLookupDialog({
                 disabled={ipHistory.isFetchingNextPage}
                 onClick={() => void ipHistory.fetchNextPage()}
               >
+                <ChevronDown />
+
                 {t("web.admin.activity.ipLookup.loadMore")}
               </Button>
             )}

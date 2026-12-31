@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Undo2 } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -86,6 +86,7 @@ export function ProfileTvAccessDialog({
           onOpenChange={setConfirming}
           title={t("web.shell.unsavedChanges.title")}
           description={t("web.shell.unsavedChanges.description")}
+          icon={Undo2}
           confirmLabel={t("web.shell.unsavedChanges.discard")}
           variant="destructive"
           onConfirm={onClose}

@@ -23,7 +23,7 @@ import {
 import type { CatalogFiltersResponse } from "@/api/types";
 import { useT } from "@/i18n";
 
-import { Check, RotateCcw } from "lucide-react";
+import { Check, RotateCcw, WandSparkles, SlidersHorizontal } from "lucide-react";
 /** Default secondary filter values for "Clear All". */
 const EMPTY_SECONDARY_FILTERS: Partial<GuidedFormState> = {
   libraryIds: [],
@@ -156,6 +156,8 @@ export default function CatalogFilterSheet({
                   onClick={() => onEditorModeChange("guided")}
                   disabled={!guidedAvailable}
                 >
+                  <WandSparkles />
+
                   {t("web.catalog.filters.guided")}
                 </Button>
                 <Button
@@ -164,6 +166,8 @@ export default function CatalogFilterSheet({
                   size="xs"
                   onClick={() => onEditorModeChange("advanced")}
                 >
+                  <SlidersHorizontal />
+
                   {t("web.catalog.filters.advanced")}
                 </Button>
               </div>

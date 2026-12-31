@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, ArchiveRestore, RefreshCw } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
@@ -116,6 +116,8 @@ export function UploadedBackups({ uploads }: { uploads: readonly AdminBackupUplo
                 {upload.status === "complete" ? (
                   <Button asChild variant="ghost" size="sm">
                     <Link to={uploadRestorePath(upload.id)}>
+                      <ArchiveRestore />
+
                       {t("web.admin.backups.uploads.restore", {
                         label,
                         sr: (chunks) => <span className="sr-only">{chunks}</span>,
@@ -137,6 +139,8 @@ export function UploadedBackups({ uploads }: { uploads: readonly AdminBackupUplo
                       })
                     }
                   >
+                    <RefreshCw />
+
                     {t("web.admin.backups.uploads.checkAgain", {
                       label,
                       sr: (chunks) => <span className="sr-only">{chunks}</span>,

@@ -46,7 +46,7 @@ export default function AdminLayout() {
 
 function AdminShell() {
   // Admin text is its own catalog chunk; show the route loading state until it has loaded.
-  return useAdminMessages() ? <AdminLayoutContent /> : <RouteLoading />;
+  return useAdminMessages() ? <AdminLayoutContent /> : <RouteLoading size="screen" />;
 }
 
 function AdminLayoutContent() {

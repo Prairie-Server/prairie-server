@@ -138,6 +138,8 @@ export function IdAdder({ label, onAdd }: { label: string; onAdd: (id: string) =
         }}
       />
       <Button type="button" size="sm" variant="outline" onClick={add} disabled={!valid}>
+        <Plus />
+
         {t("web.admin.settings.requests.conditions.addId")}
       </Button>
     </div>

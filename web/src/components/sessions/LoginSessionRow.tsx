@@ -111,6 +111,8 @@ export function LoginSessionRow({
               }
               onClick={() => onSignOut(session)}
             >
+              <LogOut />
+
               {session.current && <LogOut aria-hidden="true" />}
               {session.current
                 ? t("web.settings.sessions.row.signOutThisBrowser")

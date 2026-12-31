@@ -3,7 +3,7 @@
 // menu. A season or episode page opens its series' Seasons & episodes tab on
 // that season, and on an episode, that episode's editor too.
 import { useState } from "react";
-import { XIcon } from "lucide-react";
+import { XIcon, Check, Undo2 } from "lucide-react";
 import type { ItemDetail } from "@/api/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FloatingSaveBarSlot } from "@/components/FloatingSaveBar";
@@ -63,6 +63,8 @@ export default function ItemMetadataDialog({ item, libraryId, onClose }: ItemMet
             idleFooter={
               <div className="flex items-center justify-end gap-2 px-4 py-2.5 sm:px-6">
                 <Button variant="outline" size="sm" onClick={requestClose}>
+                  <Check />
+
                   {t("common.done")}
                 </Button>
               </div>
@@ -98,6 +100,7 @@ export default function ItemMetadataDialog({ item, libraryId, onClose }: ItemMet
         onOpenChange={setConfirmClose}
         title={t("web.shell.unsavedChanges.title")}
         description={t("web.shell.unsavedChanges.description")}
+        icon={Undo2}
         confirmLabel={t("web.shell.unsavedChanges.discard")}
         variant="destructive"
         onConfirm={() => {

@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useT } from "@/i18n";
 import { TOUCH_TARGETS } from "@/lib/touchTargets";
 import { cn } from "@/lib/utils";
+import { X, Save } from "lucide-react";
 
 /** The title while the dialog closes (no key): a format name, not translated. */
 const CLOSING_TITLE = "JSON";
@@ -69,9 +70,13 @@ export function SettingJsonDialog({
           ) : null}
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" size="sm" onClick={onCancel}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button size="sm" onClick={onSave}>
+              <Save />
+
               {saveLabel}
             </Button>
           </div>

@@ -11,6 +11,7 @@ import { FieldGroup } from "@/pages/admin-settings/FieldGroup";
 
 import { restoreCaveats } from "./restoreExplanation";
 import { restorePlan, type SelectionKeys } from "./restoreModel";
+import { ArrowRight, RefreshCw, ArrowLeft, ArchiveRestore } from "lucide-react";
 
 export interface RestoreRefusal {
   message: string;
@@ -172,6 +173,8 @@ export function RestoreReview({
               className={REFUSAL_ACTION}
               onClick={() => onOpenRunning(refusal.runningJobId!)}
             >
+              <ArrowRight />
+
               {t("web.admin.backups.restore.review.openRunning")}
             </Button>
           ) : refusal.previewChanged ? (
@@ -181,6 +184,8 @@ export function RestoreReview({
               className={REFUSAL_ACTION}
               onClick={onReloadPreview}
             >
+              <RefreshCw />
+
               {t("web.admin.backups.restore.review.reloadPreview")}
             </Button>
           ) : null}
@@ -217,6 +222,8 @@ export function RestoreReview({
         </p>
         <div className="ms-auto flex flex-wrap justify-end gap-3">
           <Button variant="outline" onClick={onBack} disabled={pending}>
+            <ArrowLeft />
+
             {t("common.back")}
           </Button>
           <Button
@@ -225,6 +232,8 @@ export function RestoreReview({
               pending || selection.size === 0 || (!set.authenticated && !acceptUnauthenticated)
             }
           >
+            <ArchiveRestore />
+
             {t("web.admin.backups.restore.review.restore")}
           </Button>
         </div>

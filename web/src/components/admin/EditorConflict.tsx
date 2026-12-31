@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
+import { RefreshCw } from "lucide-react";
 
 /**
  * Shown when a save answered 412: someone else changed the record since this
@@ -36,6 +37,8 @@ export function EditorConflict({
           }
         }}
       >
+        <RefreshCw />
+
         {t("web.admin.common.editorConflict.reload")}
       </Button>
     </div>

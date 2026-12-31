@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, Check, FolderOpen, Plus, RefreshCw, X } from "lucide-react";
+import {
+  ArrowUp,
+  Check,
+  FolderOpen,
+  Plus,
+  RefreshCw,
+  X,
+  ChevronDown,
+  RotateCcw,
+} from "lucide-react";
 
 import { fetchFilesystemBrowse, useFilesystemBrowse } from "@/hooks/queries/admin/libraries";
 import { adminKeys } from "@/hooks/queries/keys";
@@ -328,11 +337,15 @@ export default function FolderBrowser({
             disabled={browseQuery.isFetchingNextPage}
             onClick={() => void browseQuery.fetchNextPage()}
           >
+            <ChevronDown />
+
             {t("web.admin.common.folderBrowser.loadMore")}
           </Button>
         )}
         {browseQuery.isError && (
           <Button type="button" variant="outline" onClick={() => void browseQuery.restart()}>
+            <RotateCcw />
+
             {t("web.admin.common.folderBrowser.restart")}
           </Button>
         )}

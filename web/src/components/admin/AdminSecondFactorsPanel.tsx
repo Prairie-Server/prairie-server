@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import type { AdminUser } from "@/api/types";
 import { v2ErrorText } from "@/api/v2/request";
@@ -83,6 +84,7 @@ export function AdminSecondFactorsPanel({
                 setConfirming(true);
               }}
             >
+              <RotateCcw />
               {t("web.admin.users.secondFactors.reset")}
             </Button>
           )}
@@ -101,6 +103,7 @@ export function AdminSecondFactorsPanel({
         description={t("web.admin.users.secondFactors.resetDescription")}
         confirmLabel={t("web.admin.users.secondFactors.reset")}
         variant="destructive"
+        icon={RotateCcw}
         onConfirm={() => {
           keepOpen.current = true;
           void handleReset();

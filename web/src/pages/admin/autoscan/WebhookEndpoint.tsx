@@ -1,4 +1,4 @@
-import { Copy, RefreshCw, Webhook } from "lucide-react";
+import { Copy, RefreshCw, Webhook, X } from "lucide-react";
 
 import type { AutoscanSource } from "@/api/types";
 import {
@@ -47,8 +47,13 @@ export function RotateWebhookDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel>
+            <X />
+            {t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction onClick={endpoint.confirmRotate}>
+            <RefreshCw />
+
             {t("web.admin.autoscan.webhook.rotate.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>

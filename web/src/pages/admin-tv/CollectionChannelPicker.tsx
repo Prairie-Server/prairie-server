@@ -36,6 +36,7 @@ import { ChannelListPager } from "./ChannelListPager";
 import { groupKey, type GroupRef } from "./collectionContents";
 import { NO_NUMBER } from "./tvText";
 import { useChannelListFilter } from "./useChannelListFilter";
+import { Plus, RefreshCw } from "lucide-react";
 
 /** Channels offered at a time. */
 const PAGE_SIZE = 50;
@@ -287,6 +288,8 @@ export function CollectionChannelPicker({
           disabled={disabled || selectionTooLarge || chosen.length === 0}
           onClick={() => add(chosen)}
         >
+          <Plus />
+
           {t("web.admin.tv.builder.collection.addSelected", {
             count: chosen.length,
             count_text: formatCount(chosen.length),
@@ -303,6 +306,8 @@ export function CollectionChannelPicker({
           aria-describedby={overLimit ? `${base}-limit` : undefined}
           onClick={() => void addAll()}
         >
+          <Plus />
+
           {t("web.admin.tv.builder.collection.addAll", {
             count: matching,
             count_text: formatCount(matching),
@@ -344,6 +349,8 @@ export function CollectionChannelPicker({
               void refreshPages();
             }}
           >
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

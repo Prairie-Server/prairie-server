@@ -17,6 +17,7 @@ import { useT } from "@/i18n";
 import { episodeName } from "@/lib/episodeCardLabels";
 import type { LiveRoomPresence } from "./useLiveRoomPresence";
 import type { StartPartyTarget } from "../StartPartySheet";
+import { Play } from "lucide-react";
 
 export interface PartyTitle extends StartPartyTarget {
   content_type: "movie" | "episode";
@@ -109,6 +110,7 @@ export function useLiveTitleActions(live: LiveRoomPresence | null) {
         }}
         title={t("web.detail.actions.playInRoom", { code: live.code })}
         description={t("web.watchTogether.playing.hostNote")}
+        icon={Play}
         confirmLabel={t("web.watchTogether.voting.playForEveryone", {
           title: episodeName(t, replacement.target.episode_number, replacement.target.title),
         })}

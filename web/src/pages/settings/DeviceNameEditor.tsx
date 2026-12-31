@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useRenameDevice, type DeviceTarget } from "@/hooks/queries/devices";
 import { useT } from "@/i18n";
 import { isImeComposing } from "@/lib/imeComposition";
+import { Loader2, Save, X } from "lucide-react";
 
 /**
  * Names the device in place of its heading. Saving an empty field clears the
@@ -74,6 +75,8 @@ export function DeviceNameEditor({
           className="max-sm:min-h-[max(2.75rem,calc(1lh+2px))] sm:h-8"
           disabled={rename.isPending}
         >
+          {rename.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
           {rename.isPending ? t("web.settings.device.saving") : t("common.save")}
         </Button>
         <Button
@@ -83,6 +86,8 @@ export function DeviceNameEditor({
           disabled={rename.isPending}
           onClick={onDone}
         >
+          <X />
+
           {t("common.cancel")}
         </Button>
       </div>

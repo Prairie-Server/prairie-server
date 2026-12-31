@@ -20,8 +20,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
+	"github.com/mmcdole/gofeed/v2/ext/itunes"
 	"github.com/oklog/ulid/v2"
+	"golang.org/x/net/html"
 )
 
 // PodcastFeed is one row from podcast_feeds joined to its media_items title.
@@ -211,8 +213,9 @@ func (r *Refresher) upsertItems(ctx context.Context, s Store, f PodcastFeed, fee
 	// Collect GUIDs so we can look up existing content IDs in bulk and
 	// reuse them — preserving FK targets for progress rows.
 	guids := make([]string, 0, len(feed.Items))
-	for _, item := range feed.Items {
-		g := strings.TrimSpace(item.GUID)
+	for i := range feed.Items {
+		item := &feed.Items[i]
+		g := strings.TrimSpace(item.ID)
 		if g == "" {
 			g = strings.TrimSpace(item.Link)
 		}
@@ -227,19 +230,21 @@ func (r *Refresher) upsertItems(ctx context.Context, s Store, f PodcastFeed, fee
 	}
 
 	count := 0
-	for _, item := range feed.Items {
-		guid := strings.TrimSpace(item.GUID)
+	for i := range feed.Items {
+		item := &feed.Items[i]
+		guid := strings.TrimSpace(item.ID)
 		if guid == "" {
 			guid = strings.TrimSpace(item.Link)
 		}
 		if guid == "" || item.Title == "" {
 			continue
 		}
-		audioURL, _, _ := pickEnclosure(item)
+		audioURL := pickEnclosure(item)
 		if audioURL == "" {
 			// Text-only post or video — skip.
 			continue
 		}
+		podcast, _ := itunes.DecodeItem(item.Extensions)
 		contentID, ok := existing[guid]
 		if !ok {
 			contentID = ulid.Make().String()
@@ -251,11 +256,11 @@ func (r *Refresher) upsertItems(ctx context.Context, s Store, f PodcastFeed, fee
 			Title:           item.Title,
 			Overview:        item.Description,
 			AudioURL:        audioURL,
-			DurationSeconds: durationFromItem(item),
-			EpisodeNumber:   intFromItem(item, "episode"),
-			SeasonNumber:    intFromItem(item, "season"),
-			PublishedAt:     item.PublishedParsed,
-			StillPath:       coverFromItem(item),
+			DurationSeconds: parseDuration(strings.TrimSpace(podcast.DurationRaw)),
+			EpisodeNumber:   podcast.Episode,
+			SeasonNumber:    podcast.Season,
+			PublishedAt:     publishedAt(item),
+			StillPath:       coverURL(item),
 		}
 		if err := s.UpsertPodcastEpisode(ctx, ep); err != nil {
 			slog.WarnContext(ctx, "podcast episode upsert failed", "component", "audiobooks",
@@ -282,39 +287,30 @@ func isDue(f PodcastFeed, now time.Time) bool {
 	return now.Sub(*f.LastRefreshedAt) >= interval
 }
 
-// pickEnclosure returns the first audio enclosure URL + MIME type for the
-// given feed item. Returns empty strings when no audio enclosure is found.
-func pickEnclosure(item *gofeed.Item) (audioURL, mimeType string, audioBytes int64) {
+// pickEnclosure returns the first audio enclosure URL for the given feed
+// item, or an empty string when it has none.
+func pickEnclosure(item *gofeed.Item) string {
 	for _, enc := range item.Enclosures {
 		mt := strings.ToLower(enc.Type)
-		if mt != "" && !strings.HasPrefix(mt, "audio/") {
-			continue
+		if mt == "" || strings.HasPrefix(mt, "audio/") {
+			return enc.URL
 		}
-		audioBytes = 0
-		if enc.Length != "" {
-			var n int64
-			_, _ = fmt.Sscan(enc.Length, &n)
-			audioBytes = n
-		}
-		return enc.URL, enc.Type, audioBytes
 	}
-	return "", "", 0
+	return ""
 }
 
-// durationFromItem reads the iTunes-namespaced duration field from a gofeed
-// item, parsing "HH:MM:SS" / "MM:SS" / "SSS" forms. Returns 0 on missing or
-// unparseable input.
-func durationFromItem(item *gofeed.Item) int {
-	if item.ITunesExt == nil {
-		return 0
+// publishedAt returns the item's publication time, or nil when the feed gives
+// none that can be parsed.
+func publishedAt(item *gofeed.Item) *time.Time {
+	if item.Published.IsZero() {
+		return nil
 	}
-	raw := strings.TrimSpace(item.ITunesExt.Duration)
-	if raw == "" {
-		return 0
-	}
-	return parseDuration(raw)
+	published := item.Published
+	return &published
 }
 
+// parseDuration reads an iTunes duration in "HH:MM:SS" / "MM:SS" / "SSS" form.
+// Returns 0 on missing or unparseable input.
 func parseDuration(raw string) int {
 	parts := strings.Split(raw, ":")
 	var h, m, s int
@@ -334,40 +330,36 @@ func parseDuration(raw string) int {
 	return h*3600 + m*60 + s
 }
 
-// intFromItem returns the iTunes-namespaced season or episode number as an
-// int, or 0 if absent or unparseable.
-func intFromItem(item *gofeed.Item, field string) int {
-	if item.ITunesExt == nil {
-		return 0
-	}
-	var raw string
-	switch field {
-	case "episode":
-		raw = item.ITunesExt.Episode
-	case "season":
-		raw = item.ITunesExt.Season
-	default:
-		return 0
-	}
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return 0
-	}
-	var n int
-	if _, err := fmt.Sscan(raw, &n); err != nil {
-		return 0
-	}
-	return n
-}
-
-// coverFromItem extracts an episode-level cover image URL, falling back to
-// the iTunes image extension when present.
-func coverFromItem(item *gofeed.Item) string {
-	if item.Image != nil && item.Image.URL != "" {
+// coverURL returns the item's cover image. Feeds without one often put the
+// episode art in the show notes, so the first image there is the fallback.
+func coverURL(item *gofeed.Item) string {
+	if item.Image.URL != "" {
 		return item.Image.URL
 	}
-	if item.ITunesExt != nil && item.ITunesExt.Image != "" {
-		return item.ITunesExt.Image
+	if src := firstImageSrc(item.Content); src != "" {
+		return src
 	}
-	return ""
+	return firstImageSrc(item.Description)
+}
+
+// firstImageSrc returns the src of the first <img> in an HTML fragment that
+// has one, or an empty string.
+func firstImageSrc(fragment string) string {
+	tokens := html.NewTokenizer(strings.NewReader(fragment))
+	for {
+		switch tokens.Next() {
+		case html.ErrorToken:
+			return ""
+		case html.StartTagToken, html.SelfClosingTagToken:
+			token := tokens.Token()
+			if token.Data != "img" {
+				continue
+			}
+			for _, attr := range token.Attr {
+				if attr.Key == "src" && attr.Val != "" {
+					return attr.Val
+				}
+			}
+		}
+	}
 }

@@ -18,6 +18,7 @@ import {
 import type { PluginCapability } from "@/api/types";
 import { englishText, t, type MessageKey } from "@/i18n";
 import { joinList } from "@/lib/appLocale";
+import { humanizeCode } from "@/lib/humanize";
 
 export interface CapabilityKind {
   /** Stable key for the catalog's job filter (`catalog_job`). */
@@ -176,7 +177,7 @@ export function capabilityKind(type: string): CapabilityKind {
   }
   // An unknown type shows its own prefix, humanized, not catalog text.
   const prefix = type.split(".")[0] ?? type;
-  const label = prefix.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()) || type;
+  const label = humanizeCode(prefix) || type;
   return { job: prefix, label, icon: Puzzle, primary: false };
 }
 

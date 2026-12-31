@@ -1,4 +1,4 @@
-import { Loader2, RefreshCw } from "lucide-react";
+import { Loader2, RefreshCw, X } from "lucide-react";
 
 import type { FileVersion } from "@/api/types";
 import { Button } from "@/components/ui/button";
@@ -134,6 +134,8 @@ function TrickplayStatusDialogContent({
         ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <X />
+
             {t("web.admin.common.trickplay.dialog.close")}
           </Button>
           <Button

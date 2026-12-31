@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { guardRedirectTarget } from "@/lib/authRedirect";
 import { useT } from "@/i18n";
+import { LogIn } from "lucide-react";
 
 /**
  * Shown where this browser session can't manage the account's Prairie app
@@ -45,6 +46,8 @@ export function SignInAgainNotice({
           navigate(guardRedirectTarget("/login", location), { replace: true });
         }}
       >
+        <LogIn />
+
         {t("web.settings.signInAgain.action")}
       </Button>
     </div>

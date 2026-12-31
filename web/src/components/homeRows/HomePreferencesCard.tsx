@@ -13,6 +13,7 @@ import { useT } from "@/i18n";
 import { optionsFor } from "@/lib/settingsDisplay";
 import { SETTING_DEFINITIONS, SETTING_KEYS } from "@/lib/settingsContract";
 import { nextUpModeLabel } from "./nextUpModeLabel";
+import { RotateCcw } from "lucide-react";
 
 const NEXT_UP_MODES = optionsFor(SETTING_DEFINITIONS[SETTING_KEYS.UI_NEXT_UP_MODE]);
 
@@ -39,6 +40,8 @@ function UseServerDefaultButton({ onClick, disabled }: { onClick: () => void; di
       onClick={onClick}
       disabled={disabled}
     >
+      <RotateCcw />
+
       {t("web.home.preferences.useServerDefault")}
     </Button>
   );

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { EyeOff, Languages } from "lucide-react";
+import { EyeOff, Languages, ChevronUp, ChevronDown } from "lucide-react";
 import { useT } from "@/i18n";
 import { mixesDirections } from "@/lib/direction";
 import MachineTranslatedLabel from "./MachineTranslatedLabel";
@@ -133,6 +133,12 @@ export default function DetailOverview({
             onClick={() => setExpanded((value) => !value)}
             className="text-foreground/80 hover:text-foreground mt-1 cursor-pointer text-sm font-semibold"
           >
+            {expanded ? (
+              <ChevronUp className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+            ) : (
+              <ChevronDown className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+            )}
+
             {expanded ? t("web.detail.overview.less") : t("web.detail.overview.more")}
           </button>
         )}

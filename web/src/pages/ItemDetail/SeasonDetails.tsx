@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useIsActingAdmin } from "@/hooks/useIsActingAdmin";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import type { useOnViewTranslation } from "@/hooks/useOnViewTranslation";
+import { LoadingMark } from "@/components/LoadingMark";
 import CastCarousel from "@/components/CastCarousel";
 import CrewList from "@/components/CrewList";
 import { useDetailWatchTogether } from "@/pages/watchtogether/DetailWatchTogether";
@@ -25,6 +26,7 @@ import CardOverlays from "@/components/overlays/CardOverlays";
 import { getSeasonDisplayTitle } from "@/lib/seasonLabels";
 import DetailOverview from "./components/DetailOverview";
 import { Button } from "@/components/ui/button";
+import { RefreshCw } from "lucide-react";
 
 interface Props {
   season: Season;
@@ -40,12 +42,15 @@ export default function SeasonDetails({
   ...props
 }: Props & { query: ReturnType<typeof useCatalogItemDetail> }) {
   const t = useT();
-  if (query.isPending) return <p role="status">{t("web.detail.page.loadingDetails")}</p>;
+  if (query.isPending)
+    return <LoadingMark size="panel" label={t("web.detail.page.loadingDetails")} />;
   if (query.isError || query.data?.type !== "season") {
     return (
       <div role="alert" className="flex items-center gap-3 text-sm">
         {t("web.detail.page.itemLoadFailed")}
         <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>

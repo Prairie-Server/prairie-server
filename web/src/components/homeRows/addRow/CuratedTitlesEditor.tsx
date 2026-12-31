@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Search, X, Check, Plus } from "lucide-react";
 import type { BrowseItem } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -168,6 +168,8 @@ export function CuratedTitlesEditor({
                     }
                     onClick={() => add(item)}
                   >
+                    {already ? <Check /> : <Plus />}
+
                     {already
                       ? t("web.home.addRow.curated.added")
                       : t("web.home.addRow.curated.add")}
