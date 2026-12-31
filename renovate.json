@@ -68,6 +68,16 @@
         "google.golang.org/grpc"
       ],
       "allowedVersions": "!/^v?1\\.84\\.0$/"
+    },
+    {
+      "description": "Hold mediabunny at 1.62.1: web/package.json patches that exact version (patches/mediabunny@1.62.1.patch), so a bump would drop the patch. Lift by porting or removing the patch.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "mediabunny"
+      ],
+      "allowedVersions": "<=1.62.1"
     }
   ]
 }
