@@ -2,6 +2,7 @@ import type { MouseEvent as ReactMouseEvent, ReactNode, RefObject } from "react"
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useLivePlaybackPosition } from "@/hooks/admin/useLivePlaybackPosition";
+import { LoadingMark } from "@/components/LoadingMark";
 import { AdminSessionActions } from "@/components/AdminSessionActions";
 import { JellyfinSessionPill } from "@/components/JellyfinSessionPill";
 import { TvOriginPill } from "@/components/admin/TvOriginPill";
@@ -528,8 +529,7 @@ export function LiveActivityTab() {
     setDetailsSessionId(null);
   }
 
-  if (isLoading)
-    return <div className="text-muted-foreground pb-8">{t("web.admin.activity.page.loading")}</div>;
+  if (isLoading) return <LoadingMark label={t("web.admin.activity.page.loading")} />;
   // A failed load has no list to show; an empty one would read as "nothing is playing".
   // The toolbar stays, since IP lookup doesn't need the list.
   const loadFailed = loadedSessions === undefined && sessionsError !== null;

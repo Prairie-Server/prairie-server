@@ -9,6 +9,7 @@ import {
   type AdminUserEditor,
 } from "@/api/v2/adminUsers";
 import { isNotFoundProblem, V2ProblemError } from "@/api/v2/request";
+import { LoadingMark } from "@/components/LoadingMark";
 import { AdminUserDeleteDialog } from "@/components/AdminUserDeleteDialog";
 import { AdminUserImpersonationDialog } from "@/components/AdminUserImpersonationDialog";
 import { AdminUserPasswordResetDialog } from "@/components/AdminUserPasswordResetDialog";
@@ -107,7 +108,7 @@ function AdminUserDetailPage() {
   const [disableOpen, setDisableOpen] = useState(false);
   const [deleteEditor, setDeleteEditor] = useState<AdminUserEditor | null>(null);
 
-  const loading = <div className="pb-8">{t("web.admin.users.page.loading")}</div>;
+  const loading = <LoadingMark label={t("web.admin.users.page.loading")} />;
   if (isLoading) return loading;
   const loadFailure =
     error && !isNotFoundProblem(error) ? (

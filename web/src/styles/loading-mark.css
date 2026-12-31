@@ -1,0 +1,106 @@
+/* ── Loading mark (components/LoadingMark.tsx) ──────────────────
+   The mark's pieces light one after another from the bottom up, like a
+   silo filling. A server with its own mark gets a slow breath instead,
+   since its picture has no pieces to light. */
+@layer components {
+  .loading-mark {
+    --loading-mark-height: 4.5rem;
+    position: relative;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1rem;
+    width: 100%;
+    min-height: 50vh;
+    padding: 1.5rem;
+    animation: fade-in 300ms ease-out 180ms backwards;
+  }
+  .loading-mark[data-size="screen"] {
+    --loading-mark-height: 6.5rem;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .loading-mark[data-size="panel"] {
+    --loading-mark-height: 2.5rem;
+    min-height: 0;
+  }
+  .loading-mark-art {
+    display: block;
+    height: var(--loading-mark-height);
+  }
+  .loading-mark-art svg {
+    display: block;
+    width: auto;
+    height: 100%;
+    overflow: visible;
+  }
+  .loading-mark-art path {
+    animation: loading-mark-light 1.8s ease-in-out infinite both;
+  }
+  .loading-mark-art path:nth-child(2) {
+    animation-delay: 160ms;
+  }
+  .loading-mark-art path:nth-child(3) {
+    animation-delay: 320ms;
+  }
+  .loading-mark-art path:nth-child(4) {
+    animation-delay: 480ms;
+  }
+  .loading-mark-custom {
+    height: 100%;
+    aspect-ratio: 1;
+    animation: loading-mark-breathe 2.2s ease-in-out infinite;
+  }
+  .loading-mark-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@keyframes loading-mark-light {
+  0%,
+  75%,
+  100% {
+    opacity: 0.22;
+    transform: translateY(0);
+  }
+  30%,
+  45% {
+    opacity: 1;
+    transform: translateY(-14px);
+  }
+}
+@keyframes loading-mark-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-mark-art path,
+  .loading-mark-custom {
+    animation: none;
+  }
+  /* A still mark does not say that anything is happening, so the words do. */
+  .loading-mark-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+}

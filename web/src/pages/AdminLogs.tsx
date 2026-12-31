@@ -1,6 +1,7 @@
 import { memo, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
+import { LoadingMark } from "@/components/LoadingMark";
 import { PageHeader } from "@/components/page/PageHeader";
 import { PathText } from "@/components/PathText";
 import { Button } from "@/components/ui/button";
@@ -593,7 +594,7 @@ function LogTable<T>({
 }) {
   const t = useT();
   if (isLoading) {
-    return <div className="text-muted-foreground py-8 text-sm">{t("web.admin.logs.loading")}</div>;
+    return <LoadingMark size="panel" label={t("web.admin.logs.loading")} />;
   }
   if (rows.length === 0) return <div className="text-muted-foreground py-8 text-sm">{empty}</div>;
 

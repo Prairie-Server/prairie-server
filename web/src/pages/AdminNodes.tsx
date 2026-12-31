@@ -23,6 +23,7 @@ import {
   useSetNodeDrain,
   useToggleNode,
 } from "@/hooks/queries/admin/nodes";
+import { LoadingMark } from "@/components/LoadingMark";
 import { PageHeader } from "@/components/page/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1871,7 +1872,7 @@ export default function AdminNodes() {
     }
   }
 
-  if (isLoading) return <div className="pb-8">{t("web.admin.nodes.page.loading")}</div>;
+  if (isLoading) return <LoadingMark label={t("web.admin.nodes.page.loading")} />;
 
   return (
     <div className="space-y-8 pb-4 sm:pb-6">

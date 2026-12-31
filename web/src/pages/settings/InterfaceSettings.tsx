@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { v2ErrorText } from "@/api/v2/request";
+import { LoadingMark } from "@/components/LoadingMark";
 import { PageHeader } from "@/components/page/PageHeader";
 import { SettingsGroup } from "@/components/settings/SettingsGroup";
 import { Button } from "@/components/ui/button";
@@ -147,7 +148,7 @@ function useCustomizationBlocker(): ReactNode {
   const t = useT();
   const customization = useUICustomization();
   if (customization.isLoading) {
-    return <p className="text-muted-foreground text-sm">{t("web.settings.interface.loading")}</p>;
+    return <LoadingMark label={t("web.settings.interface.loading")} />;
   }
   if (customization.isUnavailable) {
     return (

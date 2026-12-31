@@ -394,17 +394,6 @@
   width: calc(100% - 2 * var(--setup-gutter));
 }
 
-/* Only what takes a while says so. */
-.setup-loading {
-  position: relative;
-  display: grid;
-  min-height: 100dvh;
-  place-items: center;
-  font-size: 0.9375rem;
-  color: var(--muted-foreground);
-  animation: fade-in 0.3s 0.6s both;
-}
-
 /* Beside the logo: the form takes the half its slab leaves dark. */
 @media (min-width: 56.25rem) {
   .setup-main {

@@ -80,7 +80,7 @@ export function SubtitleJobs() {
       >
         {expanded &&
           (queue.isLoading ? (
-            <RouteLoading />
+            <RouteLoading size="panel" />
           ) : (
             <>
               {(queue.isError || queue.capabilityError || !queue.available) && (

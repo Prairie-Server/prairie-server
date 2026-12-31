@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Check, ImageIcon, RotateCcw } from "lucide-react";
 
+import { LoadingMark } from "@/components/LoadingMark";
 import { BrandingAssetField } from "@/components/admin/BrandingAssetField";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
@@ -162,7 +163,7 @@ export default function AppearanceSettings() {
 
   const allRestart = (keys: string[]) => keys.every((key) => restartKeys.has(key));
 
-  if (form.isLoading) return <div>{t("web.admin.settings.appearance.loading")}</div>;
+  if (form.isLoading) return <LoadingMark label={t("web.admin.settings.appearance.loading")} />;
 
   return (
     <div className="flex h-full flex-col">

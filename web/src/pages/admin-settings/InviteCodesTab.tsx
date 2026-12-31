@@ -12,6 +12,7 @@ import {
   useDeleteInviteCode,
 } from "@/hooks/queries/admin/inviteCodes";
 import { useAdminServerSettings } from "@/hooks/queries/admin/settings";
+import { LoadingMark } from "@/components/LoadingMark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,7 +74,7 @@ export default function InviteCodesTab() {
     }
   }
 
-  if (isLoading) return <div>{t("web.admin.settings.inviteCodes.loading")}</div>;
+  if (isLoading) return <LoadingMark label={t("web.admin.settings.inviteCodes.loading")} />;
 
   return (
     <div className="space-y-6">

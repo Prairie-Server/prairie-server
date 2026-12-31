@@ -3,6 +3,7 @@ import { joinList } from "@/lib/appLocale";
 import { useParams, Link } from "react-router";
 import { Play, Square, Plus, ChevronRight, ChevronDown } from "lucide-react";
 import { isNotFoundProblem } from "@/api/v2/request";
+import { LoadingMark } from "@/components/LoadingMark";
 import { Button } from "@/components/ui/button";
 import PageUnavailable from "@/components/PageUnavailable";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
@@ -567,9 +568,7 @@ export default function AdminTaskDetail() {
   };
 
   if (isLoading) {
-    return (
-      <p className="text-muted-foreground pb-8 text-sm">{t("web.admin.tasks.detail.loading")}</p>
-    );
+    return <LoadingMark label={t("web.admin.tasks.detail.loading")} />;
   }
 
   // A key that names no task used to leave this on "Loading..." for good.
