@@ -1869,6 +1869,10 @@ func fixtureCases() []fixtureCase {
 			scenario: "An acting administrator dismisses the Server Wrapped invitation.",
 			method:   http.MethodPost, path: "/api/v2/admin/insights/wrapped/invitation", headers: actingRequestAdmin, body: `{"year":2026,"tz":"UTC","action":"dismiss"}`,
 			status: http.StatusOK, assertHeaders: []string{"Content-Type", "Cache-Control"}, schema: "#/components/schemas/WrappedInvitation"},
+		fixtureCase{name: "get_catalog_items_batch_ok", operationID: "getCatalogItemsBatch",
+			scenario: "Two episodes in one read: the first carries the profile's resume point, the second was never started and carries none, and an unknown id is listed as missing.",
+			method:   http.MethodPost, path: "/api/v2/catalog/items/batch", headers: viewer, body: `{"ids":["episode:signal-harbor-S01E01","episode:signal-harbor-S01E02","movie:unknown"]}`,
+			status: http.StatusOK, assertHeaders: []string{"Content-Type", "Cache-Control"}, schema: "#/components/schemas/CatalogItemsBatchResult"},
 	)
 	return cases
 }

@@ -1,0 +1,47 @@
+{
+  "items": [
+    {
+      "content_id": "episode:signal-harbor-S01E01",
+      "type": "episode",
+      "title": "Landfall",
+      "series_id": "series:signal-harbor",
+      "series_title": "Signal Harbor",
+      "season_number": 1,
+      "episode_number": 1,
+      "genres": [],
+      "status": "",
+      "position_seconds": 600,
+      "duration_seconds": 2700,
+      "poster_is_episode_still": false,
+      "backdrop_is_episode_still": false,
+      "user_state": {
+        "played": false,
+        "is_favorite": false,
+        "in_watchlist": false,
+        "not_interested": false
+      }
+    },
+    {
+      "content_id": "episode:signal-harbor-S01E02",
+      "type": "episode",
+      "title": "Undertow",
+      "series_id": "series:signal-harbor",
+      "series_title": "Signal Harbor",
+      "season_number": 1,
+      "episode_number": 2,
+      "genres": [],
+      "status": "",
+      "poster_is_episode_still": false,
+      "backdrop_is_episode_still": false,
+      "user_state": {
+        "played": false,
+        "is_favorite": false,
+        "in_watchlist": false,
+        "not_interested": false
+      }
+    }
+  ],
+  "missing_ids": [
+    "movie:unknown"
+  ]
+}
