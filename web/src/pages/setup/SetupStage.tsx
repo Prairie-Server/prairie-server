@@ -11,7 +11,7 @@ import grain from "@/assets/setup/grain.webp";
 import "@/styles/setup.css";
 import "@/styles/setup-dialogs.css";
 
-import { StageContext, type SetupScene, type SetupStep, type ShowScene } from "./setupScene";
+import { StageContext, type SetupScene, type ShowScene } from "./setupScene";
 import { fitSlotText, SLOT_LINE_HEIGHT } from "./slotText";
 
 const ignoreScene: ShowScene = () => {};
