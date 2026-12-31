@@ -9,18 +9,22 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/prairie-server/prairie-server/internal/apiv2"
 	"github.com/prairie-server/prairie-server/internal/clientip"
 	"github.com/prairie-server/prairie-server/internal/config"
+	evt "github.com/prairie-server/prairie-server/internal/events"
+	"github.com/prairie-server/prairie-server/internal/playback"
 	"github.com/prairie-server/prairie-server/internal/secret"
+	"github.com/prairie-server/prairie-server/internal/userstore/pgstore"
 )
 
-// newUnreachableDBServer serves the complete listener with the real
-// repositories configured against an unavailable database, so every lookup
-// fails without requiring one. Request rate limiting is off.
-func newUnreachableDBServer(t *testing.T) *httptest.Server {
+// unreachableDBDependencies has the real repositories configured against an
+// unavailable database, so every lookup fails without requiring one. Request
+// rate limiting is off.
+func unreachableDBDependencies(t *testing.T) Dependencies {
 	t.Helper()
 	cfg, err := config.LoadFromDB(map[string]string{})
 	if err != nil {
@@ -35,7 +39,7 @@ func newUnreachableDBServer(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewServer(NewRouter(Dependencies{
+	return Dependencies{
 		Config:           cfg,
 		AppContext:       t.Context(),
 		DB:               pool,
@@ -43,9 +47,35 @@ func newUnreachableDBServer(t *testing.T) *httptest.Server {
 		ClientIPResolver: clientip.NewResolver(nil),
 		NodeID:           "auth-envelope-test",
 		PublicURL:        "https://prairie.example.test",
-	}))
+	}
+}
+
+// newUnreachableDBServer serves the complete listener with
+// unreachableDBDependencies.
+func newUnreachableDBServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	server := httptest.NewServer(NewRouter(unreachableDBDependencies(t)))
 	t.Cleanup(server.Close)
 	return server
+}
+
+// TestRouterBuildsWithTheLiveControlRoute builds the router with every live
+// TV part, as a server does. The peer control route is then registered on the
+// root router, and chi panics on any root middleware mounted after a route:
+// the stream-token mount once was, and the server could not start. The other
+// tests that build this router skip without PRAIRIE_TEST_DATABASE_URL.
+func TestRouterBuildsWithTheLiveControlRoute(t *testing.T) {
+	deps := unreachableDBDependencies(t)
+	deps.Config.Auth.JWTSecret = "test-signing-secret"
+	deps.AppContext = nil // The live parts are built and never started.
+	deps.UserStoreProvider = pgstore.NewPostgresProvider(deps.DB)
+	deps.SessionMgr = playback.NewSessionManager(0, 0)
+	deps.EventsHub = evt.NewHub("test", nil)
+
+	router := newChiRouter(deps)
+	if !router.Match(chi.NewRouteContext(), http.MethodPost, liveControlPath) {
+		t.Fatal("the live control route is not mounted, so this test no longer covers its order with root middleware")
+	}
 }
 
 // TestRouterAuthDenialEnvelopes checks the shared auth middleware through
