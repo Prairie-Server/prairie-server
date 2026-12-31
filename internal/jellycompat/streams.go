@@ -3095,6 +3095,7 @@ func (h *PlaybackHandler) ensureUpstream(
 		announcer.AnnounceStart(ctx, session.ID, "jellyfin")
 	}
 	h.sendCompatResumeStart(ctx, updated, session, &source)
+	h.SubtitleAutoFetch.PlaybackStarted(ctx, source.FileID)
 	return updated, nil
 }
 

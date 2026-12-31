@@ -172,6 +172,32 @@ jobs:
           cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_LC }}:buildcache-${{ env.PLATFORM_PAIR }},mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
           outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_LC }},push-by-digest=true,name-canonical=true,push=true
 
+      # Runs before the digest is uploaded. The tags are pushed only once every
+      # platform has a digest, so an image whose server cannot start on an empty
+      # database never becomes `latest`. amd64 only: both platforms run the same
+      # Go code.
+      - name: Start the image and wait for /api/v1/health
+        if: matrix.platform == 'linux/amd64'
+        env:
+          DATABASE_URL: postgres://prairie:prairie@127.0.0.1:5432/prairie?sslmode=disable
+          REDIS_URL: redis://127.0.0.1:6379
+          SECRET_KEY: startup-smoke-throwaway-secret-key-000000
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          docker run -d --name smoke-postgres --network host \
+            -e POSTGRES_USER=prairie -e POSTGRES_PASSWORD=prairie -e POSTGRES_DB=prairie \
+            pgvector/pgvector:pg18
+          docker run -d --name smoke-redis --network host redis:alpine
+          for _ in $(seq 60); do
+            docker exec smoke-postgres pg_isready -h 127.0.0.1 -U prairie && break
+            sleep 1
+          done
+          docker exec smoke-postgres pg_isready -h 127.0.0.1 -U prairie
+          image="${REGISTRY}/${IMAGE_LC}@${DIGEST}"
+          docker pull --quiet "$image"
+          scripts/ci/startup-smoke.sh --image "$image"
+
       - name: Export digest
         run: |
           mkdir -p "${RUNNER_TEMP}/digests"

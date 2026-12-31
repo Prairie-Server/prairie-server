@@ -56,6 +56,28 @@ func TestARecordingTakesAViewersConnection(t *testing.T) {
 	h.wantPlaying(t, "film")
 }
 
+// TestARecordingAsksAgainForWhoeverJoined: somebody who starts watching while
+// the start asks is asked about too, before their channel ends.
+func TestARecordingAsksAgainForWhoeverJoined(t *testing.T) {
+	h := newHousehold(t, 1, map[int]livetv.Allowance{bob: {Priority: 100}, carol: {Priority: 100}})
+	h.mustWatch(t, bob, "bob-tv", "news")
+
+	var asked [][]string
+	wantSourceFull(t, h.record(t, "rec", "film", func(_ string, sessionIDs []string) bool {
+		asked = append(asked, sessionIDs)
+		if len(asked) == 1 {
+			h.mustWatch(t, carol, "carol-tv", "news")
+			return true
+		}
+		return false
+	}))
+	if len(asked) != 2 || !slices.Equal(asked[1], []string{"bob-tv", "carol-tv"}) {
+		t.Errorf("asked about %v, want bob alone and then both", asked)
+	}
+	h.wantNobodyEnded(t)
+	h.wantPlaying(t, "news")
+}
+
 // TestARecordingIsNeverEnded: neither a viewer nor another recording takes a
 // recording's connection, and it is not offered as one to stop.
 func TestARecordingIsNeverEnded(t *testing.T) {

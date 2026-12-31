@@ -218,8 +218,14 @@ type contest struct {
 	asks         int
 	allowances   map[int]livetv.Allowance
 	asked        map[int]bool
-	// mayEnd is what the start answered (JoinRequest.MayEnd) for a channel.
-	mayEnd map[*ingest]bool
+	// mayEnd is what the start answered (JoinRequest.MayEnd) for a channel, and
+	// the sessions it was asked about.
+	mayEnd map[*ingest]endAnswer
+}
+
+type endAnswer struct {
+	may      bool
+	sessions []string
 }
 
 // stepLocked takes the next step. It answers what to wait for once a channel
@@ -271,18 +277,24 @@ func (c *contest) stepLocked(h *Hub, req livetv.JoinRequest, source livetv.Sourc
 		return nil, nil
 	}
 	if req.MayEnd != nil {
-		may, asked := c.mayEnd[victim.in]
-		if !asked {
-			sessions := slices.Sorted(maps.Keys(victim.in.viewers))
+		answer, asked := c.mayEnd[victim.in]
+		if asked && !answer.may {
+			return nil, nil
+		}
+		sessions := slices.Sorted(maps.Keys(victim.in.viewers))
+		// Whoever joined while it was asked was not part of the answer.
+		joined := slices.ContainsFunc(sessions, func(id string) bool { return !slices.Contains(answer.sessions, id) })
+		if !asked || joined {
+			if asked && c.asks >= maxAsks {
+				return nil, nil
+			}
+			c.asks++
 			return nil, func(ctx context.Context) {
 				if c.mayEnd == nil {
-					c.mayEnd = map[*ingest]bool{}
+					c.mayEnd = map[*ingest]endAnswer{}
 				}
-				c.mayEnd[victim.in] = req.MayEnd(ctx, victim.in.channelID, sessions)
+				c.mayEnd[victim.in] = endAnswer{req.MayEnd(ctx, victim.in.channelID, sessions), sessions}
 			}
-		}
-		if !may {
-			return nil, nil
 		}
 	}
 	c.ended = true

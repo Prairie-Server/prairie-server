@@ -3138,6 +3138,7 @@ func (h *PlaybackHandler) startPlannedPlaybackV3(r *http.Request, userID int, pr
 		h.enqueuePlaybackStartSideEffectsV3(r.Context(), session, effectiveFile, preferenceFile, userID, profileID, nil, false)
 	}
 	h.prefetchSubtitlesV3(session.ID, effectiveFile, req, result)
+	h.SubtitleAutoFetch.PlaybackStarted(r.Context(), effectiveFile.ID)
 	h.enqueueRouteEventV3(playback.RouteEventRecordV3{RouteEventV3: playback.RouteEventV3{ProtocolVersion: playback.ProtocolV3, PlaybackAttemptID: req.PlaybackAttemptID, SessionID: session.ID, PlanID: result.Plan.PlanID, Event: playback.RouteEventPlanSelectedV3, AppliedQuirkIDs: appliedQuirkIDsV3(result.Plan), QuirkRegistryRevision: appliedQuirkRevisionV3(result.Plan), OutputContextID: req.ClientPlaybackContext.Output.OutputContextID}, UserID: userID, ProfileID: profileID, ClientName: clientInfo.Name, ClientVersion: clientInfo.Version, ClientBuild: clientInfo.Build, ClientChannel: clientInfo.Channel, ClientModel: req.ClientPlaybackContext.Device.Model, RouteSnapshot: &playback.PlanRouteSnapshotV3{PlayMethod: string(result.PlayMethod), AdaptationReasons: frozenRecipe.AdaptationReasons}})
 	return response, nil
 }
@@ -6170,19 +6171,12 @@ func downloadedSubtitleEntriesV3(file *models.MediaFile, downloaded []subtitles.
 			Codec:                string(value.Format),
 			Source:               playback.SubtitleSourceDownloadedV3,
 			Language:             value.Language,
-			Label:                downloadedSubtitleLabelV3(value),
+			Label:                value.TrackLabel(),
 			HearingImpaired:      value.HearingImpaired,
 			DownloadedSubtitleID: value.ID,
 		})
 	}
 	return result
-}
-
-func downloadedSubtitleLabelV3(value subtitles.DownloadedSubtitle) string {
-	if value.ReleaseName == "" && value.Provider == "" {
-		return ""
-	}
-	return value.ReleaseName + " (" + value.Provider + ")"
 }
 
 // replanPlaybackApplicationV3 validates the request and serializes the

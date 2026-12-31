@@ -50,15 +50,6 @@ function normalizeTrackLabel(track: VersionSubtitleTrack): string {
   );
 }
 
-function normalizeDownloadedLabel(subtitle: DownloadedSubtitle): string {
-  const releaseName = subtitle.release_name?.trim();
-  const provider = subtitle.provider?.trim();
-  if (releaseName && provider) {
-    return `${releaseName} (${provider})`;
-  }
-  return releaseName || provider || getLanguageName(subtitle.language?.trim() || "unknown");
-}
-
 export function inferSubtitleFlagsFromTitle(title: string | undefined): {
   forced: boolean;
   hearingImpaired: boolean;
@@ -206,15 +197,13 @@ export function buildPrePlaySubtitleCandidates(
   const embedded = mapBuiltIn(inventory.embedded, "embedded");
   const external = mapBuiltIn(inventory.external, "external");
   const downloadedRows = inventory.downloaded.map((row) => {
-    const match = (downloaded ?? []).find((subtitle) => subtitle.id === row.downloadedSubtitleId);
-    const label = match ? normalizeDownloadedLabel(match) : row.releaseName || row.languageLabel;
     const candidate: PrePlaySubtitleCandidate = {
       ...row,
       selection: {
         source: "downloaded",
         language: row.language,
         codec: row.codec,
-        label,
+        label: row.title ?? row.languageLabel,
         forced: row.forced,
         hearing_impaired: row.hearingImpaired,
         downloaded_subtitle_id: row.downloadedSubtitleId,
