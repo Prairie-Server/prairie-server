@@ -15,6 +15,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/catalog/reattribute"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 )
 
 const providerIDRepairDefaultBatchSize = 250
@@ -350,13 +351,17 @@ func (r *ProviderIDIntegrityRepairer) insertProviderIDsForDriftRow(ctx context.C
 	if _, err := tx.Exec(ctx, `DELETE FROM media_item_provider_ids WHERE content_id = $1`, row.ContentID); err != nil {
 		return false, fmt.Errorf("clear existing provider ids for %s: %w", row.ContentID, err)
 	}
+	var batch dbbatch.Batch
 	for _, entry := range entries {
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO media_item_provider_ids (content_id, item_type, provider, provider_id, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, NOW(), NOW())
-		`, row.ContentID, row.ItemType, entry.Provider, entry.ProviderID); err != nil {
-			return false, fmt.Errorf("insert repaired provider id %s for %s: %w", entry.Provider, row.ContentID, err)
-		}
+		`, row.ContentID, row.ItemType, entry.Provider, entry.ProviderID).OnError(func(err error) error {
+			return fmt.Errorf("insert repaired provider id %s for %s: %w", entry.Provider, row.ContentID, err)
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return false, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return false, fmt.Errorf("commit clean provider-id repair: %w", err)
@@ -411,13 +416,17 @@ func (r *ProviderIDIntegrityRepairer) moveProvisionalProviderClaim(ctx context.C
 	if _, err := tx.Exec(ctx, `DELETE FROM media_item_provider_ids WHERE content_id = $1`, row.ContentID); err != nil {
 		return false, fmt.Errorf("clear existing provider ids for %s: %w", row.ContentID, err)
 	}
+	var batch dbbatch.Batch
 	for _, entry := range entries {
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO media_item_provider_ids (content_id, item_type, provider, provider_id, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, NOW(), NOW())
-		`, row.ContentID, row.ItemType, entry.Provider, entry.ProviderID); err != nil {
-			return false, fmt.Errorf("insert provider id %s for %s after provisional repair: %w", entry.Provider, row.ContentID, err)
-		}
+		`, row.ContentID, row.ItemType, entry.Provider, entry.ProviderID).OnError(func(err error) error {
+			return fmt.Errorf("insert provider id %s for %s after provisional repair: %w", entry.Provider, row.ContentID, err)
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return false, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return false, fmt.Errorf("commit provisional provider-id repair: %w", err)

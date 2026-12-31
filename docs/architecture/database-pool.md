@@ -77,3 +77,22 @@ because its loop is the fallback for a reader that has no batch method.
 The check only knows about marked methods. When you add a batch method, mark
 the single one, and mark helpers that wrap it once they have a batch version.
 For settings, `settingread.Many` reads several keys from any settings reader.
+
+Writes have the same cost: one `tx.Exec` per item is one round trip per item,
+with the transaction and its locks held open all the while. Queue the statements
+on a `dbbatch.Batch` and send them together:
+
+```go
+var batch dbbatch.Batch
+for _, id := range ids {
+	batch.Queue(`INSERT INTO t (id) VALUES ($1)`, id)
+}
+return batch.Exec(ctx, tx)
+```
+
+They run in the same order on the same transaction, and `Exec` returns the first
+error. Use `Statement.OnError` for an error message that names the item.
+`make verify-query-loops` reports a loop over items that a batch can replace as
+it is. It leaves out loops that read each result, build the SQL per item or make
+another query, because those need a different fix, such as one statement with
+`unnest` or `RETURNING`.

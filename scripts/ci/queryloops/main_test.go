@@ -27,6 +27,7 @@ func TestReportsQueriesInLoops(t *testing.T) {
 	for name, fix := range map[string]string{
 		"bad":      "Read the rows into a slice",
 		"batchbad": "once before the loop",
+		"writebad": "dbbatch.Batch",
 	} {
 		t.Run(name, func(t *testing.T) {
 			source, err := os.ReadFile("testdata/" + name + "/" + name + ".go")
@@ -64,7 +65,7 @@ func TestReportsQueriesInLoops(t *testing.T) {
 }
 
 func TestAcceptsOtherQueries(t *testing.T) {
-	for _, name := range []string{"good", "batchgood"} {
+	for _, name := range []string{"good", "batchgood", "writegood"} {
 		for _, f := range check(loadFixture(t, name)) {
 			t.Errorf("%s line %d: unexpected report: %s", name, f.pos.Line, f.message())
 		}

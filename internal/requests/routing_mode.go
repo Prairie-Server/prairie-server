@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 )
 
 // Routing mode: Standard sends each media type to its one server, and its 4K
@@ -402,13 +404,14 @@ func seedAdvancedFromStandard(ctx context.Context, tx pgx.Tx, layout []StandardD
 		}
 		return nil
 	}
+	var batch dbbatch.Batch
 	for _, dest := range layout {
 		hd := usable(dest.HDIntegrationID, dest.MediaType, false)
 		uhd := usable(dest.UHDIntegrationID, dest.MediaType, true)
 		if hd == nil && uhd == nil {
 			continue
 		}
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO request_routes (id, media_type, position, name, is_fallback, hd_integration_id, uhd_integration_id)
 			VALUES ($1, $2, 1000, $3, true, $4, $5)
 			ON CONFLICT (id) DO UPDATE SET
@@ -416,9 +419,10 @@ func seedAdvancedFromStandard(ctx context.Context, tx pgx.Tx, layout []StandardD
 				uhd_integration_id = coalesce(request_routes.uhd_integration_id, EXCLUDED.uhd_integration_id)
 			WHERE request_routes.hd_integration_id IS NULL
 			   OR (request_routes.uhd_integration_id IS NULL AND EXCLUDED.uhd_integration_id IS NOT NULL AND NOT request_routes.skip_uhd)`,
-			FallbackRouteID(dest.MediaType), dest.MediaType, fallbackRouteName, hd, uhd); err != nil {
-			return fmt.Errorf("carry standard routing into everything else: %w", err)
-		}
+			FallbackRouteID(dest.MediaType), dest.MediaType, fallbackRouteName, hd, uhd)
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return fmt.Errorf("carry standard routing into everything else: %w", err)
 	}
 	return nil
 }

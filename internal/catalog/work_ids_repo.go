@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/prairie-server/prairie-server/internal/bookid"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 )
 
 // ApplyWorkClaimsTx writes the work ids metadata answers claimed for an
@@ -36,6 +37,7 @@ func ApplyWorkClaimsTx(ctx context.Context, tx pgx.Tx, contentID, itemType strin
 			continue
 		}
 		keep := make([]string, 0, len(answer.Claims)+len(answer.LookupFailed))
+		var batch dbbatch.Batch
 		for _, claim := range answer.Claims {
 			key, isWork := bookid.WorkKey(claim.Provider)
 			value := strings.TrimSpace(claim.ProviderID)
@@ -43,7 +45,7 @@ func ApplyWorkClaimsTx(ctx context.Context, tx pgx.Tx, contentID, itemType strin
 				continue
 			}
 			keep = append(keep, key)
-			if _, err := tx.Exec(ctx, `
+			batch.Queue(`
 				INSERT INTO media_item_work_ids (content_id, provider, provider_id, evidence, source, created_at, updated_at)
 				VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
 				ON CONFLICT (content_id, provider) DO UPDATE
@@ -54,9 +56,12 @@ func ApplyWorkClaimsTx(ctx context.Context, tx pgx.Tx, contentID, itemType strin
 				WHERE media_item_work_ids.source <> $6
 				  AND (media_item_work_ids.provider_id, media_item_work_ids.evidence, media_item_work_ids.source)
 				      IS DISTINCT FROM (EXCLUDED.provider_id, EXCLUDED.evidence, EXCLUDED.source)
-			`, contentID, key, value, bookid.NormalizeEvidence(claim.Evidence), source, bookid.SourceFile); err != nil {
+			`, contentID, key, value, bookid.NormalizeEvidence(claim.Evidence), source, bookid.SourceFile).OnError(func(err error) error {
 				return fmt.Errorf("storing work id %s for %s: %w", key, contentID, err)
-			}
+			})
+		}
+		if err := batch.Exec(ctx, tx); err != nil {
+			return err
 		}
 		keep = append(keep, answer.KeptKeys()...)
 		sources := []string{source}

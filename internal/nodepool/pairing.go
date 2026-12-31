@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/secret"
 )
 
@@ -463,13 +464,15 @@ func (s *PairingStore) SweepExpired(ctx context.Context, now time.Time) (int, er
 	if err != nil {
 		return 0, err
 	}
+	var batch dbbatch.Batch
 	for _, id := range nodeIDs {
 		if id == nil {
 			continue
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM stream_nodes WHERE id = $1 AND enabled = false`, *id); err != nil {
-			return 0, err
-		}
+		batch.Queue(`DELETE FROM stream_nodes WHERE id = $1 AND enabled = false`, *id)
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return 0, err

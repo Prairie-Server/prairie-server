@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/prairie-server/prairie-server/internal/artworkkey"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/models"
 )
 
@@ -534,17 +535,8 @@ func CreateFolderInTx(ctx context.Context, tx pgx.Tx, input CreateFolderInput) (
 	}
 
 	// Insert paths into child table.
-	for _, p := range input.Paths {
-		_, err := tx.Exec(ctx,
-			`INSERT INTO media_folder_paths (media_folder_id, path) VALUES ($1, $2)`,
-			folder.ID, p,
-		)
-		if err != nil {
-			if isDuplicateKeyError(err) {
-				return nil, fmt.Errorf("%w: %s", ErrDuplicatePath, extractConstraint(err))
-			}
-			return nil, fmt.Errorf("inserting folder path %q: %w", p, err)
-		}
+	if err := insertFolderPaths(ctx, tx, folder.ID, input.Paths); err != nil {
+		return nil, err
 	}
 
 	if err := seedCanonicalUserCollectionsGroup(ctx, tx, folder.ID); err != nil {
@@ -829,17 +821,8 @@ func (r *FolderRepository) Update(ctx context.Context, id int, input UpdateFolde
 			return false, fmt.Errorf("deleting old paths: %w", err)
 		}
 
-		for _, p := range *input.Paths {
-			_, err := tx.Exec(ctx,
-				`INSERT INTO media_folder_paths (media_folder_id, path) VALUES ($1, $2)`,
-				id, p,
-			)
-			if err != nil {
-				if isDuplicateKeyError(err) {
-					return false, fmt.Errorf("%w: %s", ErrDuplicatePath, extractConstraint(err))
-				}
-				return false, fmt.Errorf("inserting folder path %q: %w", p, err)
-			}
+		if err := insertFolderPaths(ctx, tx, id, *input.Paths); err != nil {
+			return false, err
 		}
 	}
 
@@ -847,6 +830,20 @@ func (r *FolderRepository) Update(ctx context.Context, id int, input UpdateFolde
 		return false, fmt.Errorf("committing update transaction: %w", err)
 	}
 	return enabledChanged, nil
+}
+
+// insertFolderPaths adds paths to the folder id.
+func insertFolderPaths(ctx context.Context, tx pgx.Tx, id int, paths []string) error {
+	var batch dbbatch.Batch
+	for _, p := range paths {
+		batch.Queue(`INSERT INTO media_folder_paths (media_folder_id, path) VALUES ($1, $2)`, id, p).OnError(func(err error) error {
+			if isDuplicateKeyError(err) {
+				return fmt.Errorf("%w: %s", ErrDuplicatePath, extractConstraint(err))
+			}
+			return fmt.Errorf("inserting folder path %q: %w", p, err)
+		})
+	}
+	return batch.Exec(ctx, tx)
 }
 
 // folderUpdateAssignments returns the SET clauses and their arguments for
@@ -1938,13 +1935,16 @@ func (r *FolderRepository) Reorder(ctx context.Context, entries []FolderReorderE
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	var batch dbbatch.Batch
 	for _, e := range entries {
-		if _, err := tx.Exec(ctx,
-			"UPDATE media_folders SET sort_order = $1 WHERE id = $2",
+		batch.Queue("UPDATE media_folders SET sort_order = $1 WHERE id = $2",
 			e.Position, e.ID,
-		); err != nil {
+		).OnError(func(err error) error {
 			return fmt.Errorf("reordering folder %d: %w", e.ID, err)
-		}
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 	return tx.Commit(ctx)
 }

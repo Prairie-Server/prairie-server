@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/taskmanager"
 )
 
@@ -161,6 +162,7 @@ func (r *PgTriggerRepository) ReplaceSchedule(ctx context.Context, taskKey strin
 		return taskmanager.Schedule{}, fmt.Errorf("deleting old triggers: %w", err)
 	}
 
+	var batch dbbatch.Batch
 	for _, cfg := range triggers {
 		var interval *int64
 		if cfg.IntervalMs > 0 {
@@ -179,13 +181,14 @@ func (r *PgTriggerRepository) ReplaceSchedule(ctx context.Context, taskKey strin
 			maxRT = &cfg.MaxRuntimeMs
 		}
 
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO task_triggers (task_key, type, interval, time_of_day, day_of_week, max_runtime)
 			VALUES ($1, $2, $3, $4, $5, $6)`,
 			taskKey, string(cfg.Type), interval, timeOfDay, dayOfWeek, maxRT,
-		); err != nil {
-			return taskmanager.Schedule{}, fmt.Errorf("inserting trigger: %w", err)
-		}
+		)
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return taskmanager.Schedule{}, fmt.Errorf("inserting trigger: %w", err)
 	}
 
 	if err := tx.QueryRow(ctx, `UPDATE task_schedules SET revision=revision+1 WHERE task_key=$1 RETURNING revision`, taskKey).Scan(&revision); err != nil {

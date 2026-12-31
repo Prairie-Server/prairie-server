@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/ratingsources"
 )
@@ -109,20 +110,22 @@ func SetChainTx(ctx context.Context, tx pgx.Tx, folderID int, entries []ChainEnt
 		return fmt.Errorf("deleting existing chain: %w", err)
 	}
 
+	var batch dbbatch.Batch
 	for _, entry := range entries {
 		capType := entry.CapabilityType
 		if capType == "" {
 			capType = "metadata_provider.v1"
 		}
-		_, err = tx.Exec(ctx,
-			`INSERT INTO library_provider_chains (media_folder_id, plugin_installation_id, capability_id, capability_type, content_level, priority, enabled)
+		batch.Queue(`INSERT INTO library_provider_chains (media_folder_id, plugin_installation_id, capability_id, capability_type, content_level, priority, enabled)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 			folderID, entry.PluginInstallationID, entry.CapabilityID, capType, entry.ContentLevel, entry.Priority, entry.Enabled,
-		)
-		if err != nil {
+		).OnError(func(err error) error {
 			return fmt.Errorf("inserting chain entry (install=%d, cap=%s, level=%s, priority=%d): %w",
 				entry.PluginInstallationID, entry.CapabilityID, entry.ContentLevel, entry.Priority, err)
-		}
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 
 	return nil

@@ -12,6 +12,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/catalog/reattribute"
 	"github.com/prairie-server/prairie-server/internal/contentid"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/naming"
 	"github.com/prairie-server/prairie-server/internal/notifications"
@@ -364,18 +365,19 @@ func applyEpisodeRenumber(ctx context.Context, tx pgx.Tx, seriesID string, moves
 	}
 
 	// Free every slot first: numbers go negative, which no episode uses.
+	var batch dbbatch.Batch
 	for i, move := range moves {
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			UPDATE episodes SET episode_number = $3
 			WHERE series_id = $1 AND content_id = $2`,
-			seriesID, move.ContentID, -(i + 1)); err != nil {
+			seriesID, move.ContentID, -(i + 1)).OnError(func(err error) error {
 			return fmt.Errorf("renumber: park %s: %w", move.ContentID, err)
-		}
+		})
 	}
 	moved := make([]string, len(moves))
 	for i, move := range moves {
 		moved[i] = move.ContentID
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			UPDATE episodes e
 			SET season_number = $3, episode_number = $4,
 			    season_id = COALESCE(
@@ -386,9 +388,12 @@ func applyEpisodeRenumber(ctx context.Context, tx pgx.Tx, seriesID string, moves
 			    updated_at = now()
 			WHERE e.series_id = $1 AND e.content_id = $2`,
 			seriesID, move.ContentID, move.ToSeason, move.ToEpisode,
-			move.KeepFileNumbers, move.FromSeason, move.FromEpisode); err != nil {
+			move.KeepFileNumbers, move.FromSeason, move.FromEpisode).OnError(func(err error) error {
 			return fmt.Errorf("renumber: move %s to S%dE%d: %w", move.ContentID, move.ToSeason, move.ToEpisode, err)
-		}
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 	if err := notifications.RekeyEpisodeAvailability(ctx, tx, seriesID, moved); err != nil {
 		return fmt.Errorf("renumber: %w", err)
@@ -638,18 +643,19 @@ func applyEpisodeMerges(ctx context.Context, tx pgx.Tx, seriesID string, merges 
 	if _, err := reattribute.MovePairs(ctx, tx, pairs); err != nil {
 		return fmt.Errorf("renumber merge: move user state: %w", err)
 	}
+	var batch dbbatch.Batch
 	for _, merge := range merges {
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO episode_libraries (episode_id, media_folder_id)
 			SELECT $2, media_folder_id FROM episode_libraries WHERE episode_id = $1
 			ON CONFLICT DO NOTHING`,
-			merge.From, merge.Into); err != nil {
+			merge.From, merge.Into).OnError(func(err error) error {
 			return fmt.Errorf("renumber merge: carry library membership of %s: %w", merge.From, err)
-		}
+		})
 		// The delete cascades to the duplicate's localizations. Text an admin
 		// wrote or AI translated would not come back, so it moves unless the
 		// surviving row has the admin's own; provider text returns on refresh.
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO episode_localizations (episode_content_id, language, title, overview, overview_source)
 			SELECT $2, language, title, overview, overview_source
 			FROM episode_localizations
@@ -661,13 +667,16 @@ func applyEpisodeMerges(ctx context.Context, tx pgx.Tx, seriesID string, merges 
 				updated_at = now()
 			WHERE episode_localizations.overview_source <> 'manual'
 			  AND (EXCLUDED.overview_source = 'manual' OR COALESCE(episode_localizations.overview, '') = '')`,
-			merge.From, merge.Into); err != nil {
+			merge.From, merge.Into).OnError(func(err error) error {
 			return fmt.Errorf("renumber merge: carry localizations of %s: %w", merge.From, err)
-		}
-		if _, err := tx.Exec(ctx, `DELETE FROM episodes WHERE content_id = $1 AND series_id = $2`,
-			merge.From, seriesID); err != nil {
+		})
+		batch.Queue(`DELETE FROM episodes WHERE content_id = $1 AND series_id = $2`,
+			merge.From, seriesID).OnError(func(err error) error {
 			return fmt.Errorf("renumber merge: delete duplicate %s: %w", merge.From, err)
-		}
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 	// Deleting episodes can lower the series' last air date.
 	if err := catalog.RefreshSeriesAirDates(ctx, tx, []string{seriesID}); err != nil {
@@ -761,29 +770,33 @@ func applyFileRelinks(ctx context.Context, tx pgx.Tx, seriesID string, relinks [
 		return nil
 	}
 	var oldIDs []string
+	var batch dbbatch.Batch
 	for _, relink := range relinks {
 		var to any
 		if relink.To != "" {
 			to = relink.To
 		}
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			UPDATE media_files SET episode_id = $2, season_number = $3, episode_number = $4, updated_at = now()
 			WHERE id = $1 AND content_id = $5`,
-			relink.FileID, to, relink.Season, relink.Episode, seriesID); err != nil {
+			relink.FileID, to, relink.Season, relink.Episode, seriesID).OnError(func(err error) error {
 			return fmt.Errorf("relink file %d: %w", relink.FileID, err)
-		}
+		})
 		if relink.To != "" {
-			if _, err := tx.Exec(ctx, `
+			batch.Queue(`
 				INSERT INTO episode_libraries (episode_id, media_folder_id, first_seen_at, first_seen_scan_run_id)
 				SELECT episode_id, media_folder_id, created_at, first_seen_scan_run_id
 				FROM media_files WHERE id = $1 AND missing_since IS NULL
-				ON CONFLICT (episode_id, media_folder_id) DO NOTHING`, relink.FileID); err != nil {
+				ON CONFLICT (episode_id, media_folder_id) DO NOTHING`, relink.FileID).OnError(func(err error) error {
 				return fmt.Errorf("relink file %d: library membership: %w", relink.FileID, err)
-			}
+			})
 		}
 		if relink.From != "" {
 			oldIDs = append(oldIDs, relink.From)
 		}
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 	if len(oldIDs) > 0 {
 		if _, err := tx.Exec(ctx, `

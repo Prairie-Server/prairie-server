@@ -1,4 +1,4 @@
-// Command queryloops fails on two kinds of database query in a loop.
+// Command queryloops fails on three kinds of database query in a loop.
 //
 // The first is a query made while an earlier query's rows are still being read.
 // Open rows hold their pool connection. A query inside the read loop needs a
@@ -20,12 +20,18 @@
 // reported when it takes a value of the loop around it. A function that also
 // calls the batch function is not: its loop serves readers without that method.
 //
+// The third is a write of one item per turn of a loop on a transaction, which
+// costs a round trip each. It is reported when a dbbatch.Batch can replace it as
+// it is: the statement is constant, nothing reads its result, and the loop makes
+// no other query.
+//
 // Known limits:
 //   - Calls through function values and struct fields of function type are not
 //     followed. Neither are interfaces declared outside the checked packages.
 //   - A query between an earlier Query call and its read loop is not reported.
 //   - A helper that makes the one-item read is not followed. Mark the helper too
 //     once it has a batch function.
+//   - A write inside a helper, on a pool, or whose result is used is not reported.
 //   - Tests are not checked.
 //
 // Usage (the repository root is the cwd):
