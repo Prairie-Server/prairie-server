@@ -84,7 +84,7 @@ func TestStoreFindsFilesMissingALanguageDB(t *testing.T) {
 		{"movie", `subtitle_tracks = '[{"language":"eng"}]'`, []string{"pt-BR"}},
 		{"movie", `subtitle_tracks = '[{"language":"eng","forced":true}]'`, []string{"en", "pt-BR"}},
 		{"movie", `external_subtitles = '[{"language":"pt-PT"}]'`, []string{"en"}},
-		{"movie", `subtitle_tracks = 'null'`, []string{"en", "pt-BR"}},
+		{"movie", `external_subtitles = 'null'`, []string{"en", "pt-BR"}},
 		{"show", "", nil},
 		{"show", `episode_id = 'episode'`, []string{"en", "pt-BR"}},
 		{"book", "", nil},
