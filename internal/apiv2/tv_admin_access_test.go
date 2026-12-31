@@ -68,6 +68,16 @@ func (f *fakeTVAccess) AdminTVAllowances(_ context.Context, subject tv.AccessSub
 	return tv.AllowanceSet{Subject: info, Mode: f.modeNow(), Allowances: f.sets[subject.ID()]}, nil
 }
 
+func (f *fakeTVAccess) AdminTVGroupAllowanceCounts(context.Context) ([]tv.GroupAllowanceCount, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	count := tv.GroupAllowanceCount{GroupID: 3, Allowances: len(f.sets["group/3"])}
+	for _, a := range f.sets["group/3"] {
+		count.All = count.All || a.Target.Kind == tv.AccessTargetAll
+	}
+	return []tv.GroupAllowanceCount{count, {GroupID: 4}}, nil
+}
+
 func (f *fakeTVAccess) ReplaceAdminTVAllowances(_ context.Context, subject tv.AccessSubject, targets []tv.AccessTarget, by int,
 	guard func([]tv.Allowance) error) (tv.AllowanceSet, error) {
 	f.mu.Lock()
@@ -168,6 +178,20 @@ func adminTVAccessFixtureCases() []fixtureCase {
 			"Who can watch a live source: a group that reaches all of it, an account that reaches one of its groups."),
 		c("admin_tv_access_explain", "explainAdminTVAccess", http.MethodGet, "/tv/access/explain?user_id=7&profile_id=p-child&channel_id=ch-1", "", actingRequestAdmin, http.StatusOK, "AdminTVAccessExplanation",
 			"Why a child profile does not see a channel its grant reaches: the channel's rating is above its ceiling."),
+	}
+}
+
+// TestAdminTVGroupAccessList pins that one read sums up every group,
+// including a group with no allowance.
+func TestAdminTVGroupAccessList(t *testing.T) {
+	deps := fixtureDeps()
+	svc := newFakeTVAccess()
+	svc.sets["group/3"] = []tv.Allowance{{Target: tv.AccessTarget{Kind: tv.AccessTargetAll}}}
+	deps.AdminTVAccess = svc
+	rec := do(t, newTestHandler(t, deps), http.MethodGet, adminTV+"/access/groups", "", actingRequestAdmin)
+	want := `"items":[{"group_id":"3","all":true,"allowances":1},{"group_id":"4","all":false,"allowances":0}]`
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), want) {
+		t.Errorf("groups = %d %s, want %s", rec.Code, rec.Body.String(), want)
 	}
 }
 

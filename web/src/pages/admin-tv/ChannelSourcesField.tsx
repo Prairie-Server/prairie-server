@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Check, ExternalLink, Layers, Plus, Tv, X, RefreshCw } from "lucide-react";
 
 import type { LibraryCollection } from "@/api/types";
@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useCatalogItemCards } from "@/hooks/queries/catalogRead";
 import { useDebounce } from "@/hooks/useDebounce";
 import { codeNumber, numberText, useT } from "@/i18n";
 import { TOUCH_HIT_AREA, TOUCH_TARGETS } from "@/lib/touchTargets";
@@ -41,8 +42,6 @@ export interface SourceCollectionsRead {
   isError: boolean;
   refetch: () => unknown;
 }
-
-const seriesTitleKey = (id: string) => ["admin", "tv", "seriesTitle", id] as const;
 
 /** A show or collection that was picked, with a show's seasons and a way out. */
 function PickedRow({
@@ -117,17 +116,12 @@ export function ChannelSourcesField({
   const [search, setSearch] = useState("");
   const typed = search.trim();
   const query = useDebounce(typed, 250);
-  // Titles of shows picked in this session; a stored id is read once.
+  // Titles of shows picked in this session; stored ids are read together.
   const [titles, setTitles] = useState<Record<string, string>>({});
-  const stored = useQueries({
-    queries: draft.seriesIds.map((id) => ({
-      queryKey: seriesTitleKey(id),
-      queryFn: async () => (await v2("GET /api/v2/catalog/items/{id}", { path: { id } })).title,
-      enabled: titles[id] === undefined,
-      staleTime: 5 * 60_000,
-      retry: false,
-    })),
-  });
+  const { data: stored } = useCatalogItemCards(
+    draft.seriesIds.filter((id) => titles[id] === undefined),
+    { staleTime: 5 * 60_000 },
+  );
   const showsFull = draft.seriesIds.length >= TV_RULE_LIMITS.series;
   const collectionsFull = draft.collectionIds.length >= TV_RULE_LIMITS.collections;
   const results = useQuery({
@@ -322,9 +316,9 @@ export function ChannelSourcesField({
           aria-label={t("web.admin.tv.builder.sources.picked")}
           className="border-border divide-border max-w-xl divide-y rounded-xl border"
         >
-          {draft.seriesIds.map((id, index) => {
+          {draft.seriesIds.map((id) => {
             const name =
-              titles[id] ?? stored[index]?.data ?? t("web.admin.tv.rule.series.unknown", { id });
+              titles[id] ?? stored?.[id]?.title ?? t("web.admin.tv.rule.series.unknown", { id });
             return (
               <PickedRow
                 key={id}

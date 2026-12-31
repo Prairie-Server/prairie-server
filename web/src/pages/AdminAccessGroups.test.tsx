@@ -77,16 +77,10 @@ describe("AdminAccessGroups Live TV", () => {
         const url = String(input);
         if (url === "/api/v2/admin/tv/settings")
           return jsonResponse({ enabled: true, access_mode: mode }, 200, '"tv"');
-        if (url === "/api/v2/admin/tv/access/groups/1")
-          return jsonResponse(
-            {
-              subject: { kind: "group", group_id: "1", name: GROUP.name },
-              mode,
-              allowances: held.map((kind) => ({ target: { kind }, channels: 1 })),
-            },
-            200,
-            '"held"',
-          );
+        if (url === "/api/v2/admin/tv/access/groups")
+          return jsonResponse({
+            items: [{ group_id: "1", all: held.includes("all"), allowances: held.length }],
+          });
         if (url === "/api/v2/admin/users/capabilities")
           return jsonResponse({ access_groups: true });
         if (url === "/api/v2/admin/access-groups?limit=200")
@@ -96,6 +90,42 @@ describe("AdminAccessGroups Live TV", () => {
     );
     renderPage();
     expect(await screen.findByText(said)).toBeVisible();
+  });
+
+  it("reads every card's Live TV and request terms in one request each", async () => {
+    installPolicyStorageMocks();
+    setAccessToken("account");
+    setProfileId("owner");
+    setProfileToken(null);
+    const ids = ["1", "2", "3"];
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (input) => {
+        const url = String(input);
+        asked.push(url);
+        if (url === "/api/v2/admin/tv/settings")
+          return jsonResponse({ enabled: true, access_mode: "restricted" }, 200, '"tv"');
+        if (url === "/api/v2/admin/tv/access/groups")
+          return jsonResponse({
+            items: ids.map((id) => ({ group_id: id, all: false, allowances: Number(id) + 1 })),
+          });
+        if (url === "/api/v2/admin/request-groups/limits") return jsonResponse({ items: [] });
+        if (url === "/api/v2/admin/users/capabilities")
+          return jsonResponse({ access_groups: true });
+        if (url === "/api/v2/admin/access-groups?limit=200")
+          return jsonResponse({
+            items: ids.map((id) => ({ ...GROUP, id, name: `Group ${id}`, requests_allowed: true })),
+            page: { has_more: false },
+          });
+        throw new Error(url);
+      }),
+    );
+    renderPage();
+    for (const id of ids)
+      expect(await screen.findByText(`Live: ${Number(id) + 1} permissions`)).toBeVisible();
+    expect(asked.filter((url) => url.includes("/tv/access/"))).toHaveLength(1);
+    expect(asked.filter((url) => url.includes("/request-groups/"))).toHaveLength(1);
   });
 });
 

@@ -746,9 +746,9 @@ func TestAdminTVRoutesRefuseNonAdministrators(t *testing.T) {
 		}
 	}
 	// An operation removed from the declaration table would otherwise
-	// also disappear from this check. Includes source group lookup.
-	if walked != 74 {
-		t.Errorf("walked %d admin TV operations, want 74", walked)
+	// also disappear from this check. Includes source group lookup and the all-groups access read.
+	if walked != 75 {
+		t.Errorf("walked %d admin TV operations, want 75", walked)
 	}
 	if after, _ := json.Marshal(lineup.channels); string(after) != string(before) || len(lineup.writes) != 0 {
 		t.Errorf("a refused request reached the lineup: writes %q", lineup.writes)

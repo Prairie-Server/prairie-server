@@ -1,9 +1,27 @@
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ItemDetail } from "@/api/types";
 import { catalogKeys } from "./keys";
-import { updateCatalogItemDetail } from "./mediaSurfaceRefresh";
+import { scheduleMediaSurfaceInvalidation, updateCatalogItemDetail } from "./mediaSurfaceRefresh";
 import { PERSONAL_STATE_WRITE_KEY } from "./personalStateWrites";
+
+describe("scheduleMediaSurfaceInvalidation", () => {
+  it.each([{}, { skipItemQueries: true }])(
+    "refreshes a list's cards when one item changes (%o)",
+    async (options) => {
+      const queryClient = new QueryClient();
+      const cards = catalogKeys.itemCards("default", ["item-1", "item-2"]);
+      const other = catalogKeys.itemDetail("item-3");
+      queryClient.setQueryData(cards, {});
+      queryClient.setQueryData(other, { content_id: "item-3" });
+      scheduleMediaSurfaceInvalidation(queryClient, { itemId: "item-1", ...options });
+      await vi.waitFor(() => expect(queryClient.getQueryState(cards)?.isInvalidated).toBe(true), {
+        timeout: 5000,
+      });
+      expect(queryClient.getQueryState(other)?.isInvalidated).toBe(false);
+    },
+  );
+});
 
 describe("updateCatalogItemDetail", () => {
   const settled = () => new Promise((resolve) => setTimeout(resolve, 0));

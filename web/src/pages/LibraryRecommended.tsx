@@ -32,6 +32,7 @@ import { useUICustomization } from "@/hooks/useUICustomization";
 import { carouselCardWidthClasses } from "@/lib/uiCustomization";
 import { useHoldCatalogRefreshWhile, useSectionRefreshSignal } from "./homeSurfaceRefresh";
 import { useIsActingAdmin } from "@/hooks/useIsActingAdmin";
+import { useIsNearScreen } from "@/hooks/useIsNearScreen";
 import { useT, type Translate } from "@/i18n";
 
 interface LibraryRecommendedProps {
@@ -478,7 +479,7 @@ function PinnedCollections({ libraryId }: { libraryId: number }) {
   );
 }
 
-function PinnedCollectionCarousel({
+export function PinnedCollectionCarousel({
   libraryId,
   collectionId,
   name,
@@ -487,25 +488,33 @@ function PinnedCollectionCarousel({
   collectionId: string;
   name: string;
 }) {
-  const { data, isLoading } = useLibraryCollectionItems(libraryId, collectionId);
+  // Each pin is a request of its own, so one below the screen waits for the scroll.
+  const row = useRef<HTMLDivElement>(null);
+  const near = useIsNearScreen(row);
+  const { data, isPending } = useLibraryCollectionItems(libraryId, collectionId, { enabled: near });
   const items = data?.items ?? [];
   const { prefs: overlayPrefs, quickActionMode } = useOverlayPrefs();
   const { cardPresentation } = useUICustomization();
   const posterWidthClasses = carouselCardWidthClasses(cardPresentation.poster_size);
 
-  if (items.length === 0 && !isLoading && !data?.has_more) return null;
+  // An empty row draws nothing, but its place is still watched: titles added
+  // later are read when it is near the screen.
+  if (items.length === 0 && !isPending && !data?.has_more)
+    return <div ref={row} className="absolute" />;
 
   return (
-    <MediaCarousel
-      title={name}
-      titleHref={buildLibraryCollectionCatalogHref(collectionId, name, libraryId)}
-      loading={isLoading}
-    >
-      {items.map((item) => (
-        <div key={item.content_id} className={posterWidthClasses}>
-          <ItemCard item={item} overlayPrefs={overlayPrefs} quickActionMode={quickActionMode} />
-        </div>
-      ))}
-    </MediaCarousel>
+    <div ref={row}>
+      <MediaCarousel
+        title={name}
+        titleHref={buildLibraryCollectionCatalogHref(collectionId, name, libraryId)}
+        loading={isPending}
+      >
+        {items.map((item) => (
+          <div key={item.content_id} className={posterWidthClasses}>
+            <ItemCard item={item} overlayPrefs={overlayPrefs} quickActionMode={quickActionMode} />
+          </div>
+        ))}
+      </MediaCarousel>
+    </div>
   );
 }

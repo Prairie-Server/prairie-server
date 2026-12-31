@@ -11,6 +11,7 @@ import {
   getAccessGroup,
   type AccessGroupEditor as GroupEditor,
 } from "@/api/v2/accessGroups";
+import type { RequestGroupLimitSummary } from "@/api/v2/adminRequests";
 import type { AccessGroup } from "@/api/types";
 import { AccessGroupEditor } from "@/components/admin/access-groups/AccessGroupEditor";
 import { PageHeader } from "@/components/page/PageHeader";
@@ -21,7 +22,7 @@ import {
   useAccessGroups,
   useCreateAccessGroup,
 } from "@/hooks/queries/admin/accessGroups";
-import { useRequestGroupLimit } from "@/hooks/queries/admin/requests";
+import { useRequestGroupLimits } from "@/hooks/queries/admin/requestGroupLimits";
 import { useGroupTvAccess, type GroupTvAccess } from "@/hooks/queries/admin/tvAccess";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { numberText, useT, type MessageKey } from "@/i18n";
@@ -65,9 +66,12 @@ function AccessGroupsPage() {
   const location = useLocation();
   const locationKey = useRef(location.key);
   const createGroup = useCreateAccessGroup();
-  const tvAccess = useGroupTvAccess(
-    selectedId === undefined ? (groups.data ?? []).map((group) => String(group.id)) : [],
-  );
+  // Read once for every card in the list, never per card.
+  const listed = selectedId === undefined ? (groups.data ?? []) : [];
+  const tvAccess = useGroupTvAccess({ enabled: listed.length > 0 });
+  const requestTerms = useRequestGroupLimits({
+    enabled: listed.some((group) => group.requests_allowed),
+  });
 
   useEffect(() => {
     mounted.current = true;
@@ -244,6 +248,7 @@ function AccessGroupsPage() {
               key={group.id}
               group={group}
               tv={tvAccess(String(group.id))}
+              requestLimit={requestTerms.limits.get(Number(group.id))}
               onClick={() => select(group.id)}
             />
           ))}
@@ -256,20 +261,22 @@ function AccessGroupsPage() {
 function AccessGroupCard({
   group,
   tv,
+  requestLimit,
   onClick,
 }: {
   group: AccessGroup;
   /** What the group gives its members of Live TV; undefined where there is nothing to say. */
   tv?: GroupTvAccess;
+  /** The group's request approval and limit; undefined until known. */
+  requestLimit?: RequestGroupLimitSummary;
   onClick: () => void;
 }) {
   const t = useT();
   const label = t("web.tv.title");
-  const requestLimit = useRequestGroupLimit(Number(group.id));
   // The group's own request approval and limit, when it sets any; a group
   // that only follows the server-wide defaults says nothing more.
   const requestTerms =
-    group.requests_allowed && requestLimit.data ? requestGroupLimitSummary(requestLimit.data) : "";
+    group.requests_allowed && requestLimit ? requestGroupLimitSummary(requestLimit) : "";
   const facts = [
     group.library_ids === null
       ? t("web.admin.access.groups.card.allLibraries")

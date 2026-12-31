@@ -250,6 +250,17 @@ export async function getAdminRequestGroupLimitV2(
   });
   return { ...body, group_id: Number(body.group_id), etag: requireETag(etag) };
 }
+
+/** A group's request terms as the list gives them: no validator, so not for saving. */
+export type RequestGroupLimitSummary = Omit<RequestGroupLimit, "etag">;
+
+/** Every access group's request approval and limit, in one read. */
+export async function listAdminRequestGroupLimitsV2(
+  profileContext?: ProfileRequestContextSnapshot,
+): Promise<RequestGroupLimitSummary[]> {
+  const body = await v2("GET /api/v2/admin/request-groups/limits", { profileContext });
+  return (body.items ?? []).map((limit) => ({ ...limit, group_id: Number(limit.group_id) }));
+}
 export async function putAdminRequestGroupLimitV2(
   limit: Pick<RequestGroupLimit, "group_id" | "etag">,
   body: RequestGroupLimitBody,

@@ -82,6 +82,7 @@ export function catalogItemFromV2(item: CatalogItemV2): CatalogCardItem {
     poster_thumbhash: item.poster_thumbhash ?? "",
     backdrop_url: item.backdrop_url ?? "",
     backdrop_thumbhash: item.backdrop_thumbhash ?? "",
+    series_backdrop_url: item.series_backdrop_url,
     logo_url: item.logo_url ?? "",
     added_at: item.added_at,
     release_date: item.release_date,

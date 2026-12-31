@@ -1,12 +1,12 @@
 import { useId, useMemo, useState } from "react";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Search, X, Check, Plus } from "lucide-react";
 import type { BrowseItem } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createCatalogSearchState, fetchCatalogPage } from "@/hooks/queries/catalog";
-import { fetchWatchDetail } from "@/hooks/queries/items";
-import { catalogKeys, itemKeys } from "@/hooks/queries/keys";
+import { useCatalogItemCards } from "@/hooks/queries/catalogRead";
+import { catalogKeys } from "@/hooks/queries/keys";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useT, type Translate } from "@/i18n";
 import { episodeName } from "@/lib/episodeCardLabels";
@@ -27,8 +27,8 @@ function itemLabel(
 /**
  * An Editor's Picks row's ordered titles: a catalog search to add titles,
  * then the list in the order the row shows it, with move and remove. Titles
- * saved before the editor opened are named from their detail, showing the
- * raw id until it loads.
+ * saved before the editor opened are named from their cards, showing the
+ * raw id until they load.
  */
 export function CuratedTitlesEditor({
   itemIds,
@@ -45,20 +45,7 @@ export function CuratedTitlesEditor({
   const picked = new Set(itemIds);
 
   const unlabeled = itemIds.filter((id) => !(id in labels));
-  const details = useQueries({
-    queries: unlabeled.map((id) => ({
-      queryKey: itemKeys.watchDetail(id),
-      queryFn: ({ signal }: { signal?: AbortSignal }) =>
-        fetchWatchDetail(id, undefined, undefined, { signal }),
-      staleTime: 5 * 60 * 1000,
-      retry: false,
-    })),
-  });
-  const loadedLabels: Record<string, string> = {};
-  unlabeled.forEach((id, index) => {
-    const detail = details[index]?.data;
-    if (detail) loadedLabels[id] = itemLabel(t, detail);
-  });
+  const { data: cards } = useCatalogItemCards(unlabeled, { staleTime: 5 * 60 * 1000 });
 
   const searchState = useMemo(
     () => createCatalogSearchState("query", { q: debounced || undefined }),
@@ -98,7 +85,10 @@ export function CuratedTitlesEditor({
     onChange(next);
   }
 
-  const nameOf = (id: string) => labels[id] ?? loadedLabels[id] ?? id;
+  const nameOf = (id: string) => {
+    const card = cards?.[id];
+    return labels[id] ?? (card ? itemLabel(t, card) : id);
+  };
 
   let searchStatus: string | null = null;
   if (debounced.length > 0) {

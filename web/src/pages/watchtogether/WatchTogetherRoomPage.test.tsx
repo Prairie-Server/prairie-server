@@ -19,6 +19,11 @@ vi.mock("@/hooks/useAuth", () => ({
   useOptionalAuth: () => ({ user: { id: 1 }, profile: { id: "p1" } }),
 }));
 vi.mock("@/hooks/queries/catalogRead", () => ({
+  useCatalogItemCards: (ids: readonly string[]) => ({
+    data: Object.fromEntries(
+      ids.map((id) => [id, { content_id: id, type: "movie", title: `Title ${id}`, year: 2024 }]),
+    ),
+  }),
   useCatalogItemDetail: (id?: string) => ({
     data: id
       ? {

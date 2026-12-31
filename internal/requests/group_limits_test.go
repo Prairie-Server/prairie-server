@@ -2,6 +2,7 @@ package requests
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/prairie-server/prairie-server/internal/access"
@@ -18,6 +19,26 @@ func groupedService(store *fakeStore, user *models.User) *Service {
 	}
 	svc.SetGroupPolicyProvider(requestGroupProvider{group: &access.GroupPolicy{RequestsAllowed: true}})
 	return svc
+}
+
+func TestListGroupLimits(t *testing.T) {
+	store := newFakeStore()
+	store.groupLimits = map[int64]*GroupLimit{
+		2: {GroupID: 2, LimitMode: LimitModeUnlimited, ApprovalMode: ApprovalModeAuto},
+		1: {GroupID: 1, LimitMode: LimitModeCustom, MaxRequests: intPtr(10), WindowDays: intPtr(30), ApprovalMode: ApprovalModeManual},
+	}
+	svc := groupedService(store, nil)
+
+	limits, err := svc.ListGroupLimits(context.Background(), Viewer{UserID: 1, IsAdmin: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(limits) != 2 || limits[0].GroupID != 1 || *limits[0].MaxRequests != 10 || limits[1].LimitMode != LimitModeUnlimited {
+		t.Fatalf("limits = %+v, want groups 1 and 2 in order", limits)
+	}
+	if _, err := svc.ListGroupLimits(context.Background(), Viewer{UserID: 1}); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("a member's list: %v, want ErrForbidden", err)
+	}
 }
 
 func TestEffectivePolicyLayersAccountGroupServer(t *testing.T) {

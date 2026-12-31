@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -700,6 +701,16 @@ func (f *fakeStore) GetGroupLimit(_ context.Context, groupID int64) (*GroupLimit
 		return &out, nil
 	}
 	return nil, nil
+}
+
+func (f *fakeStore) ListGroupLimits(context.Context) ([]GroupLimit, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := make([]GroupLimit, 0, len(f.groupLimits))
+	for _, id := range slices.Sorted(maps.Keys(f.groupLimits)) {
+		out = append(out, *f.groupLimits[id])
+	}
+	return out, nil
 }
 
 // guardAccepts mirrors the repository's guarded UPDATE. Callers hold f.mu.

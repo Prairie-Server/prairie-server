@@ -490,6 +490,7 @@ GET /api/v2/admin/request-discover/layout	non-media
 PUT /api/v2/admin/request-discover/layout	non-media
 POST /api/v2/admin/request-discover/preview	non-media
 GET /api/v2/admin/request-discover/watch-providers	non-media
+GET /api/v2/admin/request-groups/limits	non-media
 GET /api/v2/admin/request-groups/{group_id}/limit	non-media
 PUT /api/v2/admin/request-groups/{group_id}/limit	non-media
 GET /api/v2/admin/request-integrations	non-media
@@ -593,6 +594,7 @@ GET /api/v2/admin/tasks/{key}/triggers	non-media
 PUT /api/v2/admin/tasks/{key}/triggers	non-media
 GET /api/v2/admin/trickplay/libraries	non-media
 GET /api/v2/admin/tv/access/explain	non-media
+GET /api/v2/admin/tv/access/groups	non-media
 GET /api/v2/admin/tv/access/groups/{group_id}	non-media
 PUT /api/v2/admin/tv/access/groups/{group_id}	non-media
 GET /api/v2/admin/tv/access/reach	non-media
@@ -1945,6 +1947,7 @@ GET /api/v2/admin/request-discover/layout	non-media
 PUT /api/v2/admin/request-discover/layout	non-media
 POST /api/v2/admin/request-discover/preview	non-media
 GET /api/v2/admin/request-discover/watch-providers	non-media
+GET /api/v2/admin/request-groups/limits	non-media
 GET /api/v2/admin/request-groups/{group_id}/limit	non-media
 PUT /api/v2/admin/request-groups/{group_id}/limit	non-media
 GET /api/v2/admin/request-integrations	non-media
@@ -2048,6 +2051,7 @@ GET /api/v2/admin/tasks/{key}/triggers	non-media
 PUT /api/v2/admin/tasks/{key}/triggers	non-media
 GET /api/v2/admin/trickplay/libraries	non-media
 GET /api/v2/admin/tv/access/explain	non-media
+GET /api/v2/admin/tv/access/groups	non-media
 GET /api/v2/admin/tv/access/groups/{group_id}	non-media
 PUT /api/v2/admin/tv/access/groups/{group_id}	non-media
 GET /api/v2/admin/tv/access/reach	non-media

@@ -3,7 +3,8 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useCatalogItemDetail } from "@/hooks/queries/catalogRead";
+import { useCatalogItemCards } from "@/hooks/queries/catalogRead";
+import type { CatalogCardItem } from "@/api/v2/catalog";
 import { useT, type MessageKey, type Translate } from "@/i18n";
 import type { WatchTogetherRoomSnapshot } from "@/lib/watchTogether";
 import type { ActivityEntry } from "../hooks/useActivityFeed";
@@ -28,10 +29,11 @@ const policyText: Record<string, MessageKey> = {
   guest_play_pause: "web.watchTogether.common.policyGuestPlayPause",
 };
 
-function ActivityTitle({ contentId }: { contentId: string }) {
+/** The kinds of entry whose line names the item they are about. */
+const titledKinds = new Set<ActivityEntry["kind"]>(["staged", "started", "stopped"]);
+
+function ActivityTitle({ item }: { item: CatalogCardItem | undefined }) {
   const t = useT();
-  const detail = useCatalogItemDetail(contentId);
-  const item = detail.data;
   if (!item)
     return (
       <span className="text-muted-foreground">{t("web.watchTogether.activity.titleLoading")}</span>
@@ -47,14 +49,20 @@ function ActivityTitle({ contentId }: { contentId: string }) {
   return <span className="font-medium">{label}</span>;
 }
 
-function ActivityLine({ entry }: { entry: ActivityEntry }) {
+function ActivityLine({
+  entry,
+  item,
+}: {
+  entry: ActivityEntry;
+  item: CatalogCardItem | undefined;
+}) {
   const t = useT();
   const name = (fallback = "") => {
     const text = entry.who ?? fallback;
     return text ? <span className="font-medium">{text}</span> : "";
   };
   const who = name();
-  const title = entry.contentId ? <ActivityTitle contentId={entry.contentId} /> : "";
+  const title = entry.contentId ? <ActivityTitle item={item} /> : "";
   const detail = <span className="font-medium">{entry.detail}</span>;
   const lookup = (table: Record<string, MessageKey>) => {
     const key = table[entry.detail ?? ""];
@@ -177,8 +185,18 @@ export function PeopleList({ room }: { room: WatchTogetherRoomSnapshot | null })
   );
 }
 
+/** The cards of every item the entries name, by content ID. */
+function useActivityCards(entries: ActivityEntry[]) {
+  return useCatalogItemCards(
+    entries.flatMap((entry) =>
+      entry.contentId && titledKinds.has(entry.kind) ? [entry.contentId] : [],
+    ),
+  ).data;
+}
+
 export function ActivityFeed({ entries, now }: { entries: ActivityEntry[]; now: number }) {
   const t = useT();
+  const items = useActivityCards(entries);
   if (entries.length === 0) {
     return (
       <p className="text-muted-foreground px-4 py-6 text-center text-sm">
@@ -194,7 +212,10 @@ export function ActivityFeed({ entries, now }: { entries: ActivityEntry[]; now: 
             {relativeTime(entry.at, now, t)}
           </span>
           <span className="min-w-0 flex-1">
-            <ActivityLine entry={entry} />
+            <ActivityLine
+              entry={entry}
+              item={entry.contentId ? items?.[entry.contentId] : undefined}
+            />
           </span>
         </li>
       ))}
@@ -255,6 +276,8 @@ export function RoomRail(props: {
   const t = useT();
   const [open, setOpen] = useState(false);
   const latest = props.entries[0];
+  // Asks for what the feed asks for, so the two share one request.
+  const items = useActivityCards(props.entries);
   return (
     <>
       <aside className="border-border/60 hidden min-h-0 w-80 shrink-0 border-s md:flex md:flex-col">
@@ -276,7 +299,14 @@ export function RoomRail(props: {
                 })}
               </span>
               <span className="text-muted-foreground truncate text-xs">
-                {latest ? <ActivityLine entry={latest} /> : t("web.watchTogether.rail.activity")}
+                {latest ? (
+                  <ActivityLine
+                    entry={latest}
+                    item={latest.contentId ? items?.[latest.contentId] : undefined}
+                  />
+                ) : (
+                  t("web.watchTogether.rail.activity")
+                )}
               </span>
             </button>
           </SheetTrigger>
