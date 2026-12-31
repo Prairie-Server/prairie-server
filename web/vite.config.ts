@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, renameSync, rmdirSync } from "no
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import { brotliCompress, brotliDecompress, constants, gunzip, gzip } from "node:zlib";
-import { defineConfig, loadEnv, transformWithEsbuild, type Plugin } from "vite";
+import { defineConfig, loadEnv, minify, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
@@ -53,21 +53,17 @@ const THREADS_TESTS = [
 
 // React and the router change far less often than the app, so they get a chunk
 // of their own. Its content hash then survives most Prairie upgrades, and browsers
-// keep it cached instead of downloading React again with every release. Rollup
+// keep it cached instead of downloading React again with every release. Rolldown
 // adds the static dependencies of these packages to the chunk by itself, so
 // the list names only the packages the app imports.
 //
 // The hash still changes when these packages change, when the app starts
 // using an export of theirs that no app chunk used before, and when app code
-// starts needing a CommonJS interop helper the chunk does not export yet
-// (React is CommonJS, so Rollup's shared helpers live in this chunk).
+// starts needing a CommonJS interop helper that no chunk needed before (React
+// is CommonJS, and Rolldown keeps the shared helpers in a tiny runtime chunk).
 // scripts/check-bundle-budget.mjs fails if a config change leaves the chunk
-// importing another chunk, which would tie its hash to that chunk's.
+// importing any other chunk, which would tie its hash to that chunk's.
 const VENDOR_PACKAGES = /[\\/]node_modules[\\/](?:react|react-dom|scheduler|react-router)[\\/]/;
-
-function vendorChunk(id: string): string | undefined {
-  return VENDOR_PACKAGES.test(id) ? "vendor-react" : undefined;
-}
 
 const brotliCompressAsync = promisify(brotliCompress);
 const brotliDecompressAsync = promisify(brotliDecompress);
@@ -128,7 +124,7 @@ export function precompressStaticAssets(cacheDir?: string): Plugin {
       outDir = path.resolve(config.root, config.build.outDir);
     },
     // closeBundle runs after every plugin's writeBundle, so the walk sees the
-    // finished output: Rollup's chunks, the copied public/ files, and no Vite
+    // finished output: Rolldown's chunks, the copied public/ files, and no Vite
     // manifest (moveManifestOutOfDist has moved it out by then).
     async closeBundle(error) {
       if (error) return;
@@ -223,11 +219,12 @@ function themeBootScript(): Plugin {
       async handler() {
         // Emitted assets skip the build's minifier, so minify it here: the
         // file sits on the render-blocking path and its source is half comment.
-        const { code } = await transformWithEsbuild(
-          readFileSync(path.resolve(__dirname, THEME_BOOT_SOURCE), "utf8"),
+        const { code, errors } = await minify(
           THEME_BOOT_SOURCE,
-          { minify: true },
+          readFileSync(path.resolve(__dirname, THEME_BOOT_SOURCE), "utf8"),
+          { module: false },
         );
+        if (errors.length > 0) throw errors[0];
         const referenceId = this.emitFile({
           type: "asset",
           name: path.basename(THEME_BOOT_SOURCE),
@@ -409,7 +406,8 @@ export function catalogParts(): Plugin {
           throw err;
         }
       }
-      return entry[match[1] as CatalogPart];
+      // Rolldown takes a module's type from its extension, which the query hides.
+      return { code: entry[match[1] as CatalogPart], moduleType: "json" };
     },
   };
 }
@@ -569,7 +567,7 @@ export default defineConfig(({ mode }) => {
     json: {
       // With named exports on, Vite turns every top-level key of a JSON file
       // into JavaScript source, so each precompiled message in src/locales
-      // (about 30 MB) becomes object and array AST nodes that Rollup keeps for
+      // (about 30 MB) becomes object and array AST nodes that the bundler keeps for
       // the whole build. That alone roughly doubles the heap `vite build`
       // needs. Off, any file over 10 kB becomes one `JSON.parse("...")` string,
       // which also parses faster in the browser. Nothing imports named exports
@@ -591,15 +589,23 @@ export default defineConfig(({ mode }) => {
       // the entry loads before the app can run. moveManifestOutOfDist keeps it
       // out of the embedded bundle.
       manifest: VITE_MANIFEST,
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks: vendorChunk,
+          codeSplitting: {
+            groups: [
+              { name: "vendor-react", test: VENDOR_PACKAGES, priority: 2 },
+              // Everything the entry loads at startup, as one file. Without
+              // this group Rolldown gives each module that a lazy route also
+              // uses a chunk of its own, about 150 requests at launch.
+              { name: "app", tags: ["$initial"], priority: 1 },
+            ],
+          },
         },
       },
     },
     worker: {
       format: "es",
-      rollupOptions: {
+      rolldownOptions: {
         output: {
           banner: (chunk) =>
             chunk.moduleIds.some(
@@ -621,7 +627,7 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: [
         { find: "@", replacement: path.resolve(__dirname, "./src") },
-        // Resolve pdf.min.mjs from pdfjs-dist's legacy build so Rollup bundles
+        // Resolve pdf.min.mjs from pdfjs-dist's legacy build so Vite bundles
         // it into a precompressed /assets/ chunk without shipping a duplicate
         // uncompressed copy under public/vendor/pdfjs/.
         {

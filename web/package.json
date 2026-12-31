@@ -74,7 +74,7 @@
     "@types/node": "^25.9.13",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^4.7.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "@webgpu/types": "^0.1.74",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.2.0",
@@ -90,7 +90,7 @@
     "tw-animate-css": "^1.5.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0",
-    "vite": "^6.4.6",
+    "vite": "^8.4.6",
     "vitest": "^4.1.12",
     "@vitest/coverage-v8": "^4.1.0"
   },
@@ -108,8 +108,7 @@
       "js-yaml@<4.3.2": "4.3.3",
       "picomatch@>=4.0.0 <4.0.4": "4.0.7",
       "postcss@<8.5.23": "8.5.35",
-      "undici@<7.30.1": "7.30.5",
-      "vite@>=6.0.0 <6.4.6": "6.4.6"
+      "undici@<7.30.1": "7.30.5"
     },
     "patchedDependencies": {
       "mediabunny@1.62.1": "patches/mediabunny@1.62.1.patch"

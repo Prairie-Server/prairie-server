@@ -48,25 +48,32 @@ function eagerFiles(manifest, entryKey = "index.html") {
 
 /** Name vite.config.ts gives the chunk that holds React and the router. */
 export const VENDOR_CHUNK_NAME = "vendor-react";
+/** Name Rolldown gives the chunk that holds its module helpers. */
+const RUNTIME_CHUNK_NAME = "rolldown-runtime";
 
 /**
  * The vendor chunk keeps its URL across releases only while it imports no
- * other chunk: an import pulls the imported chunk's content hash into its own.
- * Rollup puts the dependencies of the vendor packages into the vendor chunk by
- * itself, so an import only appears after a config change splits vendor code
- * across chunks, such as a second manual chunk that claims a shared module.
+ * app chunk: an import pulls the imported chunk's content hash into its own.
+ * Rolldown puts the dependencies of the vendor packages into the vendor chunk
+ * by itself, so such an import only appears after a config change splits vendor
+ * code across chunks, such as a second group that claims a shared module.
+ * Rolldown's own runtime chunk is fine: it holds only CommonJS helpers, and
+ * changes only when the app needs a helper that nothing used before.
  */
 function vendorChunkFailures(manifest) {
   const vendor = Object.values(manifest).find((chunk) => chunk.name === VENDOR_CHUNK_NAME);
   if (!vendor) {
     return [
-      `the manifest has no ${VENDOR_CHUNK_NAME} chunk. Check manualChunks in vite.config.ts.`,
+      `the manifest has no ${VENDOR_CHUNK_NAME} chunk. Check codeSplitting in vite.config.ts.`,
     ];
   }
-  if (!vendor.imports?.length) return [];
+  const imports = (vendor.imports ?? []).filter(
+    (key) => manifest[key]?.name !== RUNTIME_CHUNK_NAME || manifest[key].imports?.length,
+  );
+  if (!imports.length) return [];
   return [
-    `${vendor.file} imports ${vendor.imports.join(", ")}, so its hash changes with the app. ` +
-      "Check manualChunks in vite.config.ts: another chunk now holds code the vendor chunk depends on.",
+    `${vendor.file} imports ${imports.join(", ")}, so its hash changes with the app. ` +
+      "Check codeSplitting in vite.config.ts: another chunk now holds code the vendor chunk depends on.",
   ];
 }
 
