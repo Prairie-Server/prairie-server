@@ -34,6 +34,9 @@ type CollectionStore interface {
 	// ListCollectionItems returns items in collection order. Empty slice
 	// (never nil) when none.
 	ListCollectionItems(ctx context.Context, collectionID string) ([]CollectionItem, error)
+	// ListItemsForCollections returns the items of several collections by
+	// collection ID, each in the order ListCollectionItems gives.
+	ListItemsForCollections(ctx context.Context, collectionIDs []string) (map[string][]CollectionItem, error)
 	// AddCollectionItems appends the books not yet in the collection, in the
 	// order given.
 	AddCollectionItems(ctx context.Context, collectionID string, libraryItemIDs []string) error

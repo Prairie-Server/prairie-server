@@ -83,14 +83,12 @@ func (s *MetadataService) resolveMovieTitleAmbiguity(ctx context.Context, file *
 			roots[firstNonEmpty(member.CanonicalRootPath, filepath.Dir(member.FilePath))] = true
 		}
 		delete(roots, "")
-		for root := range roots {
-			claim, err := s.rootClaimRepo.Get(ctx, file.MediaFolderID, root)
-			if err != nil {
-				return nil, err
-			}
-			if claim != nil {
-				contentIDs[claim.ContentID] = true
-			}
+		claims, err := s.rootClaimRepo.ListByRoots(ctx, file.MediaFolderID, slices.Collect(maps.Keys(roots)))
+		if err != nil {
+			return nil, err
+		}
+		for _, claim := range claims {
+			contentIDs[claim.ContentID] = true
 		}
 	}
 	delete(contentIDs, "")

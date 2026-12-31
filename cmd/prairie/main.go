@@ -5649,8 +5649,8 @@ func metadataInt(value any) int {
 var watchSyncPluginReloadMu sync.Mutex
 
 type markerPluginCapabilityStore interface {
+	plugins.CapabilityReader
 	ListEnabled(ctx context.Context) ([]*plugins.Installation, error)
-	ListCapabilitiesFor(ctx context.Context, installationIDs []int) (map[int][]*plugins.Capability, error)
 }
 
 // watchSyncPluginService is the plugin service surface a watch provider
@@ -5745,10 +5745,7 @@ func replaceWatchSyncPluginProviders(
 		}
 		return installations[i].ID < installations[j].ID
 	})
-	capabilitiesByInstallation, err := store.ListCapabilitiesFor(ctx, plugins.InstallationIDs(installations))
-	if err != nil {
-		return nil, fmt.Errorf("list watch sync plugin capabilities: %w", err)
-	}
+	capabilitiesByInstallation, unreadable := plugins.ReadableCapabilities(ctx, store, plugins.InstallationIDs(installations))
 	for _, installation := range installations {
 		if installation == nil || installation.IsBuiltin() {
 			continue
@@ -5767,6 +5764,14 @@ func replaceWatchSyncPluginProviders(
 			// would hide its existing connections, so skip it until the
 			// repository can be read.
 			slog.WarnContext(ctx, "skip watch sync plugin with unreadable repository",
+				"component", "app",
+				"installation_id", installation.ID,
+				"error", err,
+			)
+			continue
+		}
+		if err := unreadable[installation.ID]; err != nil {
+			slog.WarnContext(ctx, "skip watch sync plugin with unreadable capabilities",
 				"component", "app",
 				"installation_id", installation.ID,
 				"error", err,

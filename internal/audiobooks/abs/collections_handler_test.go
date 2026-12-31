@@ -78,6 +78,14 @@ func (m *memCollectionStore) ListCollectionItems(_ context.Context, collectionID
 	return out, nil
 }
 
+func (m *memCollectionStore) ListItemsForCollections(ctx context.Context, collectionIDs []string) (map[string][]CollectionItem, error) {
+	out := make(map[string][]CollectionItem, len(collectionIDs))
+	for _, id := range collectionIDs {
+		out[id], _ = m.ListCollectionItems(ctx, id)
+	}
+	return out, nil
+}
+
 func (m *memCollectionStore) AddCollectionItems(_ context.Context, collectionID string, ids []string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -2,6 +2,8 @@ package metadata
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/prairie-server/prairie-server/internal/bookid"
@@ -222,7 +224,9 @@ func AdmitProviderIDs(ctx context.Context, req ProviderIDAdmissionRequest) (Prov
 	}
 
 	candidates := make(map[string]string, len(req.CandidateProviderIDs))
-	for provider, providerID := range req.CandidateProviderIDs {
+	// Sorted, so two spellings of one provider always resolve the same way.
+	for _, name := range slices.Sorted(maps.Keys(req.CandidateProviderIDs)) {
+		provider, providerID := name, req.CandidateProviderIDs[name]
 		provider = strings.ToLower(strings.TrimSpace(provider))
 		providerID = bookid.CanonicalProviderID(provider, strings.TrimSpace(providerID))
 		if provider == "" || providerID == "" {

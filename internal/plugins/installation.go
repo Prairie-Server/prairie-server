@@ -697,6 +697,34 @@ func (s *InstallationStore) ListCapabilitiesFor(ctx context.Context, installatio
 	return byInstallation, nil
 }
 
+// CapabilityReader reads installations' capabilities.
+type CapabilityReader interface {
+	ListCapabilities(ctx context.Context, installationID int) ([]*Capability, error)
+	ListCapabilitiesFor(ctx context.Context, installationIDs []int) (map[int][]*Capability, error)
+}
+
+// ReadableCapabilities is ListCapabilitiesFor for a caller that must keep going
+// when one installation's capabilities cannot be read. If the batch read fails
+// it reads each installation on its own, and unreadable holds the error of each
+// one that failed.
+func ReadableCapabilities(ctx context.Context, store CapabilityReader, installationIDs []int) (capabilities map[int][]*Capability, unreadable map[int]error) {
+	capabilities, err := store.ListCapabilitiesFor(ctx, installationIDs)
+	if err == nil {
+		return capabilities, nil
+	}
+	capabilities = make(map[int][]*Capability, len(installationIDs))
+	unreadable = make(map[int]error)
+	for _, id := range installationIDs {
+		read, err := store.ListCapabilities(ctx, id)
+		if err != nil {
+			unreadable[id] = err
+			continue
+		}
+		capabilities[id] = read
+	}
+	return capabilities, unreadable
+}
+
 // ListCapabilities lists the capabilities of one installation.
 //
 //prairie:batch ListCapabilitiesFor

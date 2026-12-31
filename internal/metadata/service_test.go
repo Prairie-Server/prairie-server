@@ -1015,6 +1015,16 @@ func (r *fakeRootClaimRepo) Get(_ context.Context, folderID int, rootPath string
 	return nil, nil
 }
 
+func (r *fakeRootClaimRepo) ListByRoots(ctx context.Context, folderID int, rootPaths []string) ([]*models.MediaItemRoot, error) {
+	var claims []*models.MediaItemRoot
+	for _, root := range rootPaths {
+		if claim, _ := r.Get(ctx, folderID, root); claim != nil {
+			claims = append(claims, claim)
+		}
+	}
+	return claims, nil
+}
+
 func (r *fakeRootClaimRepo) ClaimRoot(_ context.Context, folderID int, rootPath, contentID string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()

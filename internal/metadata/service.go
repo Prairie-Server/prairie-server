@@ -156,6 +156,7 @@ type metadataLibraryRepo interface {
 // satisfies this through its Get and ClaimRoot methods.
 type metadataRootClaimRepo interface {
 	Get(ctx context.Context, folderID int, rootPath string) (*models.MediaItemRoot, error)
+	ListByRoots(ctx context.Context, folderID int, rootPaths []string) ([]*models.MediaItemRoot, error)
 	ClaimRoot(ctx context.Context, folderID int, rootPath, contentID string) error
 }
 

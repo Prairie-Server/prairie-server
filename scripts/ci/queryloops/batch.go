@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/packages"
@@ -50,7 +51,7 @@ func (w *walker) batchable(fd *ast.FuncDecl, siblings map[string]string) []findi
 	for _, call := range w.loopCalls(fd.Body) {
 		for _, target := range call.targets {
 			batch, ok := siblings[target]
-			if !ok || w.callsNamed(fd.Body, batch) {
+			if !ok || w.callsFunc(fd.Body, target[:strings.LastIndex(target, ".")+1]+batch) {
 				continue
 			}
 			findings = append(findings, finding{pos: call.pos, single: shortName(target), batch: batch})
@@ -60,12 +61,18 @@ func (w *walker) batchable(fd *ast.FuncDecl, siblings map[string]string) []findi
 	return findings
 }
 
-func (w *walker) callsNamed(body *ast.BlockStmt, name string) bool {
+// callsFunc reports whether body calls the function with this full name, directly
+// or through an interface.
+func (w *walker) callsFunc(body *ast.BlockStmt, name string) bool {
 	found := false
 	ast.Inspect(body, func(n ast.Node) bool {
 		if call, ok := n.(*ast.CallExpr); ok && !found {
 			fn := w.callee(call)
-			found = fn != nil && fn.Name() == name
+			if fn != nil && types.IsInterface(receiver(fn)) {
+				found = slices.Contains(w.impls.of(fn), name)
+			} else {
+				found = fn != nil && fn.FullName() == name
+			}
 		}
 		return !found
 	})

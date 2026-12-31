@@ -525,15 +525,15 @@ func (d *EventDispatcher) subscribers(ctx context.Context, eventName string) ([]
 	gen := d.indexGen
 	d.indexMu.RUnlock()
 	builtAt := d.now()
-	index, err := d.buildIndex(ctx)
+	index, complete, err := d.buildIndex(ctx)
 	if err != nil {
 		return nil, err
 	}
-	// Store the index only if no invalidation landed while it was read;
-	// otherwise it may predate a just-committed lifecycle change. It still
-	// serves this event either way.
+	// Store the index only if every installation was read and no invalidation
+	// landed meanwhile; otherwise it may miss a subscriber or predate a
+	// just-committed lifecycle change. It still serves this event either way.
 	d.indexMu.Lock()
-	if d.indexGen == gen {
+	if complete && d.indexGen == gen {
 		d.index = index
 		d.indexBuilt = builtAt
 	}
@@ -562,25 +562,28 @@ func (d *EventDispatcher) invalidateIndex() {
 // buildIndex maps every event name an enabled installation subscribes to onto
 // that installation's first event_consumer.v1 capability listing it, which
 // preserves one delivery per installation. Subscribers stay in installation
-// order.
-func (d *EventDispatcher) buildIndex(ctx context.Context) (map[string][]eventSubscriber, error) {
+// order. complete is false when an installation's capabilities could not be
+// read, which leaves that installation out.
+func (d *EventDispatcher) buildIndex(ctx context.Context) (index map[string][]eventSubscriber, complete bool, err error) {
 	installations, err := d.installations.ListEnabled(ctx)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	capabilities, err := d.installations.ListCapabilitiesFor(ctx, InstallationIDs(installations))
-	if err != nil {
-		return nil, err
-	}
-
-	index := make(map[string][]eventSubscriber)
+	// Builtin installations are metadata-only and never launchable;
+	// defense-in-depth alongside the capability-type filter below.
+	launchable := make([]*Installation, 0, len(installations))
 	for _, installation := range installations {
-		// Builtin installations are metadata-only and never launchable;
-		// defense-in-depth alongside the capability-type filter below.
-		if installation.IsBuiltin() {
-			continue
+		if !installation.IsBuiltin() {
+			launchable = append(launchable, installation)
 		}
+	}
+	capabilities, unreadable := ReadableCapabilities(ctx, d.installations, InstallationIDs(launchable))
+	for id, err := range unreadable {
+		slog.WarnContext(ctx, "plugin event dispatcher: list capabilities failed", "component", "plugins", "installation_id", id, "error", err)
+	}
 
+	index = make(map[string][]eventSubscriber)
+	for _, installation := range launchable {
 		indexed := make(map[string]struct{})
 		for _, capability := range capabilities[installation.ID] {
 			if capability == nil || capability.Type != "event_consumer.v1" {
@@ -604,7 +607,7 @@ func (d *EventDispatcher) buildIndex(ctx context.Context) (map[string][]eventSub
 			}
 		}
 	}
-	return index, nil
+	return index, len(unreadable) == 0, nil
 }
 
 func (d *EventDispatcher) wakeDeliveries() {

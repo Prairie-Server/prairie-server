@@ -32,6 +32,18 @@ func throughInterface(ctx context.Context, g getter, ids []string) {
 	}
 }
 
+type other struct{}
+
+func (*other) getMany(ctx context.Context, ids []string) error { return ctx.Err() }
+
+// The batch method of another type does not cover this loop.
+func otherBatch(ctx context.Context, r *repo, o *other, ids []string) {
+	_ = o.getMany(ctx, ids)
+	for _, id := range ids {
+		_, _ = r.get(ctx, id) // want "call getMany once"
+	}
+}
+
 func derivedValue(ctx context.Context, g getter, items []item) {
 	for _, it := range items {
 		parent := "p" + it.parent

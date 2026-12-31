@@ -2,10 +2,12 @@ package plugins
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	pluginv1 "github.com/prairie-server/prairie-plugin-sdk/pkg/pluginproto/prairie/plugin/v1"
 
@@ -254,6 +256,37 @@ func TestDispatcherFollowsPluginsChangedFromAnotherReplica(t *testing.T) {
 	wantReads("first event after disable elsewhere", 2)
 	publish()
 	wantReads("next event after disable elsewhere", 0)
+}
+
+func TestIndexLeavesOutOnlyAnUnreadableInstallation(t *testing.T) {
+	store := newIndexFixture()
+	store.install(&Installation{ID: 90, PluginID: "test.good", Enabled: true},
+		eventConsumer(90, "watcher", "catalog.library.changed"))
+	store.install(&Installation{ID: 91, PluginID: "test.bad", Enabled: true},
+		eventConsumer(91, "watcher", "catalog.library.changed"))
+	store.capabilitiesErr = map[int]error{91: errors.New("bad metadata")}
+	dispatcher := &EventDispatcher{installations: store, now: time.Now, indexMaxAge: time.Hour}
+
+	subscribed := func() []int {
+		t.Helper()
+		subscribers, err := dispatcher.subscribers(context.Background(), "catalog.library.changed")
+		if err != nil {
+			t.Fatalf("subscribers: %v", err)
+		}
+		var ids []int
+		for _, subscriber := range subscribers {
+			ids = append(ids, subscriber.installationID)
+		}
+		return ids
+	}
+	if got := subscribed(); !slices.Contains(got, 90) || slices.Contains(got, 91) {
+		t.Fatalf("subscribers with 91 unreadable = %v, want 90 without 91", got)
+	}
+	// The incomplete index was not kept, so the next event sees the repair.
+	store.capabilitiesErr = nil
+	if got := subscribed(); !slices.Contains(got, 90) || !slices.Contains(got, 91) {
+		t.Fatalf("subscribers after repair = %v, want 90 and 91", got)
+	}
 }
 
 // dispatchingPublisher hands each published envelope straight to a dispatcher

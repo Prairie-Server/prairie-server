@@ -424,12 +424,17 @@ func (s *Service) sendLocalRatings(ctx context.Context, conn Connection, cfg Ser
 	return err
 }
 
-// currentRatings reads the profile's ratings for batch, keyed by the media item
-// each is sent as.
-func (s *Service) currentRatings(ctx context.Context, conn Connection, batch []*ratingItem) (map[string]catalog.UserRating, error) {
+// currentRatings reads the profile's ratings for the items of batch that sent
+// accepts, keyed by the media item each is sent as.
+func (s *Service) currentRatings(ctx context.Context, conn Connection, batch []*ratingItem, sent func(LocalFavorite) bool) (map[string]catalog.UserRating, error) {
 	ids := make([]string, 0, len(batch))
 	for _, item := range batch {
-		ids = append(ids, item.sendIdentity().MediaItemID)
+		if identity := item.sendIdentity(); sent(identity) {
+			ids = append(ids, identity.MediaItemID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, nil
 	}
 	return s.ratings.GetMany(ctx, conn.UserID, conn.ProfileID, ids)
 }
@@ -926,7 +931,10 @@ func (s *Service) sendRatings(ctx context.Context, conn Connection, cfg ServerCo
 			return sent, warnings, err
 		}
 		// Read after the send, so an edit made during it is seen.
-		currentRatings, err := s.currentRatings(ctx, conn, batch)
+		currentRatings, err := s.currentRatings(ctx, conn, batch, func(identity LocalFavorite) bool {
+			confirmed, _ := exportItemOutcome(result, identity.MediaItemID, identity.ProviderItemKey)
+			return confirmed
+		})
 		if err != nil {
 			return sent, warnings, err
 		}
@@ -984,7 +992,10 @@ func (s *Service) sendRatings(ctx context.Context, conn Connection, cfg ServerCo
 			return sent, warnings, err
 		}
 		// Read after the send, so an edit made during it is seen.
-		currentRatings, err := s.currentRatings(ctx, conn, batch)
+		currentRatings, err := s.currentRatings(ctx, conn, batch, func(identity LocalFavorite) bool {
+			confirmed, missing := exportItemOutcome(result, identity.MediaItemID, identity.ProviderItemKey)
+			return confirmed || missing
+		})
 		if err != nil {
 			return sent, warnings, err
 		}
