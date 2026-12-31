@@ -53,7 +53,7 @@ type wyomingEvent struct {
 // wyomingConn is one connection. Its failures are *url.Error values, so they
 // classify like an HTTP provider's.
 type wyomingConn struct {
-	ctx     context.Context
+	ctxErr  func() error // why the context ended, nil while it is live
 	address string
 	conn    net.Conn
 	r       *bufio.Reader
@@ -65,7 +65,7 @@ func dialWyoming(ctx context.Context, baseURL string) (*wyomingConn, error) {
 	if err != nil || parsed.Port() == "" || parsed.Hostname() == "" {
 		return nil, &permanentError{errors.New("a Wyoming address must look like tcp://host:port")}
 	}
-	w := &wyomingConn{ctx: ctx, address: wyomingScheme + parsed.Host}
+	w := &wyomingConn{ctxErr: ctx.Err, address: wyomingScheme + parsed.Host}
 	dialer := net.Dialer{Timeout: 15 * time.Second}
 	w.conn, err = dialer.DialContext(ctx, "tcp", parsed.Host)
 	if err != nil {
@@ -84,7 +84,7 @@ func (w *wyomingConn) close() {
 // fail wraps a transport error. A canceled context closes the connection, so
 // its cause replaces the "closed connection" error that produces.
 func (w *wyomingConn) fail(op string, err error) error {
-	if ctxErr := w.ctx.Err(); ctxErr != nil {
+	if ctxErr := w.ctxErr(); ctxErr != nil {
 		err = ctxErr
 	}
 	return &url.Error{Op: op, URL: w.address, Err: err}
@@ -429,7 +429,7 @@ func (a pcmAudio) nextWindow(offset int) []byte {
 	for at := end - wyomingQuietSearchSeconds*second; at+step <= end; at += step {
 		var energy float64
 		for i := at; i < at+step; i += 2 {
-			sample := float64(int16(binary.LittleEndian.Uint16(rest[i:])))
+			sample := float64(int16(binary.LittleEndian.Uint16(rest[i:]))) //nolint:gosec // G115: PCM samples are signed 16-bit; this only reinterprets the bits
 			energy += sample * sample
 		}
 		// Ties go to the later spot, which keeps windows long.
