@@ -48,7 +48,7 @@ import {
 import { toast } from "sonner";
 import { useT, type MessageKey } from "@/i18n";
 
-import { Loader2, LogIn } from "lucide-react";
+import { Loader2, LogIn, RefreshCw } from "lucide-react";
 type DeviceLoginSession = V2Result<"POST /api/v2/auth/device/start">;
 // The phone sign-in status line: a catalog message, or an error's own text.
 type DeviceStatus = { key: MessageKey } | { text: string };
@@ -556,6 +556,7 @@ export default function Login() {
                   )}
                 </p>
                 <Button type="button" variant="outline" size="sm" onClick={retrySessionRestore}>
+                  <RefreshCw />
                   {t("common.tryAgain")}
                 </Button>
               </div>

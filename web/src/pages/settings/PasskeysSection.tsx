@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
+import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { v2ErrorText } from "@/api/v2/request";
 import { SettingsGroup } from "@/components/settings/SettingsGroup";
@@ -83,6 +84,7 @@ export function PasskeysSection() {
           )
         ) : browserSupportsPasskeys() ? (
           <Button onClick={() => setOpen({ kind: "add" })}>
+            <Plus />
             {t("web.settings.account.passkeys.add")}
           </Button>
         ) : (
@@ -107,6 +109,7 @@ export function PasskeysSection() {
           })}
           description={t("web.settings.account.passkeys.removeDescription")}
           submitLabel={t("web.settings.account.passkeys.remove")}
+          submitIcon={Trash2}
           destructive
           fallbackError={t("web.settings.account.passkeys.changeFailed")}
           onSubmit={async (currentPassword) => {
@@ -164,6 +167,7 @@ function PasskeyRow({
             aria-label={t("web.settings.account.passkeys.renameNamed", { name: passkey.name })}
             onClick={onRename}
           >
+            <Pencil />
             {t("web.settings.account.passkeys.rename")}
           </Button>
           <Button
@@ -172,6 +176,7 @@ function PasskeyRow({
             aria-label={t("web.settings.account.passkeys.removeNamed", { name: passkey.name })}
             onClick={onRemove}
           >
+            <Trash2 />
             {t("web.settings.account.passkeys.remove")}
           </Button>
         </div>
@@ -292,9 +297,11 @@ function RenamePasskeyDialog({
           )}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={rename.isPending} onClick={onClose}>
+              <X />
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={rename.isPending}>
+              <Save />
               {t("common.save")}
             </Button>
           </DialogFooter>
