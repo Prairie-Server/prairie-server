@@ -342,3 +342,38 @@ func TestYTDLPArgsEndWithTheVideo(t *testing.T) {
 		t.Fatal("a bare ffmpeg name must be left to PATH")
 	}
 }
+
+func TestRunGoesPastVideosThatAreGone(t *testing.T) {
+	store, fetcher := &fakeStore{}, &fakeFetcher{fail: map[string]error{}}
+	for n := range stopAfter + 1 {
+		store.candidates = append(store.candidates, Candidate{SiteKey: key(n), Attempts: 1})
+		fetcher.fail[key(n)] = fmt.Errorf("%w: private", ErrVideo)
+	}
+	store.candidates = append(store.candidates, Candidate{SiteKey: key(99)})
+	result := run(t, newTestService(t, store, fetcher))
+	if result != (Result{Downloaded: 1, Failed: stopAfter + 1}) {
+		t.Fatalf("result = %+v", result)
+	}
+	for n := range stopAfter + 1 {
+		if store.attempts[key(n)] != 2 || !store.failed[key(n)].Equal(testNow.Add(7*day)) {
+			t.Fatalf("video %d: attempts = %d, next = %v", n, store.attempts[key(n)], store.failed[key(n)])
+		}
+	}
+}
+
+func TestVideoRefused(t *testing.T) {
+	for message, want := range map[string]bool{
+		"ERROR: [youtube] x: Private video. Sign in if you've been granted access to this video":           true,
+		"ERROR: [youtube] x: Video unavailable. This video has been removed by the uploader":               true,
+		"ERROR: [youtube] x: The uploader has not made this video available in your country":               true,
+		"ERROR: [youtube] x: Sign in to confirm your age. This video may be inappropriate for some users.": true,
+		"ERROR: [youtube] x: Sign in to confirm you\u2019re not a bot":                                     false,
+		"ERROR: [youtube] x: Video unavailable. This content isn't available, try again later.":            false,
+		"ERROR: unable to download video data: HTTP Error 403: Forbidden":                                  false,
+		"": false,
+	} {
+		if got := videoRefused(message); got != want {
+			t.Errorf("videoRefused(%q) = %v", message, got)
+		}
+	}
+}

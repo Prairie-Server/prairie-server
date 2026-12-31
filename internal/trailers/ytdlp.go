@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -77,14 +78,32 @@ func (y *YTDLP) Fetch(ctx context.Context, siteKey, dir string) (string, error) 
 		if ctx.Err() != nil {
 			return "", ctx.Err()
 		}
-		return "", fmt.Errorf("yt-dlp: %w: %s", err, stderr.String())
+		message := stderr.String()
+		if videoRefused(message) {
+			return "", fmt.Errorf("%w: yt-dlp: %w: %s", ErrVideo, err, message)
+		}
+		return "", fmt.Errorf("yt-dlp: %w: %s", err, message)
 	}
 	path := filepath.Join(dir, "trailer.mp4")
 	if _, err := os.Stat(path); err != nil {
 		// yt-dlp exits cleanly when a video is over a limit it was given.
-		return "", errors.New("yt-dlp skipped the video: it is live, too long or too large")
+		return "", fmt.Errorf("%w: it is live, too long or too large", ErrVideo)
 	}
 	return path, nil
+}
+
+// videoRefused reports whether yt-dlp blames the video rather than this server.
+// When in doubt it says no: such failures only count once others succeed.
+func videoRefused(message string) bool {
+	contains := func(phrase string) bool { return strings.Contains(message, phrase) }
+	// YouTube also calls a video unavailable when it is limiting the server.
+	if slices.ContainsFunc([]string{"try again", "rate-limited", "not a bot"}, contains) {
+		return false
+	}
+	return slices.ContainsFunc([]string{
+		"Private video", "Video unavailable", "has been removed", "no longer available",
+		"in your country", "confirm your age", "Join this channel",
+	}, contains)
 }
 
 func ytDLPArgs(siteKey, dir, ffmpeg string) []string {

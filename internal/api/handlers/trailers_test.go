@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/prairie-server/prairie-server/internal/access"
+	"github.com/prairie-server/prairie-server/internal/auth"
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/trailers"
@@ -82,6 +83,9 @@ func TestTrailerGrantRechecksCurrentAuthorityAndFile(t *testing.T) {
 		{"revoked library", func() { store.accessErr = catalog.ErrItemNotFound }, func() { store.accessErr = nil }, catalog.ErrItemNotFound},
 		{"removed trailer", func() { store.storeErr = trailers.ErrNotFound }, func() { store.storeErr = nil }, trailers.ErrNotFound},
 		{"replaced trailer", func() { store.download.Size++ }, func() { store.download.Size-- }, trailers.ErrGrant},
+		{"account lookup fails", func() { users.err = errors.New("database is down") }, func() { users.err = nil }, trailers.ErrUnavailable},
+		{"account is gone", func() { users.err = auth.ErrNotFound }, func() { users.err = nil }, trailers.ErrGrant},
+		{"profile lookup fails", func() { viewer.err = errors.New("database is down") }, func() { viewer.err = nil }, trailers.ErrUnavailable},
 		{"no session store", func() { h.Sessions = nil }, func() { h.Sessions = sessions }, trailers.ErrUnavailable},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

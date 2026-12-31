@@ -36,6 +36,9 @@ var (
 	ErrGrant       = errors.New("invalid trailer playback grant")
 	// ErrNotInstalled means this server has no yt-dlp.
 	ErrNotInstalled = errors.New("yt-dlp is not installed")
+	// ErrVideo means the video itself cannot be downloaded, whatever the server
+	// does.
+	ErrVideo = errors.New("the video cannot be downloaded")
 )
 
 // youTubeKey matches a YouTube video id. Keys come from metadata providers and

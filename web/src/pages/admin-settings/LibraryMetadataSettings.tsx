@@ -172,6 +172,10 @@ export default function LibraryMetadataSettings() {
   // An unsaved capacity stays in view after placement moves off the nodes, so
   // the save bar never counts a change the admin cannot see.
   const showSyncCapacity = syncOnNodes || form.isDirty("subtitles.sync_node_capacity");
+  // The same goes for an unsaved limit after downloads are switched off.
+  const showTrailerLimit =
+    form.getValue("trailers.download_enabled") === "true" ||
+    form.isDirty("trailers.storage_limit_gb");
 
   if (form.isLoading) {
     return (
@@ -478,7 +482,7 @@ export default function LibraryMetadataSettings() {
             onChange={(value) => form.setValue("trailers.download_enabled", value)}
             restartRequired={restartKeys.has("trailers.download_enabled")}
           />
-          {form.getValue("trailers.download_enabled") === "true" && (
+          {showTrailerLimit && (
             <SettingField
               label={t("web.admin.settings.libraryMetadata.trailerDownload.limit.label")}
               type="number"

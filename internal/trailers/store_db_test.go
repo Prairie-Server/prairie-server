@@ -31,7 +31,7 @@ func storeTestPool(t *testing.T) *pgxpool.Pool {
 		defer cancel()
 		_, _ = admin.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
 	})
-	for _, table := range []string{"media_folders", "media_items", "media_files", "item_videos", "trailer_downloads"} {
+	for _, table := range []string{"media_folders", "media_items", "media_files", "item_videos", "media_item_libraries", "trailer_downloads"} {
 		execSQL(t, admin, "CREATE TABLE "+schema+"."+table+" (LIKE public."+table+" INCLUDING ALL)")
 	}
 	cfg, err := pgxpool.ParseConfig(dsn)
@@ -106,8 +106,9 @@ func TestPGStore(t *testing.T) {
 	if err := store.MarkFailed(ctx, key(2), "private", 2, testNow.Add(-day)); err != nil {
 		t.Fatal(err)
 	}
-	got, err := store.Candidates(ctx, testNow, 1)
-	if err != nil || len(got) != 1 || got[0] != (Candidate{SiteKey: key(2), Attempts: 2}) {
+	// A failed trailer that is due again waits behind one never tried.
+	got, err := store.Candidates(ctx, testNow, 10)
+	if err != nil || !slices.Equal(got, []Candidate{{SiteKey: key(4)}, {SiteKey: key(2), Attempts: 2}}) {
 		t.Fatalf("candidates = %+v, err = %v", got, err)
 	}
 
@@ -129,6 +130,19 @@ func TestPGStore(t *testing.T) {
 	if unused, err := store.Unused(ctx); err != nil || len(unused) != 0 {
 		t.Fatalf("unused = %v, err = %v", unused, err)
 	}
+	// The title is used through a library or a file, and unused without both.
+	unusedKeys := func(want int) {
+		t.Helper()
+		if unused, err := store.Unused(ctx); err != nil || len(unused) != want {
+			t.Fatalf("unused = %v, err = %v, want %d", unused, err, want)
+		}
+	}
+	execSQL(t, pool, `INSERT INTO media_item_libraries (content_id, media_folder_id) VALUES ('new', 1)`)
+	execSQL(t, pool, `DELETE FROM media_files WHERE content_id = 'new'`)
+	unusedKeys(0)
+	execSQL(t, pool, `DELETE FROM media_item_libraries`)
+	unusedKeys(1)
+	execSQL(t, pool, `INSERT INTO media_item_libraries (content_id, media_folder_id) VALUES ('new', 1)`)
 	execSQL(t, pool, `DELETE FROM item_videos WHERE site_key = $1`, key(1))
 	if unused, err := store.Unused(ctx); err != nil || len(unused) != 1 || unused[0].FolderID != want.FolderID {
 		t.Fatalf("unused = %v, err = %v", unused, err)

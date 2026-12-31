@@ -15,9 +15,11 @@ type PGStore struct{ pool *pgxpool.Pool }
 func NewPGStore(pool *pgxpool.Pool) *PGStore { return &PGStore{pool: pool} }
 
 // Candidates returns one trailer for each movie and series that has a file in
-// an enabled library and no stored trailer, newest files first. An official
-// trailer is preferred. One that failed is skipped until its wait is over, so
-// the title's next trailer gets its turn.
+// an enabled library and no stored trailer. Trailers never tried come first,
+// newest files first, then failed ones by how long they have been due, so
+// failures cannot keep others from their turn. An official trailer is
+// preferred. One that failed is skipped until its wait is over, so the title's
+// next trailer gets its turn.
 func (s *PGStore) Candidates(ctx context.Context, now time.Time, limit int) ([]Candidate, error) {
 	rows, err := s.pool.Query(ctx, `
 		WITH titles AS (
@@ -33,10 +35,10 @@ func (s *PGStore) Candidates(ctx context.Context, now time.Time, limit int) ([]C
 				WHERE v.content_id = mi.content_id AND v.kind = 'trailer' AND d.status = 'ready')
 			GROUP BY mi.content_id
 		), picks AS (
-			SELECT v.site_key, v.attempts, max(t.newest) AS newest
+			SELECT v.site_key, v.attempts, v.next_attempt_at, max(t.newest) AS newest
 			FROM titles t
 			JOIN LATERAL (
-				SELECT v.site_key, COALESCE(d.attempts, 0) AS attempts
+				SELECT v.site_key, COALESCE(d.attempts, 0) AS attempts, d.next_attempt_at
 				FROM item_videos v
 				LEFT JOIN trailer_downloads d ON d.site = v.site AND d.site_key = v.site_key
 				WHERE v.content_id = t.content_id AND v.site = $1 AND v.kind = 'trailer'
@@ -44,9 +46,10 @@ func (s *PGStore) Candidates(ctx context.Context, now time.Time, limit int) ([]C
 				ORDER BY v.is_official DESC, v.sort_order, v.id
 				LIMIT 1
 			) v ON true
-			GROUP BY v.site_key, v.attempts
+			GROUP BY v.site_key, v.attempts, v.next_attempt_at
 		)
-		SELECT site_key, attempts FROM picks ORDER BY newest DESC, site_key LIMIT $3`,
+		SELECT site_key, attempts FROM picks
+		ORDER BY next_attempt_at NULLS FIRST, newest DESC, site_key LIMIT $3`,
 		SiteYouTube, now, limit)
 	if err != nil {
 		return nil, err
@@ -64,12 +67,18 @@ func (s *PGStore) Ready(ctx context.Context) ([]Download, error) {
 		FROM trailer_downloads WHERE site = $1 AND status = 'ready' ORDER BY 5, 1`)
 }
 
-// Unused returns the stored trailers no title names any more.
+// Unused returns the stored trailers no title in a library names any more. A
+// title keeps its catalog entry after it leaves its last library. Turning a
+// library off, or files going missing for a while, does not count as leaving.
 func (s *PGStore) Unused(ctx context.Context) ([]Download, error) {
 	return s.list(ctx, `SELECT d.site_key, d.file_name, d.folder_id, d.size_bytes, COALESCE(d.downloaded_at, d.created_at)
 		FROM trailer_downloads d
 		WHERE d.site = $1 AND d.status = 'ready'
-		  AND NOT EXISTS (SELECT 1 FROM item_videos v WHERE v.site = d.site AND v.site_key = d.site_key)
+		  AND NOT EXISTS (
+			SELECT 1 FROM item_videos v
+			WHERE v.site = d.site AND v.site_key = d.site_key
+			  AND (EXISTS (SELECT 1 FROM media_item_libraries l WHERE l.content_id = v.content_id)
+			    OR EXISTS (SELECT 1 FROM media_files mf WHERE mf.content_id = v.content_id)))
 		ORDER BY 5, 1`)
 }
 

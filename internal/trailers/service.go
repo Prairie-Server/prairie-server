@@ -110,6 +110,13 @@ func (s *Service) Run(ctx context.Context, progress func(done, total int)) (Resu
 		if err != nil {
 			slog.WarnContext(ctx, "trailer download failed", "component", "trailers", "site_key", candidate.SiteKey, "error", err)
 			result.Failed++
+			if errors.Is(err, ErrVideo) {
+				// This says nothing about the server, so it is no part of a streak.
+				if err := s.recordFailures(ctx, []failure{{candidate, err}}, false); err != nil {
+					return result, err
+				}
+				continue
+			}
 			streak = append(streak, failure{candidate, err})
 			if len(streak) >= stopAfter {
 				result.Stopped = true
@@ -152,7 +159,7 @@ func (s *Service) recordFailures(ctx context.Context, failures []failure, refuse
 // place, so a file under its final name is always complete.
 func (s *Service) fetch(ctx context.Context, siteKey, folderID string) (Download, error) {
 	if !ValidKey(siteKey) {
-		return Download{}, errors.New("not a YouTube video id")
+		return Download{}, fmt.Errorf("%w: not a YouTube video id", ErrVideo)
 	}
 	partial, err := os.MkdirTemp(s.Dir, partialPrefix)
 	if err != nil {

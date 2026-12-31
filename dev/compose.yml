@@ -65,6 +65,23 @@ services:
         RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
             ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
+        # Keep in step with Dockerfile.dev, which explains it.
+        ARG YT_DLP_VERSION=2026.12.12
+        RUN set -eu; \
+            case "$$(dpkg --print-architecture)" in \
+                amd64) asset=yt-dlp_linux ;; \
+                arm64) asset=yt-dlp_linux_aarch64 ;; \
+                *) echo "unsupported architecture" >&2; exit 1 ;; \
+            esac; \
+            cd /tmp; \
+            for file in "$${asset}" SHA2-256SUMS; do \
+                curl -fsSL --retry 5 --retry-all-errors -o "$${file}" \
+                    "https://github.com/yt-dlp/yt-dlp/releases/download/$${YT_DLP_VERSION}/$${file}"; \
+            done; \
+            grep " $${asset}\$$" SHA2-256SUMS | sha256sum -c -; \
+            install -m 0755 "$${asset}" /usr/local/bin/yt-dlp; \
+            rm "$${asset}" SHA2-256SUMS
+
         RUN go install github.com/air-verse/air@latest
 
         WORKDIR /app

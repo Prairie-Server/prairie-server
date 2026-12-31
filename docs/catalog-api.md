@@ -2235,16 +2235,19 @@ apply without a restart:
 - `trailers.download_enabled` (default `false`) turns downloads on. Downloading
   from YouTube is against its terms of service, and the settings page says so.
 - `trailers.storage_limit_gb` (default `50`) caps the space the copies take. New
-  downloads stop at the limit.
+  downloads stop when less than 200 MiB of it is left, the most one trailer may
+  take. Setting it below what is in use deletes the oldest copies.
 
 The `download_trailers` task runs every 6 hours and downloads up to 50 trailers
 a run with yt-dlp, as MP4 (H.264 and AAC, up to 1080p). It also removes copies
-whose title or trailer is gone. Turning downloads off stops new ones; copies
+whose trailer is gone or whose title has left every library. Turning downloads off stops new ones; copies
 already on disk keep playing.
 
-A trailer that cannot be downloaded is tried again after 1, 7, and then 30 days.
-When several fail in a row, the run stops and those trailers are tried again
-after a day, since the cause is likely the server or YouTube.
+A trailer that cannot be downloaded is tried again after 1, 7, and then 30 days,
+after trailers that have not been tried yet. When five in a row fail for reasons
+that are not clearly the video's own, such as being private or removed, the run
+stops and those trailers are tried again after a day, since the cause is likely
+the server or YouTube.
 
 Copies are stored in `/var/lib/prairie/trailers`, never in media folders. Every
 API server must see the same folder. Discover titles are not in a library, so
@@ -2258,6 +2261,9 @@ next run forgets the old copies. The task deletes `prairie-trailer-*.mp4` files
 in its folder that the database does not list, and leaves other files alone.
 
 A video with a copy has `downloaded: true`; the field is absent otherwise.
+`downloaded_playback` in `GET /api/v2/capabilities/trailers` says whether
+the server has the playback route below. It does not depend on the capability's
+`state`, which is about fetching trailer lists, or on downloads being on.
 
 | Method and path | Result |
 | --- | --- |
