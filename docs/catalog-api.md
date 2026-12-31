@@ -2276,8 +2276,8 @@ session, profile, and access to the title. Files support byte ranges, HEAD,
 ETags, and read preconditions. Clients must not log or persist signed URLs.
 
 `404` means there is no copy to play and `503` that the server cannot serve it
-now. Clients fall back to YouTube on any failure. The web app does this; other
-clients keep streaming from YouTube until they adopt the field.
+now. Clients fall back to YouTube on any failure. The web and smart TV apps do this;
+other clients keep streaming from YouTube until they adopt the field.
 
 ## Localized titles and descriptions
 

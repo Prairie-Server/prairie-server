@@ -82170,6 +82170,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "downloaded_playback": {
+            "description": "Whether this server can play trailers it has downloaded, through createTrailerPlayback; independent of state",
+            "type": "boolean"
+          },
           "revision": {
             "description": "Opaque revision of this document",
             "type": "string"
@@ -82203,6 +82207,7 @@
           "cooldown_seconds",
           "statuses",
           "supported_types",
+          "downloaded_playback",
           "revision",
           "state",
           "allowed"

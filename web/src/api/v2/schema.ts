@@ -52716,6 +52716,8 @@ export interface components {
        * @example 86400
        */
       cooldown_seconds: number;
+      /** @description Whether this server can play trailers it has downloaded, through createTrailerPlayback; independent of state */
+      downloaded_playback: boolean;
       /** @description Opaque revision of this document */
       revision: string;
       /**

@@ -1,5 +1,5 @@
 {
-  "revision": "447a8f016fc30d2a2f90681d74a97bd9f976d135092e9383efedcf9ad187cca5",
+  "revision": "359979dbeb77cad58ee1efbe75eecf4ffe3606773641f7f02362b6dc2c5fcdbb",
   "state": "available",
   "allowed": true,
   "cooldown_seconds": 86400,
@@ -11,5 +11,6 @@
   "supported_types": [
     "movie",
     "series"
-  ]
+  ],
+  "downloaded_playback": true
 }

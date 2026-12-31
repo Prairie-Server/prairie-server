@@ -79233,7 +79233,7 @@
   "web.admin.settings.libraryMetadata.trailerDownload.description": [
     {
       "type": 0,
-      "value": "\u200F\u202ESaves a copy of each movie and series trailer on the server, so trailers play without YouTube.\u202C"
+      "value": "\u200F\u202ESaves one trailer per movie or series on the server. Apps that support saved trailers play them from here. Other apps keep streaming from YouTube.\u202C"
     }
   ],
   "web.admin.settings.libraryMetadata.trailerDownload.enabled.description": [
@@ -79257,7 +79257,7 @@
   "web.admin.settings.libraryMetadata.trailerDownload.limit.description": [
     {
       "type": 0,
-      "value": "\u200F\u202ENew downloads stop when trailers reach this size.\u202C"
+      "value": "\u200F\u202ENew downloads stop about 0.2 GB before trailers reach this size. If you set it lower than the space already used, the oldest trailers are deleted.\u202C"
     }
   ],
   "web.admin.settings.libraryMetadata.trailerDownload.limit.label": [
