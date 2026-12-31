@@ -427,13 +427,16 @@ const PAGES = {
 } satisfies Record<string, NavPageDefinition>;
 
 /**
- * Prairie's Live TV page. Its text is not in the prairie-translations catalog
- * yet, so it stays English in every language until keys are added there.
+ * Prairie's own Live TV setup: the tuners, lineup and guide sources in use
+ * today. It leads the Live topic, whose other pages belong to the system it is
+ * moving to and are empty until channels are added there. Its text is not in
+ * the prairie-translations catalog yet, so it stays English in every language
+ * until keys are added there.
  */
 const LIVE_TV_PAGE: AdminNavItem = {
-  label: "Live TV",
+  label: "Tuners & guide",
   description: "HDHomeRun tuners, channel lineup, Schedules Direct, and XML sync guide sources.",
-  keywords: ["ota", "hdhomerun", "epg", "dvr", "guide", "schedules direct"],
+  keywords: ["live tv", "ota", "hdhomerun", "epg", "dvr", "guide", "schedules direct"],
   icon: Radio,
   href: "/admin/livetv",
 };
@@ -568,6 +571,7 @@ function groupOf(
 }
 
 export const TV_ADMIN_TOPIC = navTopic("tv", "web.tv.title", Tv, [
+  LIVE_TV_PAGE,
   navPage(PAGES.tvChannels),
   navPage(PAGES.tvSources),
   navPage(PAGES.tvCollections),
@@ -592,7 +596,6 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
   navSection("manage", "web.admin.shell.nav.section.manage", [
     navTopic("libraries", "web.admin.shell.nav.topic.libraries", Library, [
       navPage(PAGES.libraries),
-      LIVE_TV_PAGE,
       navPage(PAGES.collections),
       navPage(PAGES.sections, "web.admin.shell.nav.item.homeSections"),
       navPage(PAGES.subtitleFiles),
