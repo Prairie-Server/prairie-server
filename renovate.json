@@ -6,11 +6,11 @@
   "forkProcessing": "enabled",
   "enabledManagers": [
     "github-actions",
+    "dockerfile",
     "gomod",
     "npm",
     "cargo",
     "docker-compose",
-    "dockerfile",
     "custom.regex"
   ],
   "postUpdateOptions": [
@@ -115,7 +115,7 @@
       "allowedVersions": "!/^v?1\\.84\\.0$/"
     },
     {
-      "description": "Hold mediabunny at 1.62.1: web/package.json patches that exact version (patches/mediabunny@1.62.1.patch), so a bump would drop the patch. Lift by porting or removing the patch.",
+      "description": "Hold mediabunny at 1.62.1: the web package patches that exact version (patches/mediabunny@1.62.1.patch), so a bump would drop the patch. Lift by porting or removing the patch.",
       "matchManagers": [
         "npm"
       ],
@@ -123,6 +123,81 @@
         "mediabunny"
       ],
       "allowedVersions": "<=1.62.1"
+    },
+    {
+      "description": "Move Node.js in the images and in CI together.",
+      "matchManagers": [
+        "dockerfile",
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "node",
+        "actions/node-versions"
+      ],
+      "groupName": "Node.js"
+    },
+    {
+      "description": "Move Vite with its React plugin.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "vite",
+        "@vitejs/**"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "Vite"
+    },
+    {
+      "description": "Move Vitest with its coverage plugin, which must be the same version.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "vitest",
+        "@vitest/**"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "Vitest"
+    },
+    {
+      "description": "Hold jsdom below 31: Vitest 5 cannot read the Blobs jsdom 31 creates, which fails 38 tests in web/. Lift once Vitest supports it.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "jsdom"
+      ],
+      "allowedVersions": "<31"
+    },
+    {
+      "description": "Hold TypeScript below 7: typescript-eslint and openapi-typescript do not accept it as a peer yet. Lift once both do.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<7"
+    },
+    {
+      "description": "Keep security overrides on the major they patch: each one replaces a vulnerable release for packages that need that major.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchDepTypes": [
+        "overrides",
+        "pnpm.overrides",
+        "pnpm-workspace.overrides"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     },
     {
       "description": "Move Meilisearch in one PR: the Dockerfile version with both checksums, and the compose image. minimumGroupSize waits until all three have the update, so the two never ship different versions.",
