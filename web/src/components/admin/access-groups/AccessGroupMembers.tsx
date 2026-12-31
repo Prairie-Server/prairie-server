@@ -44,6 +44,7 @@ import { useRequestSettings } from "@/hooks/queries/admin/requests";
 import { useRequestGroupLimits } from "@/hooks/queries/admin/requestGroupLimits";
 import { adminUsersKey, useAdminUsers } from "@/hooks/queries/admin/users";
 import { useT } from "@/i18n";
+import { adminUserLogin, adminUserMatches, adminUserName } from "@/lib/adminUserName";
 import { emailDir } from "@/lib/direction";
 import { TOUCH_TARGETS } from "@/lib/touchTargets";
 import {
@@ -61,13 +62,6 @@ const PICKER_PAGE_SIZE = 50;
 interface GroupMove {
   users: AdminUser[];
   target: AccessGroup;
-}
-
-function matchesQuery(user: AdminUser, needle: string) {
-  return (
-    user.username.toLocaleLowerCase().includes(needle) ||
-    (user.email ?? "").toLocaleLowerCase().includes(needle)
-  );
 }
 
 /**
@@ -115,12 +109,12 @@ export function AccessGroupMembers({
         .filter(
           (user) => user.role !== "admin" && String(user.access_group_id) === String(group.id),
         )
-        .sort((a, b) => a.username.localeCompare(b.username)),
+        .sort((a, b) => adminUserName(a).localeCompare(adminUserName(b))),
     [users.data, group.id],
   );
   const searchable = members.length > MEMBER_PAGE_SIZE;
   const needle = searchable ? query.trim().toLocaleLowerCase() : "";
-  const matches = needle ? members.filter((member) => matchesQuery(member, needle)) : members;
+  const matches = needle ? members.filter((member) => adminUserMatches(member, needle)) : members;
   const shown = matches.slice(0, visibleCount);
   const otherGroups = groups.filter((candidate) => String(candidate.id) !== String(group.id));
   // Selection survives searching and paging, so a move can include members
@@ -173,7 +167,7 @@ export function AccessGroupMembers({
         failedIds.add(user.id);
         failed.push(
           t("web.admin.access.groups.members.failure", {
-            username: user.username,
+            username: adminUserName(user),
             reason:
               err instanceof Error
                 ? err.message
@@ -327,7 +321,7 @@ export function AccessGroupMembers({
                 <input
                   type="checkbox"
                   aria-label={t("web.admin.access.groups.members.selectMember", {
-                    username: member.username,
+                    username: adminUserName(member),
                   })}
                   checked={selected.has(member.id)}
                   onChange={(event) => toggle(member.id, event.target.checked)}
@@ -340,7 +334,7 @@ export function AccessGroupMembers({
                 {/* A cut username keeps its start in either script; w-fit keeps a short
                     one on the page's start side. */}
                 <span dir="auto" className="w-fit max-w-full truncate font-medium">
-                  {member.username}
+                  {adminUserName(member)}
                 </span>
                 {/* Left to right unless it starts in a right-to-left script, so a cut
                     email keeps its start; w-fit keeps it on the page's start side. */}
@@ -475,14 +469,14 @@ function AddUsersDialog({
         .filter(
           (user) => user.role !== "admin" && String(user.access_group_id) !== String(group.id),
         )
-        .sort((a, b) => a.username.localeCompare(b.username)),
+        .sort((a, b) => adminUserName(a).localeCompare(adminUserName(b))),
     [users, group.id],
   );
   // A retry can preselect a user who has since become ineligible (already in
   // this group, say); only eligible ones count.
   const selectedEligible = eligible.filter((user) => chosen.has(user.id));
   const needle = search.trim().toLocaleLowerCase();
-  const matches = needle ? eligible.filter((user) => matchesQuery(user, needle)) : eligible;
+  const matches = needle ? eligible.filter((user) => adminUserMatches(user, needle)) : eligible;
   const shown = matches.slice(0, visibleCount);
 
   return (
@@ -534,7 +528,12 @@ function AddUsersDialog({
                         width: a short name shows whole and two long ones split the row.
                         A cut name keeps its start in either script. */}
                     <span dir="auto" className="max-w-max min-w-0 flex-1 truncate font-medium">
-                      {user.username}
+                      {adminUserName(user)}
+                      {adminUserLogin(user) ? (
+                        <span className="text-muted-foreground ms-2 text-xs font-normal">
+                          <bdi>{adminUserLogin(user)}</bdi>
+                        </span>
+                      ) : null}
                     </span>
                     {/* The outer span keeps the page's direction, so ms-auto still puts
                         it at the row's end; the inner one takes the name's own. */}

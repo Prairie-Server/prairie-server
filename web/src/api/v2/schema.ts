@@ -19709,6 +19709,8 @@ export interface components {
       plugin_settings: boolean;
       /** @description Whether getAdminUserPolicyDefaults reports the policy an admin or a regular account with no access group uses for fields it does not override */
       policy_defaults: boolean;
+      /** @description Whether listAdminUsers and getAdminUser return primary_profile, the name and avatar to show for an account */
+      primary_profiles: boolean;
       /** @description Whether uploadAdminUserProfileAvatar and deleteAdminUserProfileAvatar upload and remove a profile's avatar */
       profile_avatar_writes: boolean;
       /** @description Whether listAdminUserProfiles returns each profile's avatar, avatar_url and avatar_source as listProfiles does */
@@ -35993,6 +35995,8 @@ export interface components {
        *     ]
        */
       permissions: string[];
+      /** @description The account's primary profile, whose name and avatar are the friendly ones to show for the account; absent when the account has none, where username is the name to show */
+      primary_profile?: components["schemas"]["AdminUserPrimaryProfile"];
       /**
        * @description Override; null inherits
        * @example false
@@ -36365,6 +36369,31 @@ export interface components {
       admin: components["schemas"]["PolicyDefaults"];
       /** @description What a regular account with no access group resolves its unset policy fields to */
       ungrouped: components["schemas"]["PolicyDefaults"];
+    };
+    AdminUserPrimaryProfile: {
+      /**
+       * @description Avatar reference; empty when none
+       * @example preset:farm-cow
+       */
+      avatar: string;
+      /**
+       * @example preset
+       * @enum {string}
+       */
+      avatar_source: "none" | "preset" | "upload";
+      /**
+       * Format: uri-reference
+       * @description Where to fetch the avatar; absent when there is none to fetch
+       * @example /api/v2/profile-avatars/farm-cow.5d41402abc4b2a76b9719d911017c592.png?exp=1767225600&sig=abc
+       */
+      avatar_url?: string;
+      /**
+       * @description Opaque identifier
+       * @example 5b0c8a52-6d0f-4b43-9a3c-2f1f6f0f7a11
+       */
+      id: string;
+      /** @example Alice */
+      name: string;
     };
     AdminUserWatchSummary: {
       /** Format: int64 */

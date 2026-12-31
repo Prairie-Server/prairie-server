@@ -8,7 +8,8 @@ import { useT } from "@/i18n";
 
 import { formatLastSeen } from "../format";
 import { userDetailTabSearch } from "../userDetailTabs";
-import { DetailCard, InitialAvatar, ListRow } from "../ui";
+import { InitialAvatar } from "@/components/admin/users/InitialAvatar";
+import { DetailCard, ListRow } from "../ui";
 import { Settings2, RefreshCw } from "lucide-react";
 
 /** The account's profiles and when each was last used. */

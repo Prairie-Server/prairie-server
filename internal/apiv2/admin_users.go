@@ -64,6 +64,17 @@ type AdminUser struct {
 	CreatedAt                  Instant         `json:"created_at" example:"2026-01-02T03:04:05.678Z"`
 	UpdatedAt                  Instant         `json:"updated_at" example:"2026-01-02T03:04:05.678Z"`
 	LastActiveAt               NullableInstant `json:"last_active_at" doc:"Most recent recorded activity; null when the account has none" example:"2026-01-02T03:04:05.678Z"`
+
+	// Absent, not null, when there is none: a referenced object cannot be nullable.
+	PrimaryProfile *AdminUserPrimaryProfile `json:"primary_profile,omitempty" doc:"The account's primary profile, whose name and avatar are the friendly ones to show for the account; absent when the account has none, where username is the name to show"`
+}
+
+// AdminUserPrimaryProfile is how an account's primary profile looks: what to
+// call the person and which picture to show.
+type AdminUserPrimaryProfile struct {
+	ID   ID     `json:"id" example:"5b0c8a52-6d0f-4b43-9a3c-2f1f6f0f7a11"`
+	Name string `json:"name" example:"Alice"`
+	ProfileAvatar
 }
 
 // AdminUserListInput is the listAdminUsers query.
@@ -205,6 +216,9 @@ func adminUserFromView(v handlers.AdminUserView) AdminUser {
 	}
 	if v.AccessGroupID != nil {
 		out.AccessGroupID = ptr(IDFromInt(*v.AccessGroupID))
+	}
+	if p := v.PrimaryProfile; p != nil {
+		out.PrimaryProfile = &AdminUserPrimaryProfile{ID: ID(p.ID), Name: p.Name, ProfileAvatar: profileAvatarOf(p.Avatar, p.AvatarURL, p.AvatarSource)}
 	}
 	if v.LastActiveAt != nil {
 		out.LastActiveAt = NullableInstant{Valid: true, Time: NewInstant(*v.LastActiveAt)}

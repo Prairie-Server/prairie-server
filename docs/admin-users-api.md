@@ -18,6 +18,12 @@ It also reports the account projections below that depend on optional services:
 and series monitors), `request_usage`, `profile_sections` (profile page layouts) and
 `profile_management` (profile reads and writes, below). A read whose flag is false answers 503.
 `profile_avatars` reports that the profile collection below carries avatars.
+`primary_profiles` reports that the account list and the account editor return
+`primary_profile`: the `id`, `name`, `avatar`, `avatar_url` and `avatar_source` of the
+account's primary profile, or of its oldest when none is marked primary. Show that name
+and picture for the account, with `username` as the sign-in name. The member is absent
+when the account has no stored profile; show `username` then. The editor's ETag does not
+cover it, as it does not cover `last_active_at`.
 The flags for managing one profile on another account (`profile_collections`,
 `profile_catalog`, `profile_libraries`, `settings_effective`, `settings_batch`,
 `settings_filters`, `navigation_shortcuts`, `plugin_settings`,

@@ -80,6 +80,29 @@ it.each([
   expect(editor.user.effective_policy.library_ids).toEqual(expected);
 });
 
+it("carries the primary profile, and leaves it out when the account has none", async () => {
+  const profile = {
+    id: "p1",
+    name: "Laura",
+    avatar: "preset:farm-cow",
+    avatar_url: "/avatars/farm-cow.png",
+    avatar_source: "preset",
+  };
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(
+      response({ ...v2User("7", "laura01"), primary_profile: profile }, 200, '"a"'),
+    )
+    .mockResolvedValueOnce(response(v2User("8", "bob02"), 200, '"b"'));
+  vi.stubGlobal("fetch", fetch);
+  expect((await getAdminUser(7)).user.primary_profile).toEqual({
+    id: "p1",
+    name: "Laura",
+    avatar_url: "/avatars/farm-cow.png",
+  });
+  expect((await getAdminUser(8)).user).not.toHaveProperty("primary_profile");
+});
+
 it("discards an impersonation response when the acting profile changes in flight", async () => {
   let finish!: (response: Response) => void;
   const pending = new Promise<Response>((resolve) => {

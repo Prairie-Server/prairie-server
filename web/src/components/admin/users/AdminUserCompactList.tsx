@@ -10,9 +10,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useT } from "@/i18n";
+import { adminUserLogin, adminUserName } from "@/lib/adminUserName";
 import { emailDir } from "@/lib/direction";
 
 import { AdminUserRoleBadge, AdminUserStatusBadge } from "./AdminUserRowParts";
+import { InitialAvatar } from "./InitialAvatar";
 import type { AdminUserRow } from "./useAdminUserRows";
 
 // Not translated: a separator glyph.
@@ -51,42 +53,57 @@ function AdminUserCompactRow({ row }: { row: AdminUserRow }) {
       {/* The menu sits beside the link, not inside it, so the two never nest. */}
       <Link
         to={row.detailPath}
-        className="hover:bg-accent/40 focus-visible:ring-ring/50 min-w-0 flex-1 space-y-0.5 py-2.5 ps-4 pe-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+        className="hover:bg-accent/40 focus-visible:ring-ring/50 flex min-w-0 flex-1 items-start gap-3 py-2.5 ps-4 pe-1 outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
       >
-        <span className="flex min-h-6 items-center gap-1.5">
-          {/* The outer span takes the free space so the badges stay at the end. The
+        <InitialAvatar
+          name={adminUserName(user)}
+          seed={user.id}
+          src={user.primary_profile?.avatar_url}
+        />
+        <span className="block min-w-0 flex-1 space-y-0.5">
+          <span className="flex min-h-6 items-center gap-1.5">
+            {/* The outer span takes the free space so the badges stay at the end. The
               name inside keeps its start when cut, in either script, and w-fit keeps
               a short one on the page's start side. */}
-          <span className="min-w-0 flex-1">
-            <span dir="auto" className="block w-fit max-w-full truncate font-medium">
-              {user.username}
-            </span>
-          </span>
-          <AdminUserRoleBadge user={user} />
-          <AdminUserStatusBadge user={user} />
-        </span>
-        {/* Left to right unless it starts in a right-to-left script, so a cut email
-            keeps its start; w-fit keeps it on the page's start side. */}
-        {user.email ? (
-          <span
-            dir={emailDir(user.email)}
-            className="text-muted-foreground block w-fit max-w-full truncate text-sm"
-          >
-            {user.email}
-          </span>
-        ) : null}
-        {/* The group name gives way first, so the last-active time stays whole. */}
-        <span className="text-muted-foreground flex gap-1 text-xs">
-          {group.kind === "admin" ? null : (
-            <>
-              <span dir="auto" className="truncate">
-                {group.kind === "group" ? group.name : t("web.admin.users.list.noGroup")}
+            <span className="min-w-0 flex-1">
+              <span dir="auto" className="block w-fit max-w-full truncate font-medium">
+                {adminUserName(user)}
               </span>
-              <span aria-hidden="true">{SEPARATOR}</span>
-            </>
-          )}
-          <span className="shrink-0" title={row.lastActiveTitle || undefined}>
-            {row.lastActive}
+            </span>
+            <AdminUserRoleBadge user={user} />
+            <AdminUserStatusBadge user={user} />
+          </span>
+          {adminUserLogin(user) ? (
+            <span
+              dir="auto"
+              className="text-muted-foreground block w-fit max-w-full truncate text-sm"
+            >
+              {adminUserLogin(user)}
+            </span>
+          ) : null}
+          {/* Left to right unless it starts in a right-to-left script, so a cut email
+            keeps its start; w-fit keeps it on the page's start side. */}
+          {user.email ? (
+            <span
+              dir={emailDir(user.email)}
+              className="text-muted-foreground block w-fit max-w-full truncate text-sm"
+            >
+              {user.email}
+            </span>
+          ) : null}
+          {/* The group name gives way first, so the last-active time stays whole. */}
+          <span className="text-muted-foreground flex gap-1 text-xs">
+            {group.kind === "admin" ? null : (
+              <>
+                <span dir="auto" className="truncate">
+                  {group.kind === "group" ? group.name : t("web.admin.users.list.noGroup")}
+                </span>
+                <span aria-hidden="true">{SEPARATOR}</span>
+              </>
+            )}
+            <span className="shrink-0" title={row.lastActiveTitle || undefined}>
+              {row.lastActive}
+            </span>
           </span>
         </span>
       </Link>
