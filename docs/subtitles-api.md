@@ -234,6 +234,13 @@ or after a day if the title is played. A search that fails is repeated after a
 day, or after ten minutes if the title is played. A subtitle that was
 downloaded and later deleted isn't downloaded again.
 
+With `subtitles.auto_transcribe` also on (off by default) and speech-to-text
+set up, a subtitle that no provider has is made from the audio instead, if the
+file has an audio track in that language. Each run of the task queues up to 20,
+newest files first, behind any transcription a user asked for; a file being
+played is queued right away. These jobs don't count towards anyone's quota. A
+failed one is tried again after a week.
+
 ### Announcing an added subtitle
 
 After a provider download or an upload succeeds, every playback session of the

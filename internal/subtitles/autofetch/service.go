@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/prairie-server/prairie-server/internal/subtitles"
@@ -20,6 +21,8 @@ const (
 	SettingEnabled = "subtitles.auto_download"
 	// SettingLanguages lists the languages every video should have.
 	SettingLanguages = "subtitles.auto_download_languages"
+	// SettingTranscribe makes a subtitle from the audio when no provider has one.
+	SettingTranscribe = "subtitles.auto_transcribe"
 
 	defaultLanguages = "en"
 
@@ -32,6 +35,8 @@ const (
 	maxConsecutiveFailures = 5
 	// maxDownloadTries is how many results are tried for one file.
 	maxDownloadTries = 3
+	// transcribeLimit caps the transcriptions one scheduled pass queues.
+	transcribeLimit = 20
 
 	fetchTimeout = 2 * time.Minute
 	// claimLease outlasts fetchTimeout, so a claim is only ever taken over
@@ -92,6 +97,18 @@ type Store interface {
 	Finish(ctx context.Context, wanted Wanted, outcome Outcome) error
 	// Release gives up a claim whose search was cut short.
 	Release(ctx context.Context, wanted Wanted) error
+	// Untranscribed lists missing subtitles that no provider had, whose file
+	// has audio in that language and wasn't transcribed yet. A fileID of 0
+	// means every file.
+	Untranscribed(ctx context.Context, languages []string, fileID, limit int) ([]Wanted, error)
+}
+
+// Transcriber makes subtitles from a file's audio.
+type Transcriber interface {
+	TranscribeEnabled() bool
+	// TranscribeMissing queues a transcription. It returns false when the file
+	// has no audio in the language. A playing file goes ahead of the rest.
+	TranscribeMissing(ctx context.Context, fileID int, language string, playing bool) (bool, error)
 }
 
 // Settings reads server settings.
@@ -106,6 +123,8 @@ type Result struct {
 	Downloaded int  `json:"downloaded"`
 	NotFound   int  `json:"not_found"`
 	Failed     int  `json:"failed"`
+	// Transcribing counts the transcriptions queued.
+	Transcribing int `json:"transcribing"`
 	// Stopped means the providers stopped answering and the pass ended early.
 	Stopped bool `json:"stopped,omitempty"`
 }
@@ -118,6 +137,9 @@ type Service struct {
 	pause    time.Duration
 	queue    chan struct{}
 	slots    chan struct{}
+
+	mu          sync.RWMutex
+	transcriber Transcriber
 }
 
 // NewService builds a Service.
@@ -127,6 +149,41 @@ func NewService(store Store, finder Finder, settings Settings) *Service {
 		queue: make(chan struct{}, playbackQueue),
 		slots: make(chan struct{}, playbackSlots),
 	}
+}
+
+// SetTranscriber connects the fallback for subtitles no provider has.
+func (s *Service) SetTranscriber(transcriber Transcriber) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.transcriber = transcriber
+}
+
+// transcribe queues transcriptions for what the providers didn't have.
+func (s *Service) transcribe(ctx context.Context, languages []string, fileID int) (int, error) {
+	s.mu.RLock()
+	transcriber := s.transcriber
+	s.mu.RUnlock()
+	if transcriber == nil || !transcriber.TranscribeEnabled() {
+		return 0, nil
+	}
+	if on, err := s.settings.Get(ctx, SettingTranscribe); err != nil || on != "true" {
+		return 0, nil //nolint:nilerr // An unreadable setting counts as off, as in languages.
+	}
+	missing, err := s.store.Untranscribed(ctx, languages, fileID, transcribeLimit)
+	if err != nil {
+		return 0, err
+	}
+	queued := 0
+	for _, wanted := range missing {
+		ok, err := transcriber.TranscribeMissing(ctx, wanted.FileID, wanted.Language, fileID > 0)
+		if err != nil {
+			return queued, err
+		}
+		if ok {
+			queued++
+		}
+	}
+	return queued, nil
 }
 
 // languages returns the wanted languages, or none when the feature is off.
@@ -142,7 +199,8 @@ func (s *Service) languages(ctx context.Context) []string {
 	return parseLanguages(value)
 }
 
-// Run searches for the subtitles that are due and reports what it did.
+// Run searches for the subtitles that are due, queues transcriptions for those
+// no provider has, and reports what it did.
 func (s *Service) Run(ctx context.Context, progress func(done, total int)) (Result, error) {
 	languages := s.languages(ctx)
 	if len(languages) == 0 {
@@ -151,6 +209,15 @@ func (s *Service) Run(ctx context.Context, progress func(done, total int)) (Resu
 	if !s.finder.SubtitleProvidersConfigured() {
 		return Result{}, ErrNotConfigured
 	}
+	result, err := s.searchDue(ctx, languages, progress)
+	if err != nil {
+		return result, err
+	}
+	result.Transcribing, err = s.transcribe(ctx, languages, 0)
+	return result, err
+}
+
+func (s *Service) searchDue(ctx context.Context, languages []string, progress func(done, total int)) (Result, error) {
 	due, err := s.store.Due(ctx, languages, runLimit)
 	if err != nil {
 		return Result{}, err
@@ -232,7 +299,8 @@ func (s *Service) fetchPlaying(ctx context.Context, fileID int) error {
 			return err
 		}
 	}
-	return nil
+	_, err = s.transcribe(ctx, languages, fileID)
+	return err
 }
 
 // fetch searches for one subtitle and downloads the best match. searched is
