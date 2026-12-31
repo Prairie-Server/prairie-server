@@ -193,6 +193,28 @@ uncertain response must not trigger automatic retry or authentication replay.
 The immutable object publication rules and best-effort cleanup limits are
 specified in [subtitle storage](architecture/subtitle-storage.md).
 
+### Automatic downloads
+
+With the server setting `subtitles.auto_download` on (off by default), the
+server downloads missing subtitles itself, in every language listed in
+`subtitles.auto_download_languages` (comma-separated tags, default `en`). It
+looks for them in two places:
+
+- The task `download_missing_subtitles` runs every six hours and searches for
+  up to 200 missing subtitles, files never searched first.
+- When playback starts, the file being played is searched right away. Playback
+  doesn't wait for it, and the subtitle is announced like any other.
+
+A movie or episode file is missing a language when it has no embedded, sidecar
+or stored track in it. Forced tracks don't count, and `pt-PT` counts for
+`pt-BR`. A result is used only if it scores at least 60, is in the right
+language, isn't forced, and names the same episode.
+
+A search that finds nothing is repeated after 7, 14, 30 and then every 90 days,
+or after a day if the title is played. A search that fails is repeated after a
+day, or after ten minutes if the title is played. A subtitle that was
+downloaded and later deleted isn't downloaded again.
+
 ### Announcing an added subtitle
 
 After a provider download or an upload succeeds, every playback session of the

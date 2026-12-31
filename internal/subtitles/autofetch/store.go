@@ -89,9 +89,9 @@ func (s *PGStore) Claim(ctx context.Context, wanted Wanted, playing bool, lease 
 	var claimed bool
 	err := s.pool.QueryRow(ctx, `
 		INSERT INTO subtitle_auto_downloads AS a (media_file_id, language, claimed_until)
-		VALUES ($1, $2, now() + $4)
+		VALUES ($1, $2, now() + $4::interval)
 		ON CONFLICT (media_file_id, language) DO UPDATE
-		SET claimed_until = now() + $4
+		SET claimed_until = now() + $4::interval
 		WHERE a.outcome <> 'downloaded'
 		  AND COALESCE(a.claimed_until, '-infinity') <= now()
 		  AND (a.next_attempt_at <= now() OR ($3 AND a.last_attempt_at <= now() -

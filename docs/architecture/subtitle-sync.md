@@ -159,7 +159,8 @@ one job per subtitle is active (`pending` or `running`). Jobs run on the shared 
 stale-job reaping. A job reaped after a crash ends `failed`; it is not resumed.
 
 - **Triggers.** With `subtitles.auto_sync` on (the default), an automatic job
-  starts when a provider download or a user upload adds a subtitle, and when
+  starts when a provider download (a user's or an automatic one) or a user
+  upload adds a subtitle, and when
   a player is first served a subtitle (stored or sidecar) through the playback
   or Jellyfin subtitle routes. Delivery hands the subtitle to the service and
   never waits for it (`subtitles.PlaySyncer`; HEAD requests do not count).

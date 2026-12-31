@@ -41,6 +41,7 @@ func TestNormalizeAdminSettingRejectsInvalidValues(t *testing.T) {
 		{key: DashboardHiddenAttentionSettingKey, value: `["email",null]`},
 		{key: MetadataSavedLanguagesSettingKey, value: "es,x-silo-original"},
 		{key: MetadataSavedLanguagesSettingKey, value: "es,all languages"},
+		{key: SubtitleDownloadLanguagesSettingKey, value: "en,all languages"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.key, func(t *testing.T) {
@@ -64,6 +65,7 @@ func TestNormalizeAdminSettingAcceptsDirectConnectionValues(t *testing.T) {
 		{key: "direct_connections.announced_endpoints", value: "10.0.0.5:51820,100.64.1.2:51820,[fd00::1]:51820", want: "10.0.0.5:51820,100.64.1.2:51820,[fd00::1]:51820"},
 		{key: MetadataSavedLanguagesSettingKey, value: " PT-br, es,,es ", want: "es,pt-BR"},
 		{key: MetadataSavedLanguagesSettingKey, value: "All", want: "all"},
+		{key: SubtitleDownloadLanguagesSettingKey, value: " PT-br, en,,en ", want: "en,pt-BR"},
 		// Zero turns the paused-session timeout off.
 		{key: playback.PausedSessionTimeoutSettingKey, value: "0", want: "0"},
 	}
