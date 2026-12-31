@@ -202160,6 +202160,18 @@
       "value": "Il canale si è interrotto"
     }
   ],
+  "web.tv.live.ending.recording": [
+    {
+      "type": 0,
+      "value": "A recording needs a tuner. This channel may stop in less than a minute."
+    }
+  ],
+  "web.tv.live.ending.title": [
+    {
+      "type": 0,
+      "value": "This channel may stop soon"
+    }
+  ],
   "web.tv.live.info.behindLive": [
     {
       "type": 0,

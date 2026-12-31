@@ -55,6 +55,8 @@ export const server = {
   collections: [] as unknown[],
   setFavorite: vi.fn(),
   toastError: vi.fn(),
+  toastWarning: vi.fn(),
+  toastDismiss: vi.fn(),
   /** False for a server from before the guide read one channel. */
   channelGuide: true,
   /** What follows on a channel, by channel id, as its guide row shows it. */
@@ -96,7 +98,14 @@ export const server = {
   stopLibraryPlayback: vi.fn(),
 };
 
-export const sonnerMock = () => ({ toast: { error: server.toastError, success: vi.fn() } });
+export const sonnerMock = () => ({
+  toast: {
+    error: server.toastError,
+    warning: server.toastWarning,
+    dismiss: server.toastDismiss,
+    success: vi.fn(),
+  },
+});
 /** The lineup as the server's lists page, search and count it. */
 function lists() {
   const list = listServer(server.channels as TVChannel[]);
@@ -588,6 +597,8 @@ export function resetWatchHarness() {
   server.collections = [];
   server.setFavorite.mockReset().mockResolvedValue(undefined);
   server.toastError.mockReset();
+  server.toastWarning.mockReset();
+  server.toastDismiss.mockReset();
   server.itemsLoading = new Set();
   server.unlisted = new Map();
   server.guideQueries = [];
