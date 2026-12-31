@@ -21,6 +21,7 @@ import { useT } from "@/i18n";
 
 import { AppKeysAtRiskList } from "./AppKeysAtRiskList";
 import { isOwnerRefusal, switchRefusalText } from "./appKeySwitchRefusal";
+import { RefreshCw, X, Loader2, PowerOff } from "lucide-react";
 
 const P = "web.admin.settings.signIn.appKeys";
 
@@ -165,6 +166,8 @@ export function AppKeysOffDialog({
                 size="sm"
                 onClick={() => void atRisk.refetch()}
               >
+                <RefreshCw />
+
                 {t("common.retry")}
               </Button>
             </div>
@@ -211,7 +214,10 @@ export function AppKeysOffDialog({
           ) : null}
         </div>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>
+            <X />
+            {t("common.cancel")}
+          </AlertDialogCancel>
           {/* A plain button: the dialog stays open until the write answers. */}
           <Button
             type="button"
@@ -220,6 +226,8 @@ export function AppKeysOffDialog({
             aria-describedby={!failed && accounts && missing ? blockedNoteId : undefined}
             onClick={() => void confirm()}
           >
+            {pending ? <Loader2 className="animate-spin" /> : <PowerOff />}
+
             {pending ? t(`${P}.offDialog.working`) : t(`${P}.offDialog.confirm`)}
           </Button>
         </AlertDialogFooter>

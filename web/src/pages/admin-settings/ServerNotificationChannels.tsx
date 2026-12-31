@@ -15,6 +15,7 @@ import {
   Send,
   Trash2,
   X,
+  Save,
 } from "lucide-react";
 import { toast } from "sonner";
 import type {
@@ -48,6 +49,7 @@ import {
 } from "@/hooks/queries/admin/serverNotificationChannels";
 import { useT, type MessageKey } from "@/i18n";
 import { formatRelativeTime } from "@/lib/date";
+import { webhookTypeLabel } from "@/lib/webhookTypeLabel";
 
 type ChannelNotifyKey =
   | "notify_new_movies"
@@ -279,7 +281,7 @@ function ChannelFormDialog({
             {t("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={pending || !name.trim()}>
-            {pending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+            {pending ? <Loader2 className="animate-spin" /> : editing ? <Save /> : <Plus />}
             {editing
               ? t("common.save")
               : t("web.admin.settings.notifications.serverChannels.create")}
@@ -340,7 +342,7 @@ function ChannelCard({
     <div className="border-border/60 space-y-2 rounded-xl border p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">{channel.name}</span>
-        <Badge variant="secondary">{channel.type}</Badge>
+        <Badge variant="secondary">{webhookTypeLabel(t, channel.type)}</Badge>
         <span className="text-muted-foreground text-xs">{channel.url_host}</span>
         <div className="ms-auto flex items-center gap-1.5">
           <span className="text-muted-foreground text-xs">

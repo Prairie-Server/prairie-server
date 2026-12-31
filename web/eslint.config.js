@@ -7,7 +7,9 @@ import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import formatjs from "eslint-plugin-formatjs";
 import noAdminMessage from "./eslint-rules/no-admin-message-outside-admin.js";
 import noMediabunnyInternals from "./eslint-rules/no-mediabunny-internals.js";
+import buttonNeedsIcon from "./eslint-rules/button-needs-icon.js";
 import noPhysicalDirection from "./eslint-rules/no-physical-direction.js";
+import noRawStatusLabel from "./eslint-rules/no-raw-status-label.js";
 import textSizeInRem from "./eslint-rules/text-size-in-rem.js";
 
 // Requests infer their shape through the generated v2 contract.
@@ -61,7 +63,12 @@ const I18N_UNCHECKED = ["src/i18n/**", "src/locales/**", "src/test/**", "src/tes
 // Repository rules. One object, so every config block that enables a rule
 // registers the same plugin.
 const prairie = {
-  rules: { "no-physical-direction": noPhysicalDirection, "text-size-in-rem": textSizeInRem },
+  rules: {
+    "button-needs-icon": buttonNeedsIcon,
+    "no-physical-direction": noPhysicalDirection,
+    "no-raw-status-label": noRawStatusLabel,
+    "text-size-in-rem": textSizeInRem,
+  },
 };
 
 // Files that draw physical geometry, where left means left in every language:
@@ -234,6 +241,18 @@ export default tseslint.config(
   },
   {
     files: ["src/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.*", "**/*.test-support.*"],
+    plugins: { prairie },
+    rules: { "prairie/button-needs-icon": "error" },
+  },
+  // Server codes are shown as translated labels, never as sent.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/humanize.ts", "**/*.test.*", "**/*.test-support.*"],
+    rules: { "prairie/no-raw-status-label": "error" },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
     // test-setup.ts preloads the admin part, so a test can't tell.
     ignores: [...ADMIN_TEXT_PATHS, "src/i18n/**", "**/*.test.*", "**/*.test-support.*"],
     plugins: { "prairie-admin-text": { rules: { "no-admin-message": noAdminMessage } } },
@@ -241,7 +260,9 @@ export default tseslint.config(
   },
   {
     files: ["src/player/engine/**/*.{ts,tsx}"],
-    plugins: { "prairie-mediabunny": { rules: { "no-mediabunny-internals": noMediabunnyInternals } } },
+    plugins: {
+      "prairie-mediabunny": { rules: { "no-mediabunny-internals": noMediabunnyInternals } },
+    },
     rules: { "prairie-mediabunny/no-mediabunny-internals": "error" },
   },
   {

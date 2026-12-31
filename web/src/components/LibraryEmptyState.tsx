@@ -1,4 +1,4 @@
-import { FolderOpen, Loader2 } from "lucide-react";
+import { FolderOpen, Loader2, ScanSearch } from "lucide-react";
 import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -73,6 +73,8 @@ function AdminEmptyLibraryActions({ libraryId }: { libraryId: number }) {
         disabled={scanLibrary.isPending}
         onClick={() => scanLibrary.mutate(libraryId)}
       >
+        <ScanSearch />
+
         {t("web.library.empty.scan")}
       </Button>
       <Link to="/admin/libraries" className="text-primary text-sm font-medium hover:underline">

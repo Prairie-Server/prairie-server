@@ -1,4 +1,4 @@
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SUBTITLE_SYNC_MAX_MS } from "@/hooks/queries/subtitleSync";
@@ -69,6 +69,8 @@ export function SubtitleOffsetControl({
         disabled={disabled || valueMs === 0}
         onClick={() => onChange(0)}
       >
+        <RotateCcw />
+
         {t("web.settings.subtitleAppearance.timing.reset")}
       </Button>
     </div>

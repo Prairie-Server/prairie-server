@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import { useClampOverflow } from "@/hooks/useClampOverflow";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { ChevronUp, ChevronDown } from "lucide-react";
 
 /**
  * What a programme is about, to read: four lines, and the rest behind
@@ -40,6 +41,12 @@ export function ProgramDescription({ text }: { text: string }) {
           onClick={() => setOpen(!open)}
           className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mt-1 rounded-md py-0.5 text-xs font-semibold outline-none focus-visible:ring-2"
         >
+          {open ? (
+            <ChevronUp className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+          ) : (
+            <ChevronDown className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+          )}
+
           {open ? t("web.tv.detail.less") : t("web.tv.detail.more")}
         </button>
       ) : null}

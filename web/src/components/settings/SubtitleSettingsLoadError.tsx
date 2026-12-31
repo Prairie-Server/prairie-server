@@ -1,6 +1,7 @@
 import { loadErrorDescription } from "@/components/loadErrorDescription";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
+import { RefreshCw } from "lucide-react";
 
 export function SubtitleSettingsLoadError({
   failure,
@@ -20,6 +21,8 @@ export function SubtitleSettingsLoadError({
         disabled={failure.isFetching}
         onClick={() => void failure.refetch()}
       >
+        <RefreshCw />
+
         {t("common.retry")}
       </Button>
     </div>

@@ -23,7 +23,7 @@
   flex: none;
 }
 .wr-habits span {
-  color: var(--wr-blue-text);
+  color: var(--wr-sky);
   font-size: clamp(0.85rem, calc(1 * var(--wr-vw)), 1.15rem);
   font-weight: 700;
 }

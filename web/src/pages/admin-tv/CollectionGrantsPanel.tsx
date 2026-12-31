@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Check, RefreshCw, X } from "lucide-react";
 
 import type { AdminTvGrantedProfile } from "@/api/v2/adminTv";
 import { v2 } from "@/api/v2/request";
@@ -127,6 +127,8 @@ function AccountProfiles({
                 disabled={disabled}
                 onClick={() => onChange(withGrants(value, profiles.data, true))}
               >
+                <Check />
+
                 {t("web.admin.tv.builder.grants.grantAll")}
               </Button>
             ) : null}
@@ -199,6 +201,8 @@ export function CollectionGrantsPanel({
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
           {t("web.admin.tv.builder.grants.loadFailed")}
           <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>
@@ -238,6 +242,8 @@ export function CollectionGrantsPanel({
                         })}
                         onClick={() => onChange(withGrants(value, group.profiles, false))}
                       >
+                        <X />
+
                         {t("web.admin.tv.builder.grants.revokeAll")}
                       </Button>
                     </div>

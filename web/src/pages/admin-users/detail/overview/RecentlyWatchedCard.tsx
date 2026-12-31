@@ -10,6 +10,7 @@ import { formatDayTime, formatPlayMethod, watchedFraction } from "../format";
 import { userDetailTabSearch } from "../userDetailTabs";
 import { DetailCard, ListRow } from "../ui";
 import { playRowTitle } from "./playRowTitle";
+import { History, RefreshCw } from "lucide-react";
 
 /** The account's last four finished plays in the past 30 days. */
 export function RecentlyWatchedCard({ user }: { user: AdminUser }) {
@@ -23,6 +24,8 @@ export function RecentlyWatchedCard({ user }: { user: AdminUser }) {
       actions={
         <Button asChild variant="ghost" size="xs">
           <Link to={userDetailTabSearch("activity")}>
+            <History />
+
             {t("web.admin.users.detail.overview.recent.allActivity")}
           </Link>
         </Button>
@@ -32,6 +35,8 @@ export function RecentlyWatchedCard({ user }: { user: AdminUser }) {
         <div role="alert" className="flex flex-wrap items-center gap-2 px-4 py-4 text-sm sm:px-5">
           {t("web.admin.users.detail.overview.recent.failed")}
           <Button type="button" variant="outline" size="sm" onClick={() => history.refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

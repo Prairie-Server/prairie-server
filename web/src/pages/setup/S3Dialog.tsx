@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, X, Loader2, FlaskConical } from "lucide-react";
 
 import { v2ErrorText } from "@/api/v2/request";
 import { Button } from "@/components/ui/button";
@@ -220,9 +220,13 @@ function S3Form({
           ) : null}
           <DialogFooter>
             <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" /> : <FlaskConical />}
+
               {busy ? t("web.admin.common.connectionCheck.checking") : t("web.setup.s3.submit")}
             </Button>
           </DialogFooter>

@@ -26,13 +26,26 @@ import {
   useLibraryMetadataMatchQueues,
   useRetryLibraryMetadataMatchQueue,
 } from "@/hooks/queries/admin/libraries";
-import { numberText, useT, type Translate } from "@/i18n";
+import { numberText, useT, type MessageKey, type Translate } from "@/i18n";
 import { joinList } from "@/lib/appLocale";
 import { formatDecimal } from "@/lib/numberFormat";
 import { cn } from "@/lib/utils";
+import { humanizeCode } from "@/lib/humanize";
+import { itemTypeLabel } from "@/lib/itemTypeLabels";
 
-function formatFailureKind(kind: string): string {
-  return kind.replace(/_/g, " ");
+const FAILURE_KIND_LABELS: Partial<Record<string, MessageKey>> = {
+  no_candidates: "web.admin.libraries.matcher.failureKind.noCandidates",
+  candidate_rejected: "web.admin.libraries.matcher.failureKind.candidateRejected",
+  trusted_id_conflict: "web.admin.libraries.matcher.failureKind.trustedIdConflict",
+  trusted_id_type_mismatch: "web.admin.libraries.matcher.failureKind.trustedIdTypeMismatch",
+  metadata_empty: "web.admin.libraries.matcher.failureKind.metadataEmpty",
+  provider_transient: "web.admin.libraries.matcher.failureKind.providerTransient",
+  provider_permanent: "web.admin.libraries.matcher.failureKind.providerPermanent",
+};
+
+function failureKindLabel(kind: string, t: Translate): string {
+  const key = FAILURE_KIND_LABELS[kind];
+  return key ? t(key) : humanizeCode(kind);
 }
 
 type MatchDecision = NonNullable<LibraryMetadataMatchFailureDetail["decision"]>;
@@ -73,11 +86,11 @@ function candidateTitle(candidate: { title: string; year?: number | null }): str
   return candidate.year ? `${candidate.title} (${numberText(candidate.year)})` : candidate.title;
 }
 
-/** A queue entry's state badge; a state this build does not know shows as sent. */
+/** A queue entry's state badge; a state this build does not know shows its code as words. */
 function stateLabel(state: string, t: Translate): string {
   if (state === "pending") return t("web.admin.common.libraryEditor.matcher.statePending");
   if (state === "parked") return t("web.admin.common.libraryEditor.matcher.stateParked");
-  return state;
+  return humanizeCode(state);
 }
 
 /** The score a candidate had to reach, or undefined when the rule is not a score bar. */
@@ -147,7 +160,7 @@ export function MetadataMatcherQueuesSection({
           const identity = [
             entry.base_title,
             entry.base_year ? `(${numberText(entry.base_year)})` : "",
-            entry.base_type ? `[${entry.base_type}]` : "",
+            entry.base_type ? `[${itemTypeLabel(t, entry.base_type)}]` : "",
           ]
             .filter(Boolean)
             .join(" ");
@@ -231,6 +244,8 @@ export function MetadataMatcherQueuesSection({
       >
         <span>{t("web.admin.common.diagnosticsSection.countError")}</span>
         <Button variant="outline" size="sm" onClick={() => void refetchQueues()}>
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>
@@ -422,7 +437,7 @@ function MatcherQueueDetail({
               />
               <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                 {failureKind ? (
-                  <Badge variant="outline">{formatFailureKind(failureKind)}</Badge>
+                  <Badge variant="outline">{failureKindLabel(failureKind, t)}</Badge>
                 ) : null}
                 <Badge variant={entry.state === "parked" ? "outline" : "secondary"}>
                   {stateLabel(entry.state, t)}

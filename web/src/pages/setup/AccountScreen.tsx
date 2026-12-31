@@ -19,6 +19,7 @@ import {
 } from "@/lib/newPassword";
 
 import { SetupForm, SetupHeading, SetupPage } from "./SetupFrame";
+import { Loader2, UserPlus } from "lucide-react";
 
 function Field({
   label,
@@ -109,6 +110,8 @@ export function AccountScreen() {
         onSubmit={() => void submit()}
         actions={
           <Button type="submit" size="lg" disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" /> : <UserPlus />}
+
             {busy ? t("web.setup.account.creating") : t("web.auth.createAccount")}
           </Button>
         }
@@ -225,6 +228,8 @@ export function CreateProfileScreen({ onCreated }: { onCreated: () => void }) {
         onSubmit={() => void submit()}
         actions={
           <Button type="submit" size="lg" disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" /> : <UserPlus />}
+
             {busy ? t("web.setup.account.creating") : t("web.setup.account.profileSubmit")}
           </Button>
         }

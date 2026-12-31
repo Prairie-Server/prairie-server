@@ -1,5 +1,5 @@
 import { type ComponentType, useId } from "react";
-import { ListEnd, Loader2, RefreshCw, SkipForward } from "lucide-react";
+import { ListEnd, Loader2, RefreshCw, SkipForward, X } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
@@ -127,6 +127,8 @@ export default function RedetectMarkersDialog({
             </Link>
           )}
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
+            <X />
+
             {t("common.cancel")}
           </Button>
         </div>

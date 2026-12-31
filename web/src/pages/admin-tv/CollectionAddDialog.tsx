@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { CollectionChannelPicker } from "./CollectionChannelPicker";
 import { CollectionGroupPicker } from "./CollectionGroupPicker";
 import { withGroups, withOwn, type CollectionContents } from "./collectionContents";
+import { Check } from "lucide-react";
 
 /**
  * Adds to a collection from one place: channels, found and ticked, or whole
@@ -121,6 +122,8 @@ export function CollectionAddDialog({
             {overflow ? "" : added}
           </p>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Check />
+
             {t("common.done")}
           </Button>
         </DialogFooter>

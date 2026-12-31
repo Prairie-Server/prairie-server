@@ -17,6 +17,7 @@ import { useTVGroups } from "@/hooks/queries/tvGroups";
 import { useT } from "@/i18n";
 import { onNowSourceOf, type OnNowSourceKind, withOnNowSource } from "@/lib/homeRows/onNowSource";
 import type { Surface } from "@/lib/homeRows/types";
+import { RefreshCw } from "lucide-react";
 
 /**
  * The channels an On Now row shows (tv_on_now): the profile's favorites, one
@@ -179,6 +180,8 @@ export function OnNowSourcePicker({
                   variant="outline"
                   onClick={() => void list.refetch()}
                 >
+                  <RefreshCw />
+
                   {t("common.retry")}
                 </Button>
               ) : null}

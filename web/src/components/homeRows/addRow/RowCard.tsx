@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { Check, ChevronRight, type LucideIcon } from "lucide-react";
+import { Check, ChevronRight, type LucideIcon, Plus } from "lucide-react";
 import { useT } from "@/i18n";
 import type { PickerCard, RowGroup } from "@/lib/homeRows/catalog";
 import { cn } from "@/lib/utils";
@@ -61,6 +61,8 @@ export function KindCard({
             onClick={onPick}
             className="flex min-h-5 items-center gap-2 text-start text-[0.90625rem] font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-[14px]"
           >
+            <Plus className="size-3.5 shrink-0" />
+
             {label}
           </button>
           {tag ? (

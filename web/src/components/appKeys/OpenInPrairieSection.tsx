@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useAppKeyCapability, useAppKeySessionAccess } from "@/hooks/queries/appKeySession";
 import { useAuth } from "@/hooks/useAuth";
 import { useT } from "@/i18n";
+import { RefreshCw, Smartphone } from "lucide-react";
 
 /**
  * "Open in Prairie" in a person's own settings: an app code for this account, so
@@ -109,6 +110,8 @@ function AccountCode({
           disabled={access.isFetching}
           onClick={() => void access.refetch()}
         >
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>
@@ -125,6 +128,8 @@ function AccountCode({
         onClick={() => void issue()}
         disabled={pending}
       >
+        <Smartphone />
+
         {t("web.settings.openInPrairie.action")}
       </Button>
     );
@@ -152,7 +157,10 @@ function AccountCode({
         <div className="flex flex-wrap items-center gap-3">
           {body}
           <Button variant="outline" asChild className="h-auto min-h-9 whitespace-normal">
-            <Link to={ownDevicesPath()}>{t("web.settings.appKeys.title")}</Link>
+            <Link to={ownDevicesPath()}>
+              <Smartphone />
+              {t("web.settings.appKeys.title")}
+            </Link>
           </Button>
         </div>
       ) : (

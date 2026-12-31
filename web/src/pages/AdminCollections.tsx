@@ -66,6 +66,7 @@ import {
   Search,
   SquareCheckBig,
   Trash2,
+  X,
 } from "lucide-react";
 import { NewCollectionPicker } from "@/components/collections/NewCollectionPicker";
 import { StarterPacksDialog } from "@/components/collections/StarterPacksDialog";
@@ -837,6 +838,8 @@ export default function AdminCollections() {
                 <div role="alert" className="grid justify-items-center gap-3 px-4 py-10 text-sm">
                   <p>{t("web.admin.collections.list.loadFailed")}</p>
                   <Button variant="outline" size="sm" onClick={() => void allCollections.refetch()}>
+                    <RefreshCw />
+
                     {t("common.retry")}
                   </Button>
                 </div>
@@ -884,6 +887,8 @@ export default function AdminCollections() {
                           update({ kind: "all", q: "", failed: false }, { replace: true })
                         }
                       >
+                        <X />
+
                         {t("web.admin.collections.list.clearFilters")}
                       </Button>
                     </div>
@@ -1347,6 +1352,8 @@ function ArrangeView({
       >
         <p>{t("web.admin.collections.arrange.loadFailed")}</p>
         <Button variant="outline" size="sm" onClick={() => void board.refetch()}>
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>

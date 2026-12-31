@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Search, X } from "lucide-react";
+import { Plus, Search, X, RefreshCw, Loader2, ChevronDown, Check } from "lucide-react";
 import type { BrowseItem } from "@/api/types";
 import { PosterArt } from "@/components/calm/PosterTile";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,8 @@ function LoadError({
     <p role="alert" className="text-muted-foreground flex items-center gap-2 text-sm">
       {stale ? t(staleKey) : t(failedKey)}
       <Button type="button" variant="link" size="sm" onClick={onRetry}>
+        <RefreshCw />
+
         {t("common.retry")}
       </Button>
     </p>
@@ -191,6 +193,8 @@ export function AllowedTitlesSection({ profileId }: { profileId: string }) {
           disabled={titles.isFetchingNextPage}
           onClick={() => void titles.fetchNextPage()}
         >
+          {titles.isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
           {titles.isFetchingNextPage
             ? t("web.profiles.allowedTitles.loading")
             : t("web.profiles.allowedTitles.showMore")}
@@ -351,6 +355,8 @@ function AddAllowedTitle({
         <p role="status" className="text-muted-foreground flex items-center gap-2 text-[0.8125rem]">
           {t("web.profiles.allowedTitles.resultsStale")}
           <Button type="button" variant="link" size="sm" onClick={() => void results.refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </p>
@@ -395,6 +401,8 @@ function AddAllowedTitle({
                   disabled={already}
                   onClick={() => onPick(item)}
                 >
+                  <Check />
+
                   {already ? null : <Plus className="size-3.5" />}
                   {/* min-w-0 lets a word with no hyphenation point (Bulgarian
                       has no dictionary) break rather than overflow the button. */}

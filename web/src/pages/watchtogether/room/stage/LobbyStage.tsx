@@ -1,5 +1,5 @@
 import { formatTime } from "@/player/utils/formatTime";
-import { Check, Play, Vote } from "lucide-react";
+import { Check, Play, Vote, RotateCcw, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import type {
@@ -126,10 +126,14 @@ export function LobbyStagedStage({
             </Button>
             {resume > 0 ? (
               <Button type="button" variant="outline" disabled={busy} onClick={onStart}>
+                <RotateCcw />
+
                 {t("watchParty.next.restart")}
               </Button>
             ) : null}
             <Button type="button" variant="outline" onClick={onChange} disabled={busy}>
+              <Pencil />
+
               {t("web.watchTogether.common.change")}
             </Button>
           </>

@@ -10,9 +10,9 @@ import type { StoredSubtitle } from "../utils/subtitleSync";
 import { formatLocale } from "@/lib/appLocale";
 import { useT } from "@/i18n";
 import { PlayerModalDialog } from "./PlayerModalDialog";
+import { Loader2, Search, X } from "lucide-react";
 
 /** Glyph on the close button, which carries a translated label. */
-const CLOSE_GLYPH = "✕";
 /** Spinning glyph while a result downloads; the span carries a translated label. */
 const SPINNER_GLYPH = "⟳";
 
@@ -235,7 +235,7 @@ export function SubtitleSearchModal({
             onClick={onClose}
             aria-label={t("web.subtitles.closeDialog")}
           >
-            {CLOSE_GLYPH}
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -278,6 +278,12 @@ export function SubtitleSearchModal({
               onClick={handleSearch}
               disabled={searching}
             >
+              {searching ? (
+                <Loader2 className="me-1.5 inline-block size-[1.15em] animate-spin align-[-0.15em]" />
+              ) : (
+                <Search className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+              )}
+
               {searching ? t("web.subtitles.search.searching") : t("web.subtitles.search.search")}
             </button>
           </div>

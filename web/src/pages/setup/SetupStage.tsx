@@ -1,5 +1,4 @@
 import {
-  Fragment,
   useCallback,
   useContext,
   useMemo,
@@ -9,14 +8,10 @@ import {
 } from "react";
 
 import grain from "@/assets/setup/grain.webp";
-import lightAccount from "@/assets/setup/light-account.webp";
-import lightChoices from "@/assets/setup/light-choices.webp";
-import lightMedia from "@/assets/setup/light-media.webp";
-import lightTop from "@/assets/setup/light-top.webp";
 import "@/styles/setup.css";
 import "@/styles/setup-dialogs.css";
 
-import { StageContext, type SetupScene, type SetupStep, type ShowScene } from "./setupScene";
+import { StageContext, type SetupScene, type ShowScene } from "./setupScene";
 import { fitSlotText, SLOT_LINE_HEIGHT } from "./slotText";
 
 const ignoreScene: ShowScene = () => {};
@@ -31,9 +26,9 @@ export function OffStage({ hidden, children }: { hidden: boolean; children: Reac
   );
 }
 
-/** The logo has three bars, so the five steps after the account share two. */
-type Bar = Exclude<SetupStep, "playback" | "backups" | "ai">;
-type View = Bar | "ready";
+/** The sun stands in one place for each of these; the other steps share them. */
+const VIEWS = ["account", "media", "choices"] as const;
+type View = (typeof VIEWS)[number] | "ready";
 
 function viewOf(step: SetupScene["step"]): View {
   if (step === "playback") return "media";
@@ -48,8 +43,9 @@ interface StageState {
 }
 
 /**
- * The room every setup screen stands in: Prairie's logo as four dark slabs, lit
- * from behind. It outlives the screens, so the view moves between them.
+ * The scene every setup screen stands in: the Prairie icon at dusk, its play
+ * button rising over dark hills like the sun, a little higher each step. It
+ * outlives the screens, so the sun moves between them.
  */
 export function SetupStage({ children }: { children: ReactNode }) {
   const [state, setState] = useState<StageState | null>(null);
@@ -81,151 +77,50 @@ export function SetupStage({ children }: { children: ReactNode }) {
   );
 }
 
-const TOP =
-  "M0.167,24.131 A24,24 0 0 1 36.167,3.346 L239.822,120.927 A24,24 0 0 1 239.822,162.496 L36.167,280.077 A24,24 0 0 1 0.167,259.292 Z";
-// The three bars are one shape, each lower than the last.
-const BAR =
-  "M0.167,356.350 A27,27 0 0 1 13.667,332.967 L225.667,210.569 A27,27 0 0 1 266.167,233.952 L266.167,323.098 A27,27 0 0 1 252.667,346.481 L40.667,468.879 A27,27 0 0 1 0.167,445.496 Z";
-const SLOT =
-  "M81.167,349.097 A11,11 0 0 1 86.667,339.571 L168.667,292.228 A11,11 0 0 1 185.167,301.754 L185.167,330.351 A11,11 0 0 1 179.667,339.877 L97.667,387.220 A11,11 0 0 1 81.167,377.694 Z";
-
-const BARS: { step: Bar; y: number; color: string; light: string; lightY: number }[] = [
-  { step: "choices", y: 382.8, color: "#ff8431", light: lightChoices, lightY: 370 },
-  { step: "media", y: 191.4, color: "#ff3a5f", light: lightMedia, lightY: 180 },
-  { step: "account", y: 0, color: "#215cff", light: lightAccount, lightY: -12 },
-];
-
 function Mark({ words }: { words: StageState["words"] }) {
   return (
-    <svg className="setup-mark" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <svg className="setup-mark" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice">
       <defs>
-        <path id="setup-bar" d={`${BAR} ${SLOT}`} />
-        <path id="setup-slot" d={SLOT} />
-        <clipPath id="setup-slot-clip">
-          <use href="#setup-slot" />
-        </clipPath>
-        <linearGradient
-          id="setup-face"
-          gradientUnits="userSpaceOnUse"
-          x1="10"
-          y1="220"
-          x2="250"
-          y2="465"
-        >
-          <stop offset="0" stopColor="#0d0f14" />
-          <stop offset="0.52" stopColor="#08090d" />
-          <stop offset="1" stopColor="#06070a" />
+        <radialGradient id="setup-glow">
+          <stop offset="0" stopColor="#ffe2ab" stopOpacity="0.5" />
+          <stop offset="0.35" stopColor="#ffa420" stopOpacity="0.2" />
+          <stop offset="1" stopColor="#ffa420" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="setup-play" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.92" />
+          <stop offset="1" stopColor="#ffd592" stopOpacity="0.78" />
         </linearGradient>
-        <linearGradient
-          id="setup-face-top"
-          gradientUnits="userSpaceOnUse"
-          x1="0"
-          y1="10"
-          x2="245"
-          y2="275"
-        >
-          <stop offset="0" stopColor="#0e1015" />
-          <stop offset="0.55" stopColor="#090a0e" />
-          <stop offset="1" stopColor="#06070b" />
+        <linearGradient id="setup-hill-far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0d3a38" />
+          <stop offset="1" stopColor="#071a1c" />
         </linearGradient>
-        <linearGradient
-          id="setup-edge"
-          gradientUnits="userSpaceOnUse"
-          x1="0"
-          y1="0"
-          x2="266"
-          y2="468"
-        >
-          <stop offset="0" stopColor="#fff" stopOpacity="0.09" />
-          <stop offset="0.45" stopColor="#fff" stopOpacity="0.04" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0.02" />
-        </linearGradient>
-        {BARS.map(({ step, color }) => (
-          <Fragment key={step}>
-            {/* Strongest where the light behind wraps the slab's edge. */}
-            <linearGradient
-              id={`setup-rim-${step}`}
-              gradientUnits="userSpaceOnUse"
-              x1="10"
-              y1="230"
-              x2="255"
-              y2="455"
-            >
-              <stop offset="0" stopColor={color} stopOpacity="0.7" />
-              <stop offset="0.5" stopColor={color} stopOpacity="0.45" />
-              <stop offset="0.85" stopColor={color} stopOpacity="0.24" />
-              <stop offset="1" stopColor={color} stopOpacity="0.02" />
-            </linearGradient>
-            {/* The lit wall seen through a slot. */}
-            <radialGradient id={`setup-slot-light-${step}`} cx="0.62" cy="0.62" r="0.86">
-              <stop offset="0" stopColor={color} stopOpacity="0.52" />
-              <stop offset="0.46" stopColor={color} stopOpacity="0.29" />
-              <stop offset="0.82" stopColor={color} stopOpacity="0.14" />
-              <stop offset="1" stopColor={color} stopOpacity="0.06" />
-            </radialGradient>
-          </Fragment>
-        ))}
-        {/* The slab's own shadow on that wall. */}
-        <linearGradient id="setup-slot-shadow" x1="0.24" y1="0" x2="0.72" y2="1">
-          <stop offset="0" stopColor="#020409" stopOpacity="0.88" />
-          <stop offset="0.34" stopColor="#020409" stopOpacity="0.38" />
-          <stop offset="0.68" stopColor="#020409" stopOpacity="0.04" />
-          <stop offset="1" stopColor="#020409" stopOpacity="0.16" />
+        <linearGradient id="setup-hill-near" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#092a2a" />
+          <stop offset="0.6" stopColor="#05070d" />
         </linearGradient>
       </defs>
-      <g className="setup-camera">
-        {/* Every light before every slab, so none falls on the face of another. */}
-        {BARS.map((bar) => (
-          <g key={bar.step} className="setup-slab" data-slab={bar.step} data-lit={bar.step}>
-            <image
-              className="setup-light"
-              href={bar.light}
-              x="-220"
-              y={bar.lightY}
-              width="706"
-              height="706"
-              preserveAspectRatio="none"
-            />
-          </g>
-        ))}
-        <g className="setup-slab" data-slab="top" data-lit="account">
-          <image
-            className="setup-light"
-            href={lightTop}
-            x="-220"
-            y="-220"
-            width="706"
-            height="726"
-            preserveAspectRatio="none"
-          />
-        </g>
-        {BARS.map((bar) => (
-          <g key={bar.step} className="setup-slab" data-slab={bar.step} data-lit={bar.step}>
-            <g transform={`translate(0 ${bar.y})`}>
-              <use href="#setup-slot" fill="#080606" />
-              <use
-                href="#setup-slot"
-                fill={`url(#setup-slot-light-${bar.step})`}
-                className="setup-slot-light"
-              />
-              <use href="#setup-slot" fill="url(#setup-slot-shadow)" />
-              <use href="#setup-bar" fill="url(#setup-face)" fillRule="evenodd" />
-              <path d={`${BAR} ${SLOT}`} stroke="url(#setup-edge)" className="setup-hairline" />
-              <path
-                d={`${BAR} ${SLOT}`}
-                stroke={`url(#setup-rim-${bar.step})`}
-                className="setup-hairline setup-rim"
-              />
-              <SlotWords words={words[bar.step]} />
-            </g>
-          </g>
-        ))}
-        <g className="setup-slab" data-slab="top" data-lit="account">
-          <path d={TOP} fill="url(#setup-face-top)" />
-          <path d={TOP} stroke="url(#setup-edge)" className="setup-hairline" />
-          <path d={TOP} stroke="url(#setup-rim-account)" className="setup-hairline setup-rim" />
-        </g>
+      <g className="setup-sun">
+        <circle r="420" fill="url(#setup-glow)" />
+        {/* The right-to-left layout mirrors the scene; play still points right. */}
+        <path
+          className="setup-upright"
+          d="M-112 -128 a26 26 0 0 1 40 -22 L125 -23 a27 27 0 0 1 0 46 L-72 150 a26 26 0 0 1 -40 -22Z"
+          fill="url(#setup-play)"
+        />
       </g>
+      <g className="setup-hills">
+        <path
+          d="M0 640 C160 590 300 560 440 566 C600 572 690 640 800 640 C960 640 1080 580 1220 584 C1310 588 1380 610 1440 630 V1300 H0Z"
+          fill="url(#setup-hill-far)"
+        />
+        <path
+          d="M0 700 C150 660 290 640 430 652 C600 668 700 720 830 712 C980 702 1060 654 1200 660 C1300 664 1380 690 1440 712 V1300 H0Z"
+          fill="url(#setup-hill-near)"
+        />
+      </g>
+      {VIEWS.map((view) => (
+        <HillWords key={view} view={view} words={words[view]} />
+      ))}
     </svg>
   );
 }
@@ -240,27 +135,24 @@ function textWidth(text: string): number {
   return measuring.measureText(text).width / 100;
 }
 
-function SlotWords({ words }: { words: string[] | undefined }) {
+function HillWords({ view, words }: { view: (typeof VIEWS)[number]; words: string[] | undefined }) {
   const fitted = useMemo(() => fitSlotText(words ?? [], textWidth), [words]);
   if (!fitted) return null;
   const { lines, size } = fitted;
   const lineHeight = size * SLOT_LINE_HEIGHT;
   return (
-    <g className="setup-words" clipPath="url(#setup-slot-clip)">
-      <g transform="translate(133.17 339.72) rotate(-30)">
-        {/* The right-to-left layout mirrors the logo; its words turn back. */}
-        <g className="setup-words-upright">
-          {lines.map((line, index) => (
-            <text
-              key={index}
-              textAnchor="middle"
-              fontSize={size}
-              y={(index - (lines.length - 1) / 2) * lineHeight + size * 0.34}
-            >
-              {line}
-            </text>
-          ))}
-        </g>
+    <g className="setup-words" data-view={view}>
+      <g className="setup-upright">
+        {lines.map((line, index) => (
+          <text
+            key={index}
+            textAnchor="middle"
+            fontSize={size}
+            y={(index - (lines.length - 1) / 2) * lineHeight + size * 0.34}
+          >
+            {line}
+          </text>
+        ))}
       </g>
     </g>
   );

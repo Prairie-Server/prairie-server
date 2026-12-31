@@ -268,6 +268,8 @@ export function FilterRuleRow({
           </code>
         </span>
         <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={onRemove}>
+          <Trash2 />
+
           {t("web.catalog.rules.remove")}
         </Button>
       </div>

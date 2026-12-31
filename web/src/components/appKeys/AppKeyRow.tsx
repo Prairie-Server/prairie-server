@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { HelpCircle, Monitor, Smartphone, Tv } from "lucide-react";
+import { HelpCircle, Monitor, Smartphone, Tv, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/datetime";
@@ -24,7 +24,12 @@ export type AppKeyRowKey = OwnAppKey & {
 export type DevicePreapproval = V2Result<"GET /api/v2/auth/device/preapprovals">["items"][number];
 
 /** One button on a device row: its visible label and its accessible name. */
-export type AppKeyRowAction = { label: string; ariaLabel: string; onClick: () => void };
+export type AppKeyRowAction = {
+  label: string;
+  icon: LucideIcon;
+  ariaLabel: string;
+  onClick: () => void;
+};
 
 /** Between the parts of a row line; punctuation, not words. */
 const SEPARATOR = " · ";
@@ -100,6 +105,8 @@ function DeviceRow({
                 aria-label={action.ariaLabel}
                 onClick={action.onClick}
               >
+                <action.icon />
+
                 {action.label}
               </Button>
             ))}

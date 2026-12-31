@@ -1,4 +1,4 @@
-import { CircleAlert, GripVertical, Info } from "lucide-react";
+import { CircleAlert, GripVertical, Info, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
@@ -14,6 +14,8 @@ export function ConflictBanner({ onReload, busy }: { onReload: () => void; busy?
       <CircleAlert aria-hidden className="text-warning size-[18px] shrink-0" />
       <p className="min-w-0 flex-1">{t("web.home.rows.notes.conflict")}</p>
       <Button size="sm" variant="outline" disabled={busy} onClick={onReload}>
+        <RefreshCw />
+
         {t("web.home.rows.reloadRows")}
       </Button>
     </div>

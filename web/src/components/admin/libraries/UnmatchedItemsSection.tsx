@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { EyeOff, Search, Undo2 } from "lucide-react";
+import { EyeOff, Search, Undo2, RefreshCw } from "lucide-react";
 
 import type { UnmatchedLibraryItem } from "@/api/types";
 import MatchItemDialog from "@/components/MatchItemDialog";
@@ -264,6 +264,8 @@ export function UnmatchedItemsSection({ embedded = false }: { embedded?: boolean
         >
           <span>{t("web.admin.common.diagnosticsSection.countError")}</span>
           <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

@@ -14,10 +14,8 @@ commented out in it.
 installs that stay on that layout; it runs the same image, whose bundled
 services stay off because `DATABASE_URL` and `REDIS_URL` name its own.
 
-`docker-compose.yml` expects the omnibus image at
-`ghcr.io/prairie-server/prairie-server:latest`, but the `Docker Image` workflow
-publishes the `runtime` target under that name (see [Build](#build)). Until it
-publishes omnibus, build the image locally and set `PRAIRIE_OMNIBUS_IMAGE` to it.
+It is published as `ghcr.io/prairie-server/prairie-server:latest`, which both
+Compose files run by default (see [Build](#build)).
 
 ## Build
 
@@ -32,8 +30,8 @@ layers come first, in `runtime_deps` and `omnibus_deps`: Debian packages, FFmpeg
 GPU runtimes, PostgreSQL, Redis, Meilisearch and s6. The files that change with
 each commit come last, so an update downloads little more than the new binary.
 
-On each push to main, `.github/workflows/docker.yml` publishes the default
-target, `runtime`:
+On each push to main, `.github/workflows/docker.yml` publishes the `omnibus`
+target; the `runtime` target is not published:
 
 1. `build` runs once per architecture, on a native runner for each. It builds the
    web assets outside the image build, injects them as the `frontend_dist` context,

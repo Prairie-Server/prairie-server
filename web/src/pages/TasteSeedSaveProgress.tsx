@@ -10,6 +10,7 @@ import {
 } from "@/hooks/queries/tasteSeed";
 import { numberText, useT } from "@/i18n";
 import type { PickEdit } from "./tasteSeedDraft";
+import { X, RefreshCw, HeartOff, Heart, SkipForward } from "lucide-react";
 
 // An access reset clears artwork, titles and editable intent. Keep the
 // outcome visible without looking up or displaying the previous cards.
@@ -35,6 +36,8 @@ export function SaveSummary({
             count > 0 && <span key={label}>{[label, numberText(count)].join(" · ")}</span>,
         )}
         <Button className="ms-auto" size="sm" variant="outline" onClick={onClose}>
+          <X />
+
           {t("web.ui.close")}
         </Button>
       </div>
@@ -144,10 +147,14 @@ export default function SaveProgress({
             )}
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" disabled={busy} onClick={refresh}>
+                <RefreshCw />
+
                 {t("web.settings.sessions.refresh")}
               </Button>
               {!unavailable && (
                 <Button size="sm" variant="outline" disabled={busy} onClick={retryChanges}>
+                  {removal ? <HeartOff /> : <Heart />}
+
                   {t(
                     removal ? "web.item.menu.removeFromFavorites" : "web.item.menu.addToFavorites",
                   )}
@@ -155,6 +162,8 @@ export default function SaveProgress({
               )}
               {(unavailable || (!removal && check.isError && retry.isError)) && (
                 <Button size="sm" variant="outline" disabled={busy} onClick={skipMissing}>
+                  <SkipForward />
+
                   {t("web.home.tasteSeed.skip")}
                 </Button>
               )}

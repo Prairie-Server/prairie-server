@@ -26,7 +26,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-import { AlertTriangle, MailPlus } from "lucide-react";
+import { AlertTriangle, MailPlus, X, Ban, RefreshCw, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
@@ -176,6 +176,8 @@ function InvitationManager() {
               if (!busy.current) setConfirmRevoke(null);
             }}
           >
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button
@@ -184,6 +186,8 @@ function InvitationManager() {
             disabled={revoke.isPending}
             onClick={() => void handleRevoke()}
           >
+            <Ban />
+
             {t("web.admin.settings.invitations.revoke.confirm")}
           </Button>
         </DialogContent>
@@ -226,6 +230,8 @@ function InvitationManager() {
                   }
                 }}
               >
+                <RefreshCw />
+
                 {t("web.admin.settings.invitations.reloadHistory")}
               </Button>
             </div>
@@ -319,6 +325,8 @@ function InvitationManager() {
               }
             }}
           >
+            <RefreshCw />
+
             {t("web.admin.settings.invitations.reloadHistory")}
           </Button>
         </div>
@@ -332,6 +340,8 @@ function InvitationManager() {
             className={TOUCH_FIELD_CLASS}
             onClick={() => void history.restart().catch(() => {})}
           >
+            <RefreshCw />
+
             {t("web.admin.settings.invitations.reloadHistory")}
           </Button>
         </div>
@@ -364,6 +374,8 @@ function InvitationManager() {
           disabled={history.isFetchingNextPage || history.isError}
           onClick={() => void history.fetchNextPage()}
         >
+          <ChevronDown />
+
           {t("web.admin.settings.invitations.loadMore")}
         </Button>
       )}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { Check, Copy, Download, Loader2 } from "lucide-react";
+import { Check, Copy, Download, Loader2, RefreshCw, X, Plus } from "lucide-react";
 
 import { useT, type Translate } from "@/i18n";
 import { Button } from "@/components/ui/button";
@@ -300,6 +300,8 @@ export function AddMacNode({
             disabled={connections.isFetching}
             onClick={() => void connections.refetch()}
           >
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>
@@ -311,10 +313,12 @@ export function AddMacNode({
       ) : null}
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onClose}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={!canCreate}>
-          {create.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+          {create.isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus />}
           {t("web.admin.nodes.addMac.create")}
         </Button>
       </DialogFooter>
@@ -359,10 +363,14 @@ export function AddMacNode({
             disabled={revoke.isPending}
             onClick={() => revoke.mutate(created.id)}
           >
+            <X />
+
             {t("web.admin.nodes.addMac.cancelPairing")}
           </Button>
         ) : null}
         <Button type="button" onClick={onClose}>
+          <Check />
+
           {t("common.done")}
         </Button>
       </DialogFooter>

@@ -363,6 +363,7 @@ Implementation cues:
 The most important single page in the app. When a user selects a title, the page should feel like opening a collector's edition — fully immersive, cinematic, and dedicated to that content.
 
 Implementation cues:
+
 - Full-bleed backdrop hero, taller than home heroes (`min-h-[60dvh]`, `lg:min-h-[72dvh]`).
 - Set `--ambient` from the backdrop artwork to tint the page atmosphere.
 - Sidebar should auto-collapse or recede to maximize immersion.
@@ -393,9 +394,18 @@ Implementation cues:
 
 ### Action Buttons
 
-Primary and secondary action buttons should pair a Lucide icon with their label. Place the icon before the label as a sibling inside `<Button>` (composition — do not change the Button API). The Button already styles child SVGs via `[&_svg]` rules.
+Every button that shows a label pairs a Lucide icon with it. Place the icon before the label as a sibling inside `<Button>` (composition — do not change the Button API). The Button already styles child SVGs via `[&_svg]` rules.
 
 Icon-only buttons (`size="icon"`) remain icon-only. Loading states may swap the action icon for `Loader2` with `className="animate-spin"`.
+
+The `prairie/button-needs-icon` ESLint rule enforces this in CI. The icon has to be there in every state, so a spinner that only shows while saving is not enough. There is no baseline and no disable comment: a button that fails gets an icon. The rule skips what is not a labelled action:
+
+- a button without visible text;
+- a control that picks one of several values (`aria-pressed`, `aria-current`, or another role such as `tab` or `radio`);
+- a whole row or card made of a `<button>`;
+- a wrapper that only passes `children` on, since its callers are checked.
+
+A disclosure (`aria-expanded`) needs its chevron inside the button.
 
 Use this semantic action → icon map:
 
@@ -458,6 +468,12 @@ Implementation cues:
 - Use icon plus label layout.
 - Active state should rely on background and text treatment, not thick borders.
 - Sidebar is the darkest surface (`--sidebar`), creating depth against the main content.
+
+## Status Labels
+
+A status, state, phase or role arrives from the server as a code. Show a translated label for it: “Completed”, not `completed` or “Status: completed”. Keep a map from each known code to its message, and use `humanizeCode` from `@/lib/humanize` for a value the map doesn’t have. Don’t use the `capitalize` class to fake a label; it breaks translated text.
+
+The `prairie/no-raw-status-label` ESLint rule enforces this in CI, with no baseline and no disable comments.
 
 ## Related Files
 

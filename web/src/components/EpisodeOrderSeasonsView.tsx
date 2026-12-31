@@ -2,7 +2,16 @@
 // chosen order lays it out, read-only, with the file Prairie links to each
 // episode. Moving episodes or renaming seasons happens in the Custom layout.
 import { useMemo, useState, type ReactNode } from "react";
-import { FileSearch, Info, Loader2, TriangleAlert } from "lucide-react";
+import {
+  FileSearch,
+  Info,
+  Loader2,
+  TriangleAlert,
+  EyeOff,
+  Eye,
+  type LucideIcon,
+  RefreshCw,
+} from "lucide-react";
 import { ArtworkImg, EpisodeSummary, VirtualEpisodeList } from "@/components/ArrangeSeasonsRows";
 import { ClampedText } from "@/components/ClampedText";
 import { Button } from "@/components/ui/button";
@@ -117,6 +126,7 @@ export function EpisodeOrderSeasonsView({
     label: t("web.item.episodeOrder.preview.readAs", {
       order: fileOrderLabel(t, suggestion, orderLabel),
     }),
+    icon: FileSearch,
     onClick: () => onReadFilesAs(suggestion),
   });
   const provider = providerLabel(data?.structure_provider || structure);
@@ -240,6 +250,12 @@ export function EpisodeOrderSeasonsView({
                     onClick={() => setShowFiles((on) => !on)}
                     className="text-foreground font-medium underline-offset-2 hover:underline"
                   >
+                    {showFiles ? (
+                      <EyeOff className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+                    ) : (
+                      <Eye className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+                    )}
+
                     {t(
                       showFiles
                         ? "web.item.episodeOrder.preview.hideFiles"
@@ -396,7 +412,7 @@ export function SavedNotAppliedNotice({
       title={t("web.item.episodeOrder.savedNotApplied")}
       action={{
         label: t("web.item.episodeOrder.refreshSeries"),
-        icon: false,
+        icon: RefreshCw,
         onClick: () => {
           refresh.mutate({ item: { content_id: contentId, type: "series" }, mode: "quick" });
           onRefreshing();
@@ -416,7 +432,7 @@ export function Notice({
 }: {
   title: string;
   tone: "warn" | "info";
-  action?: { label: string; onClick: () => void; icon?: boolean };
+  action?: { label: string; onClick: () => void; icon: LucideIcon };
   children?: ReactNode;
 }) {
   const Icon = tone === "warn" ? TriangleAlert : Info;
@@ -448,7 +464,7 @@ export function Notice({
       </div>
       {action && (
         <Button size="sm" className="shrink-0" onClick={action.onClick}>
-          {action.icon !== false && <FileSearch className="size-3.5" aria-hidden="true" />}
+          <action.icon className="size-3.5" aria-hidden="true" />
           {action.label}
         </Button>
       )}

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Lock, TriangleAlert } from "lucide-react";
+import { Lock, TriangleAlert, Pencil, RefreshCw, X, Loader2, Save } from "lucide-react";
 
 import type { AccessGroup, AdminUser, Library } from "@/api/types";
 import type { AdminUserEditor } from "@/api/v2/adminUsers";
@@ -103,6 +103,8 @@ export function EditableCard({
         disabled={otherEditing || !available || !canEdit}
         onClick={state.start}
       >
+        <Pencil />
+
         {t("web.admin.users.detail.access.card.edit")}
       </Button>
     );
@@ -133,6 +135,8 @@ export function EditableCard({
               }
             }}
           >
+            <RefreshCw />
+
             {t("web.admin.users.detail.access.card.reloadAndReview")}
           </Button>
         </div>
@@ -154,6 +158,8 @@ export function EditableCard({
           disabled={state.saving}
           onClick={state.cancel}
         >
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button
@@ -162,6 +168,8 @@ export function EditableCard({
           disabled={count === 0 || state.saving || state.conflict || invalid}
           onClick={() => void state.save()}
         >
+          {state.saving ? <Loader2 className="animate-spin" /> : <Save />}
+
           {state.saving ? t("web.admin.users.detail.access.card.saving") : t("common.save")}
         </Button>
       </div>

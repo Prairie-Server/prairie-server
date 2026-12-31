@@ -152,6 +152,8 @@ export function StepDialog({
           <div className="flex shrink-0 gap-2">
             <DialogClose asChild>
               <Button type="button" variant="outline">
+                <X />
+
                 {t("common.cancel")}
               </Button>
             </DialogClose>

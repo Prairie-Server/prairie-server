@@ -1,4 +1,5 @@
 import type { MessageKey, Translate } from "@/i18n";
+import { humanizeCode } from "@/lib/humanize";
 
 function itemTypeLabelKey(type: string): MessageKey | null {
   switch (type) {
@@ -25,10 +26,10 @@ function itemTypeLabelKey(type: string): MessageKey | null {
 
 /**
  * The label for a catalog item's kind (`movie`, `season`, ...), which the API
- * sends as English data. A kind the client has no label for shows as the
- * server sends it.
+ * sends as English data. A kind the client has no label for shows its
+ * code as words.
  */
 export function itemTypeLabel(t: Translate, type: string): string {
   const key = itemTypeLabelKey(type);
-  return key ? t(key) : type;
+  return key ? t(key) : humanizeCode(type);
 }

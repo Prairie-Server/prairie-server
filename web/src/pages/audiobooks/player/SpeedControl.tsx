@@ -1,6 +1,6 @@
 import { isRemoteBack } from "@/hooks/useRemoteBackKey";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, Gauge } from "lucide-react";
 import { useT, type Translate } from "@/i18n";
 import {
   AUDIOBOOK_RATE_MAX,
@@ -99,13 +99,15 @@ export function SpeedControl({ value, onChange }: SpeedControlProps) {
     <div ref={containerRef} className="relative" onBlur={handleBlur}>
       <button
         type="button"
-        className="player-utility-btn min-w-[3.25rem] px-2 text-xs tabular-nums"
+        className="player-utility-btn w-auto min-w-[3.25rem] px-2 text-xs tabular-nums"
         onClick={() => setOpen((v) => !v)}
         aria-label={t("web.audiobooks.player.speed")}
         aria-expanded={open}
         aria-haspopup="dialog"
         title={t("web.audiobooks.player.speedTitle")}
       >
+        <Gauge className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
         {formatRate(t, value)}
       </button>
 
@@ -137,6 +139,7 @@ export function SpeedControl({ value, onChange }: SpeedControlProps) {
           <div className="flex flex-wrap justify-center gap-1.5">
             {AUDIOBOOK_RATE_PRESETS.map((preset) => (
               <button
+                aria-pressed={preset === value}
                 key={preset}
                 type="button"
                 data-active={preset === value ? "true" : undefined}

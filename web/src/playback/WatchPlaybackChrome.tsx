@@ -32,7 +32,16 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pause, PictureInPicture2, Play, SkipBack, SkipForward, Tv, X } from "lucide-react";
+import {
+  Pause,
+  PictureInPicture2,
+  Play,
+  SkipBack,
+  SkipForward,
+  Tv,
+  X,
+  ArrowLeft,
+} from "lucide-react";
 import { useLocation } from "react-router";
 import type { WatchDetail } from "@/api/types";
 import { isNotFoundProblem } from "@/api/v2/request";
@@ -330,6 +339,8 @@ function PlaybackUnavailableScreen({ error, onBack }: { error: Error; onBack: ()
           type="button"
           className="rounded-[0.95rem] bg-white/10 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/20"
         >
+          <ArrowLeft className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("player.goBack")}
         </button>
       </div>

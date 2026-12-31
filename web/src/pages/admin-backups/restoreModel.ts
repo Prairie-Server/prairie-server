@@ -14,6 +14,7 @@ import type {
   RestoreSelection,
   RestoreSet,
 } from "@/api/v2/adminBackupRestore";
+import { codeWords } from "@/lib/humanize";
 
 /**
  * A plain sentence for every reason the server gives for leaving an item out
@@ -200,10 +201,7 @@ const BRANDING_NAMES: Record<string, MessageKey> = {
 function brandingName(key: string): string {
   const known = Object.hasOwn(BRANDING_NAMES, key) ? BRANDING_NAMES[key] : undefined;
   if (known) return t(known);
-  return key
-    .replace(/^branding\./, "")
-    .replace(/_ref$/, "")
-    .replaceAll("_", " ");
+  return codeWords(key.replace(/^branding\./, "").replace(/_ref$/, ""));
 }
 
 /** An item's name for display: branding items carry a setting key as their label. */

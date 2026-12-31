@@ -21,6 +21,7 @@ import { AppKeysOffDialog } from "./AppKeysOffDialog";
 import { switchRefusalText } from "./appKeySwitchRefusal";
 import { FieldGroup } from "./FieldGroup";
 import { SettingField } from "./SettingField";
+import { X, RefreshCw, Loader2, Power } from "lucide-react";
 
 export const APP_KEY_SIGN_IN_KEY = "auth.app_key_sign_in";
 const P = "web.admin.settings.signIn.appKeys";
@@ -121,8 +122,13 @@ export function AppKeysGroup({ on, localLoginOn, managedByEnv, apply }: AppKeysG
             </p>
           ) : null}
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={turningOn}>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={turningOn}>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <Button type="button" disabled={turningOn} onClick={() => void turnOn()}>
+              {turningOn ? <Loader2 className="animate-spin" /> : <Power />}
+
               {turningOn ? t(`${P}.onDialog.working`) : t(`${P}.onDialog.confirm`)}
             </Button>
           </AlertDialogFooter>
@@ -155,6 +161,8 @@ function StillOut({ localLoginOn }: { localLoginOn: boolean }) {
       <div role="alert" className="settings-field-note grid justify-items-start gap-2 py-2 text-sm">
         <p className="text-destructive">{t(`${P}.listFailed`)}</p>
         <Button type="button" variant="outline" size="sm" onClick={() => void atRisk.refetch()}>
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import { Ban, Check, ImageUp, Trash2 } from "lucide-react";
+import { Ban, Check, ImageUp, Trash2, Undo2 } from "lucide-react";
 
 import { TV_LOGO_ACCEPT } from "@/api/v2/adminTv";
 import type { TVChannelColor } from "@/api/v2/tv";
@@ -210,6 +210,8 @@ export function ChannelLogoField({
               disabled={disabled}
               onClick={() => choose(null)}
             >
+              <Undo2 />
+
               {t("web.admin.tv.builder.identity.logoUndo")}
             </Button>
           ) : storedUrl ? (

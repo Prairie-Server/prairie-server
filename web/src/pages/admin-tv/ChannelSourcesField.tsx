@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Check, ExternalLink, Layers, Plus, Tv, X } from "lucide-react";
+import { Check, ExternalLink, Layers, Plus, Tv, X, RefreshCw } from "lucide-react";
 
 import type { LibraryCollection } from "@/api/types";
 import { v2 } from "@/api/v2/request";
@@ -311,6 +311,8 @@ export function ChannelSourcesField({
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
           {t("web.admin.tv.collections.loadFailed")}
           <Button type="button" variant="outline" size="sm" onClick={() => void read.refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

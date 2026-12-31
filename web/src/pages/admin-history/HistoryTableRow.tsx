@@ -20,6 +20,7 @@ import {
   normalizeMethodKey,
   watchTimeSummary,
 } from "./historyFormat";
+import { Eye } from "lucide-react";
 
 const SEPARATOR = " · ";
 
@@ -175,6 +176,8 @@ export function HistoryTableRow({
             onClick={(e) => onSelect(row.session_id, e.currentTarget)}
             className="text-primary cursor-pointer text-sm font-medium hover:underline"
           >
+            <Eye className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.admin.activity.row.details")}
           </button>
           <Link

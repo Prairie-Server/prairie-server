@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, RefreshCw, Loader2, X, Play } from "lucide-react";
 
 import type {
   ConnectionCheckResponse,
@@ -930,6 +930,8 @@ export default function StorageSettings() {
               size="sm"
               onClick={() => void serverStatus.refetch()}
             >
+              <RefreshCw />
+
               {t("web.admin.settings.storage.retryStatus")}
             </Button>
           </div>
@@ -1010,6 +1012,8 @@ export default function StorageSettings() {
                   size="sm"
                   onClick={() => transitionJobs.refetch()}
                 >
+                  <RefreshCw />
+
                   {t("web.admin.settings.storage.active.refresh")}
                 </Button>
                 {activeTransition ? (
@@ -1027,6 +1031,8 @@ export default function StorageSettings() {
                     }}
                     disabled={cancelTransition.isPending}
                   >
+                    {cancelTransition.isPending ? <Loader2 className="animate-spin" /> : <X />}
+
                     {cancelTransition.isPending
                       ? t("web.admin.settings.storage.active.cancelling")
                       : t("web.admin.settings.storage.active.cancel")}
@@ -1100,6 +1106,8 @@ export default function StorageSettings() {
                 className="shrink-0"
                 onClick={() => setDismissedTransitionId(failedTransition.id)}
               >
+                <X />
+
                 {t("web.admin.settings.storage.dismiss")}
               </Button>
             </div>
@@ -1123,6 +1131,8 @@ export default function StorageSettings() {
                 className="shrink-0"
                 onClick={() => setDismissedTransitionId(manualRestartTransition.id)}
               >
+                <X />
+
                 {t("web.admin.settings.storage.dismiss")}
               </Button>
             </div>
@@ -1174,6 +1184,12 @@ export default function StorageSettings() {
                         onClick={() => void sourceHealth.refetch()}
                         disabled={sourceHealth.isFetching}
                       >
+                        {sourceHealth.isFetching ? (
+                          <Loader2 className="animate-spin" />
+                        ) : (
+                          <RefreshCw />
+                        )}
+
                         {sourceHealth.isFetching
                           ? t("web.admin.settings.storage.dialog.checking")
                           : t("web.admin.settings.storage.dialog.retryCheck")}
@@ -1366,6 +1382,8 @@ export default function StorageSettings() {
 
             <DialogFooter>
               <Button variant="outline" onClick={() => setTransitionOpen(false)}>
+                <X />
+
                 {t("common.cancel")}
               </Button>
               <Button
@@ -1379,6 +1397,8 @@ export default function StorageSettings() {
                   privateEndpointMissing
                 }
               >
+                {createTransition.isPending ? <Loader2 className="animate-spin" /> : <Play />}
+
                 {createTransition.isPending
                   ? t("web.admin.settings.storage.dialog.queuing")
                   : t("web.admin.settings.storage.dialog.queue")}

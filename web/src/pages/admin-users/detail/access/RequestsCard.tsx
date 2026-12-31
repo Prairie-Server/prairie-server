@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- the card and the request resolution it shares with Overview. */
 import { useState } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight, Info, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, Info, TriangleAlert, RefreshCw, RotateCcw } from "lucide-react";
 
 import type { AdminUser, RequestUserLimit } from "@/api/types";
 import { isRequestEditorConflict } from "@/api/v2/adminRequests";
@@ -289,6 +289,8 @@ export function RequestsCard({
                 if (result.data && !result.isError) setLegacyConflict(false);
               }}
             >
+              <RefreshCw />
+
               {t("web.admin.users.detail.access.requests.reload")}
             </Button>
           </p>
@@ -301,6 +303,8 @@ export function RequestsCard({
             onClick={() => void resetLegacy()}
             disabled={updateLimit.isPending || legacyConflict || active !== null || !available}
           >
+            <RotateCcw />
+
             {t("web.admin.users.detail.access.requests.resetToDefault")}
           </Button>
         ) : null}
@@ -329,6 +333,8 @@ export function RequestsCard({
           if (request.groupId !== null) void groupLimit.refetch();
         }}
       >
+        <RefreshCw />
+
         {t("common.retry")}
       </Button>
     </div>

@@ -44,6 +44,7 @@ import { BrandingProvider } from "@/contexts/BrandingProvider";
 import { UICustomizationProvider } from "@/contexts/UICustomizationProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { LocalErrorBoundary } from "@/components/LocalErrorBoundary";
+import { LoadingMark } from "@/components/LoadingMark";
 import { RouteLoading } from "@/components/RouteLoading";
 import ImpersonationBanner from "@/components/ImpersonationBanner";
 import { loadStoredImpersonationAdminSession } from "@/lib/impersonationSession";
@@ -100,6 +101,7 @@ import { loadImageCapabilities } from "@/lib/artworkWidths";
 import { useCriticalContentLoaded } from "@/lib/startupPriority";
 import { importCatalog } from "@/pages/catalogRoute";
 import { ITEM_CONTENT_IMPORTS, importItemDetail } from "@/pages/itemDetailRoute";
+import { RefreshCw } from "lucide-react";
 
 // Hot routes keep their import factory in a named binding so the idle warm-up
 // below can pull the chunks before the user navigates. See HOT_ROUTE_CHUNKS.
@@ -348,12 +350,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   // Setup status only decides where a signed-out visitor goes; a restored
   // session does not wait for it.
   if (loading || (setupLoading && !user)) {
-    return (
-      <div className="p-8" role="status" aria-live="polite">
-        <span className="sr-only">{t("web.common.shell.loadingApplication")}</span>
-        {t("web.ui.loading")}
-      </div>
-    );
+    return <LoadingMark size="screen" label={t("web.common.shell.loadingApplication")} />;
   }
   // A temporary password confines the session to choosing a new one.
   if (pendingPasswordChange) return <LeavePage to={CHANGE_PASSWORD_PATH} />;
@@ -365,12 +362,7 @@ function SetupGate({ children }: { children: ReactNode }) {
   const t = useT();
   const { user, setupLoading, setupRequired } = useAuth();
   if (setupLoading && !user) {
-    return (
-      <div className="p-8" role="status" aria-live="polite">
-        <span className="sr-only">{t("web.common.shell.loadingApplication")}</span>
-        {t("web.ui.loading")}
-      </div>
-    );
+    return <LoadingMark size="screen" label={t("web.common.shell.loadingApplication")} />;
   }
   if (setupRequired && !user) return <Navigate to="/setup" replace />;
   return <>{children}</>;
@@ -428,12 +420,7 @@ function RequireRequestsEnabled({
   const status = useRequestFeatureStatus();
   const profileRequestsAllowed = useProfileRequestsAllowed() || allowBlockedProfile;
   if (status.isLoading) {
-    return (
-      <div className="p-8" role="status" aria-live="polite">
-        <span className="sr-only">{t("web.common.shell.loadingRequestAvailability")}</span>
-        {t("web.ui.loading")}
-      </div>
-    );
+    return <LoadingMark label={t("web.common.shell.loadingRequestAvailability")} />;
   }
   if (status.data?.requests_enabled !== true || !profileRequestsAllowed) {
     return <Navigate to="/" replace />;
@@ -450,17 +437,15 @@ function RequireIssuesEnabled({ children }: { children: ReactNode }) {
   const t = useT();
   const status = useIssueStatus();
   if (status.isLoading) {
-    return (
-      <div className="p-8" role="status" aria-live="polite">
-        {t("web.ui.loading")}
-      </div>
-    );
+    return <LoadingMark />;
   }
   if (status.isError && !status.data) {
     return (
       <div className="flex flex-col items-start gap-3 p-8" role="alert">
         <p className="text-sm">{loadErrorDescription(status.error)}</p>
         <Button variant="outline" size="sm" onClick={() => void status.refetch()}>
+          <RefreshCw />
+
           {t("common.tryAgain")}
         </Button>
       </div>
@@ -1204,7 +1189,7 @@ function AppShell() {
                         <RouteAnnouncer />
                         <QueryCacheManager />
                         <AppChrome />
-                        <Suspense fallback={<RouteLoading />}>
+                        <Suspense fallback={<RouteLoading size="screen" />}>
                           <Outlet />
                         </Suspense>
                         <WatchPlaybackHost />

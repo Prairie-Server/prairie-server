@@ -22,6 +22,7 @@ import { useAppLanguage, useT } from "@/i18n";
 import { SETTING_KEYS } from "@/lib/settingsContract";
 import { deviceTimeZone } from "@/lib/datetime";
 import { timeZoneChoiceLabel, timeZoneChoices, timeZoneName } from "@/lib/tv/timeZone";
+import { X, Save } from "lucide-react";
 
 interface TimeZoneDialogProps {
   open: boolean;
@@ -160,9 +161,13 @@ function TimeZoneChoice({
       </RadioGroup>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button type="button" disabled={saving} onClick={save}>
+          <Save />
+
           {t("common.save")}
         </Button>
       </DialogFooter>

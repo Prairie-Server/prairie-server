@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { Copy } from "lucide-react";
+import { Copy, Settings2, Check, Pencil } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
@@ -167,6 +167,8 @@ function StorageSettingsLink() {
   return (
     <Button asChild variant="outline" size="sm" className={SETTINGS_BUTTON}>
       <Link to={adminSettingsHref("storage")}>
+        <Settings2 />
+
         {t("web.admin.backups.location.storageSettings")}
       </Link>
     </Button>
@@ -265,6 +267,8 @@ export function BackupLocationGroup({
   };
   const confirmKey = onConfirmKey ? (
     <Button variant="outline" size="sm" className={SETTINGS_BUTTON} onClick={onConfirmKey}>
+      <Check />
+
       {t("web.admin.backups.confirmKey.button")}
     </Button>
   ) : null;
@@ -315,6 +319,8 @@ export function BackupLocationGroup({
             <div className="flex flex-wrap justify-end gap-2">
               {savedDestination === "s3" ? confirmKey : null}
               <Button variant="outline" size="sm" className={SETTINGS_BUTTON} onClick={onSetUpS3}>
+                {s3Configured ? <Pencil /> : <Settings2 />}
+
                 {s3Configured
                   ? t("web.admin.backups.location.change")
                   : t("web.admin.backups.location.setUp")}

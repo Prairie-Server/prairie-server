@@ -5,7 +5,7 @@ import { fitSlotText } from "./slotText";
 // Every letter half as wide as it is tall, near enough to the real font.
 const measure = (text: string) => [...text].length * 0.55;
 
-describe("words in the logo", () => {
+describe("words in the setup scene", () => {
   it("shrinks and wraps a long name before cutting it", () => {
     expect(fitSlotText(["Prairie"], measure)).toEqual({ size: 13, lines: ["Prairie"] });
     expect(fitSlotText(["Maison Lumière"], measure)?.lines).toEqual(["Maison", "Lumière"]);

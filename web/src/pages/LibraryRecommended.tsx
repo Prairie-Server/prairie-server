@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSectionTitle } from "@/lib/sectionTitle";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { LayoutDashboard } from "lucide-react";
+import { LayoutDashboard, RefreshCw } from "lucide-react";
 import type { HomeSectionItemsResponse, ResolvedSection } from "@/api/types";
 import { useLibraryHasItems } from "@/hooks/queries/catalog";
 import { useLibraryCollectionItems } from "@/hooks/queries/libraryCollections";
@@ -371,6 +371,8 @@ function renderHeroSlot(
             onClick={() => retrySection(hero.layout.id)}
             className="border-border hover:bg-muted/40 rounded-lg border px-4 py-2 text-sm font-medium"
           >
+            <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.library.recommended.retrySection")}
           </button>
         </div>
@@ -441,6 +443,8 @@ function SectionErrorRow({ title, onRetry }: { title: string; onRetry: () => voi
           onClick={onRetry}
           className="border-border hover:bg-muted/40 rounded-lg border px-4 py-2 text-sm font-medium"
         >
+          <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("common.retry")}
         </button>
       </div>

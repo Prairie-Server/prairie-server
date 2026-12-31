@@ -1,0 +1,105 @@
+/* ── Loading mark (components/LoadingMark.tsx) ──────────────────
+   The Prairie icon, with its play button rising from behind the hills
+   like the sun. A server with its own mark gets a slow breath instead,
+   since its picture has no parts to move. */
+@layer components {
+  .loading-mark {
+    --loading-mark-height: 4.5rem;
+    position: relative;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1rem;
+    width: 100%;
+    min-height: 50vh;
+    padding: 1.5rem;
+    animation: fade-in 300ms ease-out 180ms backwards;
+  }
+  .loading-mark[data-size="screen"] {
+    --loading-mark-height: 6.5rem;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .loading-mark[data-size="panel"] {
+    --loading-mark-height: 2.5rem;
+    min-height: 0;
+  }
+  .loading-mark-art {
+    display: block;
+    height: var(--loading-mark-height);
+  }
+  .loading-mark-art svg {
+    display: block;
+    width: auto;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 20%;
+    background: linear-gradient(#9fc6e3 0, #b5c7cf 20%, #d8c09a 36%, #f4b058 50%, #ffa420 66%);
+  }
+  .loading-mark-play {
+    fill: rgb(255 255 255 / 0.72);
+    animation: loading-mark-rise 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+  }
+  .loading-mark-hills {
+    fill: #0a605d;
+  }
+  .loading-mark-custom {
+    height: 100%;
+    aspect-ratio: 1;
+    animation: loading-mark-breathe 2.2s ease-in-out infinite;
+  }
+  .loading-mark-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@keyframes loading-mark-rise {
+  0% {
+    opacity: 1;
+    transform: translateY(270px);
+  }
+  50%,
+  78% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+@keyframes loading-mark-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-mark-play,
+  .loading-mark-custom {
+    animation: none;
+  }
+  /* A still mark does not say that anything is happening, so the words do. */
+  .loading-mark-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+}

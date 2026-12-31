@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Check } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 
@@ -485,6 +485,8 @@ function CollectionEditor({ initial }: { initial: Guarded<AdminTvCollection> }) 
                     focusHeading(contentsHeadingId);
                   }}
                 >
+                  <Check />
+
                   {t("web.admin.tv.collections.channels.shelved.use")}
                 </Button>
                 <Button
@@ -496,6 +498,8 @@ function CollectionEditor({ initial }: { initial: Guarded<AdminTvCollection> }) 
                     focusHeading(contentsHeadingId);
                   }}
                 >
+                  <Trash2 />
+
                   {t("web.admin.tv.collections.channels.shelved.discard")}
                 </Button>
               </div>
@@ -521,6 +525,8 @@ function CollectionEditor({ initial }: { initial: Guarded<AdminTvCollection> }) 
                   focusHeading(contentsHeadingId);
                 }}
               >
+                <Trash2 />
+
                 {t("web.admin.tv.collections.channels.removeMissing")}
               </Button>
             </div>

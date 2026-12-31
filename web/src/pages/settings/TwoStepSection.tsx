@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
+import { Check, Copy, RefreshCw, ShieldCheck, ShieldOff, X } from "lucide-react";
 import QRCode from "react-qr-code";
 import { toast } from "sonner";
 import { v2ErrorText } from "@/api/v2/request";
@@ -102,14 +103,17 @@ export function TwoStepSection() {
             {data.two_step_on ? (
               <>
                 <Button variant="outline" onClick={() => setOpen({ kind: "newCodes" })}>
+                  <RefreshCw />
                   {t("web.settings.account.twoStep.codesNew")}
                 </Button>
                 <Button variant="outline" onClick={() => setOpen({ kind: "turnOff" })}>
+                  <ShieldOff />
                   {t("web.settings.account.twoStep.turnOff")}
                 </Button>
               </>
             ) : (
               <Button onClick={() => setOpen({ kind: "setUp" })}>
+                <ShieldCheck />
                 {t("web.settings.account.twoStep.setUp")}
               </Button>
             )}
@@ -165,6 +169,7 @@ export function TwoStepSection() {
           title={t("web.settings.account.twoStep.turnOffTitle")}
           description={t("web.settings.account.twoStep.turnOffDescription")}
           submitLabel={t("web.settings.account.twoStep.turnOff")}
+          submitIcon={ShieldOff}
           destructive
           fallbackError={failed}
           onSubmit={async (password) => {
@@ -253,9 +258,11 @@ function ScanDialog({
           )}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={confirm.isPending} onClick={onClose}>
+              <X />
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={confirm.isPending}>
+              <Check />
               {t("web.settings.account.twoStep.confirm")}
             </Button>
           </DialogFooter>
@@ -294,9 +301,11 @@ function RecoveryCodesDialog({ codes, onSaved }: { codes: string[]; onSaved: () 
         </ul>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => void copy()}>
+            <Copy />
             {t("web.settings.account.twoStep.codesCopy")}
           </Button>
           <Button type="button" onClick={onSaved}>
+            <Check />
             {t("web.settings.account.twoStep.codesSaved")}
           </Button>
         </DialogFooter>

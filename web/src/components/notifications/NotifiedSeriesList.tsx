@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { Bell, BellOff, Search } from "lucide-react";
+import { Bell, BellOff, Search, CheckSquare, List } from "lucide-react";
 import { toast } from "sonner";
 import type { NotificationPreferences } from "@/api/types";
 import type { NotifiedSeries, NotifiedSeriesOptions } from "@/api/v2/notifications";
@@ -166,12 +166,12 @@ function NotifiedSeriesRow({
 
 /** The tabs over the table: every series, or the muted ones. */
 const SERIES_FILTERS = [
-  { value: "all", labelKey: "web.notifications.inbox.filterAll", icon: undefined },
+  { value: "all", labelKey: "web.notifications.inbox.filterAll", icon: List },
   { value: "muted", labelKey: "web.notifications.series.muted", icon: BellOff },
 ] as const satisfies readonly {
   value: string;
   labelKey: MessageKey;
-  icon: ComponentType<{ className?: string }> | undefined;
+  icon: ComponentType<{ className?: string }>;
 }[];
 
 const SORTS = [
@@ -290,7 +290,7 @@ function SeriesToolbar({ series }: { series: ReturnType<typeof useSeriesOptions>
                 aria-pressed={active}
                 onClick={() => series.setFilter(option.value)}
               >
-                {Icon && <Icon className="h-3.5 w-3.5" />}
+                <Icon className="h-3.5 w-3.5" />
                 {t(option.labelKey)}
               </Button>
             );
@@ -503,6 +503,8 @@ export function NotifiedSeriesList({
                   disabled={bulkLocked}
                   onClick={() => void selectAllMatching()}
                 >
+                  <CheckSquare />
+
                   {t("web.notifications.selection.selectAllMatching")}
                 </Button>
               )}
