@@ -52,6 +52,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/streamlocation"
 	"github.com/prairie-server/prairie-server/internal/streamtoken"
 	"github.com/prairie-server/prairie-server/internal/subtitles"
+	"github.com/prairie-server/prairie-server/internal/subtitles/autofetch"
 	"github.com/prairie-server/prairie-server/internal/tonemap"
 	"github.com/prairie-server/prairie-server/internal/transcodenode"
 	"github.com/prairie-server/prairie-server/internal/userstore"
@@ -425,7 +426,9 @@ type PlaybackHandler struct {
 	ExternalTimings subtitles.ExternalTimingLookup
 	// PlaySync aligns a subtitle the first time a client is served it, when
 	// it was never synced; nil leaves that to a request.
-	PlaySync               subtitles.PlaySyncer
+	PlaySync subtitles.PlaySyncer
+	// SubtitleAutoFetch downloads the subtitles a played file lacks; may be nil.
+	SubtitleAutoFetch      *autofetch.Hook
 	Trickplay              TrickplaySheets       // optional; serves seek-bar preview sheets
 	SettingsRepo           SettingsReader        // optional; reads watched threshold setting
 	SessionSyncer          PlaybackSessionSyncer // optional; enables immediate session sync to shared admin view

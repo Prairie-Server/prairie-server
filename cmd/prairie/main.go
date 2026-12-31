@@ -156,6 +156,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/storagetransition"
 	"github.com/prairie-server/prairie-server/internal/streamtelemetry"
 	"github.com/prairie-server/prairie-server/internal/subtitles"
+	"github.com/prairie-server/prairie-server/internal/subtitles/autofetch"
 	"github.com/prairie-server/prairie-server/internal/taskmanager"
 	taskrepository "github.com/prairie-server/prairie-server/internal/taskmanager/repository"
 	"github.com/prairie-server/prairie-server/internal/taskmanager/tasks"
@@ -1590,6 +1591,9 @@ func main() {
 	// The API routes connect the subtitle sync service to this hook; the
 	// Jellyfin routes share it, so a first play from either side syncs.
 	subtitlePlaySync := &subtitles.PlaySyncHook{}
+	// Connected the same way: the scheduled task and both playback surfaces
+	// share one downloader.
+	subtitleAutoFetch := &autofetch.Hook{}
 	// Set when shutdown begins; /api/v1/ready fails from then on.
 	var shuttingDown atomic.Bool
 	// The administrator's rating-source choice, read once for the native API,
@@ -1607,6 +1611,7 @@ func main() {
 		ShuttingDown:                 shuttingDown.Load,
 		AdminDefaults:                adminDefaults,
 		SubtitlePlaySync:             subtitlePlaySync,
+		SubtitleAutoFetch:            subtitleAutoFetch,
 		Config:                       cfg,
 		LiveConfig:                   configWatcher.Config,
 		OnConfigChange:               configWatcher.OnChange,
@@ -3831,6 +3836,7 @@ func main() {
 			taskMgr.Register(tasks.NewCheckVideoPictureTask(deps.DB, picturecheck.NewChecker(deps.DB, cfg.Playback.FFmpegPath)))
 			taskMgr.Register(tasks.NewBackfillAttachmentBitrateTask(deps.DB, scanner.NewAttachmentBitrateBackfiller(deps.FileRepo, scanner.FFprobePathFromFFmpeg(cfg.Playback.FFmpegPath))))
 		}
+		taskMgr.Register(tasks.NewDownloadMissingSubtitlesTask(deps.DB, subtitleAutoFetch))
 		taskMgr.Register(tasks.NewRefreshSeriesAirDatesTask(catalog.NewEpisodeRepository(deps.DB)))
 		boxSetRepo := catalog.NewBoxSetRepository(deps.DB)
 		boxSetSyncer := boxsets.NewSyncer(boxSetRepo, tmdbClient)
@@ -4748,10 +4754,11 @@ func main() {
 			RecipeNodeStore: noderecipe.NewStore(apiRedisClient, 0),
 			// The relays to transcode nodes check the same deny markers the
 			// native API's stops write.
-			StreamDeny:       deps.StreamDeny,
-			OpenStreams:      deps.OpenStreams,
-			SessionSyncer:    deps.SessionSyncer,
-			SubtitlePlaySync: subtitlePlaySync,
+			StreamDeny:        deps.StreamDeny,
+			OpenStreams:       deps.OpenStreams,
+			SessionSyncer:     deps.SessionSyncer,
+			SubtitlePlaySync:  subtitlePlaySync,
+			SubtitleAutoFetch: subtitleAutoFetch,
 			// One PIN budget per profile across the native and Jellyfin logins.
 			ProfilePINAttempts: deps.ProfilePINAttempts,
 			// The native limiter itself, so budgets, reloads, and counters

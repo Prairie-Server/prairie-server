@@ -239,6 +239,7 @@ func NewRouter(deps Dependencies) chi.Router {
 	playbackHandler.StableIdentityResolver = deps.StableIdentityResolver
 	playbackHandler.Trickplay = deps.Trickplay
 	playbackHandler.PlaySync = deps.SubtitlePlaySync
+	playbackHandler.SubtitleAutoFetch = deps.SubtitleAutoFetch
 	if deps.KeptSubtitles != nil {
 		playbackHandler.SubtitleCache.SetEmbeddedSource(deps.KeptSubtitles)
 	}
