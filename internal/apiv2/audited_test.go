@@ -16,7 +16,7 @@ func TestAuditedOperationsAreExplicit(t *testing.T) {
 		}
 	}
 	slices.Sort(got)
-	want := []string{"addAccountPassword", "allowCollection", "allowCollectionTitles", "allowServerCollection", "allowTitle", "approvePendingAppKey", "changePassword", "completePasswordReset", "completePasswordResetLink", "createAppCode", "createPersonalAPIKey", "createProfile", "deleteProfile", "deleteSession", "denyPendingAppKey", "disallowCollection", "disallowServerCollection", "disallowTitle", "endImpersonation", "enrollAppKeys", "enrollDirectConnectionDevice", "introduceAppKey", "patchAllowedTitles", "preapproveDeviceLogin", "putPasskeyApproval", "putProfileSet", "redeemAppCode", "redeemAppKeyGrant", "redeemSignInLink", "replacePersonKey", "revokePersonalAPIKey", "setSignInLinkPassword", "signInWithAppKey", "updateProfile"}
+	want := []string{"addAccountPassword", "allowCollection", "allowCollectionTitles", "allowServerCollection", "allowTitle", "approvePendingAppKey", "changePassword", "completePasswordReset", "completePasswordResetLink", "confirmTwoStepSetup", "createAppCode", "createPasskey", "createPersonalAPIKey", "createProfile", "deleteProfile", "deleteSession", "denyPendingAppKey", "disallowCollection", "disallowServerCollection", "disallowTitle", "endImpersonation", "enrollAppKeys", "enrollDirectConnectionDevice", "introduceAppKey", "patchAllowedTitles", "preapproveDeviceLogin", "putPasskeyApproval", "putProfileSet", "redeemAppCode", "redeemAppKeyGrant", "redeemSignInLink", "removePasskey", "removeTwoStep", "replacePersonKey", "replaceRecoveryCodes", "revokePersonalAPIKey", "setSignInLinkPassword", "signInWithAppKey", "updateProfile"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("audited operations = %v, want %v", got, want)
 	}

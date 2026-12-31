@@ -164,6 +164,11 @@ func (r *UserRepository) EnableAccountLocalLogin(ctx context.Context, login, tem
 		if hash == "" {
 			return nil
 		}
+		// A new temporary password is a way back in, so a lost authenticator
+		// must not block it.
+		if err := clearSecondFactorsTx(ctx, tx, user.ID); err != nil {
+			return err
+		}
 		return RevokeSignInsInTransaction(ctx, tx, user.ID)
 	})
 	if err != nil {

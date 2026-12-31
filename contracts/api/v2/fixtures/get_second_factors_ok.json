@@ -1,0 +1,20 @@
+{
+  "revision": "099e2720930e20cf79b25283b024aceaef0a54e6c21f018b1d1d0da7f101ed89",
+  "state": "available",
+  "allowed": true,
+  "totp_available": true,
+  "passkeys_available": true,
+  "relying_party_id": "prairie.example.test",
+  "two_step_on": true,
+  "two_step_since": "2026-12-30T12:00:00.000Z",
+  "recovery_codes_left": 9,
+  "passkeys": [
+    {
+      "id": "7c0f4a2e-3a51-4a53-9d5e-0d7b7c1f0001",
+      "name": "Laptop",
+      "created_at": "2026-12-30T12:00:00.000Z",
+      "last_used_at": "2026-12-30T12:00:00.000Z",
+      "usable": true
+    }
+  ]
+}

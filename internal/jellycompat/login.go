@@ -507,7 +507,7 @@ func mapLoginError(err error) (int, string, string) {
 		}
 		return http.StatusBadGateway, "UpstreamError", httpErr.Error()
 	}
-	if errors.Is(err, ErrProfileRequired) || errors.Is(err, ErrProfileNotFound) || errors.Is(err, ErrProfileAmbiguous) || errors.Is(err, ErrProfileHasPIN) || errors.Is(err, ErrInvalidPIN) || errors.Is(err, auth.ErrPasswordChangeRequired) {
+	if errors.Is(err, ErrProfileRequired) || errors.Is(err, ErrProfileNotFound) || errors.Is(err, ErrProfileAmbiguous) || errors.Is(err, ErrProfileHasPIN) || errors.Is(err, ErrInvalidPIN) || errors.Is(err, auth.ErrPasswordChangeRequired) || errors.Is(err, auth.ErrSecondFactorRequired) {
 		return http.StatusUnauthorized, loginErrorCode, err.Error()
 	}
 	if errors.Is(err, passwordhash.ErrBusy) {
@@ -524,6 +524,9 @@ func mapAuthError(err error) error {
 	if errors.Is(err, auth.ErrPasswordChangeRequired) {
 		// Kept as the sentinel, like the PIN errors, so the client sees why.
 		return fmt.Errorf("%w: sign in to Prairie to replace your temporary password", err)
+	}
+	if errors.Is(err, auth.ErrSecondFactorRequired) {
+		return fmt.Errorf("%w: this app can't ask for your second step; use Quick Connect instead", auth.ErrSecondFactorRequired)
 	}
 	if _, ok := errors.AsType[*auth.SignInThrottledError](err); ok {
 		// Kept as is: the handler answers 429 with its Retry-After.

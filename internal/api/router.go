@@ -868,6 +868,7 @@ func newChiRouter(deps Dependencies) chi.Router {
 			deps.UserStoreProvider,
 		)
 		authService.OnSessionsRevoked(deps.OnUserOtherSessionsRevoked)
+		authService.SetSecretCipher(deps.SecretCipher)
 		// A key session that renewal ends because the app key switch is off
 		// gives up its direct-connection entries, as on sign-out.
 		if deps.DirectRevoker != nil {
@@ -3326,6 +3327,7 @@ func newChiRouter(deps Dependencies) chi.Router {
 		v2deps.Devices = authHandler
 		v2deps.Sessions = authHandler
 		v2deps.PluginLaunch = authHandler
+		v2deps.SecondFactors = authHandler.SecondFactors()
 	}
 	v2deps.SubtitleFonts = subtitlefont.NewCJK(subtitlefont.DefaultCJKPath)
 	if oauthHandler != nil {
