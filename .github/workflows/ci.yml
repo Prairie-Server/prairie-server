@@ -24,6 +24,7 @@ jobs:
       go: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.go }}
       go_jellycompat: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.go_jellycompat }}
       go_imageutil: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.go_imageutil }}
+      startup: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.startup }}
       web: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.web }}
       rust_imageutil: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.rust_imageutil }}
       rust_fingerprint_compare: ${{ github.event_name != 'pull_request' && 'true' || steps.filter.outputs.rust_fingerprint_compare }}
@@ -48,6 +49,15 @@ jobs:
               - 'scripts/check-go-coverage.sh'
               - 'scripts/ci-go-lint.sh'
               - 'scripts/ci-go-lint-packages.sh'
+              - '.github/workflows/ci.yml'
+            startup:
+              - 'go.mod'
+              - 'go.sum'
+              - '**.go'
+              - 'migrations/**'
+              - 'scripts/ci/startup-smoke.sh'
+              - 'scripts/ci/db-contracts.txt'
+              - 'scripts/ci/db-contracts/**'
               - '.github/workflows/ci.yml'
             go_jellycompat:
               - 'internal/jellycompat/**'
@@ -419,6 +429,119 @@ jobs:
       - name: Run govulncheck
         run: |
           "$(go env GOPATH)/bin/govulncheck" ./...
+
+  # Starts the real server on an empty database: migrations, wiring and the
+  # HTTP listener. Most router tests build only parts of it, so a panic in that
+  # wiring passed CI once and the server could not start.
+  startup-smoke:
+    name: Startup smoke check
+    needs: changes
+    if: needs.changes.outputs.startup == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: prairie
+          POSTGRES_PASSWORD: prairie
+          POSTGRES_DB: prairie
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U prairie"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+      redis:
+        image: redis:alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install libvips
+        uses: ./.github/actions/install-libvips
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Stub web/dist for embed
+        run: |
+          mkdir -p web/dist
+          printf '%s\n' '<!doctype html><title>prairie</title>' > web/dist/index.html
+
+      - name: Build the server
+        run: go build -trimpath -o "$RUNNER_TEMP/prairie" ./cmd/prairie
+
+      - name: Start it and wait for /api/v1/health
+        env:
+          DATABASE_URL: postgres://prairie:prairie@127.0.0.1:5432/prairie?sslmode=disable
+          REDIS_URL: redis://127.0.0.1:6379
+          SECRET_KEY: startup-smoke-throwaway-secret-key-000000
+        run: scripts/ci/startup-smoke.sh "$RUNNER_TEMP/prairie"
+
+  # The full-router tests skip without a database, so the Go jobs above never
+  # run them. This runs the ones pinned for internal/api.
+  router-db-tests:
+    name: Router database tests
+    needs: changes
+    if: needs.changes.outputs.startup == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: prairie
+          POSTGRES_PASSWORD: prairie
+          POSTGRES_DB: prairie
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U prairie"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PRAIRIE_TEST_DATABASE_URL: postgres://prairie:prairie@127.0.0.1:5432/prairie?sslmode=disable
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install libvips
+        uses: ./.github/actions/install-libvips
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Stub web/dist for embed
+        run: |
+          mkdir -p web/dist
+          printf '%s\n' '<!doctype html><title>prairie</title>' > web/dist/index.html
+
+      - name: Migrate the database
+        env:
+          DATABASE_URL: ${{ env.PRAIRIE_TEST_DATABASE_URL }}
+          SECRET_KEY: startup-smoke-throwaway-secret-key-000000
+        run: go run ./cmd/prairie --migrate-only
+
+      - name: Run the pinned internal/api tests
+        run: |
+          grep '^\./internal/api ' scripts/ci/db-contracts.txt > "$RUNNER_TEMP/api-older.txt"
+          go run ./scripts/ci/dbpins \
+            -list scripts/ci/db-contracts/internal/api.txt \
+            -list "$RUNNER_TEMP/api-older.txt"
 
   # Every Go package that the coverage-gated job and the jellycompat /
   # imageutil siblings do not run. Before this job, metadata, api/handlers,
