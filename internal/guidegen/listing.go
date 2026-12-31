@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/prairie-server/prairie-server/internal/livetvlegacy/gracenote"
-	"github.com/prairie-server/prairie-server/internal/livetvlegacy/schedulesdirect"
 )
 
 // Station is one station of a provider's lineup.
