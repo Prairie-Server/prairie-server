@@ -692,6 +692,8 @@ jobs:
           name: web-vitest-blob-${{ matrix.shard }}
           path: web/.vitest/blob
           include-hidden-files: true
+          # A re-run job must replace its first report, or the gate can merge the old failure.
+          overwrite: true
           if-no-files-found: error
           retention-days: 1
 
