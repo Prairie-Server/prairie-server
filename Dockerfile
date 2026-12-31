@@ -280,11 +280,13 @@ ARG S6_OVERLAY_NOARCH_SHA256=5379750ed30a84bbd2e2dd74847ba6b5bd29cd0b2e3ea2ec580
 ARG S6_OVERLAY_X86_64_SHA256=e6befcc96a437a3831386ecfc51808c5d3e939dc5fe3c02ae9284599e8aa2408
 ARG S6_OVERLAY_AARCH64_SHA256=b17f17a82e7a515c682a91edaf2ffdabb73f891981b6c1fd712115693a2f8b4c
 ARG PG_MAJOR=18
-# Pinned: Meilisearch will not open data written by another version. See
-# "Two versions are load-bearing" in docs/architecture/omnibus-image.md.
-ARG MEILISEARCH_VERSION=v1.54.0
-ARG MEILISEARCH_AMD64_SHA256=4c039396c19436c248d3429935559c990f6606d4ada781e7079325f32bbb7a3c
-ARG MEILISEARCH_AARCH64_SHA256=b7817c408620383b56e5b516df5bcf55ed1267dc755cadb79e6f97038fcded7c
+# Existing data is upgraded on start. See "Two versions are load-bearing" in
+# docs/architecture/omnibus-image.md. Renovate updates the lines below through
+# customManagers in renovate.json, so keep their order and the version comment.
+ARG MEILISEARCH_VERSION=v1.60.2
+ARG MEILISEARCH_AMD64_SHA256=81c44a22db2181fe85df5374ebf3869dc48fc2d04783fae3d170b25d1fab9f0d
+# meilisearch-aarch64 v1.60.2
+ARG MEILISEARCH_AARCH64_SHA256=4a0ee80921333870ec1fee190da86f365b6495a67f25c3842a04eca5569ec234
 
 # Service accounts with fixed ids, created before the packages so the packages
 # reuse them. /config/<service> then keeps a valid owner across image updates

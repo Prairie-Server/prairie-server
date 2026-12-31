@@ -55,8 +55,11 @@ and s6.
 Two versions are load-bearing for existing installs:
 
 - `MEILISEARCH_VERSION` pins the bundled Meilisearch. Meilisearch refuses data
-  written by another version, so a bump needs `MEILI_UPGRADE_DB=true` for one
-  start of each install that enabled it.
+  written by an older version unless `MEILI_UPGRADE_DB` is true, so
+  `svc-meilisearch` and `docker-compose.advanced.yml` default it to true and a
+  bump upgrades each install on its next start. There is no way back to the older
+  version on upgraded data. Renovate moves the version, both checksums and the
+  compose image in one PR.
 - `PG_MAJOR` is the PostgreSQL major version. `init-postgres` refuses to open a
   data directory written by another major version, so a bump makes every
   existing omnibus install dump and restore. Treat it as a breaking change and

@@ -9,7 +9,9 @@
     "dockerfile",
     "gomod",
     "npm",
-    "cargo"
+    "cargo",
+    "docker-compose",
+    "custom.regex"
   ],
   "postUpdateOptions": [
     "gomodTidy"
@@ -18,6 +20,48 @@
     "**/node_modules/**",
     "web/vendor/**",
     "internal/compat/**"
+  ],
+  "customDatasources": {
+    "meilisearch-amd64": {
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/meilisearch/meilisearch/releases?per_page=100",
+      "transformTemplates": [
+        "{\"releases\": [$[draft = false and prerelease = false].($asset := assets[name = \"meilisearch-linux-amd64\"]; $asset.digest ? {\"version\": tag_name, \"digest\": $substringAfter($asset.digest, \"sha256:\"), \"releaseTimestamp\": published_at, \"sourceUrl\": \"https://github.com/meilisearch/meilisearch\"})]}"
+      ]
+    },
+    "meilisearch-aarch64": {
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/meilisearch/meilisearch/releases?per_page=100",
+      "transformTemplates": [
+        "{\"releases\": [$[draft = false and prerelease = false].($asset := assets[name = \"meilisearch-linux-aarch64\"]; $asset.digest ? {\"version\": tag_name, \"digest\": $substringAfter($asset.digest, \"sha256:\"), \"releaseTimestamp\": published_at, \"sourceUrl\": \"https://github.com/meilisearch/meilisearch\"})]}"
+      ]
+    }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The bundled Meilisearch version and its amd64 checksum, read from the release's asset digest.",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "ARG MEILISEARCH_VERSION=(?<currentValue>v\\S+)\\nARG MEILISEARCH_AMD64_SHA256=(?<currentDigest>[a-f0-9]{64})"
+      ],
+      "depNameTemplate": "meilisearch-amd64",
+      "datasourceTemplate": "custom.meilisearch-amd64",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "description": "The aarch64 checksum of the bundled Meilisearch. The comment above it carries the version it belongs to.",
+      "managerFilePatterns": [
+        "/^Dockerfile$/"
+      ],
+      "matchStrings": [
+        "# meilisearch-aarch64 (?<currentValue>v\\S+)\\nARG MEILISEARCH_AARCH64_SHA256=(?<currentDigest>[a-f0-9]{64})"
+      ],
+      "depNameTemplate": "meilisearch-aarch64",
+      "datasourceTemplate": "custom.meilisearch-aarch64",
+      "versioningTemplate": "semver"
+    }
   ],
   "packageRules": [
     {
@@ -154,6 +198,16 @@
         "major"
       ],
       "enabled": false
+    },
+    {
+      "description": "Move Meilisearch in one PR: the Dockerfile version with both checksums, and the compose image. minimumGroupSize waits until all three have the update, so the two never ship different versions.",
+      "matchPackageNames": [
+        "getmeili/meilisearch",
+        "meilisearch-amd64",
+        "meilisearch-aarch64"
+      ],
+      "groupName": "meilisearch",
+      "minimumGroupSize": 3
     }
   ]
 }
