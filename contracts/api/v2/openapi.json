@@ -1825,6 +1825,10 @@
             "description": "Whether getAdminUserPolicyDefaults reports the policy an admin or a regular account with no access group uses for fields it does not override",
             "type": "boolean"
           },
+          "primary_profiles": {
+            "description": "Whether listAdminUsers and getAdminUser return primary_profile, the name and avatar to show for an account",
+            "type": "boolean"
+          },
           "profile_avatar_writes": {
             "description": "Whether uploadAdminUserProfileAvatar and deleteAdminUserProfileAvatar upload and remove a profile's avatar",
             "type": "boolean"
@@ -1945,6 +1949,7 @@
           "request_usage",
           "policy_defaults",
           "profile_avatars",
+          "primary_profiles",
           "profile_sections",
           "profile_management",
           "profile_collections",
@@ -40525,6 +40530,10 @@
             },
             "type": "array"
           },
+          "primary_profile": {
+            "$ref": "#/components/schemas/AdminUserPrimaryProfile",
+            "description": "The account's primary profile, whose name and avatar are the friendly ones to show for the account; absent when the account has none, where username is the name to show"
+          },
           "requests_allowed": {
             "description": "Override; null inherits",
             "examples": [
@@ -41360,6 +41369,58 @@
         "required": [
           "admin",
           "ungrouped"
+        ],
+        "type": "object"
+      },
+      "AdminUserPrimaryProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "avatar": {
+            "description": "Avatar reference; empty when none",
+            "examples": [
+              "preset:farm-cow"
+            ],
+            "type": "string"
+          },
+          "avatar_source": {
+            "enum": [
+              "none",
+              "preset",
+              "upload"
+            ],
+            "examples": [
+              "preset"
+            ],
+            "type": "string"
+          },
+          "avatar_url": {
+            "description": "Where to fetch the avatar; absent when there is none to fetch",
+            "examples": [
+              "/api/v2/profile-avatars/farm-cow.5d41402abc4b2a76b9719d911017c592.png?exp=1767225600\u0026sig=abc"
+            ],
+            "format": "uri-reference",
+            "type": "string"
+          },
+          "id": {
+            "description": "Opaque identifier",
+            "examples": [
+              "5b0c8a52-6d0f-4b43-9a3c-2f1f6f0f7a11"
+            ],
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "examples": [
+              "Alice"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "avatar",
+          "avatar_source"
         ],
         "type": "object"
       },

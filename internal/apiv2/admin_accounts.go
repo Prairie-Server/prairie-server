@@ -68,6 +68,7 @@ type AdminAccountCapabilitiesOutputBody struct {
 	RequestUsage               bool `json:"request_usage" doc:"Whether getAdminRequestUserUsage can report an account's request quota use"`
 	PolicyDefaults             bool `json:"policy_defaults" doc:"Whether getAdminUserPolicyDefaults reports the policy an admin or a regular account with no access group uses for fields it does not override"`
 	ProfileAvatars             bool `json:"profile_avatars" doc:"Whether listAdminUserProfiles returns each profile's avatar, avatar_url and avatar_source as listProfiles does"`
+	PrimaryProfiles            bool `json:"primary_profiles" doc:"Whether listAdminUsers and getAdminUser return primary_profile, the name and avatar to show for an account"`
 	ProfileSections            bool `json:"profile_sections" doc:"Whether listAdminUserProfileSectionOverrides, getAdminUserProfileSectionSettings, replaceAdminUserProfileSectionOverrides and resetAdminUserProfileSectionOverrides can read and change one profile's page layout"`
 	ProfileManagement          bool `json:"profile_management" doc:"Whether getAdminUserProfile, createAdminUserProfile, updateAdminUserProfile and deleteAdminUserProfile can read and change an account's profiles, including setting or removing a local profile's PIN, and whether listAdminUserProfiles reports has_pin, is_primary and is_child"`
 	ProfileCollections         bool `json:"profile_collections" doc:"Whether the operations under /admin/users/{id}/profiles/{profile_id}/collections (listAdminUserProfileCollections and the rest) can read and change one profile's personal collections, their items, posters, imports and sort preferences, and list the server collections that profile can see"`
@@ -297,6 +298,7 @@ func registerAdminAccounts(reg *Registry) {
 		out.Body.RequestUsage = reg.deps.AdminRequestUsage != nil
 		out.Body.PolicyDefaults = true
 		out.Body.ProfileAvatars = reg.deps.AdminAccounts != nil
+		out.Body.PrimaryProfiles = reg.deps.AdminUsers != nil
 		out.Body.ProfileSections = reg.deps.AdminAccounts != nil && reg.deps.ViewerAccess != nil && reg.deps.AdminProfileSections != nil
 		out.Body.ProfileManagement = reg.deps.AdminAccounts != nil && reg.deps.Profiles != nil
 		out.Body.ProfileSetEdits = reg.deps.AdminAccounts != nil && reg.deps.ProfileSetEdits != nil &&

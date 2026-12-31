@@ -48,7 +48,8 @@ import { TOUCH_TARGETS } from "@/lib/touchTargets";
 import { cn } from "@/lib/utils";
 
 import { formatLastSeen } from "../format";
-import { DetailCard, InitialAvatar } from "../ui";
+import { InitialAvatar } from "@/components/admin/users/InitialAvatar";
+import { DetailCard } from "../ui";
 import { ProfileSetEditsCard } from "./ProfileSetEditsCard";
 import { ProfileTvAccessDialog } from "./ProfileTvAccessDialog";
 

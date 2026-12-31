@@ -2545,6 +2545,8 @@ export interface AdminUser {
   created_at: string;
   updated_at: string;
   last_active_at?: string;
+  /** How the account's household shows its owner; absent without a stored profile. */
+  primary_profile?: { id: string; name: string; avatar_url?: string };
 }
 
 // Policy fields left undefined at create inherit from the access group.

@@ -91,6 +91,15 @@ export function adminUserFromV2(user: AdminUserV2): AdminUser {
     created_at: user.created_at,
     updated_at: user.updated_at,
     ...(user.last_active_at === null ? {} : { last_active_at: user.last_active_at }),
+    ...(user.primary_profile
+      ? {
+          primary_profile: {
+            id: user.primary_profile.id,
+            name: user.primary_profile.name,
+            avatar_url: user.primary_profile.avatar_url,
+          },
+        }
+      : {}),
   };
 }
 

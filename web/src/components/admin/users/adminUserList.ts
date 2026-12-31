@@ -1,3 +1,4 @@
+import { adminUserName } from "@/lib/adminUserName";
 import type { AdminUser } from "@/api/types";
 import { englishText, type MessageKey } from "@/i18n";
 import { accountRoleLabel } from "@/lib/accountOwner";
@@ -15,7 +16,7 @@ export type SortDirection = "asc" | "desc";
 
 /** The sortable fields in column order, labeled with their table headers. */
 export const USER_SORT_FIELDS: { value: UserSortField; label: MessageKey }[] = [
-  { value: "username", label: "web.admin.users.list.column.username" },
+  { value: "username", label: "web.admin.activity.column.user" },
   { value: "email", label: "web.admin.users.list.column.email" },
   { value: "role", label: "web.admin.users.list.column.role" },
   { value: "enabled", label: "web.admin.users.list.column.status" },
@@ -35,7 +36,7 @@ export function sortAdminUsers(users: AdminUser[], field: UserSortField, dir: So
     let result = 0;
     switch (field) {
       case "username":
-        result = compareText(a.username, b.username);
+        result = compareText(adminUserName(a), adminUserName(b));
         break;
       case "email":
         result = compareText(a.email, b.email);
@@ -58,7 +59,7 @@ export function sortAdminUsers(users: AdminUser[], field: UserSortField, dir: So
       return field === "created_at" || field === "last_active_at" ? result : result * direction;
     }
 
-    return compareText(a.username, b.username) || a.id - b.id;
+    return compareText(adminUserName(a), adminUserName(b)) || a.id - b.id;
   });
 }
 

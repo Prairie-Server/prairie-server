@@ -80,7 +80,9 @@ import {
 } from "@/components/admin/users/adminUserList";
 import { CreateUserDialogContent } from "@/components/admin/users/CreateUserForm";
 import { useAdminUserRows } from "@/components/admin/users/useAdminUserRows";
+import { InitialAvatar } from "@/components/admin/users/InitialAvatar";
 import { useT } from "@/i18n";
+import { adminUserLogin, adminUserMatches, adminUserName } from "@/lib/adminUserName";
 import { emailDir } from "@/lib/direction";
 import { cn } from "@/lib/utils";
 
@@ -136,11 +138,9 @@ function AdminUsersPage() {
   const showTable = useWideTableLayout();
 
   const filteredUsers = useMemo(() => {
-    const q = search.toLowerCase();
+    const q = search.toLocaleLowerCase();
     return users.filter((u) => {
-      if (q && !(u.username?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q))) {
-        return false;
-      }
+      if (q && !adminUserMatches(u, q)) return false;
       if (groupFilter === "all") return true;
       // Admin accounts can't join groups, so they only appear under "All groups".
       if (u.role === "admin") return false;
@@ -424,7 +424,7 @@ function AdminUsersPage() {
                       activeDir={sortDir}
                       onSort={handleSort}
                     >
-                      {t("web.admin.users.list.column.username")}
+                      {t("web.admin.activity.column.user")}
                     </SortableUserHead>
                     <SortableUserHead
                       field="email"
@@ -480,13 +480,30 @@ function AdminUsersPage() {
                         {/* Usernames, emails and group names wrap, so a long one
                             can't push the last columns out of view. */}
                         <TableCell className="whitespace-normal">
-                          <Link
-                            to={row.detailPath}
-                            dir="auto"
-                            className="align-with-page block w-fit max-w-full font-medium wrap-anywhere hover:underline"
-                          >
-                            {u.username}
-                          </Link>
+                          <div className="flex items-center gap-2.5">
+                            <InitialAvatar
+                              name={adminUserName(u)}
+                              seed={u.id}
+                              src={u.primary_profile?.avatar_url}
+                            />
+                            <div className="min-w-0">
+                              <Link
+                                to={row.detailPath}
+                                dir="auto"
+                                className="align-with-page block w-fit max-w-full font-medium wrap-anywhere hover:underline"
+                              >
+                                {adminUserName(u)}
+                              </Link>
+                              {adminUserLogin(u) ? (
+                                <span
+                                  dir="auto"
+                                  className="align-with-page text-muted-foreground block w-fit max-w-full text-xs wrap-anywhere"
+                                >
+                                  {adminUserLogin(u)}
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
                         </TableCell>
                         <TableCell className="whitespace-normal">
                           {/* Left to right unless it starts in a right-to-left script,

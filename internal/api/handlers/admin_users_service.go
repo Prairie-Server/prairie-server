@@ -74,6 +74,11 @@ func (h *AdminHandler) GetAdminAccount(ctx context.Context, id int) (AdminAccoun
 		slog.WarnContext(ctx, "failed to load admin user last activity", "component", "api", "user_id", snapshot.User.ID, "error", err)
 	}
 	applyLastActiveAt(&view, lastActive)
+	primary, err := h.loadPrimaryProfiles(ctx, []int{snapshot.User.ID})
+	if err != nil {
+		slog.WarnContext(ctx, "failed to load admin user primary profile", "component", "api", "user_id", snapshot.User.ID, "error", err)
+	}
+	view.PrimaryProfile = primary[snapshot.User.ID]
 	return AdminAccountView{User: view, Revision: snapshot.Revision, GroupRevision: groupRevision}, nil
 }
 func (h *AdminHandler) adminAccountGroup(ctx context.Context, user *models.User) (*access.GroupPolicy, int64, error) {

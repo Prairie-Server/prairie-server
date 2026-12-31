@@ -38,6 +38,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/notifications"
 	"github.com/prairie-server/prairie-server/internal/plugins"
 	"github.com/prairie-server/prairie-server/internal/policy"
+	"github.com/prairie-server/prairie-server/internal/profileavatar"
 	"github.com/prairie-server/prairie-server/internal/s3client"
 	"github.com/prairie-server/prairie-server/internal/serversettings"
 	"github.com/prairie-server/prairie-server/internal/settingscontract"
@@ -307,6 +308,9 @@ type AdminUserView struct {
 	CreatedAt                  time.Time           `json:"created_at"`
 	UpdatedAt                  time.Time           `json:"updated_at"`
 	LastActiveAt               *time.Time          `json:"last_active_at,omitempty"`
+	// PrimaryProfile is v2-only: the person the account belongs to, as its
+	// household shows them. Nil when the account has no stored profile.
+	PrimaryProfile *AdminUserPrimaryProfile `json:"-"`
 	// PasswordLogin, PasswordChangeRequired and IsOwner are v2-only: the
 	// frozen v1 body does not carry them.
 	PasswordLogin          bool `json:"-"`
@@ -540,6 +544,58 @@ func applyLastActiveAt(resp *AdminUserView, lastActive map[int]time.Time) {
 	}
 }
 
+// AdminUserPrimaryProfile is the name and picture of an account's primary
+// profile, which admin screens show in place of the login name.
+type AdminUserPrimaryProfile struct {
+	ID           string
+	Name         string
+	Avatar       string
+	AvatarURL    string
+	AvatarSource string
+}
+
+// loadPrimaryProfiles returns each account's primary profile: the one marked
+// primary, or the oldest when none is. An account whose profiles are not in
+// Postgres is left out, and so is one whose profile has a blank name.
+func (h *AdminHandler) loadPrimaryProfiles(ctx context.Context, userIDs []int) (map[int]*AdminUserPrimaryProfile, error) {
+	profiles := make(map[int]*AdminUserPrimaryProfile)
+	if h == nil || h.pool == nil || len(userIDs) == 0 {
+		return profiles, nil
+	}
+	rows, err := h.pool.Query(ctx, `
+		SELECT DISTINCT ON (user_id) user_id, id, name, COALESCE(avatar, '')
+		FROM user_profiles
+		WHERE user_id = ANY($1::bigint[])
+		ORDER BY user_id, is_primary DESC, created_at, id`, userIDs)
+	if err != nil {
+		return profiles, fmt.Errorf("loading primary profiles: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var userID int
+		var profile AdminUserPrimaryProfile
+		if err := rows.Scan(&userID, &profile.ID, &profile.Name, &profile.Avatar); err != nil {
+			return profiles, fmt.Errorf("scanning primary profile: %w", err)
+		}
+		profile.Name = strings.TrimSpace(profile.Name)
+		if profile.Name == "" {
+			continue
+		}
+		profile.Avatar = profileavatar.Reference(profile.ID, profile.Avatar)
+		profiles[userID] = &profile
+	}
+	if err := rows.Err(); err != nil {
+		return profiles, fmt.Errorf("iterating primary profiles: %w", err)
+	}
+	// Resolved after the rows are read, so an avatar lookup never waits on a
+	// second connection while this one is held.
+	rows.Close()
+	for _, profile := range profiles {
+		profile.AvatarSource, profile.AvatarURL = h.resolveProfileAvatar(ctx, profile.Avatar)
+	}
+	return profiles, nil
+}
+
 // --- Handler methods ---
 
 // ListAdminUsersPage is the keyset page v2 listAdminUsers uses: up to limit
@@ -590,8 +646,8 @@ func (h *AdminHandler) localPasswordAllowed(ctx context.Context, users []*models
 	return nil
 }
 
-// adminUserViews resolves the effective policy and last activity for a batch
-// of accounts, in the batch's order.
+// adminUserViews resolves the effective policy, last activity and primary
+// profile for a batch of accounts, in the batch's order.
 func (h *AdminHandler) adminUserViews(ctx context.Context, users []*models.User) ([]AdminUserView, error) {
 	policies, err := h.groupPolicies(ctx)
 	if err != nil {
@@ -610,8 +666,14 @@ func (h *AdminHandler) adminUserViews(ctx context.Context, users []*models.User)
 	if err != nil {
 		slog.WarnContext(ctx, "failed to load admin user last activity", "component", "api", "error", err)
 	}
+	// Names and pictures are display hints: without them screens show usernames.
+	primary, err := h.loadPrimaryProfiles(ctx, userIDs)
+	if err != nil {
+		slog.WarnContext(ctx, "failed to load admin user primary profiles", "component", "api", "error", err)
+	}
 	for i := range resp {
 		applyLastActiveAt(&resp[i], lastActive)
+		resp[i].PrimaryProfile = primary[resp[i].ID]
 	}
 	return resp, nil
 }

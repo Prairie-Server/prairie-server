@@ -16,7 +16,8 @@ import { emailDir } from "@/lib/direction";
 import { useAdminUsers } from "@/hooks/queries/admin/users";
 import { SectionError, UserSkeletonRows } from "../feedback";
 import { useT } from "@/i18n";
-import { getInitial } from "@/lib/text";
+import { InitialAvatar } from "@/components/admin/users/InitialAvatar";
+import { adminUserName } from "@/lib/adminUserName";
 
 // Most recently active first; users with no recorded activity sink to the
 // bottom. The list endpoint itself returns account-creation order.
@@ -26,7 +27,7 @@ function byLastActive(a: AdminUser, b: AdminUser): number {
   if (at !== bt) {
     return bt - at;
   }
-  return a.username.localeCompare(b.username);
+  return adminUserName(a).localeCompare(adminUserName(b));
 }
 
 const EM_DASH = "—";
@@ -81,7 +82,9 @@ export function UsersWidget() {
                   className="hover:bg-accent/50 focus-visible:ring-ring cursor-pointer focus-visible:ring-2 focus-visible:outline-none"
                   role="link"
                   tabIndex={0}
-                  aria-label={t("web.admin.dashboard.widgets.users.openUser", { name: u.username })}
+                  aria-label={t("web.admin.dashboard.widgets.users.openUser", {
+                    name: adminUserName(u),
+                  })}
                   onClick={() => navigate(`/admin/users/${u.id}`)}
                   onKeyDown={(event) => {
                     // Space scrolls the page by default; a row that behaves like
@@ -94,17 +97,16 @@ export function UsersWidget() {
                 >
                   <TableCell className="w-full max-w-0">
                     <div className="flex items-center gap-2.5">
-                      <div
-                        className="text-primary-foreground flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[0.625rem] font-bold"
-                        style={{ background: `var(--primary)` }}
-                      >
-                        {getInitial(u.username)}
-                      </div>
+                      <InitialAvatar
+                        name={adminUserName(u)}
+                        seed={u.id}
+                        src={u.primary_profile?.avatar_url}
+                      />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           {/* A cut username keeps its start in either script. */}
                           <span dir="auto" className="truncate text-[0.8125rem] font-semibold">
-                            {u.username}
+                            {adminUserName(u)}
                           </span>
                           {u.role === "admin" && (
                             <Badge variant="default" className="px-1.5 py-0 text-[0.5625rem]">

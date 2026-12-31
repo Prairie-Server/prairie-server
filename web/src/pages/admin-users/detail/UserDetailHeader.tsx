@@ -19,7 +19,8 @@ import { cn } from "@/lib/utils";
 import { roleLabel } from "./access/policySources";
 import { useCardEditing } from "./cardEditing";
 import { formatAccountDate, formatLastSeen } from "./format";
-import { InitialAvatar } from "./ui";
+import { InitialAvatar } from "@/components/admin/users/InitialAvatar";
+import { adminUserLogin, adminUserName } from "@/lib/adminUserName";
 
 export interface UserDetailHeaderProps {
   user: AdminUser;
@@ -161,18 +162,28 @@ export function UserDetailHeader({
         </Link>
         <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
         <span dir="auto" className="text-foreground min-w-0 truncate font-medium">
-          {user.username}
+          {adminUserName(user)}
         </span>
       </nav>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <div className="flex min-w-0 flex-1 items-start gap-4">
-          <InitialAvatar name={user.username} seed={user.id} size="lg" />
+          <InitialAvatar
+            name={adminUserName(user)}
+            seed={user.id}
+            src={user.primary_profile?.avatar_url}
+            size="lg"
+          />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="min-w-0 text-[1.75rem] leading-[1.15] font-bold tracking-[-0.035em] text-balance break-words sm:text-[2rem]">
-                {user.username}
+                {adminUserName(user)}
               </h1>
+              {adminUserLogin(user) ? (
+                <span dir="auto" className="text-muted-foreground min-w-0 wrap-anywhere">
+                  {adminUserLogin(user)}
+                </span>
+              ) : null}
               <Badge variant={user.role === "admin" ? "default" : "secondary"}>
                 {roleLabel(user)}
               </Badge>
