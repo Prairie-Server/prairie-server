@@ -32,6 +32,9 @@
 //   - A helper that makes the one-item read is not followed. Mark the helper too
 //     once it has a batch function.
 //   - A write inside a helper, on a pool, or whose result is used is not reported.
+//     Neither is one in a loop that counts an index instead of using range.
+//   - A write loop may also do other work per item, such as sending an event. The
+//     check does not see that this work now has to wait for the batch.
 //   - Tests are not checked.
 //
 // Usage (the repository root is the cwd):

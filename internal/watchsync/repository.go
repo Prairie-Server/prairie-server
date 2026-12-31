@@ -1597,15 +1597,24 @@ func (r *PostgresRepository) MarkHistoryExportStatuses(ctx context.Context, stat
 		return nil
 	}
 	ids, messages := splitLastErrors(lastErrors)
+	// Locked in the order UpsertHistoryExports and a title merge lock them, so
+	// they cannot deadlock.
 	_, err := r.pool.Exec(ctx, `
+		WITH locked AS (
+			SELECT id FROM watch_provider_history_exports
+			WHERE id = ANY($1::uuid[])
+			ORDER BY connection_id, history_id
+			FOR NO KEY UPDATE
+		)
 		UPDATE watch_provider_history_exports h
 		SET status = $2,
 			attempt_count = h.attempt_count + 1,
 			last_attempt_at = now(),
 			last_error = e.last_error,
 			updated_at = now()
-		FROM unnest($1::uuid[], $3::text[]) AS e(id, last_error)
-		WHERE h.id = e.id
+		FROM locked
+		JOIN unnest($1::uuid[], $3::text[]) AS e(id, last_error) ON e.id = locked.id
+		WHERE h.id = locked.id
 		  AND h.status NOT IN ('sent', 'satisfied_by_scrobble', 'not_found')
 	`, ids, status, messages)
 	if err != nil {
@@ -1843,16 +1852,27 @@ func (r *PostgresRepository) MarkListItemsLocalRemoved(ctx context.Context, conn
 	`, removedAt)
 }
 
+// lockedListItemsSQL locks a connection's rows of one list, given as $1, $2 and
+// an array of media item IDs as $3. Everything that writes several list item rows
+// in one transaction locks them in this order, so no two can deadlock.
+const lockedListItemsSQL = `
+	WITH locked AS (
+		SELECT id FROM watch_provider_list_items
+		WHERE connection_id = $1::uuid AND list_kind = $2 AND media_item_id = ANY($3::text[])
+		ORDER BY connection_id, list_kind, media_item_id
+		FOR NO KEY UPDATE
+	)`
+
 func (r *PostgresRepository) MarkListItemErrors(ctx context.Context, connectionID string, kind ListKind, lastErrors map[string]string) error {
 	if len(lastErrors) == 0 {
 		return nil
 	}
 	ids, messages := splitLastErrors(lastErrors)
-	_, err := r.pool.Exec(ctx, `
+	_, err := r.pool.Exec(ctx, lockedListItemsSQL+`
 		UPDATE watch_provider_list_items i
 		SET last_error = e.last_error, updated_at = now()
-		FROM unnest($3::text[], $4::text[]) AS e(media_item_id, last_error)
-		WHERE i.connection_id = $1::uuid AND i.list_kind = $2 AND i.media_item_id = e.media_item_id
+		FROM locked, unnest($3::text[], $4::text[]) AS e(media_item_id, last_error)
+		WHERE i.id = locked.id AND i.media_item_id = e.media_item_id
 	`, connectionID, string(kind), ids, messages)
 	if err != nil {
 		return fmt.Errorf("mark list item errors: %w", err)
@@ -1876,11 +1896,12 @@ func (r *PostgresRepository) updateListItemStates(ctx context.Context, connectio
 	if len(mediaItemIDs) == 0 {
 		return nil
 	}
-	_, err := r.pool.Exec(ctx, `
-		UPDATE watch_provider_list_items
+	_, err := r.pool.Exec(ctx, lockedListItemsSQL+`
+		UPDATE watch_provider_list_items i
 		SET `+setClause+`,
 			updated_at = now()
-		WHERE connection_id = $1::uuid AND list_kind = $2 AND media_item_id = ANY($3::text[])
+		FROM locked
+		WHERE i.id = locked.id
 	`, connectionID, string(kind), mediaItemIDs, at)
 	if err != nil {
 		return fmt.Errorf("update list item state: %w", err)

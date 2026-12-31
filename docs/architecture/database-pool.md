@@ -92,7 +92,13 @@ return batch.Exec(ctx, tx)
 
 They run in the same order on the same transaction, and `Exec` returns the first
 error. Use `Statement.OnError` for an error message that names the item.
-`make verify-query-loops` reports a loop over items that a batch can replace as
-it is. It leaves out loops that read each result, build the SQL per item or make
+`make verify-query-loops` reports a `range` loop over a slice or map that a
+batch can replace as it is. If the loop also does other work per item, such as
+sending an event, do that after the batch has run. It leaves out loops that read each result, build the SQL per item or make
 another query, because those need a different fix, such as one statement with
 `unnest` or `RETURNING`.
+
+One statement that updates many rows locks them in whatever order it finds them.
+If another transaction can write several of the same rows, lock them first in an
+agreed order, with `SELECT ... ORDER BY ... FOR NO KEY UPDATE` in a CTE. Otherwise
+the two can deadlock.
