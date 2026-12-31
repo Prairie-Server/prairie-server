@@ -504,6 +504,7 @@ describe("the player's channel list", () => {
 
     // A digit taken back is another number; a dot waits for what follows it.
     fireEvent.keyDown(document.activeElement!, { key: "Backspace" });
+    expect(screen.getByRole("dialog", { name: "Channels" })).toHaveAttribute("open");
     await waitFor(() => expect(focused()).toBe("ch-12"));
     await waitFor(() =>
       expect(listRequests().filter((query) => query.from_number)).toHaveLength(2),
