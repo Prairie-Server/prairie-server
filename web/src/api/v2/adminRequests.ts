@@ -275,6 +275,7 @@ function integrationBody(
     enabled: integration.enabled,
     base_url: integration.base_url,
     api_key_ref: integration.api_key_ref,
+    autoscan_connection_id: integration.autoscan_connection_id,
     capability_id: integration.capability_id ?? "",
     installation_id: String(integration.installation_id ?? ""),
     supported_media_types: integration.supported_media_types ?? [],
@@ -542,6 +543,7 @@ export function loadAdminRequestIntegrationOptionsV2(
     body: {
       base_url: body.base_url,
       api_key_ref: body.api_key_ref,
+      autoscan_connection_id: body.autoscan_connection_id,
       capability_id: body.capability_id,
       installation_id: body.installation_id == null ? undefined : String(body.installation_id),
       plugin_config: body.plugin_config,

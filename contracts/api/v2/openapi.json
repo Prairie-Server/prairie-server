@@ -28438,6 +28438,10 @@
             "description": "Whether the current principal may use the capability",
             "type": "boolean"
           },
+          "autoscan_connections": {
+            "description": "Whether a request server takes autoscan_connection_id, reusing a saved autoscan connection's address and API key. Send it only when true",
+            "type": "boolean"
+          },
           "available": {
             "type": "boolean"
           },
@@ -28487,6 +28491,7 @@
           "discover_layout",
           "discover_list_order",
           "request_posters",
+          "autoscan_connections",
           "revision",
           "state",
           "allowed"
@@ -28828,6 +28833,11 @@
             "type": "string",
             "writeOnly": true
           },
+          "autoscan_connection_id": {
+            "description": "Saved autoscan connection to take the address and API key from, in place of base_url and api_key_ref; the request server keeps its own copy. Send it only when the autoscan_connections capability is true",
+            "maxLength": 256,
+            "type": "string"
+          },
           "base_url": {
             "description": "Service base URL; a host[:port] without a scheme gets http://; not validated as a URI",
             "type": "string"
@@ -28944,6 +28954,11 @@
           "api_key_ref": {
             "type": "string",
             "writeOnly": true
+          },
+          "autoscan_connection_id": {
+            "description": "Saved autoscan connection to take the address and API key from, in place of base_url and api_key_ref; the request server keeps its own copy. Send it only when the autoscan_connections capability is true",
+            "maxLength": 256,
+            "type": "string"
           },
           "base_url": {
             "description": "Service base URL; a host[:port] without a scheme gets http://, and empty clears it; not validated as a URI",

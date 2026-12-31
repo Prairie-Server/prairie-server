@@ -619,16 +619,20 @@ type Integration struct {
 	// connection test before loading options, so a router that answers an
 	// empty option list for a server it cannot reach is not reported as
 	// connected. The v2 options probe sets it; the frozen v1 route does not.
-	TestConnection      bool           `json:"-"`
-	APIKeyRef           string         `json:"api_key_ref,omitempty"`
-	LastCheckAt         *time.Time     `json:"last_check_at,omitempty"`
-	LastCheckStatus     string         `json:"last_check_status,omitempty"`
-	LastCheckError      string         `json:"last_check_error,omitempty"`
-	UpdatedAt           time.Time      `json:"updated_at"`
-	CapabilityID        string         `json:"capability_id"`
-	InstallationID      *int           `json:"installation_id,omitempty"`
-	SupportedMediaTypes []string       `json:"supported_media_types"`
-	PluginConfig        map[string]any `json:"plugin_config"`
+	TestConnection bool   `json:"-"`
+	APIKeyRef      string `json:"api_key_ref,omitempty"`
+	// AutoscanConnectionID names a saved autoscan connection whose address
+	// and key replace BaseURL and APIKeyRef on a save or connection test. The
+	// request server keeps its own copy; the connection is not stored.
+	AutoscanConnectionID string         `json:"-"`
+	LastCheckAt          *time.Time     `json:"last_check_at,omitempty"`
+	LastCheckStatus      string         `json:"last_check_status,omitempty"`
+	LastCheckError       string         `json:"last_check_error,omitempty"`
+	UpdatedAt            time.Time      `json:"updated_at"`
+	CapabilityID         string         `json:"capability_id"`
+	InstallationID       *int           `json:"installation_id,omitempty"`
+	SupportedMediaTypes  []string       `json:"supported_media_types"`
+	PluginConfig         map[string]any `json:"plugin_config"`
 }
 
 type FulfillmentResult struct {

@@ -1,4 +1,5 @@
 import type {
+  AutoscanConnection,
   PluginAdminForm,
   PluginCapability,
   PluginInstallation,
@@ -26,6 +27,21 @@ export const ROUTING_OWNED_CONFIG_KEYS: readonly string[] = [
   "anime_quality_profile_id",
   "anime_tags",
 ];
+
+/**
+ * The autoscan connections a request server can take its address and key from:
+ * those with both saved, not ones that borrow them from a request server.
+ */
+export function reusableAutoscanConnections(
+  connections: readonly AutoscanConnection[],
+): AutoscanConnection[] {
+  return connections.filter(
+    (connection) =>
+      connection.has_api_key &&
+      Boolean(connection.base_url?.trim()) &&
+      !connection.request_integration_id,
+  );
+}
 
 /** The config key naming which *arr a Sonarr/Radarr server is. */
 export const SERVICE_KIND_KEY = "service_kind";

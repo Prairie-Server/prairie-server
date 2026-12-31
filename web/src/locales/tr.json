@@ -83626,6 +83626,24 @@
       "value": "Devam etmek için bir sunucu türü seçin."
     }
   ],
+  "web.admin.settings.requests.serverEditor.connection": [
+    {
+      "type": 0,
+      "value": "Autoscan connection"
+    }
+  ],
+  "web.admin.settings.requests.serverEditor.connectionHint": [
+    {
+      "type": 0,
+      "value": "Use the address and API key saved in Autoscan. This server keeps its own copy, so a changed key must be updated in both places."
+    }
+  ],
+  "web.admin.settings.requests.serverEditor.connectionManual": [
+    {
+      "type": 0,
+      "value": "Enter address and key manually"
+    }
+  ],
   "web.admin.settings.requests.serverEditor.deleteBlocked": [
     {
       "type": 0,

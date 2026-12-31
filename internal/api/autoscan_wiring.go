@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -50,6 +51,22 @@ func checkRequestIntegrationUsable(integrationID string, enabled bool, baseURL s
 		return fmt.Errorf("linked requests integration %q has no base_url configured", integrationID)
 	}
 	return nil
+}
+
+// autoscanConnectionLookup lends a saved autoscan connection's address and key
+// to a request server, the reverse of RequestIntegrationLookup.
+type autoscanConnectionLookup struct{ repo *autoscan.Repository }
+
+func (l autoscanConnectionLookup) AutoscanConnection(ctx context.Context, id string) (mediarequests.AutoscanConnection, error) {
+	conn, err := l.repo.GetConnection(ctx, id)
+	if errors.Is(err, autoscan.ErrNotFound) {
+		return mediarequests.AutoscanConnection{}, mediarequests.ErrNotFound
+	}
+	if err != nil {
+		return mediarequests.AutoscanConnection{}, err
+	}
+	linked := conn.RequestIntegrationID != nil && strings.TrimSpace(*conn.RequestIntegrationID) != ""
+	return mediarequests.AutoscanConnection{BaseURL: conn.BaseURL, APIKey: conn.APIKeyRef, Linked: linked}, nil
 }
 
 // PluginScanSourceAdapter adapts plugins.Service to autoscan.ScanSourceResolver.
