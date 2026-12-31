@@ -137,7 +137,9 @@ func (p *recordingPasses) run(ctx context.Context) {
 func (p *recordingPasses) pass(ctx context.Context, now time.Time) {
 	may, err := p.mayRun(ctx)
 	if err != nil {
-		p.warn(ctx, "live tv: whether recordings may run is not known; the next pass tries again", err)
+		if ctx.Err() == nil {
+			slog.WarnContext(ctx, "live tv: whether recordings may run is not known; the next pass tries again", "error", err)
+		}
 		return
 	}
 	if !may {
@@ -145,23 +147,21 @@ func (p *recordingPasses) pass(ctx context.Context, now time.Time) {
 	}
 	if !now.Before(p.rulesAt) {
 		if err := p.service.ApplySeriesRules(ctx); err != nil {
-			p.warn(ctx, "live tv: the recording rules were not applied; the next pass tries again", err)
+			if ctx.Err() == nil {
+				slog.WarnContext(ctx, "live tv: the recording rules were not applied; the next pass tries again", "error", err)
+			}
 		} else {
 			p.rulesAt = now.Add(recordingRulesEvery)
 		}
 	}
 	started, completed, failed, err := p.service.ProcessRecordings(ctx)
 	if err != nil {
-		p.warn(ctx, "live tv: a recording pass failed; the next one tries again", err)
+		if ctx.Err() == nil {
+			slog.WarnContext(ctx, "live tv: a recording pass failed; the next one tries again", "error", err)
+		}
 	}
 	if started+completed+failed > 0 {
 		slog.InfoContext(ctx, "live tv: recordings", "started", started, "completed", completed, "failed", failed)
-	}
-}
-
-func (*recordingPasses) warn(ctx context.Context, message string, err error) {
-	if ctx.Err() == nil {
-		slog.WarnContext(ctx, message, "error", err)
 	}
 }
 

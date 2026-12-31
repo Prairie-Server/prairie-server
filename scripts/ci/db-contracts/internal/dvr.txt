@@ -1,0 +1,6 @@
+# A series rule records an airing once, and not again after it is cancelled.
+./internal/dvr TestARuleRecordsAnAiringOnceDB
+# Recording rules see the channels a tuner really has, and what they show.
+./internal/dvr TestLiveGuideReadsTunedChannelsDB
+# A recording keeps what the guide said of it, and stays cancelled.
+./internal/dvr TestLiveStoreKeepsARecordingDB
