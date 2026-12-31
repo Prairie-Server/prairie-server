@@ -849,7 +849,7 @@ const (
 // shared base does not hold either); and everything for the rest. A cue that
 // cannot be read may change anything.
 func CueDropOf(event string, data json.RawMessage) CueDrop {
-	if event == EventSessionEnded {
+	if SessionFrame(event) {
 		return DropAnswers
 	}
 	var cue Cue
@@ -922,7 +922,7 @@ func WatchLineupCues(ctx context.Context, hub CueHub, p *Projector) {
 				if env.Channel == evt.ChannelTVAdmin && !own && adminCueChangesChannels(env.Event, env.Data) {
 					p.admin.Drop()
 				}
-				if env.Channel == evt.ChannelTV && env.Event != EventSessionEnded {
+				if env.Channel == evt.ChannelTV && !SessionFrame(env.Event) {
 					if drop := CueDropOf(env.Event, env.Data); !own || drop == DropAnswers {
 						p.Drop(drop)
 					}

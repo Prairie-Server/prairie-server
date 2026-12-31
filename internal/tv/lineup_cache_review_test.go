@@ -168,6 +168,7 @@ func TestLineupCacheKeepsLineupsThroughScheduleCues(t *testing.T) {
 		{"schedules", evt.Envelope{Event: EventGuideChanged, Data: data(Cue{ChannelIDs: []string{"c"}})}, false},
 		{"a source's schedules", evt.Envelope{Event: EventGuideChanged, Data: data(Cue{ScheduleSources: []string{"s"}})}, false},
 		{"a session's end", evt.Envelope{Event: EventSessionEnded, Data: json.RawMessage(`{"session_id":"x","reason":"ended"}`)}, false},
+		{"a session about to end", evt.Envelope{Event: EventSessionEnding, Data: json.RawMessage(`{"session_id":"x","ends_at":"2026-12-30T20:00:00Z"}`)}, false},
 		{"this server's own channel edit", evt.Envelope{Event: EventGuideChanged, SourceID: "this-server", Data: data(Cue{Channels: []string{"c"}})}, false},
 		{"channels", evt.Envelope{Event: EventGuideChanged, Data: data(Cue{Channels: []string{"c"}})}, true},
 		{"a source", evt.Envelope{Event: EventGuideChanged, Data: data(Cue{Sources: []string{"s"}})}, true},

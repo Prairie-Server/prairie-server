@@ -246,12 +246,37 @@ func TestCaptureThatEndsEarly(t *testing.T) {
 			return rec.Status == StatusFailed && rec.LastError == "boom"
 		})
 	})
-	t.Run("after its stop time is left to finish", func(t *testing.T) {
+	t.Run("after its stop time is finished with the reason", func(t *testing.T) {
 		store, r, capture := start(t, time.Now().Add(-time.Hour))
 		capture.exit(errBoom)
+		rec := store.get("rec")
+		if rec.Status != StatusRecording {
+			t.Fatalf("status = %q", rec.Status)
+		}
+		if err := r.finishRecording(t.Context(), &rec, false); err == nil {
+			t.Fatal("an empty recording finished without an error")
+		}
+		if rec := store.get("rec"); rec.Status != StatusFailed || rec.LastError != "boom" {
+			t.Fatalf("status %q, error %q", rec.Status, rec.LastError)
+		}
+	})
+	t.Run("stays failed when its capture is cleaned up", func(t *testing.T) {
+		store, r, capture := start(t, time.Now().Add(time.Hour))
+		capture.exit(errBoom)
 		eventually(t, "the capture to be dropped", inactive(r))
-		if got := store.get("rec").Status; got != StatusRecording {
+		// As a tick finds it between the row's update and the drop.
+		r.mu.Lock()
+		r.active["rec"] = capture
+		r.mu.Unlock()
+		if err := os.WriteFile(capture.Path(), []byte("ts"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		r.reapStale(t.Context())
+		if got := store.get("rec").Status; got != StatusFailed {
 			t.Fatalf("status = %q", got)
+		}
+		if !inactive(r)() {
+			t.Fatal("the ended capture is still held")
 		}
 	})
 	t.Run("on a cancelled row changes nothing", func(t *testing.T) {

@@ -18,6 +18,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -40,6 +41,9 @@ const (
 	// come free and still be waited for. It covers the moment a recording keeps
 	// running after its programme, so that two in a row cost no viewer anything.
 	spare = 20 * time.Second
+	// lastCall is how much longer a channel stays, once, for viewers who came too
+	// late to be told before its time was up.
+	lastCall = 10 * time.Second
 	// furthest is how far behind live a recording may fall before the hub breaks
 	// it off, and starts it again closer to live.
 	furthest = time.Minute
@@ -52,6 +56,7 @@ type Hub interface {
 	Join(ctx context.Context, req livetv.JoinRequest) (livetv.Attachment, error)
 	Abandon(ctx context.Context, sessionID string) error
 	SessionReader(ctx context.Context, sessionID string, delay livetv.StartDelay, most time.Duration) (livetv.RingReader, error)
+	Ingests() []livetv.IngestStatus
 }
 
 // Config is what a Capturer works with. All but Logger is required.
@@ -110,23 +115,33 @@ func (c *Capturer) Start(_ context.Context, req dvr.CaptureRequest) (dvr.Capture
 	return out, func() {}, nil
 }
 
-// freesSoon reports whether another recording gives its connection to a source
-// back about as soon as a viewer's would be.
+// freesSoon reports whether other recordings give a connection to a source back
+// by about then. A channel somebody watches too keeps its connection when its
+// recordings end.
 func (c *Capturer) freesSoon(mine *capture, sourceID string, by time.Time) bool {
+	ending := map[string]int{}
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	for other := range c.active {
 		if other != mine && other.source == sourceID && !other.req.StopAt.After(by.Add(spare)) {
-			return true
+			ending[other.req.ChannelID]++
 		}
 	}
-	return false
+	c.mu.Unlock()
+	if len(ending) == 0 {
+		return false
+	}
+	return slices.ContainsFunc(c.cfg.Hub.Ingests(), func(in livetv.IngestStatus) bool {
+		n := ending[in.ChannelID]
+		return n > 0 && in.SourceID == sourceID && in.Viewers <= n
+	})
 }
 
 // notice is what the viewers of one channel were told.
 type notice struct {
 	ends time.Time
 	told map[string]bool
+	// late reports that the end was put off once already (lastCall).
+	late bool
 }
 
 type capture struct {
@@ -198,8 +213,8 @@ func (c *capture) run(ctx context.Context) {
 		pause(ctx, retry)
 	}
 	if c.file != nil {
-		if err := c.file.Close(); err != nil && why == nil {
-			why = &fileError{err}
+		if err := c.file.Close(); err != nil {
+			why = errors.Join(why, &fileError{err})
 		}
 	}
 	c.err = c.outcome(why)
@@ -213,7 +228,7 @@ func (c *capture) outcome(why error) error {
 	case errors.Is(why, livetv.ErrCoordination), errors.Is(why, livetv.ErrServerStopping):
 		return fmt.Errorf("%w: %w", dvr.ErrYielded, why)
 	case errors.As(why, &fatal):
-		return why
+		return fatal
 	case c.wrote:
 		return nil
 	case sourceFull(why):
@@ -304,15 +319,23 @@ func (c *capture) mayEnd(ctx context.Context, source, channelID string, sessionI
 		told = &notice{ends: ends, told: map[string]bool{}}
 		c.warned[channelID] = told
 	}
-	if !now.Before(told.ends) {
-		return true
-	}
 	var tell []string
 	for _, id := range sessionIDs {
 		if !told.told[id] {
-			told.told[id] = true
 			tell = append(tell, id)
 		}
+	}
+	if !now.Before(told.ends) {
+		if len(tell) == 0 || told.late {
+			return true
+		}
+		// Somebody joined since the last look. Once only, so that viewers who
+		// keep coming cannot hold a recording off.
+		told.late = true
+		told.ends = now.Add(lastCall)
+	}
+	for _, id := range tell {
+		told.told[id] = true
 	}
 	if len(tell) > 0 {
 		c.capturer.cfg.Warn(ctx, tell, told.ends)
