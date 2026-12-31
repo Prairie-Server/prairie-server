@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -206,30 +207,40 @@ func (r *Recorder) startRecording(ctx context.Context, rec *Recording) error {
 		<-sess.Done()
 		r.mu.Lock()
 		_, stopping := r.stopping[id]
-		if cur := r.active[id]; cur == sess {
-			delete(r.active, id)
-		}
 		r.mu.Unlock()
-		if stopping || errors.Is(sess.Err(), ErrYielded) {
+		if stopping {
+			return // finishRecording lets go of it
+		}
+		if sess.Err() == nil || errors.Is(sess.Err(), ErrYielded) {
+			r.drop(id, sess)
 			return
 		}
-		// The capture ended early — mark failed on next tick via status still recording
-		// with missing active handle, or update immediately.
 		bg := context.Background()
 		existing, getErr := r.store.GetRecording(bg, id)
-		if getErr != nil || existing == nil || existing.Status != StatusRecording {
-			return
-		}
-		if sess.Err() != nil && time.Now().Before(existing.Stop) {
+		if getErr == nil && existing != nil && existing.Status == StatusRecording {
+			if !time.Now().Before(existing.Stop) {
+				return // kept for finishRecording, which says why it failed
+			}
 			existing.Status = StatusFailed
 			existing.LastError = sess.Err().Error()
 			_, _ = r.store.UpdateRecording(bg, existing)
 		}
+		// Only now, so that no tick takes the recording for one to resume.
+		r.drop(id, sess)
 	}(rec.ID)
 
 	slog.InfoContext(ctx, "livetv dvr recording started",
 		"recording_id", rec.ID, "path", outPath)
 	return nil
+}
+
+// drop lets go of a capture, unless the recording has another by now.
+func (r *Recorder) drop(id string, sess Capture) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.active[id] == sess {
+		delete(r.active, id)
+	}
 }
 
 func (r *Recorder) finishRecording(ctx context.Context, rec *Recording, cancel bool) error {
@@ -290,17 +301,21 @@ func (r *Recorder) finishRecording(ctx context.Context, rec *Recording, cancel b
 
 func (r *Recorder) reapStale(ctx context.Context) {
 	r.mu.Lock()
-	ids := make([]string, 0, len(r.active))
-	for id := range r.active {
-		ids = append(ids, id)
-	}
+	held := maps.Clone(r.active)
 	r.mu.Unlock()
-	for _, id := range ids {
+	for id, sess := range held {
 		rec, err := r.store.GetRecording(ctx, id)
 		if err != nil || rec == nil {
 			continue
 		}
 		if rec.Status == StatusCancelled || rec.Status == StatusFailed || rec.Status == StatusCompleted {
+			select {
+			case <-sess.Done():
+				// It ended by itself, and the row says how already.
+				r.drop(id, sess)
+				continue
+			default:
+			}
 			_ = r.finishRecording(ctx, rec, rec.Status == StatusCancelled)
 		}
 	}

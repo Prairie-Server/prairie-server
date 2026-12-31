@@ -316,6 +316,7 @@ func TestCuesDropWhatTheyChange(t *testing.T) {
 		want  CueDrop
 	}{
 		"a session's end":           {EventSessionEnded, nil, DropAnswers},
+		"a session about to end":    {EventSessionEnding, nil, DropAnswers},
 		"schedules":                 {EventGuideChanged, encode(Cue{ChannelIDs: []string{"a"}}), DropAnswers},
 		"a source's schedules":      {EventGuideChanged, encode(Cue{ScheduleSources: []string{"s"}}), DropAnswers},
 		"a profile's own state":     {EventCollectionsChanged, encode(Cue{}), DropViews},
