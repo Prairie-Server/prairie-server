@@ -127,6 +127,8 @@ var excludedUserTables = map[string]string{
 	"tv_profile_hidden_collections": excludedTVState,
 	"livetv_recordings":             "recordings on this server's channels and disk",
 	"livetv_series_rules":           "recording rules for this server's channels",
+	"dvr_recordings":                "recordings on this server's channels and disk",
+	"dvr_series_rules":              "recording rules for this server's channels",
 	"tv_access_allowances":          "Live allowances, allowed again by an administrator",
 	// The grants of the build before allowances, kept equal to the
 	// profiles' collection allowances while servers of that build may run.

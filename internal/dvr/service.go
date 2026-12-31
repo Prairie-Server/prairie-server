@@ -2,6 +2,7 @@ package dvr
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -209,7 +210,7 @@ func (s *Service) ApplySeriesRules(ctx context.Context) error {
 				Stop:         p.Stop,
 				Title:        p.Title,
 			})
-			if err != nil {
+			if err != nil && !errors.Is(err, ErrAlreadyScheduled) {
 				return err
 			}
 			existingPairs[key] = struct{}{}
