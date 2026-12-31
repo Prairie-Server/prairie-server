@@ -148,7 +148,7 @@ function useCustomizationBlocker(): ReactNode {
   const t = useT();
   const customization = useUICustomization();
   if (customization.isLoading) {
-    return <LoadingMark label={t("web.settings.interface.loading")} />;
+    return <LoadingMark size="panel" label={t("web.settings.interface.loading")} />;
   }
   if (customization.isUnavailable) {
     return (
