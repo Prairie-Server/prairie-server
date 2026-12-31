@@ -595,18 +595,13 @@ placed.
 
 Docker on a Mac runs Linux in a VM with no VideoToolbox, so a Mac transcodes
 with a native node beside a server in Docker. The image carries that node at
-`/usr/share/prairie/nodes/prairie-darwin-arm64`. For published images, Linux compiles
-the binary and a Mac signs it (`scripts/sign-darwin-node.sh` in the `docker.yml`
-`darwin-node` job, running in the protected `apple-signing` environment) with Prairie's
-Developer ID (`org.siloserver.node.agent`, hardened runtime, secure timestamp),
-and notarized with Apple before being injected through the `node_darwin_dist`
-Docker build context, so both Linux image architectures carry the exact same
-signed binary. Image publishing fails closed when signing or notarization fails,
-so an unsigned node binary cannot be shipped to `latest`. Local Docker builds
-without `node_darwin_dist` fall back to the `node_darwin` stage of the root
-`Dockerfile` (`CGO_ENABLED=0 GOOS=darwin GOARCH=arm64` with `-tags prairie_node`,
-ad hoc signed by the Go linker). The binary is the image's own revision, so a
-node copied from an image matches the server that runs it. `make
+`/usr/share/prairie/nodes/prairie-darwin-arm64`. The `node_darwin` stage of the
+root `Dockerfile` compiles it (`CGO_ENABLED=0 GOOS=darwin GOARCH=arm64` with
+`-tags prairie_node`), for published and local builds alike, and it is ad hoc
+signed by the Go linker, not Developer ID signed or notarized. A build can inject
+a binary signed with `scripts/sign-darwin-node.sh` through the `node_darwin_dist`
+build context; the `Docker Image` workflow does not. The binary is the image's own
+revision, so a node copied from an image matches the server that runs it. `make
 build-node-darwin` runs the same build. No Linux build compiles the darwin files,
 so the Go contracts CI job type-checks them (`make verify-darwin-node`).
 
