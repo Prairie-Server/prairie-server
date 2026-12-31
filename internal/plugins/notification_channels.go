@@ -37,17 +37,17 @@ func (s *Service) NotificationChannels(ctx context.Context) ([]NotificationChann
 	if err != nil {
 		return nil, fmt.Errorf("list notification channel plugins: %w", err)
 	}
+	capabilities, err := s.installations.ListCapabilitiesFor(ctx, InstallationIDs(installations))
+	if err != nil {
+		return nil, fmt.Errorf("list plugin capabilities: %w", err)
+	}
 	var candidates []notificationChannelCandidate
 	// installations come oldest first, by ID.
 	for _, installation := range installations {
 		if installation.IsBuiltin() {
 			continue
 		}
-		capabilities, err := s.installations.ListCapabilities(ctx, installation.ID)
-		if err != nil {
-			return nil, fmt.Errorf("list plugin capabilities: %w", err)
-		}
-		for _, record := range capabilities {
+		for _, record := range capabilities[installation.ID] {
 			if record != nil && record.Type == capability.NotificationChannel {
 				candidates = append(candidates, notificationChannelCandidate{installation.ID, installation.PluginID, record})
 			}

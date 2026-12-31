@@ -2716,6 +2716,12 @@ func (h *PlaybackHandler) HandlePlaybackInfo(w http.ResponseWriter, r *http.Requ
 	if req.MediaSourceID == "" {
 		offered = playbackVersions(offered, detail.UserData, req.StartTimeTicks > 0)
 	}
+	offeredSubtitles, offeredSubtitlesErr := listVersionSubtitles(r.Context(), h.SubtitleRepo, offered)
+	if offeredSubtitlesErr != nil {
+		slog.WarnContext(r.Context(), "jellycompat downloaded subtitle lookup failed", "component", "jellycompat",
+			"error", offeredSubtitlesErr,
+		)
+	}
 	for _, version := range offered {
 		source := h.buildPlaybackSource(routeItemID, playSessionID, version, profile, req, allow4KTranscode, allowHEVCEncoding)
 		if req.MediaSourceID != "" && !mediaSourceIDsEqual(source.ID, req.MediaSourceID) {
@@ -2733,23 +2739,12 @@ func (h *PlaybackHandler) HandlePlaybackInfo(w http.ResponseWriter, r *http.Requ
 		// embedded/external tracks and any downloaded subtitles before
 		// advertising the streams, so the chosen subtitle is marked default and
 		// starts with playback (mirrors the audio-selection plumbing).
-		var downloaded []subtitles.DownloadedSubtitle
-		downloadedKnown := true
-		if h.SubtitleRepo != nil {
-			var listErr error
-			downloaded, listErr = h.SubtitleRepo.ListDownloadedSubtitles(r.Context(), source.Version.FileID)
-			if listErr != nil {
-				// Don't treat a lookup failure as "no downloaded subtitles": that
-				// would silently downgrade a valid downloaded selection to the
-				// media default. Resolution falls back to honoring the request.
-				downloaded = nil
-				downloadedKnown = false
-				slog.WarnContext(r.Context(), "jellycompat downloaded subtitle lookup failed", "component", "jellycompat",
-					"file_id", source.Version.FileID,
-					"error", listErr,
-				)
-			}
-		}
+		//
+		// Don't treat a lookup failure as "no downloaded subtitles": that
+		// would silently downgrade a valid downloaded selection to the
+		// media default. Resolution falls back to honoring the request.
+		downloaded := offeredSubtitles[source.Version.FileID]
+		downloadedKnown := offeredSubtitlesErr == nil
 		downloadedByFile[source.Version.FileID] = downloaded
 		for _, dl := range downloaded {
 			source.DownloadedSubtitleIDs = append(source.DownloadedSubtitleIDs, dl.ID)

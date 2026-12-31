@@ -83,13 +83,13 @@ func (l PluginScanSourceLister) ListScanSources(ctx context.Context) ([]autoscan
 	if err != nil {
 		return nil, err
 	}
+	caps, err := l.Store.ListCapabilitiesFor(ctx, plugins.InstallationIDs(installations))
+	if err != nil {
+		return nil, err
+	}
 	var out []autoscan.DiscoveredSource
 	for _, inst := range installations {
-		caps, err := l.Store.ListCapabilities(ctx, inst.ID)
-		if err != nil {
-			return nil, err
-		}
-		for _, c := range caps {
+		for _, c := range caps[inst.ID] {
 			if c == nil || c.Type != scanSourceCapabilityType {
 				continue
 			}

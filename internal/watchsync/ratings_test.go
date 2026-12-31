@@ -223,12 +223,14 @@ func (s *fakeRatingStore) ListAll(_ context.Context, _ int, _ string) ([]catalog
 	return all, nil
 }
 
-func (s *fakeRatingStore) Get(_ context.Context, _ int, _ string, id string) (*catalog.UserRating, error) {
-	rating, ok := s.ratings[id]
-	if !ok {
-		return nil, nil
+func (s *fakeRatingStore) GetMany(_ context.Context, _ int, _ string, ids []string) (map[string]catalog.UserRating, error) {
+	ratings := make(map[string]catalog.UserRating, len(ids))
+	for _, id := range ids {
+		if rating, ok := s.ratings[id]; ok {
+			ratings[id] = rating
+		}
 	}
-	return &rating, nil
+	return ratings, nil
 }
 
 func (s *fakeRatingStore) SetIfUnchanged(_ context.Context, _ int, _ string, id string, observed catalog.ObservedRating, rating int, ratedAt time.Time) (bool, error) {

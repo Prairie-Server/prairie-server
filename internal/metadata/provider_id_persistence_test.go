@@ -57,6 +57,32 @@ func (r *fakeProviderIDRepo) ReplaceByContentID(_ context.Context, contentID str
 	return nil
 }
 
+func (r *fakeProviderIDRepo) GetByContentIDs(ctx context.Context, contentIDs []string) (map[string][]*models.MediaItemProviderID, error) {
+	out := make(map[string][]*models.MediaItemProviderID, len(contentIDs))
+	for _, contentID := range contentIDs {
+		rows, err := r.GetByContentID(ctx, contentID)
+		if err != nil {
+			return nil, err
+		}
+		out[contentID] = rows
+	}
+	return out, nil
+}
+
+func (r *fakeProviderIDRepo) FindContentIDsByEachProviderID(ctx context.Context, providerIDs map[string]string, itemType, excludeContentID string) (map[string]string, error) {
+	owners := make(map[string]string)
+	for provider, providerID := range providerIDs {
+		contentID, err := r.FindContentIDByProviderIDs(ctx, map[string]string{provider: providerID}, itemType, excludeContentID)
+		if err != nil {
+			return nil, err
+		}
+		if contentID != "" {
+			owners[provider] = contentID
+		}
+	}
+	return owners, nil
+}
+
 func (r *fakeProviderIDRepo) FindContentIDByProviderIDs(_ context.Context, providerIDs map[string]string, itemType, excludeContentID string) (string, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

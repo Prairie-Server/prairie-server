@@ -75,6 +75,8 @@ func NewServerSettingsRepo(pool *pgxpool.Pool) *ServerSettingsRepo {
 }
 
 // Get retrieves a single setting by key. Returns empty string if not found.
+//
+//prairie:batch GetMany
 func (r *ServerSettingsRepo) Get(ctx context.Context, key string) (string, error) {
 	var value string
 	err := r.pool.QueryRow(ctx,

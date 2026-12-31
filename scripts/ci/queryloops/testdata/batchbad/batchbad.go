@@ -1,0 +1,42 @@
+// Package batchbad reads one item per turn of a loop.
+package batchbad
+
+import "context"
+
+type item struct{ id, parent string }
+
+type repo struct{}
+
+// get reads one item.
+//
+//prairie:batch getMany
+func (*repo) get(ctx context.Context, id string) (*item, error) { return nil, ctx.Err() }
+
+func (*repo) getMany(ctx context.Context, ids []string) (map[string]*item, error) {
+	return nil, ctx.Err()
+}
+
+type getter interface {
+	get(ctx context.Context, id string) (*item, error)
+}
+
+func perItem(ctx context.Context, r *repo, ids []string) {
+	for _, id := range ids {
+		_, _ = r.get(ctx, id) // want "(*batchbad.repo).get runs its own query on each turn of this loop. Collect the keys first, call getMany once"
+	}
+}
+
+func throughInterface(ctx context.Context, g getter, ids []string) {
+	for i := range ids {
+		_, _ = g.get(ctx, ids[i]) // want "call getMany once"
+	}
+}
+
+func derivedValue(ctx context.Context, g getter, items []item) {
+	for _, it := range items {
+		parent := "p" + it.parent
+		func() {
+			_, _ = g.get(ctx, parent) // want "call getMany once"
+		}()
+	}
+}

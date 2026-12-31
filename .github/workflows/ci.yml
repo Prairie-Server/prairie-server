@@ -236,7 +236,7 @@ jobs:
       # stall the whole server. This reads the whole tree, because a change in
       # one package can put a query inside a loop in another.
       - name: Verify no query runs while rows are open
-        run: make verify-open-rows
+        run: make verify-query-loops
 
   web-lint:
     name: Web lint + format

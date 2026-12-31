@@ -116,3 +116,15 @@ func TestHTTPProxyKeepsRenewedCookiesOutOfSharedCaches(t *testing.T) {
 		}
 	}
 }
+
+func (s profileTestInstallationStore) ListCapabilitiesFor(ctx context.Context, ids []int) (map[int][]*Capability, error) {
+	byInstallation := make(map[int][]*Capability, len(ids))
+	for _, id := range ids {
+		capabilities, err := s.ListCapabilities(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		byInstallation[id] = capabilities
+	}
+	return byInstallation, nil
+}

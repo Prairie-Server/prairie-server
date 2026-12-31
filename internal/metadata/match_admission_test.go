@@ -11,21 +11,22 @@ type admissionOwner struct {
 	err    error
 }
 
-func (o admissionOwner) FindContentIDByProviderIDs(
+func (o admissionOwner) FindContentIDsByEachProviderID(
 	_ context.Context,
 	providerIDs map[string]string,
 	_ string,
 	_ string,
-) (string, error) {
+) (map[string]string, error) {
 	if o.err != nil {
-		return "", o.err
+		return nil, o.err
 	}
-	for _, providerID := range providerIDs {
+	owners := make(map[string]string)
+	for provider, providerID := range providerIDs {
 		if owner := o.owners[providerID]; owner != "" {
-			return owner, nil
+			owners[provider] = owner
 		}
 	}
-	return "", nil
+	return owners, nil
 }
 
 func TestAdmitSearchMatchUsesTheAliasThatActuallyMatched(t *testing.T) {

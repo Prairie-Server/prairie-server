@@ -525,15 +525,15 @@ func (d *EventDispatcher) subscribers(ctx context.Context, eventName string) ([]
 	gen := d.indexGen
 	d.indexMu.RUnlock()
 	builtAt := d.now()
-	index, complete, err := d.buildIndex(ctx)
+	index, err := d.buildIndex(ctx)
 	if err != nil {
 		return nil, err
 	}
-	// Store the index only if it read every installation and no invalidation
-	// landed while it was read; otherwise it may predate a just-committed
-	// lifecycle change. It still serves this event either way.
+	// Store the index only if no invalidation landed while it was read;
+	// otherwise it may predate a just-committed lifecycle change. It still
+	// serves this event either way.
 	d.indexMu.Lock()
-	if complete && d.indexGen == gen {
+	if d.indexGen == gen {
 		d.index = index
 		d.indexBuilt = builtAt
 	}
@@ -562,16 +562,18 @@ func (d *EventDispatcher) invalidateIndex() {
 // buildIndex maps every event name an enabled installation subscribes to onto
 // that installation's first event_consumer.v1 capability listing it, which
 // preserves one delivery per installation. Subscribers stay in installation
-// order. complete is false when an installation's capabilities could not be
-// read; that installation is left out and the caller must not keep the index.
-func (d *EventDispatcher) buildIndex(ctx context.Context) (index map[string][]eventSubscriber, complete bool, err error) {
+// order.
+func (d *EventDispatcher) buildIndex(ctx context.Context) (map[string][]eventSubscriber, error) {
 	installations, err := d.installations.ListEnabled(ctx)
 	if err != nil {
-		return nil, false, err
+		return nil, err
+	}
+	capabilities, err := d.installations.ListCapabilitiesFor(ctx, InstallationIDs(installations))
+	if err != nil {
+		return nil, err
 	}
 
-	index = make(map[string][]eventSubscriber)
-	complete = true
+	index := make(map[string][]eventSubscriber)
 	for _, installation := range installations {
 		// Builtin installations are metadata-only and never launchable;
 		// defense-in-depth alongside the capability-type filter below.
@@ -579,15 +581,8 @@ func (d *EventDispatcher) buildIndex(ctx context.Context) (index map[string][]ev
 			continue
 		}
 
-		capabilities, err := d.installations.ListCapabilities(ctx, installation.ID)
-		if err != nil {
-			slog.WarnContext(ctx, "plugin event dispatcher: list capabilities failed", "component", "plugins", "installation_id", installation.ID, "error", err)
-			complete = false
-			continue
-		}
-
 		indexed := make(map[string]struct{})
-		for _, capability := range capabilities {
+		for _, capability := range capabilities[installation.ID] {
 			if capability == nil || capability.Type != "event_consumer.v1" {
 				continue
 			}
@@ -609,7 +604,7 @@ func (d *EventDispatcher) buildIndex(ctx context.Context) (index map[string][]ev
 			}
 		}
 	}
-	return index, complete, nil
+	return index, nil
 }
 
 func (d *EventDispatcher) wakeDeliveries() {

@@ -74,6 +74,18 @@ func (m *handlerMockSubtitleRepo) GetDownloadedSubtitle(_ context.Context, id in
 	return nil, nil
 }
 
+func (m *handlerMockSubtitleRepo) ListDownloadedSubtitlesForFiles(ctx context.Context, fileIDs []int) (map[int][]subtitles.DownloadedSubtitle, error) {
+	out := make(map[int][]subtitles.DownloadedSubtitle, len(fileIDs))
+	for _, id := range fileIDs {
+		found, err := m.ListDownloadedSubtitles(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		out[id] = found
+	}
+	return out, nil
+}
+
 func (m *handlerMockSubtitleRepo) ListDownloadedSubtitles(context.Context, int) ([]subtitles.DownloadedSubtitle, error) {
 	m.listCalls++
 	if m.listErr != nil {

@@ -50,6 +50,30 @@ and the whole server stops answering until it is restarted. So:
   Asking the pool again from inside a transaction has the same problem.
 - Open rows hold their connection too. Read them into a slice and close them
   before the next query, then load what belongs to them with one query for all
-  their ids. `make verify-open-rows` fails in CI on a query inside a
+  their ids. `make verify-query-loops` fails in CI on a query inside a
   `rows.Next()` loop, also when it is several calls away, and prints the calls
   that lead to it.
+
+## One query per item
+
+A list of 200 items that reads each item's files on its own sends 200 queries.
+Read them with one query for all the ids and look each item up in the result.
+
+A repository method that reads one item, and has a sibling that reads many,
+names the sibling in its doc comment:
+
+```go
+// GetByID returns one item.
+//
+//prairie:batch GetByIDs
+func (r *ItemRepository) GetByID(ctx context.Context, id string) (*models.MediaItem, error)
+```
+
+`make verify-query-loops` then fails in CI on a call to it, directly or through
+an interface, inside a loop that passes it a value of that loop. Retrying the
+same value in a loop is fine. So is a function that also calls the batch method,
+because its loop is the fallback for a reader that has no batch method.
+
+The check only knows about marked methods. When you add a batch method, mark
+the single one, and mark helpers that wrap it once they have a batch version.
+For settings, `settingread.Many` reads several keys from any settings reader.

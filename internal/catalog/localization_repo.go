@@ -663,6 +663,9 @@ func (r *SeasonLocalizationRepository) UpsertAIOverview(ctx context.Context, sea
 	return nil
 }
 
+// Get reads one; see GetBySeasonIDs for many.
+//
+//prairie:batch GetBySeasonIDs
 func (r *SeasonLocalizationRepository) Get(ctx context.Context, seasonContentID, language string) (*models.SeasonLocalization, error) {
 	row := r.pool.QueryRow(ctx, `
 			SELECT season_content_id, language, title, overview, poster_path, poster_source_path, poster_thumbhash,
@@ -838,6 +841,9 @@ func (r *EpisodeLocalizationRepository) UpsertAIOverview(ctx context.Context, ep
 	return nil
 }
 
+// Get reads one; see GetByEpisodeIDs for many.
+//
+//prairie:batch GetByEpisodeIDs
 func (r *EpisodeLocalizationRepository) Get(ctx context.Context, episodeContentID, language string) (*models.EpisodeLocalization, error) {
 	row := r.pool.QueryRow(ctx, `
 		SELECT episode_content_id, language, title, overview, overview_source, created_at, updated_at

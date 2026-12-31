@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/database/pglock"
 	"github.com/prairie-server/prairie-server/internal/partman"
+	"github.com/prairie-server/prairie-server/internal/settingread"
 )
 
 const (
@@ -100,12 +103,12 @@ func SeedDefaults(ctx context.Context, store SettingsStore) error {
 		keyMaxSizeMB:       defaultMaxSizeMBStr,
 		keyBucketPolicies:  string(bucketDefaults),
 	}
+	existing, err := settingread.Many(ctx, store, slices.Collect(maps.Keys(defaults))...)
+	if err != nil {
+		return fmt.Errorf("seed opslog defaults: %w", err)
+	}
 	for key, value := range defaults {
-		existing, err := store.Get(ctx, key)
-		if err != nil {
-			return fmt.Errorf("seed opslog defaults for %s: %w", key, err)
-		}
-		if existing != "" {
+		if existing[key] != "" {
 			continue
 		}
 		if err := store.Set(ctx, key, value); err != nil {

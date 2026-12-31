@@ -334,3 +334,15 @@ func TestDispatcher_NotificationReachesConsumerInItsPublicShape(t *testing.T) {
 		t.Errorf("reason_flags = %v, want only the catalog's fields", flags)
 	}
 }
+
+func (s *fakeInstallationStore) ListCapabilitiesFor(ctx context.Context, ids []int) (map[int][]*Capability, error) {
+	byInstallation := make(map[int][]*Capability, len(ids))
+	for _, id := range ids {
+		capabilities, err := s.ListCapabilities(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		byInstallation[id] = capabilities
+	}
+	return byInstallation, nil
+}

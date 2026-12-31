@@ -1750,36 +1750,49 @@ func (w *MatchWorker) logStatusUpdateFailure(ctx context.Context, contentID, sta
 	}
 }
 
+// folderTypesOf returns the normalized library type of each file's folder. A
+// folder that cannot be read has no entry, so its files are not compacted.
+func (w *MatchWorker) folderTypesOf(ctx context.Context, files []*models.MediaFile) map[int]string {
+	var folderIDs []int
+	for _, file := range files {
+		if file != nil && !slices.Contains(folderIDs, file.MediaFolderID) {
+			folderIDs = append(folderIDs, file.MediaFolderID)
+		}
+	}
+	folders, err := w.service.folderRepo.GetByIDs(ctx, folderIDs)
+	if err != nil {
+		slog.WarnContext(ctx, "metadata: failed to load folder types for batch compaction", "component", "metadata",
+			"folder_ids", folderIDs, "error", err)
+		return nil
+	}
+	types := make(map[int]string, len(folders))
+	for _, folderID := range folderIDs {
+		folder, ok := folders[folderID]
+		if !ok {
+			slog.WarnContext(ctx, "metadata: failed to load folder type for batch compaction", "component", "metadata",
+				"folder_id", folderID, "error", catalog.ErrFolderNotFound)
+			continue
+		}
+		types[folderID] = strings.ToLower(strings.TrimSpace(folder.Type))
+	}
+	return types
+}
+
 func (w *MatchWorker) collapseClaimedSeriesBatch(ctx context.Context, files []*models.MediaFile) []*models.MediaFile {
 	if len(files) == 0 || w == nil || w.service == nil || w.service.folderRepo == nil {
 		return files
 	}
 
 	out := make([]*models.MediaFile, 0, len(files))
-	folderTypes := make(map[int]string)
+	folderTypes := w.folderTypesOf(ctx, files)
 	seenGroups := make(map[string]struct{})
 
 	for _, file := range files {
 		if file == nil {
 			continue
 		}
-		folderType, ok := folderTypes[file.MediaFolderID]
-		if !ok {
-			folder, err := w.service.folderRepo.GetByID(ctx, file.MediaFolderID)
-			if err != nil {
-				slog.WarnContext(ctx, "metadata: failed to load folder type for batch compaction", "component", "metadata",
-					"folder_id", file.MediaFolderID,
-					"file_id", file.ID,
-					"error", err,
-				)
-			}
-			if folder != nil {
-				folderType = strings.ToLower(strings.TrimSpace(folder.Type))
-			}
-			folderTypes[file.MediaFolderID] = folderType
-		}
 
-		switch folderType {
+		switch folderTypes[file.MediaFolderID] {
 		case matchContentTypeSeries, "tv", "show", "tvshows":
 		default:
 			out = append(out, file)

@@ -2389,6 +2389,8 @@ func ptrStringEqual(a, b *string) bool {
 }
 
 // GetByID retrieves a media file by its primary key.
+//
+//prairie:batch GetByIDs
 func (r *FileRepository) GetByID(ctx context.Context, id int) (*models.MediaFile, error) {
 	query := `SELECT ` + fileColumns + ` FROM media_files WHERE id = $1`
 	return scanMediaFile(r.pool.QueryRow(ctx, query, id))
@@ -4348,6 +4350,8 @@ func (r *FileRepository) ListBySeriesUnlinked(ctx context.Context, seriesContent
 
 // GetByEpisodeID returns all media files serving the given episode ID: linked
 // to it, or a multi-episode file spanning it.
+//
+//prairie:batch ListByEpisodeIDs
 func (r *FileRepository) GetByEpisodeID(ctx context.Context, episodeID string) ([]*models.MediaFile, error) {
 	query := `SELECT ` + fileColumns + ` FROM media_files
 		WHERE id IN (SELECT served.file_id FROM (` + catalog.ServedEpisodeFilesSQL + `) served(episode_id, file_id))

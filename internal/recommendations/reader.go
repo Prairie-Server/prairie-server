@@ -44,6 +44,7 @@ type readerRepo interface {
 	GetTasteClusterMeta(ctx context.Context, userID int, profileID string) ([]TasteCluster, error)
 	GetRecommendationCache(ctx context.Context, userID int, profileID, recType, sourceItemID string) ([]ScoredItem, error)
 	ListRecommendationCache(ctx context.Context, userID int, profileID string, recTypes []string) (map[string][]ScoredItem, error)
+	ListRecommendationCacheForSources(ctx context.Context, userID int, profileID, recType string, sourceItemIDs []string) (map[string][]ScoredItem, error)
 	ListCachedGenreSamplers(ctx context.Context) (map[string][]ScoredItem, error)
 	TopGenre(ctx context.Context) (string, error)
 	FilterRecommendableItemIDs(ctx context.Context, itemIDs []string, filter catalog.AccessFilter) (map[string]struct{}, error)
@@ -271,12 +272,12 @@ func (r *Reader) SectionForYouFill(ctx context.Context, userID int, profileID st
 	if err != nil {
 		return nil, err
 	}
+	becauseWatched, err := r.repo.ListRecommendationCacheForSources(ctx, userID, profileID, RecTypeBecauseWatched, anchors)
+	if err != nil {
+		return nil, err
+	}
 	for _, anchor := range anchors {
-		items, err := r.repo.GetRecommendationCache(ctx, userID, profileID, RecTypeBecauseWatched, anchor)
-		if err != nil {
-			return nil, err
-		}
-		rows = append(rows, ForYouRow{Type: RecTypeBecauseWatched, Items: items})
+		rows = append(rows, ForYouRow{Type: RecTypeBecauseWatched, Items: becauseWatched[anchor]})
 	}
 	rows = append(rows, ForYouRow{Type: RecTypeSimilarUsersLiked, Items: cached[RecTypeSimilarUsersLiked]})
 
@@ -350,6 +351,11 @@ func (r *Reader) becauseYouWatchedRows(ctx context.Context, userID int, profileI
 		sourceIDs = append(sourceIDs, anchors...)
 	}
 
+	becauseWatched, err := r.repo.ListRecommendationCacheForSources(ctx, userID, profileID, RecTypeBecauseWatched, sourceIDs)
+	if err != nil {
+		return nil, err
+	}
+
 	read := r.newRowRead(userID, profileID, filter)
 	cached := false
 	var rows []ForYouRow
@@ -357,10 +363,7 @@ func (r *Reader) becauseYouWatchedRows(ctx context.Context, userID int, profileI
 		if len(rows) >= maxRows {
 			break
 		}
-		items, err := r.repo.GetRecommendationCache(ctx, userID, profileID, RecTypeBecauseWatched, sourceID)
-		if err != nil {
-			return nil, err
-		}
+		items := becauseWatched[sourceID]
 		if len(items) == 0 {
 			continue
 		}
@@ -472,12 +475,22 @@ func (r *Reader) SectionTasteMatchRow(ctx context.Context, userID int, profileID
 		return matching[i].TotalWeight > matching[j].TotalWeight
 	})
 
-	read := r.newRowRead(userID, profileID, filter)
-	for _, cluster := range matching {
-		items, err := r.repo.GetRecommendationCache(ctx, userID, profileID, RecTypeForYouClusterPrefix+itoa(cluster.ClusterIdx), "")
+	recTypes := make([]string, len(matching))
+	for i, cluster := range matching {
+		recTypes[i] = RecTypeForYouClusterPrefix + itoa(cluster.ClusterIdx)
+	}
+	var clusterItems map[string][]ScoredItem
+	if len(recTypes) > 0 {
+		var err error
+		clusterItems, err = r.repo.ListRecommendationCache(ctx, userID, profileID, recTypes)
 		if err != nil {
 			return nil, err
 		}
+	}
+
+	read := r.newRowRead(userID, profileID, filter)
+	for i, cluster := range matching {
+		items := clusterItems[recTypes[i]]
 		if len(items) == 0 {
 			// A row cached empty was built; only a missing one needs a
 			// refresh.

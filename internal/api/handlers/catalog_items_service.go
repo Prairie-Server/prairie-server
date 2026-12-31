@@ -569,20 +569,20 @@ func (h *CatalogResourceHandler) seriesSeasons(ctx context.Context, v ItemViewer
 	if err != nil {
 		return nil, apiError(http.StatusInternalServerError, "internal_error", failed)
 	}
+	episodesBySeason, _ := h.items.episodeRepo.ListBySeriesGroupedBySeason(ctx, id)
 	resp := make([]seasonResponse, 0, len(summaries))
 	for _, s := range summaries {
 		title := "Season " + strconv.Itoa(s.SeasonNumber)
 		if s.SeasonNumber == 0 {
 			title = specialsSeasonTitle
 		}
-		episodes, _ := h.items.episodeRepo.ListBySeason(ctx, id, s.SeasonNumber)
 		resp = append(resp, seasonResponse{
 			ContentID:    fmt.Sprintf("%s-S%02d", id, s.SeasonNumber),
 			SeasonNumber: s.SeasonNumber,
 			IsSpecials:   s.SeasonNumber == 0,
 			EpisodeCount: s.EpisodeCount,
 			Title:        title,
-			UserData:     h.items.getAggregateUserData(ctx, v, episodes),
+			UserData:     h.items.getAggregateUserData(ctx, v, episodesBySeason[s.SeasonNumber]),
 		})
 	}
 	h.items.enrichSeasonPlayTargets(ctx, v, id, resp)

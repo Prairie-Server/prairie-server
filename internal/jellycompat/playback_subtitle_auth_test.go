@@ -42,6 +42,14 @@ func (r fakeSubtitleRepository) ListDownloadedSubtitles(_ context.Context, media
 	return r.downloaded[mediaFileID], nil
 }
 
+func (r fakeSubtitleRepository) ListDownloadedSubtitlesForFiles(_ context.Context, fileIDs []int) (map[int][]subtitles.DownloadedSubtitle, error) {
+	out := make(map[int][]subtitles.DownloadedSubtitle, len(fileIDs))
+	for _, id := range fileIDs {
+		out[id] = r.downloaded[id]
+	}
+	return out, nil
+}
+
 func (r fakeSubtitleRepository) UpdateDownloadedSubtitle(context.Context, int, subtitles.SubtitleMetadataUpdate) (*subtitles.DownloadedSubtitle, error) {
 	panic("unused")
 }

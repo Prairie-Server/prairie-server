@@ -21,6 +21,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/database/pglock"
 	"github.com/prairie-server/prairie-server/internal/mediasample"
 	"github.com/prairie-server/prairie-server/internal/models"
+	"github.com/prairie-server/prairie-server/internal/settingread"
 	"github.com/prairie-server/prairie-server/internal/tonemap"
 )
 
@@ -595,16 +596,15 @@ var errSettingsUnreadable = errors.New("trickplay settings could not be read")
 // its default; one that cannot be read is errSettingsUnreadable.
 func (s *Service) Recipe(ctx context.Context) (Recipe, error) {
 	values := map[string]int{WidthSetting: DefaultWidth, IntervalSetting: DefaultIntervalSeconds}
-	for key := range values {
-		if s.settings == nil {
-			break
-		}
-		raw, err := s.settings.Get(ctx, key)
+	if s.settings != nil {
+		stored, err := settingread.Many(ctx, s.settings, WidthSetting, IntervalSetting)
 		if err != nil {
-			return Recipe{}, fmt.Errorf("%w: %s: %w", errSettingsUnreadable, key, err)
+			return Recipe{}, fmt.Errorf("%w: %w", errSettingsUnreadable, err)
 		}
-		if value, err := strconv.Atoi(strings.TrimSpace(raw)); err == nil {
-			values[key] = value
+		for key, raw := range stored {
+			if value, err := strconv.Atoi(strings.TrimSpace(raw)); err == nil {
+				values[key] = value
+			}
 		}
 	}
 	return NewRecipe(values[WidthSetting], values[IntervalSetting]), nil

@@ -23,6 +23,17 @@ func (r *fakeWorkerFolderRepo) GetByID(_ context.Context, id int) (*models.Media
 	return nil, fmt.Errorf("folder not found: %d", id)
 }
 
+func (r *fakeWorkerFolderRepo) GetByIDs(_ context.Context, ids []int) (map[int]*models.MediaFolder, error) {
+	out := make(map[int]*models.MediaFolder, len(ids))
+	for _, id := range ids {
+		if folder, ok := r.folders[id]; ok {
+			cp := *folder
+			out[id] = &cp
+		}
+	}
+	return out, nil
+}
+
 func (r *fakeWorkerFolderRepo) ListByIDs(_ context.Context, ids []int) ([]*models.MediaFolder, error) {
 	var out []*models.MediaFolder
 	for _, id := range ids {

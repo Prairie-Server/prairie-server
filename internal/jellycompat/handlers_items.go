@@ -493,6 +493,19 @@ func (h *ItemsHandler) HandleItem(w http.ResponseWriter, r *http.Request) {
 	writeJSONWithETag(w, r, dto)
 }
 
+// listVersionSubtitles reads the stored subtitles of every version, keyed by
+// file ID. Without a repository there are none.
+func listVersionSubtitles(ctx context.Context, repo subtitles.Repository, versions []catalog.FileVersion) (map[int][]subtitles.DownloadedSubtitle, error) {
+	if repo == nil || len(versions) == 0 {
+		return nil, nil
+	}
+	fileIDs := make([]int, len(versions))
+	for i, version := range versions {
+		fileIDs[i] = version.FileID
+	}
+	return repo.ListDownloadedSubtitlesForFiles(ctx, fileIDs)
+}
+
 // populateDetailSubtitles adds an item's stored subtitles to its media
 // sources, and to its top-level MediaStreams when wantMediaStreams. It sets
 // HasSubtitles for them whatever Fields asked for, as Jellyfin does.
@@ -502,23 +515,18 @@ func (h *ItemsHandler) populateDetailSubtitles(ctx context.Context, detail *upst
 	}
 
 	routeItemID := h.codec.EncodeStringID(EncodedIDItem, detail.ContentID)
+	// A failed read lists no stored subtitles.
+	downloadedByFile, _ := listVersionSubtitles(ctx, h.subtitleRepo, detail.Versions)
 
 	for i, version := range detail.Versions {
-		// A version without a media source to fill is read for the top-level
-		// MediaStreams when requested, and otherwise only to learn HasSubtitles.
+		// A version without a media source to fill counts for the top-level
+		// MediaStreams when requested, and otherwise only for HasSubtitles.
 		hasSource := i < len(dto.MediaSources)
 		emitsStreams := hasSource || wantMediaStreams
 		if !emitsStreams && dto.HasSubtitles {
 			break
 		}
-		var downloaded []subtitles.DownloadedSubtitle
-		if h.subtitleRepo != nil {
-			var err error
-			downloaded, err = h.subtitleRepo.ListDownloadedSubtitles(ctx, version.FileID)
-			if err != nil {
-				downloaded = nil
-			}
-		}
+		downloaded := downloadedByFile[version.FileID]
 		if len(downloaded) > 0 {
 			dto.HasSubtitles = true
 		}
@@ -4392,12 +4400,13 @@ func (h *ItemsHandler) applyCompatEpisodeTarget(dto *baseItemDTO, target compatE
 func (h *ItemsHandler) listSeriesEpisodes(ctx context.Context, session *Session, seriesID string, seasons []upstreamSeason, requestedSeasonID string) ([]*models.Episode, error) {
 	if h.episodeRepo != nil {
 		if requestedSeasonID != "" {
-			for _, season := range seasons {
-				if season.ContentID == requestedSeasonID {
-					return h.episodeRepo.ListBySeason(ctx, seriesID, season.SeasonNumber)
-				}
+			i := slices.IndexFunc(seasons, func(season upstreamSeason) bool {
+				return season.ContentID == requestedSeasonID
+			})
+			if i < 0 {
+				return []*models.Episode{}, nil
 			}
-			return []*models.Episode{}, nil
+			return h.episodeRepo.ListBySeason(ctx, seriesID, seasons[i].SeasonNumber)
 		}
 		return h.episodeRepo.ListBySeries(ctx, seriesID)
 	}

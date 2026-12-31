@@ -425,6 +425,9 @@ func insertLibraryCollectionRow(ctx context.Context, tx pgx.Tx, query, id string
 	return sp.Commit(ctx)
 }
 
+// GetByID reads one; see ListVisibleByIDs for many.
+//
+//prairie:batch ListVisibleByIDs
 func (r *LibraryCollectionRepository) GetByID(ctx context.Context, id string) (*models.LibraryCollection, error) {
 	query := fmt.Sprintf(`
 		SELECT %s

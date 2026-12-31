@@ -71,7 +71,7 @@ Run focused tests while iterating, e.g. `go test -trimpath -count=1 ./internal/<
 Pass `-trimpath` to direct `go build`, `go test` and `go vet` calls so worktrees share compiled
 packages, and `-count=1` to tests so a pass can't come from another worktree. `make` targets
 do both. Use
-`make lint-changed` for Go, and `make verify-open-rows` after changing database code. Allow lint runs to queue. Never use `--allow-parallel-runners`. Format
+`make lint-changed` for Go, and `make verify-query-loops` after changing database code. Allow lint runs to queue. Never use `--allow-parallel-runners`. Format
 touched Go files with gofmt or goimports and web files per `web/.prettierrc`. See the Makefile
 for build and dev commands.
 

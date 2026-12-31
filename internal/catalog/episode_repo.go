@@ -1048,6 +1048,8 @@ func (r *EpisodeRepository) ListBySeriesAndAirDates(ctx context.Context, seriesI
 }
 
 // GetByID retrieves a specific episode by its content ID.
+//
+//prairie:batch GetByIDs
 func (r *EpisodeRepository) GetByID(ctx context.Context, contentID string) (*models.Episode, error) {
 	query := `SELECT ` + episodeColumns + `
 		FROM episodes
@@ -1465,6 +1467,8 @@ func (r *EpisodeRepository) CountBySeries(ctx context.Context, seriesID string) 
 
 // ListBySeason returns all episodes for a specific season of a series, ordered
 // by episode number.
+//
+//prairie:batch ListBySeriesGroupedBySeason
 func (r *EpisodeRepository) ListBySeason(ctx context.Context, seriesID string, seasonNum int) ([]*models.Episode, error) {
 	query := `SELECT ` + episodeColumns + `
 		FROM episodes

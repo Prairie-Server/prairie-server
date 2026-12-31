@@ -68,6 +68,16 @@ func (f *fakeReaderRepo) ListRecommendationCache(ctx context.Context, userID int
 	return cached, nil
 }
 
+func (f *fakeReaderRepo) ListRecommendationCacheForSources(_ context.Context, _ int, _, recType string, sourceItemIDs []string) (map[string][]ScoredItem, error) {
+	cached := map[string][]ScoredItem{}
+	for _, sourceItemID := range sourceItemIDs {
+		if items := f.personal[recType+"|"+sourceItemID]; items != nil {
+			cached[sourceItemID] = items
+		}
+	}
+	return cached, nil
+}
+
 func (f *fakeReaderRepo) ListCachedGenreSamplers(context.Context) (map[string][]ScoredItem, error) {
 	return f.genres, nil
 }

@@ -25,7 +25,7 @@ type countingDispatchStore struct {
 	// onListEnabled, when set, runs inside ListEnabled so a test can land an
 	// invalidation while a rebuild is in flight.
 	onListEnabled func()
-	// capabilitiesErr fails ListCapabilities for the listed installations.
+	// capabilitiesErr fails a ListCapabilitiesFor that asks for the listed installations.
 	capabilitiesErr map[int]error
 }
 
@@ -41,14 +41,23 @@ func (s *countingDispatchStore) ListEnabled(context.Context) ([]*Installation, e
 	return out, nil
 }
 
-func (s *countingDispatchStore) ListCapabilities(_ context.Context, id int) ([]*Capability, error) {
+func (s *countingDispatchStore) ListCapabilities(ctx context.Context, id int) ([]*Capability, error) {
+	capabilities, err := s.ListCapabilitiesFor(ctx, []int{id})
+	return capabilities[id], err
+}
+
+func (s *countingDispatchStore) ListCapabilitiesFor(_ context.Context, ids []int) (map[int][]*Capability, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.listCapabilities++
-	if err := s.capabilitiesErr[id]; err != nil {
-		return nil, err
+	byInstallation := make(map[int][]*Capability, len(ids))
+	for _, id := range ids {
+		if err := s.capabilitiesErr[id]; err != nil {
+			return nil, err
+		}
+		byInstallation[id] = s.capabilities[id]
 	}
-	return s.capabilities[id], nil
+	return byInstallation, nil
 }
 
 func (s *countingDispatchStore) reads() int {
@@ -230,8 +239,8 @@ func TestDispatcherFollowsPluginsChangedFromAnotherReplica(t *testing.T) {
 	if got := sortedInts(publish()); !reflect.DeepEqual(got, []int{1, 5}) {
 		t.Fatalf("deliveries after enable elsewhere = %v, want [1 5]", got)
 	}
-	// ListEnabled plus ListCapabilities for installations 1, 2, 3, and 5.
-	wantReads("first event after enable elsewhere", 5)
+	// ListEnabled plus one ListCapabilitiesFor, however many are enabled.
+	wantReads("first event after enable elsewhere", 2)
 	publish()
 	wantReads("next event after enable elsewhere", 0)
 
@@ -241,8 +250,8 @@ func TestDispatcherFollowsPluginsChangedFromAnotherReplica(t *testing.T) {
 	if got := publish(); !reflect.DeepEqual(got, []int{5}) {
 		t.Fatalf("deliveries after disable elsewhere = %v, want [5]", got)
 	}
-	// ListEnabled plus ListCapabilities for installations 2, 3, and 5.
-	wantReads("first event after disable elsewhere", 4)
+	// ListEnabled plus one ListCapabilitiesFor, however many are enabled.
+	wantReads("first event after disable elsewhere", 2)
 	publish()
 	wantReads("next event after disable elsewhere", 0)
 }

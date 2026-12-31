@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/naming"
 )
@@ -93,18 +94,24 @@ func (s *MetadataService) resolveMovieTitleAmbiguity(ctx context.Context, file *
 		}
 	}
 	delete(contentIDs, "")
+	existingIDs := slices.Collect(maps.Keys(contentIDs))
+	items, err := s.loadItemsByID(ctx, existingIDs)
+	if err != nil {
+		return nil, fmt.Errorf("loading existing ambiguous movie identity: %w", err)
+	}
+	storedByID, err := s.loadDurableProviderIDsFor(ctx, existingIDs)
+	if err != nil {
+		return nil, err
+	}
 	for contentID := range contentIDs {
-		item, err := s.itemRepo.GetByID(ctx, contentID)
-		if err != nil {
-			return nil, fmt.Errorf("loading existing ambiguous movie identity: %w", err)
+		item, ok := items[contentID]
+		if !ok {
+			return nil, fmt.Errorf("loading existing ambiguous movie identity: %w", catalog.ErrItemNotFound)
 		}
 		if item == nil || item.Type != "movie" {
 			return nil, nil
 		}
-		stored, err := s.loadDurableProviderIDs(ctx, contentID)
-		if err != nil {
-			return nil, err
-		}
+		stored := storedByID[contentID]
 		legacy := map[string]string{"tmdb": item.TmdbID, "imdb": item.ImdbID, "tvdb": item.TvdbID}
 		if isConfirmedOwnershipStatus(item.Status) && providerIDRichness(stored)+providerIDRichness(legacy) == 0 {
 			return nil, nil

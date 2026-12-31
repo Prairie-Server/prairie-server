@@ -111,12 +111,7 @@ type EnrichmentRunResult struct {
 type ebookProviderIDRepository interface {
 	GetByContentIDs(ctx context.Context, contentIDs []string) (map[string][]*models.MediaItemProviderID, error)
 	ReplaceByContentIDWithWorkClaims(ctx context.Context, contentID string, providerIDs map[string]string, claims []bookid.WorkClaims) error
-	FindContentIDByProviderIDs(
-		ctx context.Context,
-		providerIDs map[string]string,
-		itemType string,
-		excludeContentID string,
-	) (string, error)
+	metadata.ProviderIDOwnerLookup
 }
 
 // Enricher drives the ebook metadata enrichment sweep.

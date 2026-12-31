@@ -659,6 +659,47 @@ func (s *InstallationStore) ListEnabledWithCapabilityTypes(ctx context.Context, 
 	return installations, nil
 }
 
+// InstallationIDs returns the ids of the given installations, skipping nil
+// ones, for a batch read such as ListCapabilitiesFor.
+func InstallationIDs(installations []*Installation) []int {
+	ids := make([]int, 0, len(installations))
+	for _, installation := range installations {
+		if installation != nil {
+			ids = append(ids, installation.ID)
+		}
+	}
+	return ids
+}
+
+// ListCapabilitiesFor reads the capabilities of several installations in one
+// query, keyed by installation id. Each list is ordered as ListCapabilities
+// orders it; an installation without capabilities has no entry.
+func (s *InstallationStore) ListCapabilitiesFor(ctx context.Context, installationIDs []int) (map[int][]*Capability, error) {
+	byInstallation := make(map[int][]*Capability, len(installationIDs))
+	if len(installationIDs) == 0 {
+		return byInstallation, nil
+	}
+	query := `SELECT ` + capabilityColumns + ` FROM plugin_capabilities
+		WHERE plugin_installation_id = ANY($1)
+		ORDER BY plugin_installation_id ASC, capability_type ASC, capability_id ASC`
+	rows, err := s.pool.Query(ctx, query, installationIDs)
+	if err != nil {
+		return nil, fmt.Errorf("listing plugin capabilities: %w", err)
+	}
+	defer rows.Close()
+	capabilities, err := scanCapabilities(rows)
+	if err != nil {
+		return nil, err
+	}
+	for _, capability := range capabilities {
+		byInstallation[capability.InstallationID] = append(byInstallation[capability.InstallationID], capability)
+	}
+	return byInstallation, nil
+}
+
+// ListCapabilities lists the capabilities of one installation.
+//
+//prairie:batch ListCapabilitiesFor
 func (s *InstallationStore) ListCapabilities(ctx context.Context, installationID int) ([]*Capability, error) {
 	query := `SELECT ` + capabilityColumns + ` FROM plugin_capabilities
 		WHERE plugin_installation_id = $1

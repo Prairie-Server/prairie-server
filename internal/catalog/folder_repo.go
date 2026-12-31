@@ -532,6 +532,8 @@ func CreateFolderInTx(ctx context.Context, tx pgx.Tx, input CreateFolderInput) (
 }
 
 // GetByID retrieves a media folder by its numeric ID.
+//
+//prairie:batch GetByIDs
 func (r *FolderRepository) GetByID(ctx context.Context, id int) (*models.MediaFolder, error) {
 	cache, ok := ctx.Value(folderReadCacheKey{}).(*folderReadCache)
 	if !ok || cache == nil {
@@ -658,6 +660,33 @@ func (r *FolderRepository) ExistingIDs(ctx context.Context, ids []int) ([]int, e
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("checking folder IDs: %w", err)
+	}
+	return out, nil
+}
+
+// GetByIDs is GetByID for several folders in one round trip, keyed by folder
+// ID. Like GetByID it returns disabled folders too, and an ID that names no
+// folder is absent from the map.
+func (r *FolderRepository) GetByIDs(ctx context.Context, ids []int) (map[int]*models.MediaFolder, error) {
+	if len(ids) == 0 {
+		return map[int]*models.MediaFolder{}, nil
+	}
+	rows, err := r.pool.Query(ctx, `SELECT `+folderColumns+` FROM media_folders WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("getting folders by IDs: %w", err)
+	}
+	defer rows.Close()
+
+	folders, err := scanFolders(rows)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.loadPaths(ctx, folders); err != nil {
+		return nil, fmt.Errorf("loading paths for IDs: %w", err)
+	}
+	out := make(map[int]*models.MediaFolder, len(folders))
+	for _, folder := range folders {
+		out[folder.ID] = folder
 	}
 	return out, nil
 }

@@ -10,9 +10,13 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// finding is one call that queries while rows are open.
+// finding is one call that queries while rows are open, or reads one item per
+// turn of a loop when a batch read exists.
 type finding struct {
 	pos token.Position
+	// single and batch name the function that reads one item and the one that
+	// reads many. They are empty for a query under open rows.
+	single, batch string
 	// chain is the called function and those it goes through, ending in the one
 	// that queries. It is empty when the call is the query itself.
 	chain []string
@@ -20,6 +24,10 @@ type finding struct {
 }
 
 func (f finding) message() string {
+	if f.batch != "" {
+		return f.single + " runs its own query on each turn of this loop. " +
+			"Collect the keys first, call " + f.batch + " once before the loop, and look each result up in it."
+	}
 	what := f.query + " runs"
 	if len(f.chain) > 0 {
 		what = f.chain[0] + " leads to a query (" + strings.Join(append(f.chain[:len(f.chain):len(f.chain)], f.query), " > ") + ")"
@@ -53,7 +61,9 @@ type route struct {
 
 func check(pkgs []*packages.Package) []finding {
 	impls := newImplementations(pkgs)
+	siblings := batchSiblings(pkgs)
 	var functions []function
+	var findings []finding
 	for _, pkg := range pkgs {
 		for _, file := range pkg.Syntax {
 			for _, decl := range file.Decls {
@@ -68,12 +78,12 @@ func check(pkgs []*packages.Package) []finding {
 				w := &walker{pkg: pkg, impls: impls}
 				w.visit(fd.Body, false)
 				functions = append(functions, function{name: obj.FullName(), calls: w.calls})
+				findings = append(findings, w.batchable(fd, siblings)...)
 			}
 		}
 	}
 
 	routes := routesToQueries(functions)
-	var findings []finding
 	for _, fn := range functions {
 		for _, call := range fn.calls {
 			if !call.open {

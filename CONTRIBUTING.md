@@ -73,7 +73,7 @@ See the README for full setup. Common checks:
 ```sh
 go test ./...                        # Go tests
 golangci-lint run                    # Go lint
-make verify-open-rows                # No query while another query's rows are open
+make verify-query-loops              # No query while rows are open, no per-item read with a batch sibling
 cd web && bun test                   # Frontend tests
 cd web && bun run lint               # Frontend lint
 cd web && bun run format:check       # Frontend formatting
@@ -81,7 +81,8 @@ cd web && bun run format:check       # Frontend formatting
 
 CI also fails on these performance leaks. Fix the code; there is no baseline to add to:
 
-- A database query inside a `rows.Next()` loop (`make verify-open-rows`). See [the connection pool](docs/architecture/database-pool.md#work-that-holds-a-connection-and-needs-another).
+- A database query inside a `rows.Next()` loop (`make verify-query-loops`). See [the connection pool](docs/architecture/database-pool.md#work-that-holds-a-connection-and-needs-another).
+- A read per item in a loop when the repository can read many at once (`make verify-query-loops`). See [one query per item](docs/architecture/database-pool.md#one-query-per-item).
 - A React context value that is new on every render, which re-renders every consumer (`prairie/no-unstable-context-value`, part of the frontend lint).
 - An effect that leaves a listener, timer, animation frame, observer or connection running (`prairie/effect-cleanup`, part of the frontend lint).
 

@@ -221,6 +221,7 @@ func AdmitProviderIDs(ctx context.Context, req ProviderIDAdmissionRequest) (Prov
 		}
 	}
 
+	candidates := make(map[string]string, len(req.CandidateProviderIDs))
 	for provider, providerID := range req.CandidateProviderIDs {
 		provider = strings.ToLower(strings.TrimSpace(provider))
 		providerID = bookid.CanonicalProviderID(provider, strings.TrimSpace(providerID))
@@ -239,22 +240,23 @@ func AdmitProviderIDs(ctx context.Context, req ProviderIDAdmissionRequest) (Prov
 			}
 			continue
 		}
-		if req.Owner != nil {
-			ownedBy, err := req.Owner.FindContentIDByProviderIDs(
-				ctx,
-				map[string]string{provider: providerID},
-				req.ItemType,
-				req.ContentID,
-			)
-			if err != nil {
-				return ProviderIDAdmission{}, err
-			}
-			if ownedBy != "" {
-				result.Conflicts = append(result.Conflicts, ProviderIDConflict{
-					Provider: provider, ProviderID: providerID, OwnedBy: ownedBy,
-				})
-				continue
-			}
+		candidates[provider] = providerID
+	}
+
+	var owners map[string]string
+	if req.Owner != nil && len(candidates) > 0 {
+		var err error
+		owners, err = req.Owner.FindContentIDsByEachProviderID(ctx, candidates, req.ItemType, req.ContentID)
+		if err != nil {
+			return ProviderIDAdmission{}, err
+		}
+	}
+	for provider, providerID := range candidates {
+		if ownedBy := owners[provider]; ownedBy != "" {
+			result.Conflicts = append(result.Conflicts, ProviderIDConflict{
+				Provider: provider, ProviderID: providerID, OwnedBy: ownedBy,
+			})
+			continue
 		}
 		result.ProviderIDs[provider] = providerID
 		result.HasUsableIdentity = true
