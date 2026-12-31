@@ -23,6 +23,7 @@ import HeroCrewLine from "./components/HeroCrewLine";
 import MetadataBadges from "./components/MetadataBadges";
 import RequestActionBar from "./components/RequestActionBar";
 import ScoreRow from "./components/ScoreRow";
+import TrailersSection from "./components/TrailersSection";
 import { SeasonRail } from "./SeasonRail";
 import { useT } from "@/i18n";
 import { showStatusLabel } from "@/lib/showStatus";
@@ -91,6 +92,8 @@ export default function ExternalTitleContent({ item, libraryHref }: ExternalTitl
           <CastCarousel cast={cast} />
         </DetailSection>
       )}
+
+      {item.videos && item.videos.length > 0 && <TrailersSection videos={item.videos} />}
 
       {recommendations.length > 0 && <TitleRecommendations items={recommendations} />}
     </DetailLayout>

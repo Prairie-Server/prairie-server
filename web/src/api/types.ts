@@ -1909,6 +1909,8 @@ export interface RequestMediaDetail {
   recommendations?: RequestMediaResult[];
   /** Series: the regular seasons with library availability and request coverage. */
   seasons?: RequestMediaSeason[];
+  /** Trailers and clips, official trailers first. Absent on servers that predate it. */
+  videos?: ItemVideo[];
   availability: RequestAvailability;
   library_content_id?: string;
   request: RequestState;

@@ -481,6 +481,16 @@ type MediaCastMember struct {
 	Order       int    `json:"order"`
 }
 
+// MediaVideo is a title's trailer or other clip on another site.
+type MediaVideo struct {
+	Kind       string
+	Site       string
+	SiteKey    string
+	Name       string
+	Language   string
+	IsOfficial bool
+}
+
 type MediaDetail struct {
 	MediaType           MediaType         `json:"media_type"`
 	TMDBID              int               `json:"tmdb_id"`
@@ -517,6 +527,8 @@ type MediaDetail struct {
 	// Seasons lists a series' regular seasons with their library
 	// availability and whether the active request covers them.
 	Seasons []RequestSeason `json:"-"`
+	// Videos lists trailers and other clips, official trailers first.
+	Videos []MediaVideo `json:"-"`
 }
 
 type CreateRequestInput struct {

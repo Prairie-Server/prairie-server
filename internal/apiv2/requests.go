@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	catalogpkg "github.com/prairie-server/prairie-server/internal/catalog"
 	mediarequests "github.com/prairie-server/prairie-server/internal/requests"
 	"github.com/prairie-server/prairie-server/internal/requests/discoverrows"
 )
@@ -75,40 +76,41 @@ type RequestMediaCastMember struct {
 
 // RequestMediaDetail is the full detail document of one piece of media.
 type RequestMediaDetail struct {
-	MediaType           string                   `json:"media_type" doc:"movie or series" example:"movie"`
-	TMDBID              int                      `json:"tmdb_id" doc:"TMDB identifier (external, not a Prairie ID)" example:"949"`
-	IMDbID              string                   `json:"imdb_id,omitempty" example:"tt0113277"`
-	TVDBID              *int                     `json:"tvdb_id,omitempty" doc:"TVDB identifier (external, not a Prairie ID)"`
-	Title               string                   `json:"title" example:"Heat"`
-	OriginalTitle       string                   `json:"original_title,omitempty"`
-	Tagline             string                   `json:"tagline,omitempty"`
-	Overview            string                   `json:"overview,omitempty"`
-	PosterPath          string                   `json:"poster_path,omitempty" doc:"TMDB image path"`
-	BackdropPath        string                   `json:"backdrop_path,omitempty" doc:"TMDB image path"`
-	ReleaseDate         string                   `json:"release_date,omitempty" format:"date" doc:"Calendar date, YYYY-MM-DD"`
-	Year                int                      `json:"year,omitempty" example:"1995"`
-	Runtime             int                      `json:"runtime,omitempty" doc:"Minutes" example:"170"`
-	Genres              []string                 `json:"genres" doc:"Empty, never null"`
-	VoteAverage         float64                  `json:"vote_average,omitempty"`
-	VoteCount           int                      `json:"vote_count,omitempty"`
-	Status              string                   `json:"status,omitempty" doc:"TMDB release status" example:"Released"`
-	Homepage            string                   `json:"homepage,omitempty"`
-	ContentRating       string                   `json:"content_rating,omitempty" example:"R"`
-	ProductionCompanies []string                 `json:"production_companies" doc:"Empty, never null"`
-	NumberOfSeasons     int                      `json:"number_of_seasons,omitempty"`
-	NumberOfEpisodes    int                      `json:"number_of_episodes,omitempty"`
-	FirstAirDate        string                   `json:"first_air_date,omitempty" format:"date" doc:"Calendar date, YYYY-MM-DD"`
-	LastAirDate         string                   `json:"last_air_date,omitempty" format:"date" doc:"Calendar date, YYYY-MM-DD"`
-	Networks            []string                 `json:"networks" doc:"Empty, never null"`
-	Cast                []RequestMediaCastMember `json:"cast" doc:"Empty, never null. In display order, at most 24 people. A series lists its cast across every season, the people in the most episodes first, each with the character they played longest; when that cast is unavailable it lists the latest season's in billing order"`
-	Director            string                   `json:"director,omitempty"`
-	Creators            []string                 `json:"creators" doc:"Empty, never null"`
-	Recommendations     []RequestMediaResult     `json:"recommendations" doc:"Empty, never null"`
-	Availability        string                   `json:"availability" doc:"missing or available in this server's catalog" example:"missing"`
-	LibraryContentID    string                   `json:"library_content_id,omitempty" doc:"The catalog item when the media is available"`
-	Request             RequestMediaState        `json:"request"`
-	InWatchlist         bool                     `json:"in_watchlist" doc:"Whether the title is on the viewing profile's watchlist, as a watchlist title or through its catalog item" example:"false"`
-	Seasons             []RequestMediaSeason     `json:"seasons" doc:"Series: the regular seasons (specials excluded) with library availability and request coverage; empty for movies"`
+	MediaType           string                     `json:"media_type" doc:"movie or series" example:"movie"`
+	TMDBID              int                        `json:"tmdb_id" doc:"TMDB identifier (external, not a Prairie ID)" example:"949"`
+	IMDbID              string                     `json:"imdb_id,omitempty" example:"tt0113277"`
+	TVDBID              *int                       `json:"tvdb_id,omitempty" doc:"TVDB identifier (external, not a Prairie ID)"`
+	Title               string                     `json:"title" example:"Heat"`
+	OriginalTitle       string                     `json:"original_title,omitempty"`
+	Tagline             string                     `json:"tagline,omitempty"`
+	Overview            string                     `json:"overview,omitempty"`
+	PosterPath          string                     `json:"poster_path,omitempty" doc:"TMDB image path"`
+	BackdropPath        string                     `json:"backdrop_path,omitempty" doc:"TMDB image path"`
+	ReleaseDate         string                     `json:"release_date,omitempty" format:"date" doc:"Calendar date, YYYY-MM-DD"`
+	Year                int                        `json:"year,omitempty" example:"1995"`
+	Runtime             int                        `json:"runtime,omitempty" doc:"Minutes" example:"170"`
+	Genres              []string                   `json:"genres" doc:"Empty, never null"`
+	VoteAverage         float64                    `json:"vote_average,omitempty"`
+	VoteCount           int                        `json:"vote_count,omitempty"`
+	Status              string                     `json:"status,omitempty" doc:"TMDB release status" example:"Released"`
+	Homepage            string                     `json:"homepage,omitempty"`
+	ContentRating       string                     `json:"content_rating,omitempty" example:"R"`
+	ProductionCompanies []string                   `json:"production_companies" doc:"Empty, never null"`
+	NumberOfSeasons     int                        `json:"number_of_seasons,omitempty"`
+	NumberOfEpisodes    int                        `json:"number_of_episodes,omitempty"`
+	FirstAirDate        string                     `json:"first_air_date,omitempty" format:"date" doc:"Calendar date, YYYY-MM-DD"`
+	LastAirDate         string                     `json:"last_air_date,omitempty" format:"date" doc:"Calendar date, YYYY-MM-DD"`
+	Networks            []string                   `json:"networks" doc:"Empty, never null"`
+	Cast                []RequestMediaCastMember   `json:"cast" doc:"Empty, never null. In display order, at most 24 people. A series lists its cast across every season, the people in the most episodes first, each with the character they played longest; when that cast is unavailable it lists the latest season's in billing order"`
+	Director            string                     `json:"director,omitempty"`
+	Creators            []string                   `json:"creators" doc:"Empty, never null"`
+	Recommendations     []RequestMediaResult       `json:"recommendations" doc:"Empty, never null"`
+	Availability        string                     `json:"availability" doc:"missing or available in this server's catalog" example:"missing"`
+	LibraryContentID    string                     `json:"library_content_id,omitempty" doc:"The catalog item when the media is available"`
+	Request             RequestMediaState          `json:"request"`
+	InWatchlist         bool                       `json:"in_watchlist" doc:"Whether the title is on the viewing profile's watchlist, as a watchlist title or through its catalog item" example:"false"`
+	Seasons             []RequestMediaSeason       `json:"seasons" doc:"Series: the regular seasons (specials excluded) with library availability and request coverage; empty for movies"`
+	Videos              []catalogpkg.ItemVideoInfo `json:"videos" doc:"Trailers and clips hosted on other sites, official trailers first, at most 24. Empty, never null"`
 }
 
 // RequestMediaSeason is one season of a series on its detail document.
@@ -1013,6 +1015,12 @@ func requestMediaDetailOf(d *mediarequests.MediaDetail) RequestMediaDetail {
 	for _, c := range d.Cast {
 		cast = append(cast, RequestMediaCastMember{Name: c.Name, Character: c.Character, ProfilePath: c.ProfilePath, Order: c.Order})
 	}
+	videos := make([]catalogpkg.ItemVideoInfo, 0, len(d.Videos))
+	for _, v := range d.Videos {
+		videos = append(videos, catalogpkg.ItemVideoInfo{
+			Kind: v.Kind, Site: v.Site, SiteKey: v.SiteKey, Name: v.Name, Language: v.Language, IsOfficial: v.IsOfficial,
+		})
+	}
 	return RequestMediaDetail{
 		MediaType: string(d.MediaType), TMDBID: d.TMDBID, IMDbID: d.IMDbID, TVDBID: d.TVDBID,
 		Title: d.Title, OriginalTitle: d.OriginalTitle, Tagline: d.Tagline, Overview: d.Overview,
@@ -1024,7 +1032,7 @@ func requestMediaDetailOf(d *mediarequests.MediaDetail) RequestMediaDetail {
 		Networks: NonNil(d.Networks), Cast: cast, Director: d.Director, Creators: NonNil(d.Creators),
 		Recommendations: requestMediaResultsOf(d.Recommendations), Availability: string(d.Availability),
 		LibraryContentID: d.LibraryContentID, Request: requestMediaStateOf(d.Request),
-		Seasons: requestMediaSeasonsOf(d.Seasons),
+		Seasons: requestMediaSeasonsOf(d.Seasons), Videos: videos,
 	}
 }
 
