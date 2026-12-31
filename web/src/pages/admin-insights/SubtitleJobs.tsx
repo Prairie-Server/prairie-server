@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
-import { Captions, ChevronDown } from "lucide-react";
+import { Captions, ChevronDown, ArrowLeft } from "lucide-react";
 import { RouteLoading } from "@/components/RouteLoading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -104,6 +104,8 @@ export function SubtitleJobs() {
                       size="sm"
                       onClick={() => setCursors(cursors.slice(0, -1))}
                     >
+                      <ArrowLeft />
+
                       {t("common.back")}
                     </Button>
                   )}
@@ -113,6 +115,8 @@ export function SubtitleJobs() {
                       size="sm"
                       onClick={() => setCursors([...cursors, next])}
                     >
+                      <ChevronDown />
+
                       {t("web.admin.subtitleJobs.more")}
                     </Button>
                   )}

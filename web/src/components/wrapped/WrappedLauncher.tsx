@@ -1,6 +1,6 @@
 import { Suspense, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Clapperboard } from "lucide-react";
+import { Clapperboard, X } from "lucide-react";
 import { dismissWrapped, useWrappedAccess, type WrappedAccess } from "./wrappedAccess";
 import { wrappedSeason } from "./wrappedSeason";
 import { Button } from "@/components/ui/button";
@@ -107,7 +107,10 @@ export function WrappedContent({
             <div className="flex items-center justify-between gap-2 p-6">
               <p role="status">{t("web.ui.loading")}</p>
               <DialogClose asChild>
-                <Button variant="outline">{t("web.ui.close")}</Button>
+                <Button variant="outline">
+                  <X />
+                  {t("web.ui.close")}
+                </Button>
               </DialogClose>
             </div>
           }

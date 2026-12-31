@@ -1,5 +1,6 @@
 import "@/styles/player-hud.css";
 import type { ReactNode } from "react";
+import { Play } from "lucide-react";
 
 /**
  * The player's notice slot, below the top bar and clear of subtitles. A notice
@@ -44,6 +45,8 @@ export function PlaybackNoticeOverlay({
           onClick={onAction}
           className="hud-secondary-btn pointer-events-auto mt-3"
         >
+          <Play className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {actionLabel}
         </button>
       ) : null}

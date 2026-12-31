@@ -59,6 +59,12 @@ import {
   FolderX,
   KeyRound,
   type LucideIcon,
+  ChevronDown,
+  RotateCcw,
+  Loader2,
+  Save,
+  Check,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { LoadMeter } from "@/components/admin/LoadMeter";
@@ -562,6 +568,8 @@ function NodeKeyLine({ node, onKey }: { node: StreamNode; onKey?: (node: StreamN
           }
           onClick={() => onKey(node)}
         >
+          {issued ? <RefreshCw /> : <KeyRound />}
+
           {issued ? t("web.admin.nodes.key.rotate") : t("web.admin.nodes.key.issue")}
         </Button>
       )}
@@ -969,6 +977,8 @@ function NodeSection({
           </p>
           {activeGroup !== null ? (
             <Button variant="outline" size="sm" onClick={onClearGroup}>
+              <ChevronDown />
+
               {t("web.admin.nodes.section.showAllGroups")}
             </Button>
           ) : (
@@ -1068,6 +1078,8 @@ function NodeDevicePicker({
         </p>
         {selectedCount > 0 && !disabled && (
           <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={onInherit}>
+            <RotateCcw />
+
             {t("web.admin.nodes.devicePicker.useClusterDefault")}
           </Button>
         )}
@@ -1507,6 +1519,8 @@ function NodeForm({
         )}
 
         <Button type="submit" className="w-full" disabled={isPending || pathMappingsIncomplete}>
+          {isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
           {isPending ? t("web.admin.nodes.form.saving") : t("common.save")}
         </Button>
       </fieldset>
@@ -1649,7 +1663,10 @@ function NodeKeyDialog({ target, onClose }: { target: NodeKeyTarget; onClose: ()
           </p>
         )}
         <DialogFooter>
-          <Button onClick={onClose}>{t("web.admin.nodes.key.saved")}</Button>
+          <Button onClick={onClose}>
+            <Check />
+            {t("web.admin.nodes.key.saved")}
+          </Button>
         </DialogFooter>
       </>
     );
@@ -1666,6 +1683,8 @@ function NodeKeyDialog({ target, onClose }: { target: NodeKeyTarget; onClose: ()
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
+            <X />
+
             {t("web.admin.nodes.key.close")}
           </Button>
         </DialogFooter>
@@ -1693,6 +1712,8 @@ function NodeKeyDialog({ target, onClose }: { target: NodeKeyTarget; onClose: ()
         )}
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={onClose}>
+            <X />
+
             {target.rotate ? t("common.cancel") : t("web.admin.nodes.key.later")}
           </Button>
           <Button
@@ -1700,6 +1721,8 @@ function NodeKeyDialog({ target, onClose }: { target: NodeKeyTarget; onClose: ()
             disabled={busy}
             onClick={() => issue.mutate(target.node, setNodeKey)}
           >
+            {target.rotate ? <RefreshCw /> : <KeyRound />}
+
             {target.rotate ? t("web.admin.nodes.key.rotate") : t("web.admin.nodes.key.issue")}
           </Button>
         </DialogFooter>

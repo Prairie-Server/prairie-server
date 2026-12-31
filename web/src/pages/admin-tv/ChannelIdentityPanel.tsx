@@ -35,6 +35,7 @@ import { PanelSummary } from "./PanelSummary";
 import { RefusableSection, TvFieldError } from "./tvPresentation";
 import { isBadChannelNumber, parseGuideMin } from "./tvDrafts";
 import { COLOR_LABEL } from "./tvText";
+import { Check } from "lucide-react";
 
 /** The rating menu's value for "none": an empty one is not a menu item. */
 const NO_RATING = "__none";
@@ -212,6 +213,8 @@ export function ChannelIdentityPanel({
                       className="h-7"
                       onClick={() => onChange({ ...details, number: free }, "number")}
                     >
+                      <Check />
+
                       {t("web.admin.tv.builder.identity.useNumber", { number: free })}
                     </Button>
                   ) : null}
@@ -226,6 +229,8 @@ export function ChannelIdentityPanel({
                     className="h-7"
                     onClick={() => onChange({ ...details, number: free }, "number")}
                   >
+                    <Check />
+
                     {t("web.admin.tv.builder.identity.useNumber", { number: free })}
                   </Button>
                 </span>

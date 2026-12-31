@@ -25,6 +25,7 @@ import {
   splitDisplayPath,
   summarizeScanResult,
 } from "./pollEventDisplay";
+import { humanizeCode } from "@/lib/humanize";
 
 export function PollStatusBadge({ status }: { status: AutoscanEventStatus }) {
   const t = useT();
@@ -41,8 +42,10 @@ export function PollStatusBadge({ status }: { status: AutoscanEventStatus }) {
 export function ScanStatusBadge({ status }: { status: AutoscanScanStatus | ScanRun["status"] }) {
   const t = useT();
   return (
-    <Badge variant="outline" className={cn("capitalize tabular-nums", scanStatusClass(status))}>
-      {Object.hasOwn(SCAN_STATUS_LABELS, status) ? t(SCAN_STATUS_LABELS[status]) : status}
+    <Badge variant="outline" className={cn("tabular-nums", scanStatusClass(status))}>
+      {Object.hasOwn(SCAN_STATUS_LABELS, status)
+        ? t(SCAN_STATUS_LABELS[status])
+        : humanizeCode(status)}
     </Badge>
   );
 }

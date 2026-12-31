@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef, type ChangeEvent } from "react";
 import { joinList } from "@/lib/appLocale";
-import { Check, Loader2, AlertCircle, Upload } from "lucide-react";
+import { Check, Loader2, AlertCircle, Upload, Images, RefreshCw, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -324,6 +324,7 @@ export default function ImageSelectorTab({
         {controlledTab === undefined
           ? availableTabs.map((tab) => (
               <button
+                aria-pressed={activeTab === tab.key}
                 key={tab.key}
                 type="button"
                 onClick={() => {
@@ -363,6 +364,8 @@ export default function ImageSelectorTab({
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
+              <Images className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
               {t("web.item.images.textless")}
             </button>
           )}
@@ -404,7 +407,10 @@ export default function ImageSelectorTab({
                   {t("web.item.dialog.applying")}
                 </>
               ) : (
-                t(tabConfig.apply)
+                <>
+                  <Check />
+                  {t(tabConfig.apply)}
+                </>
               )}
             </Button>
           )}
@@ -440,6 +446,8 @@ export default function ImageSelectorTab({
             onClick={() => void refetch()}
             className="h-6 px-2 text-xs"
           >
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>
@@ -457,6 +465,8 @@ export default function ImageSelectorTab({
         >
           <p className="text-muted-foreground text-sm">{t("web.item.images.loadFailed")}</p>
           <Button size="sm" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>
@@ -571,6 +581,7 @@ export default function ImageSelectorTab({
         }}
         title={t("web.shell.unsavedChanges.title")}
         description={t("web.shell.unsavedChanges.description")}
+        icon={Undo2}
         confirmLabel={t("web.shell.unsavedChanges.discard")}
         variant="destructive"
         onConfirm={() => {

@@ -28,6 +28,7 @@ import {
   updateLibraryPageSearchParams,
   type LibraryBrowseType,
 } from "./libraryPageSearchParams";
+import { Settings2 } from "lucide-react";
 
 const LIBRARY_SAVE_RETRY_DELAYS_MS = [2_000, 5_000] as const;
 
@@ -443,6 +444,8 @@ export default function LibraryPage() {
           className="h-auto min-h-9 max-w-full py-1.5 whitespace-normal"
         >
           <ViewTransitionLink to="/settings/libraries">
+            <Settings2 />
+
             {t("web.library.page.manageVisibility")}
           </ViewTransitionLink>
         </Button>

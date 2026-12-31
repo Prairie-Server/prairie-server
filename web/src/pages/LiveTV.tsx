@@ -26,6 +26,7 @@ import {
 import { useT } from "@/i18n";
 import { buildLiveWatchHref } from "@/lib/liveTVWatch";
 import { cn } from "@/lib/utils";
+import { recordingStatusLabel } from "@/lib/liveTVLabels";
 
 const LIVETV_TABS = ["guide", "channels", "recordings"] as const;
 type LiveTVTab = (typeof LIVETV_TABS)[number];
@@ -364,6 +365,7 @@ function RecordingsSection({
   channels: LiveTVChannel[];
   cancelRecording: ReturnType<typeof useCancelLiveTVRecording>;
 }) {
+  const t = useT();
   const channelById = useMemo(() => {
     const map = new Map<string, LiveTVChannel>();
     for (const ch of channels) map.set(ch.id, ch);
@@ -386,7 +388,7 @@ function RecordingsSection({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{rec.title || "Untitled"}</span>
-                    <Badge variant="secondary">{rec.status}</Badge>
+                    <Badge variant="secondary">{recordingStatusLabel(t, rec.status)}</Badge>
                   </div>
                   <p className="text-muted-foreground text-xs">
                     {channel ? channelLabel(channel) : rec.channel_id}

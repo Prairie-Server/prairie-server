@@ -110,6 +110,8 @@ function LibraryCard({
               className="hover:text-foreground transition-colors"
               onClick={row.editFolders}
             >
+              <FolderOpen className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
               {t("web.admin.libraries.list.folderCount", { count: library.paths.length })}
             </button>
           </div>

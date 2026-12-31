@@ -12,6 +12,7 @@ import { formatCount } from "@/lib/numberFormat";
 import { PanelSummary } from "../PanelSummary";
 import { useSubjectText, useTargetNames, useTargetText } from "./accessText";
 import { EveryoneNotice } from "./EveryoneNotice";
+import { RefreshCw, ChevronDown } from "lucide-react";
 
 /** Configured allowances, before profile and rating rules are applied. */
 export function TvWhoCanWatch({
@@ -51,6 +52,8 @@ export function TvWhoCanWatch({
         <div role="alert" className="space-y-2 text-sm">
           <p>{t("web.admin.tv.access.reach.loadFailed")}</p>
           <Button type="button" size="sm" variant="outline" onClick={() => void read.refetch()}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>
@@ -115,6 +118,8 @@ export function TvWhoCanWatch({
               disabled={read.isFetchingNextPage}
               onClick={() => void read.fetchNextPage()}
             >
+              {read.isFetchNextPageError ? <RefreshCw /> : <ChevronDown />}
+
               {read.isFetchNextPageError
                 ? t("common.tryAgain")
                 : t("web.admin.tv.access.reach.more")}

@@ -30,6 +30,7 @@ import { usePasswordPolicy } from "@/hooks/queries/account";
 import { useT } from "@/i18n";
 import { SignsBackInNote } from "@/components/appKeys/SignsBackInNote";
 import { ownDevicesPath } from "@/components/appKeys/devicePaths";
+import { LogOut, LogIn, RefreshCw, Loader2, KeyRound } from "lucide-react";
 
 export default function PasswordReset() {
   const token = useLinkToken();
@@ -110,6 +111,8 @@ function ResetForm({ token }: { token: string }) {
           {t("web.auth.passwordReset.signedIn", { username: user.username })}
         </p>
         <Button className="w-full" onClick={logout}>
+          <LogOut />
+
           {t("common.signOut")}
         </Button>
       </AuthCard>
@@ -129,7 +132,10 @@ function ResetForm({ token }: { token: string }) {
           {t("web.auth.passwordReset.signInAs", { username: signInAs })}
         </p>
         <Button asChild className="w-full">
-          <Link to="/login">{t("web.auth.signIn")}</Link>
+          <Link to="/login">
+            <LogIn />
+            {t("web.auth.signIn")}
+          </Link>
         </Button>
       </AuthCard>
     );
@@ -152,12 +158,17 @@ function ResetForm({ token }: { token: string }) {
       >
         {!lookup.unavailable && (
           <Button className="mb-4 w-full" onClick={reloadLookup}>
+            <RefreshCw />
+
             {t("web.auth.passwordReset.reloadLink")}
           </Button>
         )}
         {lookup.unavailable && canRequestLink && (
           <Button asChild className="mb-4 w-full">
-            <Link to="/forgot-password">{t("web.auth.passwordReset.requestNewLink")}</Link>
+            <Link to="/forgot-password">
+              <RefreshCw />
+              {t("web.auth.passwordReset.requestNewLink")}
+            </Link>
           </Button>
         )}
         <SignInHint />
@@ -234,6 +245,8 @@ function ResetForm({ token }: { token: string }) {
         <div role="alert" className="mb-4 space-y-3 text-sm">
           <p>{t("web.auth.passwordReset.recovery")}</p>
           <Button type="button" variant="outline" onClick={reloadLookup}>
+            <RefreshCw />
+
             {t("web.auth.passwordReset.reloadLink")}
           </Button>
         </div>
@@ -277,6 +290,8 @@ function ResetForm({ token }: { token: string }) {
           />
         </div>
         <Button type="submit" className="w-full" disabled={submitting || recovery}>
+          {submitting ? <Loader2 className="animate-spin" /> : <KeyRound />}
+
           {submitting ? t("web.ui.saving") : t("web.auth.passwordRules.savePassword")}
         </Button>
       </form>

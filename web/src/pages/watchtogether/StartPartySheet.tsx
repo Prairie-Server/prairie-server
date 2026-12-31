@@ -29,6 +29,7 @@ import { decodeThumbhash } from "@/lib/thumbhash";
 import { SETTING_KEYS } from "@/lib/settingsContract";
 import type { EpisodeListItem, ItemDetail } from "@/api/types";
 import { rememberRecentRoom } from "./hooks/useRecentRooms";
+import { Check, Pencil, Loader2, Plus } from "lucide-react";
 
 /** What the sheet will stage: a movie or one episode. */
 export interface StartPartyTarget {
@@ -167,6 +168,8 @@ function EpisodeChooser({
         ) : null}
       </ul>
       <Button type="button" variant="ghost" size="sm" onClick={onCancel} className="self-start">
+        <Check />
+
         {t("web.watchTogether.startSheet.keepPick")}
       </Button>
     </div>
@@ -446,6 +449,8 @@ export function StartPartySheet({
                 </div>
               </div>
               <Button type="button" variant="ghost" size="sm" onClick={() => setChoosing(true)}>
+                <Pencil />
+
                 {target
                   ? t("web.watchTogether.common.change")
                   : t("web.watchTogether.startSheet.choose")}
@@ -526,6 +531,8 @@ export function StartPartySheet({
           disabled={busy || choosing || savedPolicy.isFetching || (targetLoading && !target)}
           className="h-11"
         >
+          {busy ? <Loader2 className="animate-spin" /> : <Plus />}
+
           {busy
             ? t("web.watchTogether.startSheet.creating")
             : t("web.watchTogether.startSheet.create")}

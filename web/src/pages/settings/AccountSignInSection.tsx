@@ -39,6 +39,7 @@ import {
   oauthFailureText,
   oauthLinkFailureText,
 } from "@/lib/externalSignIn";
+import { Link2, Unplug, Loader2, LogIn, X } from "lucide-react";
 
 // Where a web linking flow comes back to, with linked=1 or
 // error=oauth_link_failed&reason=<reason>.
@@ -244,6 +245,8 @@ export function AccountSignInSection() {
                       setConnecting(provider.installation_id ?? null);
                     }}
                   >
+                    <Link2 />
+
                     {provider.icon_url ? (
                       <img src={provider.icon_url} alt="" className="h-5 w-5" />
                     ) : null}
@@ -307,6 +310,8 @@ function LinkedIdentityRow({
       </div>
       {canDisconnect ? (
         <Button type="button" variant="outline" size="sm" onClick={onDisconnect}>
+          <Unplug />
+
           {t("web.settings.accountSignIn.disconnect")}
         </Button>
       ) : null}
@@ -438,6 +443,14 @@ function ConnectForm({
       ) : null}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy}>
+          {busy ? (
+            <Loader2 className="animate-spin" />
+          ) : directory || network ? (
+            <Link2 />
+          ) : (
+            <LogIn />
+          )}
+
           {busy
             ? t("web.settings.accountSignIn.connecting")
             : directory || network
@@ -445,6 +458,8 @@ function ConnectForm({
               : t("web.settings.accountSignIn.continueTo", name)}
         </Button>
         <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>
+          <X />
+
           {t("common.cancel")}
         </Button>
       </div>
@@ -508,7 +523,10 @@ function DisconnectDialog({
           </p>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={unlink.isPending}>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel disabled={unlink.isPending}>
+            <X />
+            {t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction
             disabled={unlink.isPending}
             onClick={(event) => {
@@ -516,6 +534,8 @@ function DisconnectDialog({
               void disconnect();
             }}
           >
+            {unlink.isPending ? <Loader2 className="animate-spin" /> : <Unplug />}
+
             {unlink.isPending
               ? t("web.settings.accountSignIn.disconnecting")
               : t("web.settings.accountSignIn.disconnect")}

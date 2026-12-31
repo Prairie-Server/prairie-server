@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Copy, Link as LinkIcon, LogOut } from "lucide-react";
+import { ChevronDown, Copy, Link as LinkIcon, LogOut, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -156,6 +156,8 @@ export function RoomStatusStrip({
             disabled={ending}
             aria-label={t("web.watchTogether.strip.endRoom")}
           >
+            <Square />
+
             <span className="sm:hidden">{t("web.watchTogether.strip.end")}</span>
             <span className="hidden sm:inline">{t("web.watchTogether.strip.endRoom")}</span>
           </Button>

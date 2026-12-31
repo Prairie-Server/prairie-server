@@ -22,6 +22,7 @@ import {
 import { useListReturnPath } from "@/lib/collections/listReturn";
 import type { SyncedTab } from "@/lib/collections/synced";
 import { useT } from "@/i18n";
+import { ArrowRight } from "lucide-react";
 
 const CREATE_KINDS: readonly CreateKind[] = ["manual", "smart", "synced"];
 const SYNCED_TABS: readonly SyncedTab[] = ["mdblist", "tmdb_chart", "tmdb_list"];
@@ -164,6 +165,8 @@ function CollectionNotFound({ scope, listPath }: { scope: ScopeKind; listPath: s
     >
       <Button asChild variant="outline">
         <ViewTransitionLink to={listPath} up>
+          <ArrowRight />
+
           {t("web.collections.editorPage.allCollections")}
         </ViewTransitionLink>
       </Button>

@@ -80,12 +80,12 @@ function Group({
             onClick={() => setOpen((shown) => !shown)}
           >
             {title}
+            <ChevronDown data-open={open || undefined} aria-hidden="true" />
           </button>
         </h3>
         <p id={`${id}-hint`} className="setup-choice-about">
           {hint}
         </p>
-        <ChevronDown data-open={open || undefined} aria-hidden="true" />
       </div>
       <div id={id} hidden={!open} className="setup-group-body">
         {open ? children : null}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2, Plug } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { adminTvScope, isTvEditConflict, type Guarded } from "@/api/v2/adminTv";
@@ -521,6 +521,8 @@ function SourceEditor({ initial }: { initial: Guarded<AdminTvSource> }) {
               disabled={testing.pending || !source.config_present}
               onClick={() => void test()}
             >
+              {testing.pending ? <Loader2 className="animate-spin" /> : <Plug />}
+
               {testing.pending
                 ? t("web.admin.tv.live.test.running")
                 : t("web.admin.tv.live.test.run")}

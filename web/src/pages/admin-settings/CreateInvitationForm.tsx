@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, RefreshCw, X, Loader2, Plus, Send } from "lucide-react";
 
 import {
   captureInvitationAuthority,
@@ -171,6 +171,8 @@ export function CreateInvitationForm({
               }
             }}
           >
+            <RefreshCw />
+
             {t("web.admin.settings.invitations.reloadHistory")}
           </Button>
         </div>
@@ -394,6 +396,8 @@ export function CreateInvitationForm({
             disabled={create.isPending}
             onClick={onClose}
           >
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button
@@ -401,6 +405,18 @@ export function CreateInvitationForm({
             className={cn(TOUCH_FIELD_CLASS, "max-sm:flex-1")}
             disabled={create.isPending || needsReload || (!defaultProfile && createProfile)}
           >
+            {delivery === "link" ? (
+              create.isPending ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                <Plus />
+              )
+            ) : create.isPending ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              <Send />
+            )}
+
             {delivery === "link"
               ? create.isPending
                 ? t("web.admin.settings.invitations.create.creating")

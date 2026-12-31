@@ -333,6 +333,8 @@ export function NewCollectionPicker({
           disabled={capabilities.isFetching}
           onClick={() => void capabilities.refetch()}
         >
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>

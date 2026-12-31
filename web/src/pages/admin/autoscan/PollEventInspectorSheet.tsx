@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, ChevronRight, Search, X } from "lucide-react";
+import { AlertTriangle, ChevronRight, Search, X, RotateCcw } from "lucide-react";
 
 import type {
   AutoscanEvent,
@@ -343,6 +343,8 @@ function PollEventInspectorBody({
                     className="h-8 text-xs"
                     onClick={resetPathFilters}
                   >
+                    <RotateCcw />
+
                     {t("web.admin.autoscan.activity.history.reset")}
                   </Button>
                 ) : null}
@@ -396,6 +398,8 @@ function PollEventInspectorBody({
                   className="mt-3"
                   onClick={resetPathFilters}
                 >
+                  <RotateCcw />
+
                   {t("web.admin.autoscan.activity.history.reset")}
                 </Button>
               </div>
@@ -492,6 +496,8 @@ function PollEventInspectorBody({
                     className="h-8 text-xs"
                     onClick={resetScanFilters}
                   >
+                    <RotateCcw />
+
                     {t("web.admin.autoscan.activity.history.reset")}
                   </Button>
                 ) : null}
@@ -541,6 +547,8 @@ function PollEventInspectorBody({
                   className="mt-3"
                   onClick={resetScanFilters}
                 >
+                  <RotateCcw />
+
                   {t("web.admin.autoscan.activity.history.reset")}
                 </Button>
               </div>

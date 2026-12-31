@@ -17,6 +17,7 @@ import { Choice, Question } from "./Choice";
 import { GraphicsCardCheck } from "./GraphicsCardCheck";
 import { DOWNLOAD_COPIES_KEY, DOWNLOADS_KEY, FOUR_K_KEY } from "./questionKeys";
 import { SetupForm, SetupHeading, SetupPage, SetupProblem } from "./SetupFrame";
+import { ArrowRight, ArrowLeft } from "lucide-react";
 
 const ACCEL_KEY = "playback.hw_accel";
 const TRANSCODE_KEY = "playback.transcode_enabled";
@@ -143,9 +144,13 @@ export function PlaybackScreen({
           actions={
             <>
               <Button type="submit" size="lg">
+                <ArrowRight />
+
                 {t("web.ui.continue")}
               </Button>
               <Button type="button" size="lg" variant="ghost" onClick={onBack}>
+                <ArrowLeft />
+
                 {t("common.back")}
               </Button>
             </>

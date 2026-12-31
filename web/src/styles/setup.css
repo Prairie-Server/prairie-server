@@ -868,11 +868,9 @@
 /* The heading's button covers the row: the whole of it opens the group. */
 .setup-group {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 1.5rem;
   padding-block: 1.25rem;
+  /* Room for the arrow, which the button pins to the row's far end. */
+  padding-inline-end: 2.5rem;
 
   button {
     font-size: 1rem;
@@ -896,18 +894,20 @@
     outline-offset: 2px;
   }
 
-  > svg {
-    grid-area: 1 / 2 / span 2;
+  button > svg {
+    position: absolute;
+    inset-block-start: calc(50% - 0.5rem);
+    inset-inline-end: 0;
     width: 1rem;
     height: 1rem;
     color: var(--muted-foreground);
   }
 
-  > svg[data-open] {
+  button > svg[data-open] {
     transform: rotate(180deg);
   }
 
-  &:hover > svg {
+  &:hover button > svg {
     color: var(--foreground);
   }
 }

@@ -1,6 +1,7 @@
 import { Link, type To } from "react-router";
 import { useAppKeyCapability } from "@/hooks/queries/appKeySession";
 import { useT } from "@/i18n";
+import { RefreshCw } from "lucide-react";
 
 /**
  * The sentence every description of signing out, or of changing or
@@ -35,6 +36,8 @@ export function SignsBackInNote({
           disabled={capability.isFetching}
           onClick={() => void capability.refetch()}
         >
+          <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("common.retry")}
         </button>
       </span>

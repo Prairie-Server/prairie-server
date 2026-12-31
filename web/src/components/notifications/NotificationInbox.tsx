@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { BellOff, Check, ChevronDown, ChevronRight, Film, Loader2 } from "lucide-react";
+import { BellOff, Check, ChevronDown, ChevronRight, Film, Loader2, Eye } from "lucide-react";
 import type { AppNotification } from "@/api/types";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
 import { Button } from "@/components/ui/button";
@@ -550,6 +550,8 @@ export function NotificationInbox({
         <div className="max-w-sm text-xs">{t("web.notifications.inbox.emptyHintNextUp")}</div>
         {onOpenSeries && (
           <Button variant="link" size="sm" onClick={onOpenSeries}>
+            <Eye />
+
             {t("web.notifications.inbox.seeSeriesCanNotify")}
           </Button>
         )}
@@ -589,7 +591,11 @@ export function NotificationInbox({
               onClick={() => list.fetchNextPage()}
               disabled={list.isFetchingNextPage}
             >
-              {list.isFetchingNextPage && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+              {list.isFetchingNextPage ? (
+                <Loader2 className="me-2 h-4 w-4 animate-spin" />
+              ) : (
+                <ChevronDown />
+              )}
               {t("web.notifications.inbox.loadMore")}
             </Button>
           </div>
@@ -622,6 +628,8 @@ export function NotificationInbox({
           {sections.length > 0 &&
             (selecting ? (
               <Button size="sm" className="ms-1.5" onClick={stopSelecting}>
+                <Check />
+
                 {t("common.done")}
               </Button>
             ) : (

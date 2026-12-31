@@ -9,6 +9,7 @@ import {
 import { useSetPolicyDocumentEnabled } from "@/hooks/queries/admin/policy";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
+import { Loader2, Eye, Check, PowerOff, Power, X } from "lucide-react";
 
 export function PolicyRevisionReview({
   documentId,
@@ -38,6 +39,8 @@ export function PolicyRevisionReview({
   return (
     <div className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
       <Button variant="outline" onClick={() => void review()} disabled={disabled || loading}>
+        {loading ? <Loader2 className="animate-spin" /> : <Eye />}
+
         {loading
           ? t("web.admin.access.policy.review.loading")
           : t("web.admin.access.policy.review.button")}
@@ -62,6 +65,8 @@ export function PolicyRevisionReview({
               setCandidate(undefined);
             }}
           >
+            <Check />
+
             {t("web.admin.access.policy.review.adopt")}
           </Button>
         </div>
@@ -107,6 +112,14 @@ export function PolicyEnabledControl({ document }: { document: PolicyDocumentSum
     <div className="flex flex-col gap-2 text-sm">
       {!intent && (
         <Button size="sm" variant="outline" onClick={() => void review()} disabled={loading}>
+          {loading ? (
+            <Loader2 className="animate-spin" />
+          ) : document.enabled ? (
+            <PowerOff />
+          ) : (
+            <Power />
+          )}
+
           {loading
             ? t("web.admin.access.policy.enabled.loading")
             : document.enabled
@@ -124,6 +137,8 @@ export function PolicyEnabledControl({ document }: { document: PolicyDocumentSum
             })}
           </p>
           <Button onClick={() => void apply()} disabled={mutation.isPending || mutation.isError}>
+            <Check />
+
             {t("web.admin.access.policy.enabled.confirm", {
               target: intent.enabled ? "enabled" : "disabled",
             })}
@@ -133,6 +148,8 @@ export function PolicyEnabledControl({ document }: { document: PolicyDocumentSum
             onClick={() => setIntent(undefined)}
             disabled={mutation.isPending}
           >
+            <X />
+
             {t("common.cancel")}
           </Button>
           {mutation.isError && (

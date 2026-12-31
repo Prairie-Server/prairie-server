@@ -487,6 +487,8 @@ export function PeopleTab({ filters }: { filters: InsightsFilterState }) {
                         void query.fetchNextPage();
                       }}
                     >
+                      <ChevronDown />
+
                       {t("web.admin.insights.people.loadMore")}
                     </Button>
                   </div>

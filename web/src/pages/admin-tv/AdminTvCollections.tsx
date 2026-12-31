@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { ChevronRight, Layers, Link2, ListVideo, Plus } from "lucide-react";
+import { ChevronRight, Layers, Link2, ListVideo, Plus, RefreshCw, X, Loader2 } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
 import { adminTvScope, type AdminTvCollection } from "@/api/v2/adminTv";
@@ -75,6 +75,8 @@ function CollectionsPage() {
             size="sm"
             onClick={() => void collections.refetch()}
           >
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>
@@ -206,9 +208,13 @@ function CreateCollectionDialog({
           <NewCollectionFields draft={draft} />
           <DialogFooter>
             <Button type="button" variant="outline" disabled={creation.pending} onClick={onClose}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={creation.pending}>
+              {creation.pending ? <Loader2 className="animate-spin" /> : <Plus />}
+
               {creation.pending ? t("web.ui.saving") : t("web.admin.tv.collections.create.submit")}
             </Button>
           </DialogFooter>
@@ -251,6 +257,8 @@ function GroupPicker({
         <SourceGroupPicker key={source.id} sourceId={source.id} value={group} onChange={setGroup} />
       )}
       <Button disabled={!group} onClick={() => setReady(true)}>
+        <Link2 />
+
         {t("web.admin.tv.setup.fromGroup")}
       </Button>
     </SetupDialog>

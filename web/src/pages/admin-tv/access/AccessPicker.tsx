@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, RefreshCw, ChevronDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -160,6 +160,8 @@ export function AccessPicker({
               <div role="alert" className="space-y-2 p-2 text-sm">
                 <p>{t("web.admin.tv.access.picker.loadFailed")}</p>
                 <Button type="button" size="sm" variant="outline" onClick={page.retry}>
+                  <RefreshCw />
+
                   {t("common.tryAgain")}
                 </Button>
               </div>
@@ -221,6 +223,8 @@ export function AccessPicker({
                 disabled={page.isLoadingMore}
                 onClick={page.loadMore}
               >
+                {page.isMoreError ? <RefreshCw /> : <ChevronDown />}
+
                 {page.isMoreError ? t("common.tryAgain") : t("web.admin.tv.access.picker.more")}
               </Button>
             </div>

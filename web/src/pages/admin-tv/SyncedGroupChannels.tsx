@@ -8,6 +8,7 @@ import { ChannelListPager } from "./ChannelListPager";
 import type { GroupRef } from "./collectionContents";
 import { useAdminTvSourceChannelPage } from "./live/liveQueries";
 import { NO_NUMBER } from "./tvText";
+import { RefreshCw, RotateCcw, X } from "lucide-react";
 
 /** Channels of a group shown at a time. */
 const PAGE_SIZE = 50;
@@ -49,6 +50,8 @@ export function SyncedGroupChannels({
       <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
         {t("web.admin.tv.channels.loadFailed")}
         <Button type="button" size="sm" variant="outline" onClick={() => void page.refetch()}>
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>
@@ -102,6 +105,8 @@ export function SyncedGroupChannels({
                   )}
                   onClick={() => onLeaveOut(channel.channel_id, !isOut)}
                 >
+                  {isOut ? <RotateCcw /> : <X />}
+
                   {isOut
                     ? t("web.admin.tv.collections.contents.putBack")
                     : t("web.admin.tv.collections.contents.leaveOut")}

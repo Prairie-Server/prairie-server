@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ChevronRight, RefreshCw, Search, X } from "lucide-react";
+import { ChevronRight, RefreshCw, Search, X, Loader2, ChevronDown } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { AdminIssue, AdminIssueCounts } from "@/api/v2/adminIssues";
@@ -294,6 +294,8 @@ function QueueList({
         detail={queue.error instanceof Error ? queue.error.message : ""}
       >
         <Button variant="outline" size="sm" onClick={() => void queue.refetch()}>
+          <RefreshCw />
+
           {t("common.tryAgain")}
         </Button>
       </EmptyPanel>
@@ -341,6 +343,8 @@ function QueueList({
           disabled={queue.isFetchingNextPage}
           onClick={() => void queue.fetchNextPage()}
         >
+          {queue.isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
           {queue.isFetchingNextPage
             ? t("web.admin.issues.queue.loadingMore")
             : t("web.admin.issues.queue.loadMore")}

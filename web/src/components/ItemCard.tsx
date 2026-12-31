@@ -1,5 +1,5 @@
 import { memo, useRef } from "react";
-import { numberText, useAppLanguage, useT, type MessageKey, type Translate } from "@/i18n";
+import { numberText, useAppLanguage, useT, type Translate } from "@/i18n";
 import { Check, Layers } from "lucide-react";
 import { POSTER_WIDTHS } from "@/lib/artworkUrl";
 import ViewTransitionLink from "@/components/ViewTransitionLink";
@@ -24,6 +24,7 @@ import { joinList } from "@/lib/appLocale";
 import CardPlayOverlay from "@/components/CardPlayOverlay";
 import WatchProgressBar from "@/components/WatchProgressBar";
 import type { CardQuickActionMode } from "@/lib/cardQuickActions";
+import { mangaStatusLabel } from "@/lib/showStatus";
 
 function formatDate(value?: string | null) {
   if (!value) {
@@ -99,14 +100,6 @@ function mangaCountChipLabel(t: Translate, item: BrowseItem): string | null {
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-const MANGA_STATUS_LABELS: Partial<Record<string, MessageKey>> = {
-  Ongoing: "web.item.card.mangaStatus.ongoing",
-  Completed: "web.item.card.mangaStatus.completed",
-  Hiatus: "web.item.card.mangaStatus.hiatus",
-  Cancelled: "web.item.card.mangaStatus.cancelled",
-  Upcoming: "web.item.card.mangaStatus.upcoming",
-};
-
 // mangaStatusChip returns the top-left publication-status pill for a manga
 // browse card (color-coded), or null when the item is not manga or has no
 // status. Strictly manga-gated so no other card type renders it.
@@ -126,9 +119,7 @@ function mangaStatusChip(t: Translate, item: BrowseItem): { label: string; tone:
       Cancelled: "text-red-300 border-red-400/30",
       Upcoming: "text-violet-200 border-violet-400/30",
     }[status] ?? "text-foreground border-white/15";
-  // The server sends one stable English value per status; an unknown value shows as sent.
-  const labelKey = MANGA_STATUS_LABELS[status];
-  return { label: labelKey ? t(labelKey) : status, tone };
+  return { label: mangaStatusLabel(t, status), tone };
 }
 
 /** An audiobook the profile is partway through: its position and length. */

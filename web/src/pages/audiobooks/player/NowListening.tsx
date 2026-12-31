@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ChevronDown, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { ChevronDown, Pause, Play, SkipBack, SkipForward, Clock } from "lucide-react";
 import { numberText, useT } from "@/i18n";
 import { formatListeningTimeLeft } from "@/lib/audiobooks/duration";
 import { getAverageColor } from "@/lib/thumbhash";
@@ -181,6 +181,8 @@ export function NowListening({
                 title={t("web.audiobooks.player.timeModeTitle")}
                 className="hover:text-foreground transition-colors"
               >
+                <Clock className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {rightTimeLabel}
               </button>
             </div>

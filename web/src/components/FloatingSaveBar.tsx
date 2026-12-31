@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import { keepToastsAbove } from "@/lib/toastClearance";
 import { cn } from "@/lib/utils";
+import { Undo2, Loader2, Save } from "lucide-react";
 
 // One container that every inline editor with unsaved changes adds its bar to,
 // so two dirty editors (e.g. text edits and a chosen image) show two bars
@@ -103,7 +104,7 @@ export function FloatingSaveBar({
     ? (savingLabel ?? t("web.item.dialog.saving"))
     : (saveLabel ?? t("web.item.editMetadata.saveChanges"));
 
-  const actionContent = saving ? (
+  const actionText = saving ? (
     (savingLabel ?? t("web.item.dialog.saving"))
   ) : saveLabel ? (
     saveLabel
@@ -111,6 +112,12 @@ export function FloatingSaveBar({
     <>
       <span className="sm:hidden">{t("web.item.editMetadata.saveBar.saveShort")}</span>
       <span className="max-sm:hidden">{t("web.item.editMetadata.saveChanges")}</span>
+    </>
+  );
+  const actionContent = (
+    <>
+      {saving ? <Loader2 className="animate-spin" /> : <Save />}
+      {actionText}
     </>
   );
 
@@ -135,6 +142,8 @@ export function FloatingSaveBar({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button variant="outline" size="sm" onClick={onDiscard} disabled={saving}>
+            <Undo2 />
+
             {t("web.shell.unsavedChanges.discard")}
           </Button>
           <Button size="sm" onClick={onSave} disabled={disabled} aria-label={actionLabel}>
@@ -164,6 +173,8 @@ export function FloatingSaveBar({
         </div>
       </div>
       <Button variant="outline" size="sm" onClick={onDiscard} disabled={saving}>
+        <Undo2 />
+
         {t("web.shell.unsavedChanges.discard")}
       </Button>
       <Button size="sm" onClick={onSave} disabled={disabled} aria-label={actionLabel}>

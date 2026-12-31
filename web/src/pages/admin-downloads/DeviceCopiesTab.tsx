@@ -1,5 +1,5 @@
 import { Fragment, useId, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Ban, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import type { AdminDownloadDevice, AdminDownloadEntry } from "@/api/v2/adminDownloadStorage";
 import {
@@ -252,6 +252,8 @@ export default function DeviceCopiesTab({ initialStale = false }: { initialStale
                           })}
                           onClick={() => setRevoking({ kind: "device", device })}
                         >
+                          <Ban />
+
                           {t("web.admin.downloads.deviceCopies.revokeAll")}
                         </Button>
                       </TableCell>
@@ -333,6 +335,8 @@ function DeviceEntries({
             className="h-7 text-xs"
             onClick={() => onRevoke(chosen)}
           >
+            <Ban />
+
             {t("web.admin.downloads.deviceCopies.revokeSelected", countValues(chosen.length))}
           </Button>
         </div>
@@ -388,6 +392,8 @@ function DeviceEntries({
                   aria-label={t("web.admin.downloads.deviceCopies.revokeEntry", { title })}
                   onClick={() => onRevoke([row])}
                 >
+                  <Ban className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                   {t("web.admin.downloads.deviceCopies.revoke")}
                 </button>
               ) : (
@@ -406,6 +412,8 @@ function DeviceEntries({
           onClick={() => void entries.fetchNextPage()}
           disabled={entries.isFetchingNextPage}
         >
+          {entries.isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
           {entries.isFetchingNextPage
             ? t("web.admin.downloads.deviceCopies.loadingMore")
             : t("web.admin.downloads.deviceCopies.showMore")}
@@ -589,6 +597,8 @@ function RevokeDialog({
         </p>
         <AlertDialogFooter>
           <Button variant="outline" onClick={onClose}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button
@@ -596,6 +606,8 @@ function RevokeDialog({
             disabled={revoke.isPending || count === 0}
             onClick={confirm}
           >
+            {revoke.isPending ? <Loader2 className="animate-spin" /> : <Ban />}
+
             {revoke.isPending
               ? t("web.admin.downloads.deviceCopies.revokeDialog.revoking")
               : t("web.admin.downloads.deviceCopies.revokeDialog.confirm", countValues(count))}

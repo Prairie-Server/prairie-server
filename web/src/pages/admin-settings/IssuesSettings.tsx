@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Plus } from "lucide-react";
+import { Plus, ArrowRight, FlaskConical, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -110,7 +110,10 @@ export default function IssuesSettings() {
         className="mb-8"
         actions={
           <Button asChild variant="outline" size="sm">
-            <Link to="/admin/issues">{t("web.admin.issues.settings.queueLink")}</Link>
+            <Link to="/admin/issues">
+              <ArrowRight />
+              {t("web.admin.issues.settings.queueLink")}
+            </Link>
           </Button>
         }
       />
@@ -332,9 +335,13 @@ function TrackerConnectionsGroup({
                     disabled={test.isPending}
                     onClick={() => test.mutate(connection.id)}
                   >
+                    <FlaskConical />
+
                     {t("web.admin.issues.trackers.test")}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => setEditing(connection.id)}>
+                    <Pencil />
+
                     {t("web.admin.issues.trackers.edit")}
                   </Button>
                   <Button
@@ -343,6 +350,8 @@ function TrackerConnectionsGroup({
                     className="text-destructive"
                     onClick={() => setDeleting(connection)}
                   >
+                    <Trash2 />
+
                     {t("web.admin.issues.trackers.delete")}
                   </Button>
                 </div>

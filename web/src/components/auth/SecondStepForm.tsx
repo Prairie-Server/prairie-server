@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { Fingerprint, Loader2, LogIn } from "lucide-react";
+import { ArrowLeft, Fingerprint, KeyRound, Loader2, LogIn, Smartphone } from "lucide-react";
 import { v2, v2ErrorText, V2ProblemError, type V2Body, type V2Result } from "@/api/v2/request";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -179,6 +179,7 @@ export function SecondStepForm({
             disabled={busy !== null}
             onClick={() => switchTo(recovery ? "totp" : "recovery_code")}
           >
+            {recovery ? <Smartphone /> : <KeyRound />}
             {recovery
               ? t("web.auth.secondStep.useAuthenticator")
               : t("web.auth.secondStep.useRecovery")}
@@ -191,6 +192,7 @@ export function SecondStepForm({
           disabled={busy !== null}
           onClick={onBack}
         >
+          <ArrowLeft />
           {t("common.back")}
         </Button>
       </div>

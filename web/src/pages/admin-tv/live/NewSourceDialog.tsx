@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { Loader2, RefreshCw, SkipForward, X, Plug, Plus } from "lucide-react";
 
 import { tvFieldErrors } from "@/api/v2/adminTv";
 import {
@@ -418,6 +418,8 @@ export function NewSourceDialog({
                   disabled={tuners.isFetching}
                   onClick={() => void tuners.refetch()}
                 >
+                  <RefreshCw />
+
                   {t("web.admin.tv.live.new.tuners.again")}
                 </Button>
               </fieldset>
@@ -515,6 +517,8 @@ export function NewSourceDialog({
 
           <DialogFooter>
             <Button type="button" variant="ghost" disabled={work.pending} onClick={leave}>
+              {added ? <SkipForward /> : <X />}
+
               {t(added ? "web.ui.skipForNow" : "common.cancel")}
             </Button>
             {kind !== "guide" ? (
@@ -524,12 +528,16 @@ export function NewSourceDialog({
                 disabled={work.pending}
                 onClick={() => void test()}
               >
+                {working === "test" ? <Loader2 className="animate-spin" /> : <Plug />}
+
                 {working === "test"
                   ? t("web.admin.tv.live.test.running")
                   : t("web.admin.tv.live.test.run")}
               </Button>
             ) : null}
             <Button type="submit" disabled={work.pending}>
+              {working === "create" ? <Loader2 className="animate-spin" /> : <Plus />}
+
               {working === "create" ? t("web.ui.saving") : t("web.admin.tv.live.new.submit")}
             </Button>
           </DialogFooter>

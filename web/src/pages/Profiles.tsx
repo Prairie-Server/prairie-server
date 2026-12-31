@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Lock, LogOut, Plus, UserCog } from "lucide-react";
+import { Lock, LogOut, Plus, UserCog, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -234,10 +234,14 @@ export default function Profiles() {
           </div>
 
           <Button onClick={() => void refetchProfiles()} disabled={profilesFetching}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
 
           <Button variant="outline" size="sm" onClick={logout}>
+            <LogOut />
+
             {t("common.signOut")}
           </Button>
         </div>

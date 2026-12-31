@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import { keepToastsAbove } from "@/lib/toastClearance";
+import { Undo2, Save } from "lucide-react";
 
 interface AccessGroupSaveBarProps {
   onDiscard: () => void;
@@ -76,6 +77,8 @@ export function AccessGroupSaveBar({
             onClick={onDiscard}
             disabled={discardDisabled}
           >
+            <Undo2 />
+
             {t("web.shell.unsavedChanges.discard")}
           </Button>
           <Button
@@ -84,6 +87,8 @@ export function AccessGroupSaveBar({
             onClick={onSave}
             disabled={saveDisabled}
           >
+            <Save />
+
             {saveLabel}
           </Button>
         </div>

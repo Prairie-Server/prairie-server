@@ -9,6 +9,7 @@ import { useWatchPlaybackController } from "@/playback/watchPlaybackContext";
 import type { WatchTogetherRoomConnectionResult } from "../hooks/useWatchTogetherRoomConnection";
 import type { WatchPageProps } from "../types";
 import { PlayerLoadingCover } from "./PlayerLoadingCover";
+import { RefreshCw, ArrowLeft } from "lucide-react";
 
 export type BoundPageProps = WatchPageProps & {
   watchTogetherConnection: WatchTogetherRoomConnectionResult;
@@ -140,9 +141,13 @@ export function RoomPlayer({
       <div className="hud fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black text-white">
         <p>{connection.replacementReason}</p>
         <button type="button" className="hud-primary-btn" onClick={connection.rejoinRoom}>
+          <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("web.player.room.rejoin")}
         </button>
         <button type="button" className="hud-secondary-btn" onClick={() => void onExit()}>
+          <ArrowLeft className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("player.goBack")}
         </button>
       </div>
@@ -153,6 +158,8 @@ export function RoomPlayer({
       <div className="hud fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black text-white">
         <p role="alert">{t("web.player.watch.titleUnavailable")}</p>
         <button type="button" className="hud-primary-btn" onClick={() => void onExit()}>
+          <ArrowLeft className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("player.goBack")}
         </button>
       </div>

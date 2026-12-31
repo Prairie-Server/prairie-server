@@ -18,6 +18,7 @@ import { settingLabel } from "@/lib/settingsText";
 import { TOUCH_TARGETS } from "@/lib/touchTargets";
 
 import { DetailCard } from "../ui";
+import { Eye, X, RotateCcw } from "lucide-react";
 
 const P = "web.admin.users.detail.profiles.setEdits";
 
@@ -228,6 +229,7 @@ export function ProfileSetEditsCard({ user, manage }: { user: AdminUser; manage:
         onOpenChange={(next) => (next ? undefined : setPending(null))}
         title={pending ? confirmTitle(t, pending) : ""}
         description={pending ? confirmDescription(t, pending) : ""}
+        icon={RotateCcw}
         confirmLabel={pending ? confirmLabel(t, pending) : ""}
         className={TOUCH_TARGETS}
         isPending={clear.isPending}
@@ -352,6 +354,8 @@ function EditRow({
           }
           onClick={onClear}
         >
+          {edit.kind === "hidden" ? <Eye /> : <X />}
+
           {edit.kind === "hidden" ? t(`${P}.allowAgain`) : t(`${P}.clear`)}
         </Button>
       ) : null}
@@ -364,6 +368,8 @@ function EditRow({
           aria-label={t(`${P}.dismissAria`, { field, profile: edit.profile_name })}
           onClick={onDismiss}
         >
+          <X />
+
           {t(`${P}.dismiss`)}
         </Button>
       ) : null}

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Info } from "lucide-react";
+import { Info, X } from "lucide-react";
 
 import type { QueryDefinition } from "@/api/types";
 import { Button } from "@/components/ui/button";
@@ -225,6 +225,8 @@ function SmartOrder({
             aria-label={t("web.collections.fields.clearStoredSort", { sort: stored })}
             onClick={() => onChange({ rules, sortConfig: clearDefaultSort(sortConfig) })}
           >
+            <X />
+
             {t("web.collections.fields.clear")}
           </Button>
         </div>

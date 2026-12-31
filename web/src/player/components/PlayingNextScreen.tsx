@@ -8,7 +8,7 @@ import {
   episodeOwnTitle,
 } from "@/lib/episodeCardLabels";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Play, Shuffle, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Shuffle, X, ArrowLeft } from "lucide-react";
 import { isStillWatchingGated } from "../stillWatching";
 import type { EpisodeRef, PlaybackStartTrigger } from "../types";
 import type { ContinueWatchingItem } from "@/hooks/queries/progress";
@@ -438,6 +438,8 @@ export function PlayingNextScreen({
                       type="button"
                       className="min-h-11 rounded-full px-3 transition-colors hover:text-[var(--hud-paper)]"
                     >
+                      <Shuffle className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                       {t("upNext.stopShuffling")}
                     </button>
                   </>
@@ -453,6 +455,8 @@ export function PlayingNextScreen({
                 {t("web.player.upNext.noMoreEpisodes")}
               </div>
               <button onClick={onClose} type="button" className="hud-secondary-btn mt-6">
+                <ArrowLeft className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {t("common.back")}
               </button>
             </>

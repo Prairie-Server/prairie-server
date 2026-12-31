@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { Link } from "react-router";
-import { ExternalLink, Send } from "lucide-react";
+import { ExternalLink, Send, Check, X, RotateCcw, Trash2 } from "lucide-react";
 
 import type { AdminIssueActivity, AdminIssueDetail, AdminIssueReport } from "@/api/v2/adminIssues";
 import { ISSUE_DESCRIPTION_MAX, type IssueStatus } from "@/api/v2/issues";
@@ -208,6 +208,8 @@ function IssueSheetBody({ issue, onClose }: { issue: AdminIssueDetail; onClose: 
               disabled={busy}
               onClick={() => setPrompt({ status: "resolved", etag: issue.etag })}
             >
+              <Check />
+
               {t("web.admin.issues.sheet.resolve")}
             </Button>
             <Button
@@ -216,6 +218,8 @@ function IssueSheetBody({ issue, onClose }: { issue: AdminIssueDetail; onClose: 
               disabled={busy}
               onClick={() => setPrompt({ status: "dismissed", etag: issue.etag })}
             >
+              <X />
+
               {t("web.admin.issues.sheet.dismiss")}
             </Button>
           </>
@@ -226,6 +230,8 @@ function IssueSheetBody({ issue, onClose }: { issue: AdminIssueDetail; onClose: 
             disabled={busy}
             onClick={() => action.mutate({ action: "status", status: "open", etag: issue.etag })}
           >
+            <RotateCcw />
+
             {t("web.admin.issues.sheet.reopen")}
           </Button>
         )}
@@ -237,6 +243,8 @@ function IssueSheetBody({ issue, onClose }: { issue: AdminIssueDetail; onClose: 
           disabled={busy}
           onClick={() => setDeleteEtag(issue.etag)}
         >
+          <Trash2 />
+
           {t("web.admin.issues.sheet.delete")}
         </Button>
       </div>
@@ -569,6 +577,8 @@ function ReplyForm({
         </p>
       ) : null}
       <Button type="submit" size="sm" disabled={pending || !trimmed || tooLong}>
+        <Send />
+
         {t("web.admin.issues.reply.send")}
       </Button>
     </form>
@@ -651,9 +661,13 @@ function StatusNoteForm({
       </div>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onCancel}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={pending || tooLong}>
+          {resolving ? <Check /> : <X />}
+
           {resolving ? t("web.admin.issues.sheet.resolve") : t("web.admin.issues.sheet.dismiss")}
         </Button>
       </DialogFooter>

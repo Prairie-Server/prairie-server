@@ -1,4 +1,4 @@
-import { EyeOff, Library, Pencil, RotateCcw, Trash2, type LucideIcon } from "lucide-react";
+import { EyeOff, Library, Pencil, RotateCcw, Trash2, type LucideIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -77,6 +77,8 @@ export function ResetProfileDialog({
           <p className="text-muted-foreground text-[0.8125rem]">{t("web.home.rows.cantUndo")}</p>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button variant="destructive" onClick={onConfirm}>

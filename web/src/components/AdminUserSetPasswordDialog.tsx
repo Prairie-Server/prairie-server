@@ -26,6 +26,7 @@ import {
   passwordErrorMessage,
   refusedPasswordMember,
 } from "@/lib/newPassword";
+import { X, Loader2, KeyRound } from "lucide-react";
 
 /**
  * Sets a Prairie password on an account that has no password sign-in, such as
@@ -171,9 +172,13 @@ export function AdminUserSetPasswordDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={update.isPending}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={update.isPending}>
+              {update.isPending ? <Loader2 className="animate-spin" /> : <KeyRound />}
+
               {update.isPending
                 ? t("web.admin.users.setPasswordDialog.saving")
                 : t("web.admin.users.setPasswordDialog.submit")}

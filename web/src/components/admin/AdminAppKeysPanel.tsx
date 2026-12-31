@@ -1,5 +1,15 @@
 import { useRef, useState, type ReactNode } from "react";
-import { KeyRound, Loader2, RefreshCw } from "lucide-react";
+import {
+  KeyRound,
+  Loader2,
+  RefreshCw,
+  X,
+  Trash2,
+  Undo2,
+  type LucideIcon,
+  Ban,
+  Check,
+} from "lucide-react";
 import { toast } from "sonner";
 import { SettingsGroup } from "@/components/settings/SettingsGroup";
 import { Button } from "@/components/ui/button";
@@ -157,6 +167,8 @@ export function AdminAppKeysPanel({
             onClick={() => void query.refetch()}
             disabled={query.isFetching}
           >
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>
@@ -174,6 +186,8 @@ export function AdminAppKeysPanel({
         <div role="alert" className="surface-panel-raised space-y-3 p-5">
           <p>{t(`${P}.loadFailed`)}</p>
           <Button variant="outline" onClick={() => void keys.refetch()} disabled={keys.isFetching}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>
@@ -213,6 +227,8 @@ export function AdminAppKeysPanel({
                 </p>
                 {manageable && data?.person_key && (
                   <Button size="sm" variant="outline" onClick={() => open({ kind: "person" })}>
+                    <Trash2 />
+
                     {t(`${P}.personKey.remove`)}
                   </Button>
                 )}
@@ -235,6 +251,7 @@ export function AdminAppKeysPanel({
                         ? [
                             {
                               label: t("web.settings.appKeys.row.deny"),
+                              icon: Ban,
                               ariaLabel: t("web.settings.appKeys.row.denyLabel", {
                                 device: key.name,
                               }),
@@ -260,6 +277,7 @@ export function AdminAppKeysPanel({
                         ? [
                             {
                               label: t("web.settings.appKeys.row.remove"),
+                              icon: Trash2,
                               ariaLabel: t("web.settings.appKeys.row.removeLabel", {
                                 device: key.name,
                               }),
@@ -283,6 +301,8 @@ export function AdminAppKeysPanel({
                   onClick={() => void preapprovals.refetch()}
                   disabled={preapprovals.isFetching}
                 >
+                  <RefreshCw />
+
                   {t("common.retry")}
                 </Button>
               </div>
@@ -303,6 +323,7 @@ export function AdminAppKeysPanel({
                         manageable
                           ? [
                               {
+                                icon: Undo2,
                                 label: t("web.settings.appKeys.row.withdraw"),
                                 ariaLabel: t("web.settings.appKeys.row.withdrawLabel", {
                                   device: preapproval.device_name,
@@ -352,7 +373,10 @@ export function AdminAppKeysPanel({
             </p>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={pending}
@@ -361,6 +385,7 @@ export function AdminAppKeysPanel({
                 void confirm();
               }}
             >
+              {pending ? <Loader2 className="animate-spin" /> : <dialog.icon />}
               {pending ? t(`${S}.confirm.working`) : dialog.confirm}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -374,7 +399,7 @@ function dialogText(
   t: ReturnType<typeof useT>,
   selection: Selection | null,
   username: ReactNode,
-): { title: ReactNode; description: ReactNode; confirm: string } {
+): { title: ReactNode; description: ReactNode; confirm: string; icon: LucideIcon } {
   switch (selection?.kind) {
     case "remove": {
       const device = <Name>{selection.key.name}</Name>;
@@ -395,6 +420,7 @@ function dialogText(
             t(`${P}.confirm.removeDescription`, { device, username })
           ),
         confirm: t(`${S}.confirm.remove`),
+        icon: Trash2,
       };
     }
     case "deny": {
@@ -403,6 +429,7 @@ function dialogText(
         title: t(`${S}.confirm.denyTitle`, { device }),
         description: t(`${P}.confirm.denyDescription`, { device, username }),
         confirm: t(`${S}.confirm.deny`),
+        icon: Ban,
       };
     }
     case "person":
@@ -410,6 +437,7 @@ function dialogText(
         title: t(`${P}.confirm.personKeyTitle`, { username }),
         description: t(`${P}.confirm.personKeyDescription`, { username }),
         confirm: t(`${P}.confirm.personKey`),
+        icon: Trash2,
       };
     case "withdraw": {
       const device = <Name>{selection.preapproval.device_name}</Name>;
@@ -417,9 +445,10 @@ function dialogText(
         title: t(`${S}.confirm.withdrawTitle`, { device }),
         description: t(`${P}.confirm.withdrawDescription`, { device, username }),
         confirm: t(`${S}.confirm.withdraw`),
+        icon: Ban,
       };
     }
     default:
-      return { title: "", description: "", confirm: "" };
+      return { title: "", description: "", confirm: "", icon: Check };
   }
 }

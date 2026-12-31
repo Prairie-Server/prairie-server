@@ -2,6 +2,7 @@ import { useT } from "@/i18n";
 
 import { getLanguageName } from "../utils/languageNames";
 import type { RecapSection } from "./useWatchCompanion";
+import { Languages } from "lucide-react";
 
 interface TranslationRowProps {
   /** The section as the read shows it translated: its language and how its translation stands. */
@@ -63,6 +64,8 @@ export function TranslationRow({ section, asked, onAsk, arrived, read }: Transla
           </span>
         )}
         <button type="button" className="ms-auto min-h-6 underline" onClick={toggle}>
+          <Languages className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {showingOriginal
             ? t("web.player.companion.translation.showTranslation")
             : t("web.player.companion.translation.showOriginal")}

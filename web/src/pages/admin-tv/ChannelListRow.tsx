@@ -1,10 +1,13 @@
 import type { ComponentProps, CSSProperties, MouseEvent, ReactNode } from "react";
 import {
+  ArrowDown,
   ArrowUpDown,
+  ChevronDown,
   ChevronRight,
   Copy,
   Ellipsis,
   GripVertical,
+  Hash,
   RotateCcw,
   Settings,
 } from "lucide-react";
@@ -288,6 +291,8 @@ export function ChannelRow({
         )}
         {channel.shares_number && !placing ? (
           <button type="button" className={WARNING} disabled={busy} onClick={onNumber}>
+            <Hash className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.admin.tv.channels.sharesNumber")}
           </button>
         ) : null}
@@ -323,6 +328,8 @@ export function ChannelRow({
               aria-label={t("web.admin.tv.channels.arrange.afterOf", { name: channel.name })}
               onClick={placing.onPlace}
             >
+              <ArrowDown />
+
               {t("web.admin.tv.channels.arrange.placeAfter")}
             </Button>
           ) : null
@@ -480,6 +487,8 @@ function channelCollections(
               aria-label={more}
               className="border-dashed tabular-nums"
             >
+              <ChevronDown />
+
               {t("web.admin.tv.channels.moreCollections.count", {
                 count_text: numberText(rest.length),
               })}

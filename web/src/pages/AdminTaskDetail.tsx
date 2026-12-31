@@ -1,7 +1,19 @@
 import { useRef, useState } from "react";
 import { joinList } from "@/lib/appLocale";
 import { useParams, Link } from "react-router";
-import { Play, Square, Plus, ChevronRight, ChevronDown } from "lucide-react";
+import {
+  Play,
+  Square,
+  Plus,
+  ChevronRight,
+  ChevronDown,
+  CalendarClock,
+  Eye,
+  Check,
+  Save,
+  X,
+  ArrowRight,
+} from "lucide-react";
 import { isNotFoundProblem } from "@/api/v2/request";
 import { Button } from "@/components/ui/button";
 import PageUnavailable from "@/components/PageUnavailable";
@@ -357,6 +369,8 @@ function TaskSchedulePanel({
             disabled={busy}
             onClick={() => void startEditing()}
           >
+            <CalendarClock />
+
             {t("web.admin.tasks.detail.editSchedule")}
           </Button>
         )}
@@ -415,6 +429,8 @@ function TaskSchedulePanel({
                 disabled={busy || update.isPending}
                 onClick={() => void review()}
               >
+                <Eye />
+
                 {t("web.admin.tasks.detail.reviewSchedule")}
               </Button>
               {candidate && (
@@ -437,6 +453,8 @@ function TaskSchedulePanel({
                       setError("");
                     }}
                   >
+                    <Check />
+
                     {t("web.admin.tasks.detail.useRevision")}
                   </Button>
                 </div>
@@ -449,6 +467,8 @@ function TaskSchedulePanel({
               onClick={() => void save()}
               disabled={needsReview || busy || update.isPending || !intervalsValid}
             >
+              <Save />
+
               {t("common.save")}
             </Button>
             <Button
@@ -461,6 +481,8 @@ function TaskSchedulePanel({
                 setError("");
               }}
             >
+              <X />
+
               {t("common.cancel")}
             </Button>
           </div>
@@ -591,6 +613,8 @@ export default function AdminTaskDetail() {
       >
         <Button asChild variant="outline">
           <ViewTransitionLink to="/admin/tasks" up>
+            <ArrowRight />
+
             {t("web.admin.tasks.detail.allTasks")}
           </ViewTransitionLink>
         </Button>
@@ -772,6 +796,8 @@ export default function AdminTaskDetail() {
             disabled={historyQuery.isFetchingNextPage}
             onClick={() => void historyQuery.fetchNextPage()}
           >
+            <ChevronDown />
+
             {t("web.admin.tasks.detail.history.loadOlder")}
           </Button>
         )}

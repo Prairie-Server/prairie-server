@@ -16,7 +16,7 @@ import { useAdminUsers } from "@/hooks/queries/admin/users";
 import { useAdminLibraries, useScanAllLibraries } from "@/hooks/queries/admin/libraries";
 import { PageHeader } from "@/components/page/PageHeader";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Plus, RefreshCw, ScanLine, TriangleAlert } from "lucide-react";
+import { LayoutDashboard, Plus, RefreshCw, ScanLine, TriangleAlert, RotateCcw } from "lucide-react";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { adminKeys } from "@/hooks/queries/keys";
 import { usePageActivity } from "@/hooks/usePageActivity";
@@ -385,6 +385,8 @@ export default function AdminDashboard() {
             className="text-muted-foreground hover:text-foreground focus-visible:ring-ring ms-auto cursor-pointer text-xs underline-offset-2 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
             onClick={() => layout.resetLayout()}
           >
+            <RotateCcw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.admin.dashboard.customize.resetLayout")}
           </button>
         </div>
@@ -394,6 +396,8 @@ export default function AdminDashboard() {
         <div role="status" className="text-sm">
           {t("web.admin.dashboard.page.saveBlocked")}
           <Button variant="outline" size="sm" onClick={() => void layout.reloadServerLayout()}>
+            <RefreshCw />
+
             {t("web.admin.dashboard.page.reloadServerLayout")}
           </Button>
         </div>

@@ -11,6 +11,9 @@ import {
   RotateCw,
   ShieldAlert,
   Trash2,
+  ArrowRight,
+  X,
+  Loader2,
 } from "lucide-react";
 
 import type { PluginCatalogEntry, PluginInstallation } from "@/api/types";
@@ -218,6 +221,8 @@ function AllPluginsLink() {
   return (
     <Button asChild variant="outline">
       <ViewTransitionLink to="/admin/plugins" up>
+        <ArrowRight />
+
         {t("web.admin.plugins.detail.allPlugins")}
       </ViewTransitionLink>
     </Button>
@@ -673,7 +678,10 @@ function InstalledPluginPage({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={() =>
                 deleteInstallation.mutate(installation.id, {
@@ -683,6 +691,8 @@ function InstalledPluginPage({
               disabled={deleteInstallation.isPending || ownership !== undefined}
               variant="destructive"
             >
+              {deleteInstallation.isPending ? <Loader2 className="animate-spin" /> : <Trash2 />}
+
               {deleteInstallation.isPending
                 ? t("web.admin.plugins.detail.uninstalling")
                 : t("web.admin.plugins.detail.uninstallConfirm")}

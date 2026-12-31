@@ -1,5 +1,6 @@
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useT } from "@/i18n";
+import { X } from "lucide-react";
 
 /**
  * Confirms withdrawing the viewer's own request before it is sent to the
@@ -26,6 +27,7 @@ export function CancelRequestDialog({
       onOpenChange={onOpenChange}
       title={t("web.requests.cancel.title")}
       description={t("web.requests.cancel.description", { title })}
+      icon={X}
       confirmLabel={t("web.requests.cancel.action")}
       cancelLabel={t("web.requests.cancel.keep")}
       variant="destructive"

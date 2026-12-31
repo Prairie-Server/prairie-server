@@ -1,4 +1,4 @@
-import { Plus, UsersRound } from "lucide-react";
+import { Plus, UsersRound, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -216,6 +216,8 @@ function AccessGroupsPage() {
               setNewName("");
             }}
           >
+            <X />
+
             {t("common.cancel")}
           </Button>
         </form>

@@ -12,6 +12,7 @@ import {
   useCatalogSearchStatus,
   type CatalogSearchStatus,
 } from "@/hooks/queries/admin/settings";
+import { humanizeCode } from "@/lib/humanize";
 
 /**
  * The settings pages a health item can send the admin to. The ids here are
@@ -93,11 +94,6 @@ function join(parts: Array<string | null | undefined>): string {
   return parts.filter((part): part is string => Boolean(part && part.trim())).join(" · ");
 }
 
-function sentenceCase(value: string): string {
-  if (!value) return "";
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
 /** Hardware encoders by product name; the two modes that are not one are translated. */
 const HW_ACCEL_PRODUCTS: Record<string, string> = {
   qsv: "Quick Sync",
@@ -131,7 +127,7 @@ const SEARCH_PROVIDER_LABELS: Record<string, string> = {
 };
 
 function searchProviderLabel(value: string): string {
-  return SEARCH_PROVIDER_LABELS[value] ?? sentenceCase(value);
+  return SEARCH_PROVIDER_LABELS[value] ?? humanizeCode(value);
 }
 
 /**

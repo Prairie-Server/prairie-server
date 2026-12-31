@@ -518,7 +518,7 @@ export function SeekBar({
           }}
         >
           <div className="hud-preview px-3 py-2 text-center">
-            <div className="text-xs font-medium text-[var(--hud-ash)] capitalize">
+            <div className="text-xs font-medium text-[var(--hud-ash)] first-letter:uppercase">
               {t("web.player.seekBar.markerEdge", { kind: activeRegion.kind, edge: edgeDrag })}
             </div>
             <div className="text-sm font-semibold tabular-nums">

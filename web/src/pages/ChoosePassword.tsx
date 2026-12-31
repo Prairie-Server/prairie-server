@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AuthBackground } from "@/components/auth/AuthBackground";
 import { useT } from "@/i18n";
+import { RefreshCw, LogOut, Loader2, KeyRound } from "lucide-react";
 
 /**
  * The only screen a session holding a temporary password can use: the
@@ -113,9 +114,13 @@ export default function ChoosePassword() {
           </CardHeader>
           <CardContent className="space-y-3">
             <Button className="w-full" onClick={() => void settle()}>
+              <RefreshCw />
+
               {t("common.tryAgain")}
             </Button>
             <Button variant="outline" className="w-full" onClick={logout}>
+              <LogOut />
+
               {t("web.auth.choosePassword.signOutAndUseNew")}
             </Button>
           </CardContent>
@@ -197,6 +202,8 @@ export default function ChoosePassword() {
               />
             </div>
             <Button type="submit" className="w-full" disabled={submitting}>
+              {submitting ? <Loader2 className="animate-spin" /> : <KeyRound />}
+
               {submitting ? t("web.ui.saving") : t("web.auth.passwordRules.savePassword")}
             </Button>
           </form>

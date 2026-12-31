@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useT, type MessageKey } from "@/i18n";
+import { X, Trash2 } from "lucide-react";
 
 export type SubtitleDeleteTarget = { subtitle: AdminStoredSubtitle; scope: string };
 export default function AdminSubtitleDeleteDialog({
@@ -105,6 +106,8 @@ export default function AdminSubtitleDeleteDialog({
         )}
         <AlertDialogFooter>
           <Button variant="outline" onClick={onClose}>
+            <X />
+
             {t("web.admin.common.subtitles.delete.close")}
           </Button>
           <Button
@@ -112,6 +115,8 @@ export default function AdminSubtitleDeleteDialog({
             disabled={!active || attempted || !!errorText}
             onClick={() => void confirm()}
           >
+            <Trash2 />
+
             {t("web.admin.common.subtitles.delete.confirm")}
           </Button>
         </AlertDialogFooter>

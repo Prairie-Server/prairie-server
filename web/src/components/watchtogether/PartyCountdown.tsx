@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Play } from "lucide-react";
+import { Play, Square, X, Pencil, ArrowLeft } from "lucide-react";
 import { useT } from "@/i18n";
 import type { WatchTogetherRoomConnectionResult } from "@/player/hooks/useWatchTogetherRoomConnection";
 import type { PartyTransition } from "@/lib/watchTogether";
@@ -114,6 +114,12 @@ export function PartyCountdown({
             disabled={!connected}
             onClick={() => action("cancel")}
           >
+            {starting ? (
+              <Square className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+            ) : (
+              <X className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+            )}
+
             {starting ? t("web.watchTogether.playing.stop") : t("watchParty.next.cancel")}
           </button>
           <button
@@ -124,6 +130,8 @@ export function PartyCountdown({
               if (action("cancel").ok) onChangeTitle();
             }}
           >
+            <Pencil className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.watchTogether.room.changeUpNext")}
           </button>
         </div>
@@ -134,6 +142,8 @@ export function PartyCountdown({
           className="hud-secondary-btn min-h-11 self-start px-5"
           onClick={onExit}
         >
+          <ArrowLeft className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("player.goBack")}
         </button>
       ) : null}

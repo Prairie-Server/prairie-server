@@ -481,6 +481,7 @@ export default function AppearanceSettings() {
         onOpenChange={setConfirmRestoreOverlaysOpen}
         title={t("web.admin.settings.appearance.restoreDialog.title")}
         description={t("web.admin.settings.appearance.restoreDialog.description")}
+        icon={RotateCcw}
         confirmLabel={t("web.admin.settings.appearance.restoreDialog.confirm")}
         variant="destructive"
         onConfirm={restoreOverlayDefaults}

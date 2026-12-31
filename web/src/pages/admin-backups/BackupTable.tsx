@@ -1,5 +1,14 @@
 import { Fragment, useId, useState } from "react";
-import { Download, LoaderCircle, Trash2 } from "lucide-react";
+import {
+  Download,
+  LoaderCircle,
+  Trash2,
+  EyeOff,
+  Eye,
+  ChevronUp,
+  ChevronDown,
+  ArchiveRestore,
+} from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
@@ -100,6 +109,12 @@ function BackupStatus({
               aria-controls={detailsId}
               className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-sm text-xs underline-offset-2 outline-none hover:underline focus-visible:ring-[3px]"
             >
+              {expanded ? (
+                <EyeOff className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+              ) : (
+                <Eye className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+              )}
+
               {expanded
                 ? t("web.admin.backups.table.hideDetails")
                 : t("web.admin.backups.table.showDetails")}
@@ -452,11 +467,16 @@ export function BackupTable({
                       <div className="flex flex-wrap justify-end gap-1 max-sm:-ms-2.5 max-sm:justify-start">
                         {restorable && otherKey ? (
                           <Button variant="ghost" size="sm" disabled aria-describedby={otherKeyId}>
+                            <ArchiveRestore />
+
                             {restoreLabel}
                           </Button>
                         ) : restorable ? (
                           <Button asChild variant="ghost" size="sm">
-                            <Link to={restorePath(backup.id)}>{restoreLabel}</Link>
+                            <Link to={restorePath(backup.id)}>
+                              <ArchiveRestore />
+                              {restoreLabel}
+                            </Link>
                           </Button>
                         ) : null}
                         {isFinished(backup) ? (
@@ -514,6 +534,8 @@ export function BackupTable({
       </div>
       {hidden > 0 ? (
         <Button variant="outline" size="sm" onClick={() => onShowAllChange(!showAll)}>
+          {showAll ? <ChevronUp /> : <ChevronDown />}
+
           {showAll
             ? t("web.admin.backups.table.showFewer")
             : t("web.admin.backups.table.showAll", {

@@ -1,6 +1,7 @@
 import type { AdminJob } from "@/api/types";
 import { t, type MessageKey, type Translate } from "@/i18n";
 import { formatLocale } from "@/lib/appLocale";
+import { humanizeCode } from "@/lib/humanize";
 
 function formatCount(value: number) {
   return value.toLocaleString(formatLocale());
@@ -47,6 +48,6 @@ const JOB_STATUS_LABELS: Record<AdminJob["status"], MessageKey> = {
 /** Takes the component's `useT()` translator so the label follows a language change. */
 export function jobStatusLabel(status: AdminJob["status"], translate: Translate) {
   const key: MessageKey | undefined = JOB_STATUS_LABELS[status];
-  // A status this build does not know yet shows as the server sent it.
-  return key ? translate(key) : status;
+  // A status this build does not know yet shows its code as words.
+  return key ? translate(key) : humanizeCode(status);
 }

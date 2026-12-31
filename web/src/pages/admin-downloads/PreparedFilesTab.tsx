@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type {
   AdminDownloadStorageFile,
@@ -243,6 +243,8 @@ export default function PreparedFilesTab({
               className="h-7 px-2 text-[0.6875rem]"
               onClick={() => setSelected(new Set())}
             >
+              <X />
+
               {t("web.admin.downloads.preparedFiles.clear")}
             </Button>
             <Button
@@ -582,6 +584,8 @@ function DeleteFilesDialog({
         ) : null}
         <AlertDialogFooter>
           <Button variant="outline" onClick={() => onClose(false)}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button
@@ -589,6 +593,8 @@ function DeleteFilesDialog({
             disabled={targets.length === 0 || remove.isPending}
             onClick={confirm}
           >
+            {remove.isPending ? <Loader2 className="animate-spin" /> : <Trash2 />}
+
             {remove.isPending
               ? t("web.admin.downloads.preparedFiles.dialog.deleting")
               : includeInUse || inUse.length === 0

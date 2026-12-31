@@ -8,6 +8,7 @@ import {
 import { EndWatchPartyDialog } from "@/components/watchtogether/EndWatchPartyDialog";
 import { useT } from "@/i18n";
 import type { GuestControlPolicy, WatchTogetherRoomSnapshot } from "@/lib/watchTogether";
+import { Users, Lock, LockOpen, Square } from "lucide-react";
 
 interface WatchTogetherPanelProps {
   room: WatchTogetherRoomSnapshot | null;
@@ -145,6 +146,8 @@ export function WatchTogetherPanel({
             aria-label={t("web.player.watchTogether.copyInviteLabel")}
             className="rounded-md bg-white/12 px-2.5 py-1 text-[0.6875rem] font-medium text-white/90 transition-colors hover:bg-white/20"
           >
+            <Users className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.player.watchTogether.invite")}
           </button>
           {!sendRoomMessage ? (
@@ -157,6 +160,12 @@ export function WatchTogetherPanel({
               }
               className="rounded-md bg-white/12 px-2.5 py-1 text-[0.6875rem] font-medium text-white/90 transition-colors hover:bg-white/20"
             >
+              {policy === "guest_play_pause" ? (
+                <Lock className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+              ) : (
+                <LockOpen className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+              )}
+
               {policy === "guest_play_pause"
                 ? t("web.player.watchTogether.setHostOnly")
                 : t("web.player.watchTogether.allowPause")}
@@ -168,6 +177,8 @@ export function WatchTogetherPanel({
             title={t("web.player.watchTogether.stopTitle")}
             className="ms-auto rounded-md bg-white/12 px-2.5 py-1 text-[0.6875rem] font-medium text-white/90 transition-colors hover:bg-white/20"
           >
+            <Square className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.player.watchTogether.stop")}
           </button>
           <button
@@ -175,6 +186,8 @@ export function WatchTogetherPanel({
             onClick={() => setEndConfirmOpen(true)}
             className="rounded-md bg-red-500/25 px-2.5 py-1 text-[0.6875rem] font-medium text-red-100 transition-colors hover:bg-red-500/35"
           >
+            <Square className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.player.watchTogether.end")}
           </button>
         </div>

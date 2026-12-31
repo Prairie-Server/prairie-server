@@ -1,5 +1,17 @@
 import { useId, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Plus,
+  X,
+  Check,
+  Users,
+  Save,
+  Undo2,
+  ChevronDown,
+  ArrowRightLeft,
+  PowerOff,
+} from "lucide-react";
 
 import type { AccessGroup, PluginInstallation } from "@/api/types";
 import { v2ErrorText } from "@/api/v2/request";
@@ -272,6 +284,8 @@ export function ProviderGroupMappingSection({
                 size="sm"
                 onClick={() => update({ source: mapping.current_source })}
               >
+                <Check />
+
                 {t("web.admin.settings.signIn.groupMapping.useNewSource")}
               </Button>
             </div>
@@ -423,6 +437,8 @@ export function ProviderGroupMappingSection({
               disabled={mapping.pinned_accounts === 0}
               onClick={() => setAdopting(true)}
             >
+              <Users />
+
               {t("web.admin.settings.signIn.groupMapping.chooseAccounts")}
             </Button>
           </SettingFieldRow>
@@ -432,9 +448,13 @@ export function ProviderGroupMappingSection({
               disabled={!dirty || incomplete || save.isPending}
               onClick={() => (turningOff ? setConfirmOff(true) : void submit())}
             >
+              <Save />
+
               {t("common.save")}
             </Button>
             <Button variant="ghost" disabled={!dirty || save.isPending} onClick={discard}>
+              <Undo2 />
+
               {t("web.admin.settings.signIn.groupMapping.discard")}
             </Button>
             <FeedbackLine feedback={feedback} focusRef={feedbackRef} />
@@ -448,6 +468,7 @@ export function ProviderGroupMappingSection({
               count: mapping.managed_accounts,
               group: groupName(draft.fallback, groups),
             })}
+            icon={PowerOff}
             confirmLabel={t("web.admin.settings.signIn.groupMapping.offConfirmAction")}
             variant="destructive"
             isPending={save.isPending}
@@ -553,6 +574,8 @@ function AdoptAccountsDialog({
             disabled={accounts.isFetchingNextPage}
             onClick={() => void accounts.fetchNextPage()}
           >
+            <ChevronDown />
+
             {t("web.admin.settings.signIn.groupMapping.loadMore")}
           </Button>
         ) : null}
@@ -563,9 +586,13 @@ function AdoptAccountsDialog({
         ) : null}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button disabled={chosen.size === 0 || adopt.isPending} onClick={() => void confirm()}>
+            <ArrowRightLeft />
+
             {t("web.admin.settings.signIn.groupMapping.adoptAction", { count: chosen.size })}
           </Button>
         </DialogFooter>

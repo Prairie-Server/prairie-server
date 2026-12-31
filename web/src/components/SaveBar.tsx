@@ -5,6 +5,7 @@ import { useT } from "@/i18n";
 import { keepToastsAbove } from "@/lib/toastClearance";
 import { cn } from "@/lib/utils";
 import "@/styles/admin-settings.css";
+import { Undo2, Loader2, Save } from "lucide-react";
 
 interface SaveBarProps {
   dirtyCount: number;
@@ -129,6 +130,8 @@ export function SaveBar({
             {visible && (
               <span className="flex shrink-0 items-center gap-2">
                 <Button variant="ghost" className="h-11 lg:h-8" onClick={onDiscard}>
+                  <Undo2 />
+
                   {discardText}
                 </Button>
                 <Button
@@ -136,6 +139,8 @@ export function SaveBar({
                   onClick={() => void Promise.resolve(onSave()).catch(() => {})}
                   disabled={saveDisabled}
                 >
+                  {isSaving ? <Loader2 className="animate-spin" /> : <Save />}
+
                   {saveText}
                 </Button>
               </span>
@@ -177,6 +182,8 @@ export function SaveBar({
           <span className="min-w-0 truncate text-[0.8125rem] font-medium">{text}</span>
           <span className="flex shrink-0 items-center gap-1.5">
             <Button variant="ghost" size="sm" className="rounded-full" onClick={onDiscard}>
+              <Undo2 />
+
               {discardText}
             </Button>
             <Button
@@ -185,6 +192,8 @@ export function SaveBar({
               disabled={saveDisabled}
               className="rounded-full bg-[var(--settings-accent)] text-[#15151a] hover:bg-[var(--settings-accent)] hover:brightness-110"
             >
+              {isSaving ? <Loader2 className="animate-spin" /> : <Save />}
+
               {saveText}
             </Button>
           </span>

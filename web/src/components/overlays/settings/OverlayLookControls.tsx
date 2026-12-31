@@ -16,6 +16,7 @@ import {
 } from "@/lib/overlays";
 import { useT, type Translate } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { RotateCcw } from "lucide-react";
 
 // Badge text in the style picker's samples: a resolution, not interface text.
 const SAMPLE_BADGE = "4K";
@@ -340,6 +341,8 @@ export function OverlayLookControls({
                 onChange(rest);
               }}
             >
+              <RotateCcw />
+
               {t("web.settings.overlays.look.reset")}
             </Button>
           ) : null}

@@ -1,6 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Info, Pencil, ShieldCheck, Trash2, Users } from "lucide-react";
+import {
+  ChevronLeft,
+  Info,
+  Pencil,
+  ShieldCheck,
+  Trash2,
+  Users,
+  UserRound,
+  Settings2,
+  Loader2,
+  RefreshCw,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -233,6 +244,8 @@ function HouseholdSwitch({
       aria-label={t("web.settings.device.household.label")}
     >
       <SwitchButton active={!household} onClick={() => onChange(false)}>
+        <UserRound />
+
         {t("web.settings.device.household.mine")}
       </SwitchButton>
       <SwitchButton active={household} onClick={() => onChange(true)}>
@@ -506,6 +519,8 @@ function DeviceDetail({
                 );
               }}
             >
+              <Settings2 />
+
               {t("web.settings.device.useProfileSettings")}
             </Button>
           ) : null}
@@ -577,6 +592,8 @@ function DeviceDetail({
             disabled={capabilities.isFetching}
             onClick={() => void capabilities.refetch()}
           >
+            {capabilities.isFetching ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+
             {capabilities.isFetching
               ? t("web.settings.device.capabilitiesFailed.checking")
               : t("web.settings.device.capabilitiesFailed.retry")}
@@ -594,6 +611,8 @@ function DeviceDetail({
             disabled={settingsQuery.isFetching}
             onClick={() => void settingsQuery.refetch()}
           >
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

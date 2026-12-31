@@ -82,6 +82,8 @@ export function ItemWorkspace({
         >
           <p className="text-muted-foreground text-sm">{t("web.admin.metadata.loadFailed")}</p>
           <Button size="sm" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+            <RefreshCw />
+
             {t("web.admin.metadata.retry")}
           </Button>
         </div>
