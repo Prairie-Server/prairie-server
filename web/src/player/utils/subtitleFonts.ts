@@ -2,9 +2,13 @@ import notoSansArabicUrl from "@fontsource/noto-sans-arabic/files/noto-sans-arab
 import notoSansArabicLatinExtUrl from "@fontsource/noto-sans-arabic/files/noto-sans-arabic-latin-ext-400-normal.woff2?url";
 import notoSansArabicLatinUrl from "@fontsource/noto-sans-arabic/files/noto-sans-arabic-latin-400-normal.woff2?url";
 import notoSansJPUrl from "@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-400-normal.woff2?url";
+import notoSansJPLatinUrl from "@fontsource/noto-sans-jp/files/noto-sans-jp-latin-400-normal.woff2?url";
 import notoSansKRUrl from "@fontsource/noto-sans-kr/files/noto-sans-kr-korean-400-normal.woff2?url";
+import notoSansKRLatinUrl from "@fontsource/noto-sans-kr/files/noto-sans-kr-latin-400-normal.woff2?url";
 import notoSansSCUrl from "@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-400-normal.woff2?url";
+import notoSansSCLatinUrl from "@fontsource/noto-sans-sc/files/noto-sans-sc-latin-400-normal.woff2?url";
 import notoSansTCUrl from "@fontsource/noto-sans-tc/files/noto-sans-tc-chinese-traditional-400-normal.woff2?url";
+import notoSansTCLatinUrl from "@fontsource/noto-sans-tc/files/noto-sans-tc-latin-400-normal.woff2?url";
 import notoSansThaiLatinExtUrl from "@fontsource/noto-sans-thai/files/noto-sans-thai-latin-ext-400-normal.woff2?url";
 import notoSansThaiLatinUrl from "@fontsource/noto-sans-thai/files/noto-sans-thai-latin-400-normal.woff2?url";
 import notoSansThaiUrl from "@fontsource/noto-sans-thai/files/noto-sans-thai-thai-400-normal.woff2?url";
@@ -33,15 +37,15 @@ export interface SubtitleFallbackFont {
 
 /**
  * Fontsource's slices of a font: many small files of the same family, each
- * covering the Unicode ranges its unicode.json lists under the slice's key.
+ * covering the Unicode ranges its 400.css declares for that file.
  */
 interface FontSlices {
   /** Characters the font's `urls` already cover; others come from slices. */
   covered: RegExp;
-  /** Slice key ("[87]") -> file URL. */
+  /** File name ("noto-sans-sc-chinese-simplified-400-normal-87.woff2") -> file URL. */
   urls: Record<string, string>;
-  /** Lazily loads unicode.json: slice key -> "U+266a,U+3000-303f,...". */
-  ranges: () => Promise<unknown>;
+  /** Lazily loads 400.css, whose @font-face rules give each file's unicode-range. */
+  stylesheet: () => Promise<string>;
 }
 
 const NOTO_SANS_ARABIC: SubtitleFallbackFont = {
@@ -55,34 +59,27 @@ const NOTO_SANS_THAI: SubtitleFallbackFont = {
 };
 
 // Every Fontsource file of the CJK fonts: the numbered slices, the named
-// Latin, Cyrillic and Vietnamese subsets, and the regional subsets imported
-// above (unicode.json has no entry for those, so they are never picked as a
+// Latin, Cyrillic, Vietnamese and "extra" subsets, and the regional subsets
+// imported above (400.css has no rule for those, so they are never picked as a
 // slice). All are built as assets; a track fetches only the few it needs.
 const CJK_SLICE_FILES = import.meta.glob<string>(
-  "/node_modules/@fontsource/noto-sans-{sc,tc,jp,kr}/files/noto-sans-*-400-normal.woff2",
+  "/node_modules/@fontsource/noto-sans-{sc,tc,jp,kr}/files/noto-sans-*-400-normal*.woff2",
   { query: "?url", import: "default", eager: true },
 );
-const CJK_UNICODE_RANGES = import.meta.glob(
-  "/node_modules/@fontsource/noto-sans-{sc,tc,jp,kr}/unicode.json",
-  { import: "default" },
+const CJK_STYLESHEETS = import.meta.glob<string>(
+  "/node_modules/@fontsource/noto-sans-{sc,tc,jp,kr}/400.css",
+  { query: "?raw", import: "default" },
 );
 
-/**
- * The slices of Fontsource's noto-sans-<name>, keyed as its unicode.json keys
- * them ("[87]", "cyrillic"). The regional subset has no unicode.json entry, so
- * it is never picked as a slice.
- */
+/** The slices of Fontsource's noto-sans-<name>, keyed by file name as its 400.css names them. */
 function cjkSlices(name: "sc" | "tc" | "jp" | "kr", covered: RegExp): FontSlices {
   const packagePath = `/node_modules/@fontsource/noto-sans-${name}/`;
   const urls: Record<string, string> = {};
   for (const [path, url] of Object.entries(CJK_SLICE_FILES)) {
-    const key = path.startsWith(packagePath)
-      ? new RegExp(`/noto-sans-${name}-(.+)-400-normal\\.woff2$`).exec(path)?.[1]
-      : undefined;
-    if (key) urls[/^\d+$/.test(key) ? `[${key}]` : key] = url;
+    if (path.startsWith(packagePath)) urls[path.slice(path.lastIndexOf("/") + 1)] = url;
   }
-  const loadRanges = CJK_UNICODE_RANGES[`${packagePath}unicode.json`];
-  return { covered, urls, ranges: () => (loadRanges ? loadRanges() : Promise.resolve({})) };
+  const loadStylesheet = CJK_STYLESHEETS[`${packagePath}400.css`];
+  return { covered, urls, stylesheet: () => loadStylesheet?.() ?? Promise.resolve("") };
 }
 
 const HAN_BLOCKS = String.raw`\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff`;
@@ -91,38 +88,38 @@ const HANGUL_BLOCKS = String.raw`\u1100-\u11ff\u3130-\u318f\uac00-\ud7af`;
 const HAN = new RegExp(`[${HAN_BLOCKS}]`);
 
 // The CJK fonts are Fontsource's single-file regional subsets (about 0.5 to
-// 1.1 MB each, Latin included), fetched only for a track that needs one. They
-// cover the common characters of their script, but not the symbols,
-// punctuation and other scripts subtitles also use (♪, ～, fullwidth ！ in
-// Traditional Chinese and Korean, Cyrillic), which come from the small slices
-// covering each one the track uses. Han characters outside a subset (some
-// Cantonese characters, for one) still render as boxes: telling which ones are
-// outside would take the subset's character map. The SC, TC and JP files have
-// no Greek, so Greek in a track that gets one of them boxes too. The name table calls each
-// family "Noto Sans SC Thin" and so on although the glyphs are the 400 weight,
-// and libass matches defaultFont against that name.
+// 1.1 MB each) plus the small Latin file, since the subsets have no ASCII,
+// fetched only for a track that needs one. They cover the common characters of
+// their script, but not the symbols, punctuation and other scripts subtitles
+// also use (♪, ～, fullwidth ！ in Traditional Chinese and Korean, Cyrillic,
+// Greek), which come from the slices covering each one the track uses. Han
+// characters outside a subset (some Cantonese characters, for one) still
+// render as boxes: telling which ones are outside would take the subset's
+// character map. The name table calls each family "Noto Sans SC Thin" and so
+// on although the glyphs are the 400 weight, and libass matches defaultFont
+// against that name.
 const NOTO_SANS_SC: SubtitleFallbackFont = {
   family: "noto sans sc thin",
-  urls: [notoSansSCUrl],
+  urls: [notoSansSCUrl, notoSansSCLatinUrl],
   slices: cjkSlices("sc", HAN),
 };
 
 const NOTO_SANS_TC: SubtitleFallbackFont = {
   family: "noto sans tc thin",
-  urls: [notoSansTCUrl],
+  urls: [notoSansTCUrl, notoSansTCLatinUrl],
   slices: cjkSlices("tc", HAN),
 };
 
 const NOTO_SANS_JP: SubtitleFallbackFont = {
   family: "noto sans jp thin",
-  urls: [notoSansJPUrl],
+  urls: [notoSansJPUrl, notoSansJPLatinUrl],
   slices: cjkSlices("jp", new RegExp(`[${HAN_BLOCKS}${KANA_BLOCKS}]`)),
 };
 
 // The Korean subset has no Han, so Hanja come from the slices too.
 const NOTO_SANS_KR: SubtitleFallbackFont = {
   family: "noto sans kr thin",
-  urls: [notoSansKRUrl],
+  urls: [notoSansKRUrl, notoSansKRLatinUrl],
   slices: cjkSlices("kr", new RegExp(`[${HANGUL_BLOCKS}]`)),
 };
 
@@ -276,22 +273,26 @@ export function fallbackFontForSubtitle(
 
 type CodePointRange = [number, number];
 
-const parsedSliceRanges = new WeakMap<FontSlices, Promise<Array<[string, CodePointRange[]]>>>();
+/** File name -> the code points it covers, in the order 400.css lists the files. */
+type SliceRanges = Array<[string, CodePointRange[]]>;
 
-/** Parses unicode.json's "U+266a,U+3000-303f" values into code point ranges. */
-function sliceRanges(slices: FontSlices): Promise<Array<[string, CodePointRange[]]>> {
+const parsedSliceRanges = new WeakMap<FontSlices, Promise<SliceRanges>>();
+
+/** Reads each file's "unicode-range: U+266A, U+3000-303F" out of 400.css. */
+function sliceRanges(slices: FontSlices): Promise<SliceRanges> {
   let parsed = parsedSliceRanges.get(slices);
   if (!parsed) {
-    parsed = slices.ranges().then((json) =>
-      Object.entries(json as Record<string, string>)
-        .filter(([key]) => key in slices.urls)
-        .map(([key, value]): [string, CodePointRange[]] => [
-          key,
-          value.split(",").map((range) => {
-            const [start = "", end = start] = range.trim().replace(/^U\+/i, "").split("-");
-            return [parseInt(start, 16), parseInt(end, 16)];
-          }),
-        ]),
+    parsed = slices.stylesheet().then((css) =>
+      css.split("@font-face").flatMap((rule): SliceRanges => {
+        const file = /\/([^/)]+\.woff2)\)/.exec(rule)?.[1];
+        const value = /unicode-range:([^;}]+)/.exec(rule)?.[1];
+        if (!file || !value || !(file in slices.urls)) return [];
+        const list = value.split(",").map((range): CodePointRange => {
+          const [start = "", end = start] = range.trim().replace(/^U\+/i, "").split("-");
+          return [parseInt(start, 16), parseInt(end, 16)];
+        });
+        return [[file, list]];
+      }),
     );
     parsed.catch(() => parsedSliceRanges.delete(slices));
     parsedSliceRanges.set(slices, parsed);
@@ -302,7 +303,7 @@ function sliceRanges(slices: FontSlices): Promise<Array<[string, CodePointRange[
 /**
  * Returns the URLs of the font's files that cover the subtitle's characters:
  * its own files, plus the slice holding each character outside them that the
- * track draws. ASCII is in every file.
+ * track draws. ASCII is always in the font's own files.
  */
 export async function fallbackFontUrlsForSubtitle(
   font: SubtitleFallbackFont,
@@ -317,15 +318,16 @@ export async function fallbackFontUrlsForSubtitle(
   }
   if (codePoints.size === 0) return font.urls;
 
-  const keys = new Set<string>();
+  const urls = new Set(font.urls);
   const ranges = await sliceRanges(slices);
   for (const codePoint of codePoints) {
-    const match = ranges.find(([, list]) =>
-      list.some(([start, end]) => codePoint >= start && codePoint <= end),
-    );
-    if (match) keys.add(match[0]);
+    const matches = ranges
+      .filter(([, list]) => list.some(([start, end]) => codePoint >= start && codePoint <= end))
+      .map(([file]) => slices.urls[file]!);
+    // Punctuation such as … is in the Latin file as well as in a slice.
+    if (matches[0] && !matches.some((url) => font.urls.includes(url))) urls.add(matches[0]);
   }
-  return [...font.urls, ...[...keys].map((key) => slices.urls[key]!)];
+  return [...urls];
 }
 
 const fontFileCache = new Map<string, Promise<Uint8Array>>();

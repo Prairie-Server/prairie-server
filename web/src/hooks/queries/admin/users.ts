@@ -675,6 +675,7 @@ export function useDeleteAllAdminUserDeviceSettingsForDevice() {
                 completed: completed,
                 reason: readableErrorText(err, ""),
               }).trimEnd(),
+              { cause: err },
             );
           }
         }

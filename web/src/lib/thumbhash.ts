@@ -12,7 +12,7 @@ export function decodeThumbhash(base64: string): string {
 
   // A hash that is not base64, or not a ThumbHash, is no placeholder; it must
   // not take the card that draws it down.
-  let dataUrl = "";
+  let dataUrl: string;
   try {
     const binary = atob(base64);
     const bytes = new Uint8Array(binary.length);

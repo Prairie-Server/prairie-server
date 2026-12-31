@@ -71,6 +71,35 @@ describe("fallbackFontForSubtitle", () => {
   });
 });
 
+describe("fallbackFontUrlsForSubtitle", () => {
+  // Each character sits in the one slice named; without it libass draws a box.
+  it.each([
+    ["zh-Hans", "♪ 你好", ["chinese-simplified-400-normal-33"]],
+    ["zh-Hans", "Привет 你好", ["cyrillic-400-normal"]],
+    [
+      "zh-Hant",
+      "～你好！",
+      ["chinese-traditional-400-normal-5", "chinese-traditional-400-normal-2"],
+    ],
+    ["ja", "♪ こんにちは", ["japanese-400-normal-11"]],
+    ["ja", "α こんにちは", ["extra-400-normal"]],
+    ["ko", "漢 안녕", ["korean-400-normal-40"]],
+    // Digits, Latin letters and … are in the Latin file, which always loads.
+    ["zh-Hans", "你好 OK 123 café…", []],
+  ])("%s %j also loads %j", async (language, line, slices) => {
+    const content = ass([line]);
+    const font = fallbackFontForSubtitle(language, content)!;
+    const names = (await fallbackFontUrlsForSubtitle(font, content)).map((url) =>
+      url.replace(/^.*\/noto-sans-[a-z]{2}-|\.woff2.*$/g, ""),
+    );
+    expect(names.slice(0, 2)).toEqual([
+      expect.stringMatching(/^(chinese-(simplified|traditional)|japanese|korean)-400-normal$/),
+      "latin-400-normal",
+    ]);
+    expect(names.slice(2)).toEqual(slices);
+  });
+});
+
 describe("loadSubtitleFallbackFontData", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -98,7 +127,7 @@ describe("loadSubtitleFallbackFontData", () => {
 
     const data = loadSubtitleFallbackFontData(font, content);
     await vi.advanceTimersByTimeAsync(OPTIONAL_SLICE_WAIT_MS);
-    await expect(data).resolves.toEqual([new Uint8Array([4, 5, 6])]);
+    await expect(data).resolves.toEqual(font.urls.map(() => new Uint8Array([4, 5, 6])));
 
     // The next load asks for the slice again instead of waiting on the stalled request.
     vi.stubGlobal(
@@ -106,7 +135,7 @@ describe("loadSubtitleFallbackFontData", () => {
       vi.fn(async (url: string) => new Response(new Uint8Array(url === slice ? [7] : [4, 5, 6]))),
     );
     await expect(loadSubtitleFallbackFontData(font, content)).resolves.toEqual([
-      new Uint8Array([4, 5, 6]),
+      ...font.urls.map(() => new Uint8Array([4, 5, 6])),
       new Uint8Array([7]),
     ]);
   });

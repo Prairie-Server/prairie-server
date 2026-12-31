@@ -662,6 +662,8 @@ export default defineConfig(({ mode }) => {
       environment: "jsdom",
       globals: true,
       setupFiles: ["./src/test-setup.ts"],
+      // Vitest empties every stylesheet. One read as text (?raw) is data, so it keeps its content.
+      css: { include: [/\.css\?raw$/] },
       fileParallelism: true,
       maxWorkers: "50%",
       coverage: {

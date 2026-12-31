@@ -15,7 +15,7 @@ export async function getAdminItemImages(
   const images: ItemImagesResponse["images"] = [];
   const seen = new Set<string>();
   let cursor: string | undefined;
-  let current: ItemImagesResponse["current"] = {};
+  let current: ItemImagesResponse["current"];
   const provider_errors: Record<string, string> = {};
   for (;;) {
     if (!isCapturedProfileAuthorityActive(profileContext)) throw new StaleApiRequestContextError();
