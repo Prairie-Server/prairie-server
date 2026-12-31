@@ -1,0 +1,4 @@
+# An old Live TV setup: its tuner, channels, guide source and stations are
+# copied once, a later change on the old page is passed on, and no sign-in is
+# stored in the clear.
+./internal/livetv/carryover TestAnOldSetupIsCarriedOverDB

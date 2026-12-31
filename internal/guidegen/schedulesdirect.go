@@ -30,16 +30,9 @@ type SchedulesDirectRequest struct {
 // SchedulesDirect downloads the guide for channels. It calls matched with the
 // stations it chose before it downloads any listings.
 func SchedulesDirect(ctx context.Context, client SchedulesDirectClient, req SchedulesDirectRequest, channels []Channel, matched func([]Match) error) ([]Program, error) {
-	token, err := client.Token(ctx, req.Username, req.PasswordSHA1)
+	token, detail, err := openLineup(ctx, client, req)
 	if err != nil {
-		return nil, requestError(err)
-	}
-	if err := client.AddLineup(ctx, token, req.LineupID); err != nil {
-		return nil, requestError(err)
-	}
-	detail, err := client.Lineup(ctx, token, req.LineupID)
-	if err != nil {
-		return nil, requestError(err)
+		return nil, err
 	}
 
 	matches := matchChannels(channels, func(ch Channel) string { return resolveGuideStationID(ch, detail) })
@@ -54,8 +47,29 @@ func SchedulesDirect(ctx context.Context, client SchedulesDirectClient, req Sche
 	for _, m := range matches {
 		stationIDs = append(stationIDs, m.StationID)
 	}
-	stationIDs = uniqueStrings(stationIDs)
-	dates := scheduleDates(req.Now, req.Days)
+	return schedulesDirectPrograms(ctx, client, token, uniqueStrings(stationIDs), channelsByStation(matches), req.Now, req.Days)
+}
+
+// openLineup signs in and reads the lineup.
+func openLineup(ctx context.Context, client SchedulesDirectClient, req SchedulesDirectRequest) (string, *schedulesdirect.LineupDetail, error) {
+	token, err := client.Token(ctx, req.Username, req.PasswordSHA1)
+	if err != nil {
+		return "", nil, requestError(err)
+	}
+	if err := client.AddLineup(ctx, token, req.LineupID); err != nil {
+		return "", nil, requestError(err)
+	}
+	detail, err := client.Lineup(ctx, token, req.LineupID)
+	if err != nil {
+		return "", nil, requestError(err)
+	}
+	return token, detail, nil
+}
+
+// schedulesDirectPrograms downloads the listings of stationIDs and files each
+// program under the channel channelByStation names for its station.
+func schedulesDirectPrograms(ctx context.Context, client SchedulesDirectClient, token string, stationIDs []string, channelByStation map[string]string, now time.Time, days int) ([]Program, error) {
+	dates := scheduleDates(now, days)
 	reqs := make([]schedulesdirect.ScheduleRequest, 0, len(stationIDs))
 	for _, stationID := range stationIDs {
 		reqs = append(reqs, schedulesdirect.ScheduleRequest{StationID: stationID, Date: dates})
@@ -90,8 +104,6 @@ func SchedulesDirect(ctx context.Context, client SchedulesDirectClient, req Sche
 			byProgramID[p.ProgramID] = p
 		}
 	}
-
-	channelByStation := channelsByStation(matches)
 
 	programs := make([]Program, 0)
 	for _, sched := range schedules {

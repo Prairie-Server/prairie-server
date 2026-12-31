@@ -18,7 +18,7 @@ func resolveGuideStationID(ch Channel, detail *schedulesdirect.LineupDetail) str
 		return ""
 	}
 
-	displayNum := normalizeChannelNumber(ch.Number)
+	displayNum := wantedNumber(ch)
 	stationByNumber := map[string]string{}
 	entriesByMajor := map[string][]schedulesdirect.LineupMapEntry{}
 	for _, m := range detail.Map {
@@ -44,8 +44,10 @@ func resolveGuideStationID(ch Channel, detail *schedulesdirect.LineupDetail) str
 		}
 		// Soft prefix match only when unique (e.g. HDHR "KDTN" vs SD "KDTNDT"
 		// already covered by normalize; this helps odd Name fields).
-		if id := uniqueCallsignMatch(wantCall, detail.Stations, false); id != "" {
-			return id
+		if !ch.NameOnly {
+			if id := uniqueCallsignMatch(wantCall, detail.Stations, false); id != "" {
+				return id
+			}
 		}
 		// Disambiguate multiple exact roots with channel major.
 		exact := callsignMatches(wantCall, detail.Stations, true)
@@ -152,6 +154,9 @@ func preferPrimarySubchannel(stationIDs []string, entries []schedulesdirect.Line
 }
 
 func channelMajor(num string) string {
+	if num == "" {
+		return ""
+	}
 	n := normalizeChannelNumber(num)
 	if i := strings.Index(n, "."); i >= 0 {
 		if i == 0 {

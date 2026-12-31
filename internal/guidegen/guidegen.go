@@ -19,6 +19,9 @@ type Channel struct {
 	// StationID is the provider station already chosen for the channel. When it
 	// is set it always wins over matching.
 	StationID string
+	// NameOnly is a channel whose number is not one a broadcaster gave it, such
+	// as a playlist's. It is matched by its exact callsign or name alone.
+	NameOnly bool
 }
 
 // Match says which provider station a channel is.
@@ -71,6 +74,15 @@ func matchChannels(channels []Channel, station func(Channel) string) []Match {
 		}
 	}
 	return matches
+}
+
+// wantedNumber is the channel number to look for in a lineup, or "" when the
+// channel's number says nothing about one.
+func wantedNumber(ch Channel) string {
+	if ch.NameOnly || strings.TrimSpace(ch.Number) == "" {
+		return ""
+	}
+	return normalizeChannelNumber(ch.Number)
 }
 
 func normalizeChannelNumber(raw string) string {

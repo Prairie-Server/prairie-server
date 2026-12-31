@@ -42,7 +42,12 @@ func Gracenote(ctx context.Context, client GracenoteClient, params gracenote.Gri
 		return nil, err
 	}
 
-	channelByStation := channelsByStation(matches)
+	return gracenotePrograms(ctx, client, params, first, channelsByStation(matches), start, days)
+}
+
+// gracenotePrograms files the programs of the first grid, and of the grids
+// after it, under the channel channelByStation names for each station.
+func gracenotePrograms(ctx context.Context, client GracenoteClient, params gracenote.GridParams, first *gracenote.GridResponse, channelByStation map[string]string, start time.Time, days int) ([]Program, error) {
 	programs := make([]Program, 0)
 	appendGrid := func(grid *gracenote.GridResponse) {
 		if grid == nil {

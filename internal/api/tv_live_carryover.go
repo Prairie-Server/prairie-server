@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/prairie-server/prairie-server/internal/livetv/carryover"
+	"github.com/prairie-server/prairie-server/internal/livetv/epg"
 	"github.com/prairie-server/prairie-server/internal/livetv/sourcestore"
 	"github.com/prairie-server/prairie-server/internal/livetvlegacy"
 	"github.com/prairie-server/prairie-server/internal/tv"
@@ -37,6 +38,7 @@ func buildLiveTVCarryover(deps Dependencies, core *liveTV) error {
 		Legacy:   livetvlegacy.NewPgStore(deps.DB),
 		Sources:  store,
 		Channels: tv.NewRepository(deps.DB),
+		Guides:   epg.NewStore(deps.DB, deps.SecretCipher),
 		Ledger:   carryover.PgLedger{Pool: deps.DB, Cipher: deps.SecretCipher},
 		Lock:     carryover.PgLock(deps.DB),
 		LiveOn:   func(ctx context.Context) (bool, error) { return core.LiveEnabled(ctx) },

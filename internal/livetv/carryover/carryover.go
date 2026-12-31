@@ -1,7 +1,7 @@
 // Package carryover copies the Live TV setup of Prairie's earlier Live TV
 // (internal/livetvlegacy) into the sources and channels of internal/livetv,
 // by itself when the server starts, so an update loses nobody's tuners,
-// channel numbers or channel choices.
+// channel numbers, channel choices or guide sources.
 //
 // It only reads the old tables. It remembers the values it copied, and a
 // later run passes on what changed in the old setup since then: a value
@@ -29,6 +29,7 @@ import (
 type Legacy interface {
 	ListTuners(ctx context.Context) ([]livetvlegacy.Tuner, error)
 	ListChannels(ctx context.Context, tunerID string) ([]livetvlegacy.Channel, error)
+	ListGuideSources(ctx context.Context, enabledOnly bool) ([]livetvlegacy.GuideSource, error)
 }
 
 // Sources writes the new one.
@@ -57,6 +58,12 @@ type Ledger interface {
 	SaveTuner(ctx context.Context, legacyID string, copied CopiedTuner) error
 	Channels(ctx context.Context) (map[string]CopiedChannel, error)
 	SaveChannels(ctx context.Context, copied map[string]CopiedChannel) error
+	GuidesFinished(ctx context.Context) (bool, error)
+	FinishGuides(ctx context.Context) error
+	Guides(ctx context.Context) (map[string]CopiedGuide, error)
+	SaveGuide(ctx context.Context, legacyID string, copied CopiedGuide) error
+	Stations(ctx context.Context) (map[string]Station, error)
+	SaveStations(ctx context.Context, stations map[string]Station) error
 }
 
 // CopiedTuner is the source an old tuner became and the tuner's values when
@@ -88,6 +95,7 @@ type Copier struct {
 	Legacy   Legacy
 	Sources  Sources
 	Channels Channels
+	Guides   Guides
 	Ledger   Ledger
 	// Lock takes the copy for this server; false when another has it.
 	Lock func(ctx context.Context) (release func(), taken bool, err error)
@@ -98,7 +106,7 @@ type Copier struct {
 
 // Run copies what is new or changed in the old setup. turningOn says that an
 // administrator has just turned live channels on, which makes it the last
-// run. A tuner that cannot be copied is logged and tried again by the next
+// run. A tuner or guide source that cannot be copied is logged and tried again by the next
 // run; it does not stop the others.
 func (c *Copier) Run(ctx context.Context, turningOn bool) error {
 	release, taken, err := c.Lock(ctx)
@@ -106,46 +114,70 @@ func (c *Copier) Run(ctx context.Context, turningOn bool) error {
 		return err
 	}
 	defer release()
-	if finished, err := c.Ledger.Finished(ctx); err != nil || finished {
-		return err
-	}
 	liveOn, err := c.LiveOn(ctx)
 	if err != nil {
 		return err
 	}
+	last := liveOn || turningOn
+	tunersDone, err := c.Ledger.Finished(ctx)
+	if err != nil {
+		return err
+	}
+	if !tunersDone {
+		// Live channels that are already on are in use: a tuner that
+		// appears among them by itself could take one from a recording of
+		// the old system, so an administrator turns it on.
+		if tunersDone, err = c.tuners(ctx, turningOn || !liveOn); err != nil {
+			return err
+		}
+		if tunersDone && last {
+			if err := c.Ledger.Finish(ctx); err != nil {
+				return err
+			}
+		}
+	}
+	if finished, err := c.Ledger.GuidesFinished(ctx); err != nil || finished {
+		return err
+	}
+	guidesDone, err := c.guides(ctx)
+	if err != nil {
+		return err
+	}
+	if tunersDone && guidesDone && last {
+		return c.Ledger.FinishGuides(ctx)
+	}
+	return nil
+}
+
+// tuners copies the old tuners and their channels. It reports whether all of
+// them were copied.
+func (c *Copier) tuners(ctx context.Context, enable bool) (complete bool, err error) {
 	tuners, err := c.Legacy.ListTuners(ctx)
 	if err != nil {
-		return fmt.Errorf("read the old tuners: %w", err)
+		return false, fmt.Errorf("read the old tuners: %w", err)
 	}
 	copiedTuners, err := c.Ledger.Tuners(ctx)
 	if err != nil {
-		return err
+		return false, err
 	}
 	copiedChannels, err := c.Ledger.Channels(ctx)
 	if err != nil {
-		return err
+		return false, err
 	}
-	complete := true
+	complete = true
 	for _, tuner := range tuners {
 		if err := ctx.Err(); err != nil {
-			return err
+			return false, err
 		}
 		previous, known := copiedTuners[tuner.ID]
-		run := tunerRun{Copier: c, tuner: tuner, copied: previous, known: known, channels: copiedChannels,
-			// Live channels that are already on are in use: a tuner that
-			// appears among them by itself could take one from a recording
-			// of the old system, so an administrator turns it on.
-			enable: turningOn || !liveOn}
+		run := tunerRun{Copier: c, tuner: tuner, copied: previous, known: known, channels: copiedChannels, enable: enable}
 		if err := run.do(ctx); err != nil {
 			complete = false
 			c.Log.WarnContext(ctx, "live tv: an old tuner was not carried over; the next start tries again",
 				"tuner_id", tuner.ID, "error", err)
 		}
 	}
-	if complete && (liveOn || turningOn) {
-		return c.Ledger.Finish(ctx)
-	}
-	return nil
+	return complete, nil
 }
 
 var errNoAddress = errors.New("the old tuner has no address")

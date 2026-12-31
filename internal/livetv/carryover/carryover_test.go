@@ -24,6 +24,7 @@ type world struct {
 	finished       bool
 	copiedTuners   map[string]CopiedTuner
 	copiedChannels map[string]CopiedChannel
+	guideWorld
 
 	liveOn, locked         bool
 	createErr, lineupErr   error
@@ -45,7 +46,7 @@ func newWorld() *world {
 
 func (w *world) run(t *testing.T, turningOn bool) {
 	t.Helper()
-	c := &Copier{Legacy: w, Sources: w, Channels: w, Ledger: ledger{w}, Log: slog.New(slog.DiscardHandler),
+	c := &Copier{Legacy: w, Sources: w, Channels: w, Guides: &w.guideWorld, Ledger: ledger{w}, Log: slog.New(slog.DiscardHandler),
 		Lock:   func(context.Context) (func(), bool, error) { return func() {}, !w.locked, nil },
 		LiveOn: func(context.Context) (bool, error) { return w.liveOn, nil }}
 	if err := c.Run(t.Context(), turningOn); err != nil {
