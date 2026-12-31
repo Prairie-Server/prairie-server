@@ -479,7 +479,7 @@ function PinnedCollections({ libraryId }: { libraryId: number }) {
   );
 }
 
-function PinnedCollectionCarousel({
+export function PinnedCollectionCarousel({
   libraryId,
   collectionId,
   name,
@@ -497,7 +497,10 @@ function PinnedCollectionCarousel({
   const { cardPresentation } = useUICustomization();
   const posterWidthClasses = carouselCardWidthClasses(cardPresentation.poster_size);
 
-  if (items.length === 0 && !isPending && !data?.has_more) return null;
+  // An empty row draws nothing, but its place is still watched: titles added
+  // later are read when it is near the screen.
+  if (items.length === 0 && !isPending && !data?.has_more)
+    return <div ref={row} className="absolute" />;
 
   return (
     <div ref={row}>

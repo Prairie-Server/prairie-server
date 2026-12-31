@@ -49,7 +49,13 @@ function ActivityTitle({ item }: { item: CatalogCardItem | undefined }) {
   return <span className="font-medium">{label}</span>;
 }
 
-function ActivityLine({ entry, item }: { entry: ActivityEntry; item?: CatalogCardItem }) {
+function ActivityLine({
+  entry,
+  item,
+}: {
+  entry: ActivityEntry;
+  item: CatalogCardItem | undefined;
+}) {
   const t = useT();
   const name = (fallback = "") => {
     const text = entry.who ?? fallback;
@@ -179,13 +185,18 @@ export function PeopleList({ room }: { room: WatchTogetherRoomSnapshot | null })
   );
 }
 
-export function ActivityFeed({ entries, now }: { entries: ActivityEntry[]; now: number }) {
-  const t = useT();
-  const items = useCatalogItemCards(
+/** The cards of every item the entries name, by content ID. */
+function useActivityCards(entries: ActivityEntry[]) {
+  return useCatalogItemCards(
     entries.flatMap((entry) =>
       entry.contentId && titledKinds.has(entry.kind) ? [entry.contentId] : [],
     ),
   ).data;
+}
+
+export function ActivityFeed({ entries, now }: { entries: ActivityEntry[]; now: number }) {
+  const t = useT();
+  const items = useActivityCards(entries);
   if (entries.length === 0) {
     return (
       <p className="text-muted-foreground px-4 py-6 text-center text-sm">
@@ -265,6 +276,8 @@ export function RoomRail(props: {
   const t = useT();
   const [open, setOpen] = useState(false);
   const latest = props.entries[0];
+  // Asks for what the feed asks for, so the two share one request.
+  const items = useActivityCards(props.entries);
   return (
     <>
       <aside className="border-border/60 hidden min-h-0 w-80 shrink-0 border-s md:flex md:flex-col">
@@ -286,7 +299,14 @@ export function RoomRail(props: {
                 })}
               </span>
               <span className="text-muted-foreground truncate text-xs">
-                {latest ? <ActivityLine entry={latest} /> : t("web.watchTogether.rail.activity")}
+                {latest ? (
+                  <ActivityLine
+                    entry={latest}
+                    item={latest.contentId ? items?.[latest.contentId] : undefined}
+                  />
+                ) : (
+                  t("web.watchTogether.rail.activity")
+                )}
               </span>
             </button>
           </SheetTrigger>
