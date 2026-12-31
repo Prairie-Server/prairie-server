@@ -886,6 +886,9 @@ POST /api/v2/catalog/items/{id}/trailers/refresh	non-media
 POST /api/v2/catalog/items/{id}/translate-description	non-media
 GET /api/v2/catalog/items/{id}/unavailable-episodes	non-media
 GET /api/v2/catalog/items/{id}/versions	non-media
+GET /api/v2/catalog/items/{id}/videos/{site_key}/file	media	transfer	viewer_egress	false	true
+HEAD /api/v2/catalog/items/{id}/videos/{site_key}/file	media	transfer	viewer_egress	false	true
+POST /api/v2/catalog/items/{id}/videos/{site_key}/playback	non-media
 POST /api/v2/catalog/letters	non-media
 GET /api/v2/catalog/people	non-media
 GET /api/v2/catalog/people/{id}	non-media
@@ -2343,6 +2346,9 @@ POST /api/v2/catalog/items/{id}/trailers/refresh	non-media
 POST /api/v2/catalog/items/{id}/translate-description	non-media
 GET /api/v2/catalog/items/{id}/unavailable-episodes	non-media
 GET /api/v2/catalog/items/{id}/versions	non-media
+GET /api/v2/catalog/items/{id}/videos/{site_key}/file	media	transfer	viewer_egress	false	true
+HEAD /api/v2/catalog/items/{id}/videos/{site_key}/file	media	transfer	viewer_egress	false	true
+POST /api/v2/catalog/items/{id}/videos/{site_key}/playback	non-media
 POST /api/v2/catalog/letters	non-media
 GET /api/v2/catalog/people	non-media
 GET /api/v2/catalog/people/{id}	non-media

@@ -68,7 +68,7 @@ var restoredSettings = append(strings.Fields(`
 	download. requests. tmdb. mdblist. introdb.
 	ai. subtitle_ai. metadata_ai. email. discord. notifications.
 	jellyfin_compat. audiobookshelf_compat. recommendations.
-	watchsync. taskmanager. autoscan.
+	watchsync. taskmanager. autoscan. trailers.
 `), tv.SettingTimeshiftWindowSeconds, tv.SettingScratchMaxBytes, tv.SettingLineupCacheMiB, tv.SettingShowSourceGroups, tv.SettingLiveTieBreak)
 
 // Reasons a switch setting is restored as the backup has it.
@@ -115,6 +115,7 @@ var restoredFlagSettings = map[string]string{
 	"subtitles.auto_download":                              whyLocal,
 	"subtitles.auto_transcribe":                            whyLocal,
 	"subtitles.auto_sync":                                  whyLocal,
+	"trailers.download_enabled":                            "fetches public trailers into the server's own storage",
 	tv.SettingShowSourceGroups:                             "presentation",
 }
 

@@ -65,6 +65,7 @@ type ItemVideo struct {
 	SizeHint    int // vertical resolution hint (e.g. 1080), 0 when unknown
 	PublishedAt *time.Time
 	SortOrder   int
+	Downloaded  bool // the server holds a copy; derived from trailer_downloads, never stored
 }
 
 // MediaExtra is a row in media_extras: a scanner-discovered local extra

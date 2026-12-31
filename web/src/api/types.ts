@@ -1113,6 +1113,8 @@ export interface ItemVideo {
   name?: string;
   language?: string;
   is_official: boolean;
+  /** The server has its own copy to play. */
+  downloaded?: boolean;
 }
 
 /** Local extras file attached to an item; content_id is a watchable target. */

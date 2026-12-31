@@ -9,7 +9,23 @@
     "dockerfile",
     "gomod",
     "npm",
-    "cargo"
+    "cargo",
+    "custom.regex"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Keep yt-dlp current in the images: YouTube changes break old versions.",
+      "managerFilePatterns": [
+        "/^Dockerfile(\\.dev)?$/"
+      ],
+      "matchStrings": [
+        "ARG YT_DLP_VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "yt-dlp/yt-dlp",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "loose"
+    }
   ],
   "postUpdateOptions": [
     "gomodTidy"

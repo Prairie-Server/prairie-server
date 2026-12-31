@@ -1,0 +1,5 @@
+{
+  "url": "/api/v2/catalog/items/movie:heat-1995/videos/abcdefghijk/file?token=fixture-trailer-grant",
+  "expires_at": "2026-01-02T03:34:05Z",
+  "content_type": "video/mp4"
+}

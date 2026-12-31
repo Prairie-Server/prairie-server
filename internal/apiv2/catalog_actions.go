@@ -65,12 +65,15 @@ type LiteraryWorkInput struct {
 // --- outputs ---
 
 // TrailersCapability reports whether this server offers the viewer-facing
-// trailer fetch and what the action answers.
+// trailer fetch and what the action answers, and whether it can play trailers it
+// has downloaded.
 type TrailersCapability struct {
 	Capability
 	CooldownSeconds int      `json:"cooldown_seconds" doc:"Per-item window between viewer-triggered refreshes, in seconds; 0 when not configured" example:"86400"`
 	Statuses        []string `json:"statuses" doc:"Every value refreshCatalogItemTrailers may answer in status; empty when not configured"`
 	SupportedTypes  []string `json:"supported_types" doc:"Item types the action applies to; empty when not configured"`
+	// DownloadedPlayback does not follow State, which is about the fetch.
+	DownloadedPlayback bool `json:"downloaded_playback" doc:"Whether this server can play trailers it has downloaded, through createTrailerPlayback; independent of state"`
 }
 
 // TrailersCapabilityOutput is the getTrailersCapability response.
@@ -327,7 +330,7 @@ func (reg *Registry) getTrailersCapability(_ context.Context, _ *CapabilityInput
 	if view.Enabled {
 		state = StateAvailable
 	}
-	doc := TrailersCapability{Capability: Capability{State: state}, CooldownSeconds: view.CooldownSeconds, Statuses: view.Statuses, SupportedTypes: view.SupportedTypes}
+	doc := TrailersCapability{Capability: Capability{State: state}, CooldownSeconds: view.CooldownSeconds, Statuses: view.Statuses, SupportedTypes: view.SupportedTypes, DownloadedPlayback: reg.deps.Trailers != nil}
 	return &TrailersCapabilityOutput{CacheControl: cacheControlPrivateNoCache, Body: doc}, nil
 }
 

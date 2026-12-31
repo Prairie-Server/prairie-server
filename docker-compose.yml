@@ -108,6 +108,7 @@ services:
       - ${PRAIRIE_DATA_ROOT:-/opt/prairie}/download-artifacts:/tmp/silo-download-artifacts
       - ${PRAIRIE_DATA_ROOT:-/opt/prairie}/catalog-seeds:/catalog-seeds:ro
       - ${PRAIRIE_DATA_ROOT:-/opt/prairie}/audiobook-covers:/var/lib/prairie/audiobook-covers
+      - ${PRAIRIE_DATA_ROOT:-/opt/prairie}/trailers:/var/lib/prairie/trailers
       # These three matter only when the Docker host is itself an LXC container.
       # There the files describe the physical machine, and the LXC's own limit
       # sits on a cgroup this container cannot see. lxcfs rewrites them to the

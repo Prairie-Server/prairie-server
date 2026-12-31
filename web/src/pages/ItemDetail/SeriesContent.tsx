@@ -491,7 +491,9 @@ export default function SeriesContent({
       {/* Local extras play in Prairie, so they lead; YouTube videos follow. */}
       {item.extras && item.extras.length > 0 && <ExtrasSection extras={item.extras} />}
 
-      {item.videos && item.videos.length > 0 && <TrailersSection videos={item.videos} />}
+      {item.videos && item.videos.length > 0 && (
+        <TrailersSection videos={item.videos} contentId={item.content_id} />
+      )}
 
       {((item.cast?.length ?? 0) > 0 || crewGroups.some((g) => g.members.length > 0)) && (
         <DetailSection title={t("web.detail.sections.castAndCrew")}>

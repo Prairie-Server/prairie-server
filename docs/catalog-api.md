@@ -2224,6 +2224,61 @@ support before enabling it. Provider downloads, theme videos, uploads, remote
 URLs, and HLS theme transcoding are outside this local-file capability. No V1
 route or V1 item-detail shape changes.
 
+## Trailer downloads
+
+Item detail lists a title's trailers in `videos[]`, and clients play them from
+YouTube. An administrator can also have the server keep its own copy of one
+trailer per movie and series: the official one first, then the order of
+`videos[]`. This is off by default. Two server settings control it, and both
+apply without a restart:
+
+- `trailers.download_enabled` (default `false`) turns downloads on. Downloading
+  from YouTube is against its terms of service, and the settings page says so.
+- `trailers.storage_limit_gb` (default `50`) caps the space the copies take. New
+  downloads stop when less than 200 MiB of it is left, the most one trailer may
+  take. Setting it below what is in use deletes the oldest copies.
+
+The `download_trailers` task runs every 6 hours and downloads up to 50 trailers
+a run with yt-dlp, as MP4 (H.264 and AAC, up to 1080p). It also removes copies
+whose trailer is gone or whose title has left every library. Turning downloads off stops new ones; copies
+already on disk keep playing.
+
+A trailer that cannot be downloaded is tried again after 1, 7, and then 30 days,
+after trailers that have not been tried yet. When five in a row fail for reasons
+that are not clearly the video's own, such as being private or removed, the run
+stops and those trailers are tried again after a day, since the cause is likely
+the server or YouTube.
+
+Copies are stored in `/var/lib/prairie/trailers`, never in media folders. Every
+API server must see the same folder. Discover titles are not in a library, so
+their trailers are never downloaded.
+
+The file `.prairie-trailers-id` identifies that folder. If the folder is not the
+one the recorded copies are in, for example because it is not mounted, the task
+reports that and changes nothing. To start over in a new folder, such as after
+restoring a backup on a new server, put an empty file with that name in it; the
+next run forgets the old copies. The task deletes `prairie-trailer-*.mp4` files
+in its folder that the database does not list, and leaves other files alone.
+
+A video with a copy has `downloaded: true`; the field is absent otherwise.
+`downloaded_playback` in `GET /api/v2/capabilities/trailers` says whether
+the server has the playback route below. It does not depend on the capability's
+`state`, which is about fetching trailer lists, or on downloads being on.
+
+| Method and path | Result |
+| --- | --- |
+| `POST /api/v2/catalog/items/{id}/videos/{site_key}/playback` | `url`, `expires_at`, and `content_type` for an authenticated login session and verified profile |
+| `GET\|HEAD /api/v2/catalog/items/{id}/videos/{site_key}/file?token=...` | The MP4, authorized by that URL's token |
+
+`url` is relative to the server and works for at most 30 minutes, or until the
+login expires if that is sooner. Every file request rechecks the account, login
+session, profile, and access to the title. Files support byte ranges, HEAD,
+ETags, and read preconditions. Clients must not log or persist signed URLs.
+
+`404` means there is no copy to play and `503` that the server cannot serve it
+now. Clients fall back to YouTube on any failure. The web and smart TV apps do this;
+other clients keep streaming from YouTube until they adopt the field.
+
 ## Localized titles and descriptions
 
 A movie or series refresh stores the title, overview and tagline supplied by

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"os"
 	"time"
@@ -82,22 +83,16 @@ func (h *ThemeSongsHandler) OpenGrant(ctx context.Context, owner, id, token stri
 	if err != nil {
 		return themesongs.File{}, "", nil, err
 	}
-	if h.Sessions == nil || h.Users == nil || h.Resolver == nil {
+	filter, err := mediaGrantAuthority{Sessions: h.Sessions, Users: h.Users, Resolver: h.Resolver}.accessFilter(ctx, mediaGrantIdentity{
+		UserID: grant.UserID, ProfileID: grant.ProfileID, SessionID: grant.SessionID, PolicyRevision: grant.PolicyRevision,
+	})
+	if errors.Is(err, errMediaGrantUnavailable) {
 		return themesongs.File{}, "", nil, themesongs.ErrUnavailable
 	}
-	authority, valid, err := h.Sessions.ActiveSession(ctx, grant.SessionID, grant.UserID)
-	if err != nil || !valid || (authority.IsRemotePlayback() && grant.ProfileID != authority.BoundProfileID) {
+	if err != nil {
 		return themesongs.File{}, "", nil, themesongs.ErrGrant
 	}
-	user, err := h.Users.GetByID(ctx, grant.UserID)
-	if err != nil || user == nil || !user.Enabled || user.AccessPolicyRevision != grant.PolicyRevision {
-		return themesongs.File{}, "", nil, themesongs.ErrGrant
-	}
-	scope, err := h.Resolver.Resolve(ctx, access.ResolveInput{UserID: grant.UserID, ProfileID: grant.ProfileID, SessionID: grant.SessionID, SkipPINVerification: true})
-	if err != nil || !scope.ProfileVerified {
-		return themesongs.File{}, "", nil, themesongs.ErrGrant
-	}
-	file, err := h.Select(ctx, owner, id, accessFilterFromScope(scope, grant.UserID, grant.ProfileID, ""))
+	file, err := h.Select(ctx, owner, id, filter)
 	if err != nil {
 		return themesongs.File{}, "", nil, err
 	}

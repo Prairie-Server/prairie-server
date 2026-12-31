@@ -454,7 +454,9 @@ export default function MovieContent({
       {/* Local extras play in Prairie, so they lead; YouTube videos follow. */}
       {item.extras && item.extras.length > 0 && <ExtrasSection extras={item.extras} />}
 
-      {item.videos && item.videos.length > 0 && <TrailersSection videos={item.videos} />}
+      {item.videos && item.videos.length > 0 && (
+        <TrailersSection videos={item.videos} contentId={item.content_id} />
+      )}
 
       <MovieBoxSetRow contentId={item.content_id} libraryId={libraryId} />
 

@@ -36,6 +36,8 @@ func TestSkipNativeMediaCompression(t *testing.T) {
 		{http.MethodHead, "/api/v2/playback/transcode/s1/segment/000.ts", true},
 		{http.MethodGet, "/api/v2/downloads/d1/file", true},
 		{http.MethodGet, "/api/v2/direct-download", true},
+		{http.MethodGet, "/api/v2/catalog/items/m1/videos/abc/file", true},
+		{http.MethodPost, "/api/v2/catalog/items/m1/videos/abc/playback", false},
 		{http.MethodGet, "/api/v2/ebooks/c1/files/f1/read", true},
 		{http.MethodGet, "/api/v2/stream/s1/subtitles/1", false},
 		{http.MethodGet, "/api/v2/stream/s1/subtitles/1.sup", true},

@@ -649,6 +649,7 @@ func registerCatalogItems(reg *Registry) {
 	registerCatalogBoxSets(reg)
 	registerCatalogItemCollections(reg)
 	registerThemeSongs(reg)
+	registerTrailers(reg)
 	cursors := NewCursors(reg.deps.CursorSecret)
 	// Browsing, audiobook groups and the query form answer 501
 	// capability_unsupported when the selected user store or the search

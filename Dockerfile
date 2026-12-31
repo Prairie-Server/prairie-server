@@ -243,10 +243,29 @@ RUN if [ "${TARGETARCH}" = "amd64" ]; then \
       cd / && \
       rm -rf "${runtime_dir}" /var/lib/apt/lists/*; \
     fi
+# yt-dlp downloads trailers when an administrator turns that on. It has a layer
+# of its own because it is updated often: YouTube changes break old versions.
+# The checksum comes from the same release, so only the version is pinned here.
+ARG YT_DLP_VERSION=2026.12.12
+RUN set -eu; \
+    case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
+        amd64) asset=yt-dlp_linux ;; \
+        arm64) asset=yt-dlp_linux_aarch64 ;; \
+        *) echo "unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    cd /tmp; \
+    for file in "${asset}" SHA2-256SUMS; do \
+        curl -fsSL --retry 5 --retry-all-errors -o "${file}" \
+            "https://github.com/yt-dlp/yt-dlp/releases/download/${YT_DLP_VERSION}/${file}"; \
+    done; \
+    grep " ${asset}\$" SHA2-256SUMS | sha256sum -c -; \
+    install -m 0755 "${asset}" /usr/local/bin/yt-dlp; \
+    rm "${asset}" SHA2-256SUMS
+
 # Let oneVPL find the legacy Intel runtime shipped with prairie-ffmpeg.
 ENV ONEVPL_SEARCH_PATH=/opt/prairie-ffmpeg/lib
 RUN mkdir -p /tmp/silo-transcode /var/lib/prairie/userdb /var/lib/prairie/compat/jellyfin-web \
-    /var/lib/prairie/artwork /var/lib/prairie/dvr
+    /var/lib/prairie/artwork /var/lib/prairie/dvr /var/lib/prairie/trailers
 COPY --from=jellyfin_web_node /usr/local/bin/node /usr/local/bin/node
 COPY --from=jellyfin_web_node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \

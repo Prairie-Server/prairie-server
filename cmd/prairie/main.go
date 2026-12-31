@@ -163,6 +163,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/taskmanager/triggers"
 	"github.com/prairie-server/prairie-server/internal/tcpcongestion"
 	"github.com/prairie-server/prairie-server/internal/telemetry"
+	"github.com/prairie-server/prairie-server/internal/trailers"
 	"github.com/prairie-server/prairie-server/internal/transcodenode"
 	"github.com/prairie-server/prairie-server/internal/transferlog"
 	"github.com/prairie-server/prairie-server/internal/trickplay"
@@ -3838,6 +3839,13 @@ func main() {
 			taskMgr.Register(tasks.NewBackfillAttachmentBitrateTask(deps.DB, scanner.NewAttachmentBitrateBackfiller(deps.FileRepo, scanner.FFprobePathFromFFmpeg(cfg.Playback.FFmpegPath))))
 		}
 		taskMgr.Register(tasks.NewDownloadMissingSubtitlesTask(deps.DB, subtitleAutoFetch))
+		taskMgr.Register(tasks.NewDownloadTrailersTask(deps.DB, &trailers.Service{
+			Store:    trailers.NewPGStore(deps.DB),
+			Settings: settingsRepo,
+			Fetcher:  &trailers.YTDLP{FFmpegPath: func() string { return configWatcher.Config().Playback.FFmpegPath }},
+			Dir:      trailers.Dir,
+			Now:      time.Now,
+		}))
 		taskMgr.Register(tasks.NewRefreshSeriesAirDatesTask(catalog.NewEpisodeRepository(deps.DB)))
 		boxSetRepo := catalog.NewBoxSetRepository(deps.DB)
 		boxSetSyncer := boxsets.NewSyncer(boxSetRepo, tmdbClient)

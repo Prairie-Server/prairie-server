@@ -510,7 +510,7 @@ func (mw *Middleware) logOverQuota(r *http.Request, claims *auth.Claims, q Sessi
 // everything under /stream and /playback, so a player keeps reporting
 // progress, replanning and stopping after its session runs out, and the
 // other native media transfer routes (internal/api's nativeMediaRoutes):
-// downloads, direct downloads, theme audio and ebook reads. Playback is
+// downloads, direct downloads, theme audio, trailer files and ebook reads. Playback is
 // bounded by stream limits instead. Signing out (the provider sign-out lookup
 // and the logout) is not counted either, so a session that spent its quota
 // can still end itself. The pattern uses only syntax Go and PostgreSQL read
@@ -521,6 +521,7 @@ const QuotaExemptPathPattern = `^/api/v[12]/(stream|playback)(/|$)` +
 	`|^/api/v[12]/downloads/[^/]+/(file|file-proxy)$` +
 	`|^/api/v[12]/downloads/[^/]+/subtitles/` +
 	`|^/api/v2/catalog/items/[^/]+/themes/[^/]+/audio$` +
+	`|^/api/v2/catalog/items/[^/]+/videos/[^/]+/file$` +
 	`|^/api/v1/ebooks/[^/]+/files/[^/]+/read$`
 
 var quotaExemptPath = regexp.MustCompile(QuotaExemptPathPattern)

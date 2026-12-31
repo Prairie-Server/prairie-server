@@ -125,6 +125,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/taskmanager/tasks"
 	"github.com/prairie-server/prairie-server/internal/themedelivery"
 	"github.com/prairie-server/prairie-server/internal/themesongs"
+	"github.com/prairie-server/prairie-server/internal/trailers"
 	"github.com/prairie-server/prairie-server/internal/transferlog"
 	"github.com/prairie-server/prairie-server/internal/trickplay"
 	"github.com/prairie-server/prairie-server/internal/tv"
@@ -3262,6 +3263,11 @@ func newChiRouter(deps Dependencies) chi.Router {
 			Router:     deps.themeRouter(playbackHandler),
 			FFmpegPath: func() string { return deps.CurrentConfig().Playback.FFmpegPath },
 		}
+		v2deps.Trailers = &handlers.TrailersHandler{
+			Signer: trailers.NewSigner(deps.Config.Auth.JWTSecret), Store: trailers.NewPGStore(deps.DB),
+			Items: catalog.NewItemRepository(deps.DB), Dir: trailers.Dir,
+			Sessions: sessionRepo, Users: userRepo, Resolver: viewerResolver,
+		}
 	}
 	v2deps.ObserveThemeAudio = func(method string, handler http.Handler) http.Handler {
 		return observeNative(deps.StreamTelemetry, method, "/api/v2/catalog/items/{id}/themes/{theme_id}/audio", handler.ServeHTTP)
@@ -4482,6 +4488,8 @@ func skipNativeMediaCompression(r *http.Request) bool {
 	}
 	switch {
 	case len(p) == 8 && p[2] == "catalog" && p[3] == "items" && p[4] != "" && p[5] == "themes" && p[6] != "" && p[7] == "audio":
+		return true
+	case len(p) == 8 && p[2] == "catalog" && p[3] == "items" && p[4] != "" && p[5] == "videos" && p[6] != "" && p[7] == "file":
 		return true
 	case len(p) == 4 && p[2] == "stream" && p[3] != "":
 		return true

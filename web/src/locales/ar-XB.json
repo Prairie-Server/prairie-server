@@ -79230,6 +79230,42 @@
       "value": "\u200F\u202ELibrary & Metadata\u202C"
     }
   ],
+  "web.admin.settings.libraryMetadata.trailerDownload.description": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESaves one trailer per movie or series on the server. Apps that support saved trailers play them from here. Other apps keep streaming from YouTube.\u202C"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.enabled.description": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDownloads one trailer per title from YouTube, for titles in your libraries. Downloading from YouTube is against its terms of service. Trailers already downloaded keep playing if you turn this off.\u202C"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.enabled.label": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDownload trailers\u202C"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.group": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ETrailer downloads\u202C"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.limit.description": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENew downloads stop about 0.2 GB before trailers reach this size. If you set it lower than the space already used, the oldest trailers are deleted.\u202C"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.limit.label": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EStorage limit (GB)\u202C"
+    }
+  ],
   "web.admin.settings.logging.retention.days.label": [
     {
       "type": 0,
