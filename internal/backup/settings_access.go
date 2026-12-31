@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/prairie-server/prairie-server/internal/config"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/markers"
 	"github.com/prairie-server/prairie-server/internal/ratelimit"
 	"github.com/prairie-server/prairie-server/internal/secret"
@@ -308,6 +309,7 @@ func (l PGLoader) KeepStricterSettings(ctx context.Context, dbURL, liveURL strin
 		if err != nil {
 			return err
 		}
+		var batch dbbatch.Batch
 		for _, key := range keys {
 			r, rok := plainSetting(cipher, key, restored)
 			l, lok := plainSetting(cipher, key, live)
@@ -319,18 +321,17 @@ func (l PGLoader) KeepStricterSettings(ctx context.Context, dbURL, liveURL strin
 			if liveSet == restoredSet && live[key] == restored[key] {
 				continue
 			}
+			var write *dbbatch.Statement
 			if liveSet {
-				_, err = tx.Exec(ctx, `INSERT INTO server_settings (key, value) VALUES ($1, $2)
+				write = batch.Queue(`INSERT INTO server_settings (key, value) VALUES ($1, $2)
 					ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, key, live[key])
 			} else {
-				_, err = tx.Exec(ctx, `DELETE FROM server_settings WHERE key = $1`, key)
+				write = batch.Queue(`DELETE FROM server_settings WHERE key = $1`, key)
 			}
-			if err != nil {
-				return fmt.Errorf("%s: %w", key, err)
-			}
+			write.OnError(func(err error) error { return fmt.Errorf("%s: %w", key, err) })
 			kept = append(kept, key)
 		}
-		return nil
+		return batch.Exec(ctx, tx)
 	})
 	return kept, err
 }

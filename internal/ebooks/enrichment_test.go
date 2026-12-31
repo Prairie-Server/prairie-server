@@ -526,13 +526,13 @@ func (f *fakeEbookProviderIDRepository) ReplaceByContentIDWithWorkClaims(context
 	return f.replaceErr
 }
 
-func (f *fakeEbookProviderIDRepository) FindContentIDByProviderIDs(
+func (f *fakeEbookProviderIDRepository) FindContentIDsByEachProviderID(
 	context.Context,
 	map[string]string,
 	string,
 	string,
-) (string, error) {
-	return "", nil
+) (map[string]string, error) {
+	return nil, nil
 }
 
 func TestEnricherLoadsProviderIDsInOneBatchAndSurfacesErrors(t *testing.T) {

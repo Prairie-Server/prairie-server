@@ -116,6 +116,7 @@ type itemRefreshFolderRepo interface {
 type itemRefreshFileRepo interface {
 	GetByContentID(ctx context.Context, contentID string) ([]*models.MediaFile, error)
 	GetByEpisodeID(ctx context.Context, episodeID string) ([]*models.MediaFile, error)
+	ListByEpisodeIDs(ctx context.Context, episodeIDs []string) (map[string][]*models.MediaFile, error)
 	GetByFolderAndPathPrefix(ctx context.Context, folderID int, pathPrefix string) ([]*models.MediaFile, error)
 	ClearContentLinksByPathPrefix(ctx context.Context, folderID int, pathPrefix string) (int, error)
 	ClearSeriesForRefresh(ctx context.Context, folderID int, pathPrefix, root, seriesID, jobID string) error

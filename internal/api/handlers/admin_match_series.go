@@ -13,6 +13,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/catalog/reattribute"
 	"github.com/prairie-server/prairie-server/internal/contentid"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/metadata"
 	"github.com/prairie-server/prairie-server/internal/models"
 )
@@ -182,14 +183,13 @@ func moveMatchClaims(ctx context.Context, tx pgx.Tx, sourceID string, target spl
 	if _, err := tx.Exec(ctx, `DELETE FROM media_item_aliases WHERE content_id=$1 AND provider=$2`, sourceID, key); err != nil {
 		return err
 	}
+	var batch dbbatch.Batch
 	for provider, id := range target.relatedIDs {
-		if _, err := tx.Exec(ctx, `UPDATE media_item_provider_ids SET content_id=$1,updated_at=now()
+		batch.Queue(`UPDATE media_item_provider_ids SET content_id=$1,updated_at=now()
 			WHERE content_id=$2 AND provider=$3 AND provider_id=$4
-			  AND NOT EXISTS (SELECT 1 FROM media_item_provider_ids WHERE content_id=$1 AND provider=$3)`, target.contentID, sourceID, provider, id); err != nil {
-			return err
-		}
+			  AND NOT EXISTS (SELECT 1 FROM media_item_provider_ids WHERE content_id=$1 AND provider=$3)`, target.contentID, sourceID, provider, id)
 	}
-	return nil
+	return batch.Exec(ctx, tx)
 }
 
 // ensureMatchProvider accepts the destination's own ID or claims a free

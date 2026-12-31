@@ -23,6 +23,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/opslog"
 	"github.com/prairie-server/prairie-server/internal/scantrigger"
 	"github.com/prairie-server/prairie-server/internal/serversettings"
+	"github.com/prairie-server/prairie-server/internal/settingread"
 )
 
 // Adapters from Prairie's admin services to the Audiobookshelf listener's
@@ -153,15 +154,7 @@ type absSettingsAdmin struct {
 }
 
 func (a absSettingsAdmin) ReadSettings(ctx context.Context, keys ...string) (map[string]string, error) {
-	out := make(map[string]string, len(keys))
-	for _, key := range keys {
-		v, err := a.store.Get(ctx, key)
-		if err != nil {
-			return nil, err
-		}
-		out[key] = v
-	}
-	return out, nil
+	return settingread.Many(ctx, a.store, keys...)
 }
 
 func (a absSettingsAdmin) WriteSettings(ctx context.Context, values map[string]string) error {

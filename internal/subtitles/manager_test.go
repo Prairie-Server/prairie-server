@@ -50,6 +50,10 @@ func (m *mockSubtitleRepo) ListDownloadedSubtitles(context.Context, int) ([]Down
 	return nil, nil
 }
 
+func (m *mockSubtitleRepo) ListDownloadedSubtitlesForFiles(context.Context, []int) (map[int][]DownloadedSubtitle, error) {
+	return nil, nil
+}
+
 func (m *mockSubtitleRepo) UpdateDownloadedSubtitle(_ context.Context, id int, update SubtitleMetadataUpdate) (*DownloadedSubtitle, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -237,6 +237,12 @@
 ./internal/watchsync TestImportWatchedAgainReadBudgetDB
 ./internal/userstore/pgstore TestPostgresCheckImportedWatchesAgreesWithTheWritesDB
 
+# Marks for many rows in one statement: each row keeps its own message or
+# expiry, and settled or unlisted rows are left alone.
+./internal/watchsync TestMarkHistoryExportStatusesDB
+./internal/watchsync TestMarkListItemsDB
+./internal/livetvlegacy TestTouchExpiriesDB
+
 # First scans: claiming a title reads what it leases instead of the backlog, and
 # a large import refreshes the planner statistics its matching depends on.
 ./internal/metadata TestMatchClaimReadsOnlyWhatItLeasesDB

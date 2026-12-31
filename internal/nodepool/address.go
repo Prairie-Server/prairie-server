@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 )
 
 // ErrNodeKeyChanged refuses an address commit for a node whose key changed
@@ -103,12 +105,14 @@ func (s *PairingStore) CommitAddress(ctx context.Context, c AddressCommit, now t
 	if current != c.Seen {
 		return ErrNodeAddressChanged
 	}
+	var batch dbbatch.Batch
 	for _, h := range c.Park {
-		if _, err := tx.Exec(ctx, `UPDATE stream_nodes SET url = $2 WHERE id = $1 AND address_mode = $3 AND id <> $4
+		batch.Queue(`UPDATE stream_nodes SET url = $2 WHERE id = $1 AND address_mode = $3 AND id <> $4
 			AND url = $5 AND NOT ($6 = ANY(env_managed))`,
-			h.NodeID, parkedURL(h.NodeID), AddressModeAutomatic, c.NodeID, h.URL, FieldURL); err != nil {
-			return err
-		}
+			h.NodeID, parkedURL(h.NodeID), AddressModeAutomatic, c.NodeID, h.URL, FieldURL)
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 	if err := checkDeclaredURLFree(ctx, tx, c.NodeID, c.URL); err != nil {
 		return err

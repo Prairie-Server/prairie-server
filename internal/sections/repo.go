@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/prairie-server/prairie-server/internal/catalog"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/idgen"
 	"github.com/prairie-server/prairie-server/internal/userstore"
 )
@@ -368,10 +369,14 @@ func (r *Repository) CountLibraryCollectionReferencesByID(ctx context.Context, c
 func (r *Repository) reorder(ctx context.Context, entries []ReorderEntry) error {
 	tx := sectionTransaction(ctx)
 
+	var batch dbbatch.Batch
 	for _, e := range entries {
-		if _, err := tx.Exec(ctx, "UPDATE page_sections SET position = $1, updated_at = NOW() WHERE id = $2", e.Position, e.ID); err != nil {
+		batch.Queue("UPDATE page_sections SET position = $1, updated_at = NOW() WHERE id = $2", e.Position, e.ID).OnError(func(err error) error {
 			return fmt.Errorf("reordering section %s: %w", e.ID, err)
-		}
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 
 	return nil
@@ -712,6 +717,7 @@ func (r *Repository) createMany(ctx context.Context, rows []*PageSection) error 
 	}
 	tx := sectionTransaction(ctx)
 
+	var batch dbbatch.Batch
 	for _, row := range rows {
 		id, err := idgen.NextID()
 		if err != nil {
@@ -721,16 +727,17 @@ func (r *Repository) createMany(ctx context.Context, rows []*PageSection) error 
 		if row.Config == nil {
 			row.Config = json.RawMessage(`{}`)
 		}
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
             INSERT INTO page_sections (id, scope, library_id, position, section_type, title, featured, item_limit, config, enabled, created_at, updated_at)
             VALUES ($1, $2, $3,
                 COALESCE((SELECT MAX(position)+1 FROM page_sections WHERE scope = $2 AND library_id IS NOT DISTINCT FROM $3), 0),
                 $4, $5, $6, $7, $8, $9, NOW(), NOW())`,
 			row.ID, row.Scope, row.LibraryID,
 			row.SectionType, row.Title, row.Featured, row.ItemLimit, row.Config, row.Enabled,
-		); err != nil {
-			return fmt.Errorf("inserting section: %w", err)
-		}
+		)
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return fmt.Errorf("inserting section: %w", err)
 	}
 	return nil
 }

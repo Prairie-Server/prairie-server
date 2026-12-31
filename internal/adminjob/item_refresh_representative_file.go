@@ -2,6 +2,7 @@ package adminjob
 
 import (
 	"context"
+	"slices"
 
 	"github.com/prairie-server/prairie-server/internal/models"
 )
@@ -14,14 +15,8 @@ func (r *ItemRefreshResolver) findSeriesRepresentativeFile(ctx context.Context, 
 	if err != nil {
 		return nil, err
 	}
-	for _, episode := range episodes {
-		files, fileErr := r.fileRepo.GetByEpisodeID(ctx, episode.ContentID)
-		if fileErr != nil {
-			return nil, fileErr
-		}
-		if file, pickErr := firstPresentFileInLibrary(files, libraryID); pickErr == nil {
-			return file, nil
-		}
+	if file, err := r.firstPresentEpisodeFile(ctx, episodes, libraryID); err != nil || file != nil {
+		return file, err
 	}
 
 	files, err := r.fileRepo.GetByContentID(ctx, seriesID)
@@ -44,19 +39,38 @@ func (r *ItemRefreshResolver) findSeasonRepresentativeFile(ctx context.Context, 
 	if err != nil {
 		return nil, err
 	}
-	for _, episode := range episodes {
-		files, fileErr := r.fileRepo.GetByEpisodeID(ctx, episode.ContentID)
-		if fileErr != nil {
-			return nil, fileErr
-		}
-		if file, pickErr := firstPresentFileInLibrary(files, libraryID); pickErr == nil {
-			return file, nil
-		}
+	if file, err := r.firstPresentEpisodeFile(ctx, episodes, libraryID); err != nil || file != nil {
+		return file, err
 	}
 	return nil, &ScopeResolutionError{
 		StatusCode: 409,
 		Message:    ErrScopeHasNoFiles.Error(),
 	}
+}
+
+// episodeFileChunk is how many episodes' files one query reads. The first
+// episodes almost always have one, so a long series is rarely read further.
+const episodeFileChunk = 50
+
+// firstPresentEpisodeFile returns the first present file the library holds,
+// in episode order, or nil when no episode has one.
+func (r *ItemRefreshResolver) firstPresentEpisodeFile(ctx context.Context, episodes []*models.Episode, libraryID int) (*models.MediaFile, error) {
+	for chunk := range slices.Chunk(episodes, episodeFileChunk) {
+		ids := make([]string, 0, len(chunk))
+		for _, episode := range chunk {
+			ids = append(ids, episode.ContentID)
+		}
+		files, err := r.fileRepo.ListByEpisodeIDs(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+		for _, id := range ids {
+			if file, err := firstPresentFileInLibrary(files[id], libraryID); err == nil {
+				return file, nil
+			}
+		}
+	}
+	return nil, nil
 }
 
 func firstPresentFileInLibrary(files []*models.MediaFile, libraryID int) (*models.MediaFile, error) {

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/models"
 )
 
@@ -257,26 +258,23 @@ func (p *childArtworkPlan) load(ctx context.Context) error {
 	if p.stored, err = p.s.localSidecars.ChildArtworkObservations(ctx, p.seriesID); err != nil {
 		return err
 	}
+	roots, err := p.s.rootPathsOf(ctx, p.memberFolderIDs())
+	if err != nil {
+		return err
+	}
 	p.folders = make(map[int]childArtworkFolder)
 	for _, members := range p.state {
 		for _, folderID := range members {
 			if _, ok := p.folders[folderID]; ok {
 				continue
 			}
-			folder := childArtworkFolder{takesLocal: make(map[string]bool, 2)}
+			folder := childArtworkFolder{roots: roots[folderID], takesLocal: make(map[string]bool, 2)}
 			for _, level := range []string{ImageCacheTargetSeason, ImageCacheTargetEpisode} {
 				sources, err := p.s.localSidecarProviders(ctx, folderID, level)
 				if err != nil {
 					return err
 				}
 				folder.takesLocal[level] = len(sources) > 0
-			}
-			if p.s.folderRepo != nil {
-				row, err := p.s.folderRepo.GetByID(ctx, folderID)
-				if err != nil {
-					return fmt.Errorf("loading library %d: %w", folderID, err)
-				}
-				folder.roots = row.Paths
 			}
 			p.folders[folderID] = folder
 		}
@@ -295,6 +293,38 @@ func (p *childArtworkPlan) load(ctx context.Context) error {
 		p.folders[folderID] = folder
 	}
 	return nil
+}
+
+// memberFolderIDs returns each library that holds one of the children, once.
+func (p *childArtworkPlan) memberFolderIDs() []int {
+	var ids []int
+	for _, members := range p.state {
+		ids = append(ids, members...)
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids)
+}
+
+// rootPathsOf returns the root paths of the given libraries, or nil when the
+// service has no folder repository. A library that no longer exists is an
+// error.
+func (s *MetadataService) rootPathsOf(ctx context.Context, folderIDs []int) (map[int][]string, error) {
+	if s.folderRepo == nil || len(folderIDs) == 0 {
+		return nil, nil
+	}
+	folders, err := s.folderRepo.GetByIDs(ctx, folderIDs)
+	if err != nil {
+		return nil, fmt.Errorf("loading libraries: %w", err)
+	}
+	roots := make(map[int][]string, len(folderIDs))
+	for _, folderID := range folderIDs {
+		folder, ok := folders[folderID]
+		if !ok {
+			return nil, fmt.Errorf("loading library %d: %w", folderID, catalog.ErrFolderNotFound)
+		}
+		roots[folderID] = folder.Paths
+	}
+	return roots, nil
 }
 
 // readViews reads the views of the walks this write carried, unless the

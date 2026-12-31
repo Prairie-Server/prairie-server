@@ -278,6 +278,8 @@ func scanProviderIDs(rows pgx.Rows) ([]*models.MediaItemProviderID, error) {
 }
 
 // GetByContentID loads all durable provider IDs for the given media item.
+//
+//prairie:batch GetByContentIDs
 func (r *ProviderIDRepository) GetByContentID(ctx context.Context, contentID string) ([]*models.MediaItemProviderID, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT `+providerIDColumns+`
@@ -485,6 +487,8 @@ const replaceDurableProviderIDsSQL = `
 
 // FindContentIDByProviderIDs looks up the first item matching any durable
 // provider ID in priority order. Empty provider maps return no match.
+//
+//prairie:batch FindContentIDsByEachProviderID
 func (r *ProviderIDRepository) FindContentIDByProviderIDs(
 	ctx context.Context,
 	providerIDs map[string]string,
@@ -540,4 +544,66 @@ func (r *ProviderIDRepository) FindContentIDByProviderIDs(
 	}
 
 	return contentID, nil
+}
+
+// FindContentIDsByEachProviderID looks up the owner of each durable provider ID
+// on its own, keyed by provider name. Each owner is the one
+// FindContentIDByProviderIDs returns for that ID alone. IDs with no owner are
+// left out.
+func (r *ProviderIDRepository) FindContentIDsByEachProviderID(
+	ctx context.Context,
+	providerIDs map[string]string,
+	itemType string,
+	excludeContentID string,
+) (map[string]string, error) {
+	owners := make(map[string]string, len(providerIDs))
+	entries := normalizeDurableProviderIDs(providerIDs)
+	if len(entries) == 0 {
+		return owners, nil
+	}
+
+	providers := make([]string, len(entries))
+	values := make([]string, len(entries))
+	for i, entry := range entries {
+		providers[i] = entry.Provider
+		values[i] = entry.ProviderID
+	}
+
+	rows, err := r.pool.Query(ctx, `
+		SELECT DISTINCT ON (r.provider) r.provider, mi.content_id
+		FROM unnest($1::text[], $2::text[]) AS r(provider, provider_id)
+		JOIN media_item_provider_ids mip
+		  ON mip.provider = r.provider
+		 AND mip.provider_id = r.provider_id
+		JOIN media_items mi
+		  ON mi.content_id = mip.content_id
+		WHERE ($3 = '' OR mip.item_type = $3)
+		  AND ($4 = '' OR mi.content_id <> $4)
+		ORDER BY
+			r.provider,
+			CASE lower(trim(mi.status))
+				WHEN 'matched' THEN 0
+				WHEN 'pending' THEN 1
+				WHEN 'unmatched' THEN 2
+				ELSE 3
+			END,
+			mi.updated_at DESC,
+			mi.content_id ASC`,
+		providers, values, strings.TrimSpace(itemType), strings.TrimSpace(excludeContentID))
+	if err != nil {
+		return nil, fmt.Errorf("finding content_ids by each provider ID: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var provider, contentID string
+		if err := rows.Scan(&provider, &contentID); err != nil {
+			return nil, fmt.Errorf("scanning provider ID owner: %w", err)
+		}
+		owners[provider] = contentID
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating provider ID owners: %w", err)
+	}
+	return owners, nil
 }

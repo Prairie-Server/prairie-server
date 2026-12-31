@@ -42,17 +42,17 @@ func (s *Service) IssueTrackers(ctx context.Context) ([]IssueTracker, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list issue tracker plugins: %w", err)
 	}
+	records, err := s.installations.ListCapabilitiesFor(ctx, InstallationIDs(installations))
+	if err != nil {
+		return nil, fmt.Errorf("list plugin capabilities: %w", err)
+	}
 	var out []IssueTracker
 	listed := make(map[[2]string]struct{})
 	for _, installation := range installations {
 		if installation == nil || installation.IsBuiltin() {
 			continue
 		}
-		records, err := s.installations.ListCapabilities(ctx, installation.ID)
-		if err != nil {
-			return nil, fmt.Errorf("list plugin capabilities: %w", err)
-		}
-		for _, record := range records {
+		for _, record := range records[installation.ID] {
 			if record == nil || record.Type != capability.IssueTracker {
 				continue
 			}

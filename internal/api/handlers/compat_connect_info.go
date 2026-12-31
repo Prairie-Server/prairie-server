@@ -7,10 +7,11 @@ import (
 	"github.com/prairie-server/prairie-server/internal/auth"
 	"github.com/prairie-server/prairie-server/internal/config"
 	"github.com/prairie-server/prairie-server/internal/jellycompat"
+	"github.com/prairie-server/prairie-server/internal/settingread"
 )
 
 // compatConnectInfoKeys are the only settings this endpoint consults. They are
-// read individually rather than via GetAll so an authenticated page view never
+// read by name rather than via GetAll so an authenticated page view never
 // loads or decrypts unrelated secrets, and so a decryption failure elsewhere in
 // the settings table cannot mask a valid compat override.
 var compatConnectInfoKeys = []string{
@@ -85,13 +86,9 @@ func (h *CompatConnectInfoHandler) compatSettings(ctx context.Context) map[strin
 	if h.SettingsRepo == nil {
 		return nil
 	}
-	settings := make(map[string]string, len(compatConnectInfoKeys))
-	for _, key := range compatConnectInfoKeys {
-		value, err := h.SettingsRepo.Get(ctx, key)
-		if err != nil {
-			continue
-		}
-		settings[key] = value
+	settings, err := settingread.Many(ctx, h.SettingsRepo, compatConnectInfoKeys...)
+	if err != nil {
+		return nil
 	}
 	return settings
 }

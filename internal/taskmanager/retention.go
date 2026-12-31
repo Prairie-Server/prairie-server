@@ -3,8 +3,12 @@ package taskmanager
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/prairie-server/prairie-server/internal/settingread"
 )
 
 // Server setting keys and defaults for task execution history retention.
@@ -41,12 +45,12 @@ func SeedHistoryRetentionDefaults(ctx context.Context, store SettingsStore) erro
 		SettingKeyHistoryRetentionDays: strconv.Itoa(DefaultHistoryRetentionDays),
 		SettingKeyHistoryKeepPerTask:   strconv.Itoa(DefaultHistoryKeepPerTask),
 	}
+	existing, err := settingread.Many(ctx, store, slices.Collect(maps.Keys(defaults))...)
+	if err != nil {
+		return fmt.Errorf("seed task history retention defaults: %w", err)
+	}
 	for key, value := range defaults {
-		existing, err := store.Get(ctx, key)
-		if err != nil {
-			return fmt.Errorf("seed task history retention default %s: %w", key, err)
-		}
-		if existing != "" {
+		if existing[key] != "" {
 			continue
 		}
 		if err := store.Set(ctx, key, value); err != nil {

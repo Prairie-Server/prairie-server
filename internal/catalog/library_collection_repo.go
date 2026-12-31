@@ -14,6 +14,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/collectionutil"
 	"github.com/prairie-server/prairie-server/internal/database"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/idgen"
 	"github.com/prairie-server/prairie-server/internal/models"
 )
@@ -351,13 +352,14 @@ func CreateLibraryCollectionInTx(ctx context.Context, tx pgx.Tx, input CreateLib
 	}
 
 	groupMatchedLibrary := input.GroupID == nil
+	var batch dbbatch.Batch
 	for _, libraryID := range input.LibraryIDs {
 		var membershipGroupID *string
 		if groupLibraryID != nil && libraryID == *groupLibraryID {
 			membershipGroupID = input.GroupID
 			groupMatchedLibrary = true
 		}
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO library_collection_libraries (collection_id, library_id, group_id, sort_order)
 			SELECT $1, $2, $3,
 			       COALESCE((
@@ -367,9 +369,10 @@ func CreateLibraryCollectionInTx(ctx context.Context, tx pgx.Tx, input CreateLib
 			             AND group_id IS NOT DISTINCT FROM $3
 			       ), 0)
 			ON CONFLICT (collection_id, library_id) DO NOTHING
-		`, id, libraryID, membershipGroupID); err != nil {
-			return "", fmt.Errorf("creating collection library scope: %w", err)
-		}
+		`, id, libraryID, membershipGroupID)
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return "", fmt.Errorf("creating collection library scope: %w", err)
 	}
 	if !groupMatchedLibrary {
 		return "", errors.New("collection group library is not included in collection scope")
@@ -425,6 +428,9 @@ func insertLibraryCollectionRow(ctx context.Context, tx pgx.Tx, query, id string
 	return sp.Commit(ctx)
 }
 
+// GetByID reads one; see ListVisibleByIDs for many.
+//
+//prairie:batch ListVisibleByIDs
 func (r *LibraryCollectionRepository) GetByID(ctx context.Context, id string) (*models.LibraryCollection, error) {
 	query := fmt.Sprintf(`
 		SELECT %s
@@ -886,8 +892,9 @@ func (r *LibraryCollectionRepository) Update(ctx context.Context, input UpdateLi
 		`, input.ID, updatedLibraryIDs); err != nil {
 				return fmt.Errorf("deleting removed collection library scopes: %w", err)
 			}
+			var batch dbbatch.Batch
 			for _, libraryID := range updatedLibraryIDs {
-				if _, err := tx.Exec(ctx, `
+				batch.Queue(`
 				INSERT INTO library_collection_libraries (collection_id, library_id, group_id, sort_order)
 				SELECT $1, $2, NULL,
 				       COALESCE((
@@ -896,9 +903,10 @@ func (r *LibraryCollectionRepository) Update(ctx context.Context, input UpdateLi
 				           WHERE library_id = $2 AND group_id IS NULL
 				       ), 0)
 				ON CONFLICT (collection_id, library_id) DO NOTHING
-			`, input.ID, libraryID); err != nil {
-					return fmt.Errorf("writing collection library scope: %w", err)
-				}
+			`, input.ID, libraryID)
+			}
+			if err := batch.Exec(ctx, tx); err != nil {
+				return fmt.Errorf("writing collection library scope: %w", err)
 			}
 			legacyLibraryID := 0
 			if len(updatedLibraryIDs) > 0 {
@@ -1476,14 +1484,16 @@ func (r *LibraryCollectionRepository) MoveAndReorder(ctx context.Context, in Mov
 			}
 		}
 
+		var batch dbbatch.Batch
 		for idx, id := range in.OrderedIDs {
-			if _, err := tx.Exec(ctx, `
+			batch.Queue(`
 			UPDATE library_collection_libraries
 			SET group_id = $1, sort_order = $2, updated_at = NOW()
 			WHERE library_id = $3 AND collection_id = $4
-		`, in.TargetGroupID, idx, in.LibraryID, id); err != nil {
-				return fmt.Errorf("updating collection membership: %w", err)
-			}
+		`, in.TargetGroupID, idx, in.LibraryID, id)
+		}
+		if err := batch.Exec(ctx, tx); err != nil {
+			return fmt.Errorf("updating collection membership: %w", err)
 		}
 
 		sourceGroups[groupKey(in.TargetGroupID)] = in.TargetGroupID

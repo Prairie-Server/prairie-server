@@ -10,6 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 )
 
 // DeliveryRepository owns notification_deliveries.
@@ -176,15 +178,16 @@ func (r *DeliveryRepository) LockInboxProfiles(ctx context.Context, tx pgx.Tx, p
 func lockInboxProfiles(ctx context.Context, tx pgx.Tx, profileIDs []string) error {
 	profiles := slices.Clone(profileIDs)
 	slices.Sort(profiles)
+	var batch dbbatch.Batch
 	for _, profile := range slices.Compact(profiles) {
-		if _, err := tx.Exec(ctx, `INSERT INTO notification_inbox_clocks(profile_id) VALUES($1) ON CONFLICT DO NOTHING`, profile); err != nil {
+		batch.Queue(`INSERT INTO notification_inbox_clocks(profile_id) VALUES($1) ON CONFLICT DO NOTHING`, profile).OnError(func(err error) error {
 			return fmt.Errorf("create inbox clock: %w", err)
-		}
-		if _, err := tx.Exec(ctx, `SELECT profile_id FROM notification_inbox_clocks WHERE profile_id=$1 FOR UPDATE`, profile); err != nil {
+		})
+		batch.Queue(`SELECT profile_id FROM notification_inbox_clocks WHERE profile_id=$1 FOR UPDATE`, profile).OnError(func(err error) error {
 			return fmt.Errorf("lock inbox clock: %w", err)
-		}
+		})
 	}
-	return nil
+	return batch.Exec(ctx, tx)
 }
 
 // ListSync returns rows ascending from the cursor for forward sync (the

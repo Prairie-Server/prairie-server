@@ -462,6 +462,8 @@ func (r *SeasonRepository) GetBySeriesAndNumber(ctx context.Context, seriesID st
 }
 
 // GetByID retrieves a specific season by its content ID.
+//
+//prairie:batch GetByIDs
 func (r *SeasonRepository) GetByID(ctx context.Context, contentID string) (*models.Season, error) {
 	query := `SELECT ` + seasonColumns + `
 		FROM seasons

@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/prairie-server/prairie-server/internal/catalog"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/models"
 )
 
@@ -688,11 +689,12 @@ func (r *Repository) LinkItems(ctx context.Context, workID string, items []LinkI
 		return err
 	}
 	defer tx.Rollback(ctx)
+	var batch dbbatch.Batch
 	for _, item := range items {
 		if item.Confidence == 0 {
 			item.Confidence = 1
 		}
-		_, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO literary_work_items (work_id, content_id, format_type, link_source, confidence, confirmed_at)
 			VALUES ($1,$2,$3,$4,$5, CASE WHEN $4 = 'manual' THEN NOW() ELSE NULL END)
 			ON CONFLICT (content_id) DO UPDATE SET
@@ -703,10 +705,12 @@ func (r *Repository) LinkItems(ctx context.Context, workID string, items []LinkI
 				confirmed_at = EXCLUDED.confirmed_at,
 				ignored_at = NULL,
 				updated_at = NOW()
-		`, workID, item.ContentID, item.FormatType, item.LinkSource, item.Confidence)
-		if err != nil {
+		`, workID, item.ContentID, item.FormatType, item.LinkSource, item.Confidence).OnError(func(err error) error {
 			return fmt.Errorf("linking %s to work %s: %w", item.ContentID, workID, err)
-		}
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 	return tx.Commit(ctx)
 }
@@ -789,6 +793,9 @@ func (r *Repository) RecordDecision(ctx context.Context, sourceContentID, target
 	return err
 }
 
+// GetSummaryForContentID reads one; see ListSummariesForContentIDs for many.
+//
+//prairie:batch ListSummariesForContentIDs
 func (r *Repository) GetSummaryForContentID(ctx context.Context, contentID string, filter catalog.AccessFilter) (*catalog.WorkSummary, error) {
 	if r == nil || r.pool == nil {
 		return nil, fmt.Errorf("literary works repository requires a database pool")
