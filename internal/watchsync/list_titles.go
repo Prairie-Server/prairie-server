@@ -324,10 +324,10 @@ func (s *Service) waitsForListRemoval(
 			superseded = append(superseded, pendingID)
 		}
 	}
+	if err := s.repo.MarkListItemsRemoteRemoved(ctx, conn.ID, b.kind, superseded, s.now()); err != nil {
+		return false, err
+	}
 	for _, pendingID := range superseded {
-		if err := s.repo.MarkListItemRemoteRemoved(ctx, conn.ID, b.kind, pendingID, s.now()); err != nil {
-			return false, err
-		}
 		delete(removalsPending, pendingID)
 	}
 	// The listing puts id back on the list, so a later listing of the title
@@ -554,11 +554,11 @@ func (s *Service) reconcileLocalListTitles(ctx context.Context, conn Connection,
 		// The remote side goes first: a row left local-removed but remote
 		// present would send the provider a removal.
 		if len(promoted) > 0 {
-			if err := s.repo.MarkListItemRemoteRemoved(ctx, conn.ID, b.kind, state.MediaItemID, now); err != nil {
+			if err := s.repo.MarkListItemsRemoteRemoved(ctx, conn.ID, b.kind, []string{state.MediaItemID}, now); err != nil {
 				return err
 			}
 		}
-		if err := s.repo.MarkListItemLocalRemoved(ctx, conn.ID, b.kind, state.MediaItemID, now); err != nil {
+		if err := s.repo.MarkListItemsLocalRemoved(ctx, conn.ID, b.kind, []string{state.MediaItemID}, now); err != nil {
 			return err
 		}
 	}
@@ -582,7 +582,7 @@ func (s *Service) retireReAddedListTitle(ctx context.Context, conn Connection, b
 		}
 		tracked[promoted[0]] = item
 	}
-	return s.repo.MarkListItemRemoteRemoved(ctx, conn.ID, b.kind, state.MediaItemID, s.now())
+	return s.repo.MarkListItemsRemoteRemoved(ctx, conn.ID, b.kind, []string{state.MediaItemID}, s.now())
 }
 
 // boolRank orders false before true.

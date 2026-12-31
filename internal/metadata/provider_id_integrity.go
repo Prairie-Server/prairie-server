@@ -15,6 +15,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/catalog/reattribute"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 )
 
 const providerIDRepairDefaultBatchSize = 250
@@ -350,13 +351,17 @@ func (r *ProviderIDIntegrityRepairer) insertProviderIDsForDriftRow(ctx context.C
 	if _, err := tx.Exec(ctx, `DELETE FROM media_item_provider_ids WHERE content_id = $1`, row.ContentID); err != nil {
 		return false, fmt.Errorf("clear existing provider ids for %s: %w", row.ContentID, err)
 	}
+	var batch dbbatch.Batch
 	for _, entry := range entries {
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO media_item_provider_ids (content_id, item_type, provider, provider_id, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, NOW(), NOW())
-		`, row.ContentID, row.ItemType, entry.Provider, entry.ProviderID); err != nil {
-			return false, fmt.Errorf("insert repaired provider id %s for %s: %w", entry.Provider, row.ContentID, err)
-		}
+		`, row.ContentID, row.ItemType, entry.Provider, entry.ProviderID).OnError(func(err error) error {
+			return fmt.Errorf("insert repaired provider id %s for %s: %w", entry.Provider, row.ContentID, err)
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return false, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return false, fmt.Errorf("commit clean provider-id repair: %w", err)
@@ -411,13 +416,17 @@ func (r *ProviderIDIntegrityRepairer) moveProvisionalProviderClaim(ctx context.C
 	if _, err := tx.Exec(ctx, `DELETE FROM media_item_provider_ids WHERE content_id = $1`, row.ContentID); err != nil {
 		return false, fmt.Errorf("clear existing provider ids for %s: %w", row.ContentID, err)
 	}
+	var batch dbbatch.Batch
 	for _, entry := range entries {
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO media_item_provider_ids (content_id, item_type, provider, provider_id, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, NOW(), NOW())
-		`, row.ContentID, row.ItemType, entry.Provider, entry.ProviderID); err != nil {
-			return false, fmt.Errorf("insert provider id %s for %s after provisional repair: %w", entry.Provider, row.ContentID, err)
-		}
+		`, row.ContentID, row.ItemType, entry.Provider, entry.ProviderID).OnError(func(err error) error {
+			return fmt.Errorf("insert provider id %s for %s after provisional repair: %w", entry.Provider, row.ContentID, err)
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return false, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return false, fmt.Errorf("commit provisional provider-id repair: %w", err)
@@ -1056,6 +1065,13 @@ var mediaItemMergeSteps = []mediaItemMergeStep{
 			FROM locked WHERE e.id = locked.id`},
 	// updated_at stays: it dates the play, and it is a delivery's lease token.
 	{"move watch provider scrobble sessions", `UPDATE watch_provider_scrobble_sessions SET media_item_id = $2 WHERE media_item_id = $1`},
+	// The steps below touch the rows of both items in no set order. A provider sync
+	// marks many at once, so take them all first, in its order.
+	{"lock watch provider list items", `
+			SELECT id FROM watch_provider_list_items
+			WHERE media_item_id IN ($1, $2)
+			ORDER BY connection_id, list_kind, media_item_id
+			FOR UPDATE`},
 	{"merge watch provider list items by provider key", `
 			UPDATE watch_provider_list_items dest
 			SET remote_present = dest.remote_present OR src.remote_present,

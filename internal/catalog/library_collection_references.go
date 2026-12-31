@@ -5,6 +5,8 @@ import (
 	"slices"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 )
 
 // LockLibraryCollectionReferences participates in a section writer's database
@@ -49,15 +51,14 @@ func LockLibraryCollectionReferences(ctx context.Context, tx pgx.Tx, previousIDs
 	}
 	// Keep the display timestamp stable, but create a new MVCC row version and
 	// advance the durable collection revision through its existing update trigger.
+	var batch dbbatch.Batch
 	for _, id := range ids {
 		if !found[id] {
 			continue
 		}
-		if _, err := tx.Exec(ctx, `UPDATE library_collections SET updated_at=updated_at WHERE id=$1`, id); err != nil {
-			return err
-		}
+		batch.Queue(`UPDATE library_collections SET updated_at=updated_at WHERE id=$1`, id)
 	}
-	return nil
+	return batch.Exec(ctx, tx)
 }
 
 // SectionConfigReferencesCollection is a SQL condition true when a

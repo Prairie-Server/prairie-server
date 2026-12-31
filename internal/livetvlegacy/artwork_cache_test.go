@@ -162,19 +162,21 @@ func (m *memoryArtworkIndex) MarkFailed(_ context.Context, kind, subjectID, _ st
 	return nil
 }
 
-func (m *memoryArtworkIndex) TouchExpiry(_ context.Context, kind, subjectID string, expiresAt time.Time) error {
+func (m *memoryArtworkIndex) TouchExpiries(_ context.Context, kind string, touches []artworkTouch) error {
 	if m.touchErr != nil {
 		return m.touchErr
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	row := m.rows[m.key(kind, subjectID)]
-	if row == nil || row.Status != artworkStatusReady {
-		return nil
-	}
-	exp := expiresAt.UTC()
-	if row.ExpiresAt == nil || row.ExpiresAt.Before(exp) {
-		row.ExpiresAt = &exp
+	for _, t := range touches {
+		row := m.rows[m.key(kind, t.subjectID)]
+		if row == nil || row.Status != artworkStatusReady {
+			continue
+		}
+		exp := t.expiresAt.UTC()
+		if row.ExpiresAt == nil || row.ExpiresAt.Before(exp) {
+			row.ExpiresAt = &exp
+		}
 	}
 	return nil
 }

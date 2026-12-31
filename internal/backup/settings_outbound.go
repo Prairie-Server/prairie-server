@@ -13,6 +13,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/ai/chatgpt"
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/config"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/mail"
 	"github.com/prairie-server/prairie-server/internal/plugins"
 	"github.com/prairie-server/prairie-server/internal/secret"
@@ -179,14 +180,13 @@ func (b outboundBundle) takeLive(ctx context.Context, tx pgx.Tx, live map[string
 	if _, err := tx.Exec(ctx, `DELETE FROM server_settings WHERE key = ANY($1)`, b.keys); err != nil {
 		return err
 	}
+	var batch dbbatch.Batch
 	for _, k := range b.keys {
 		if v, ok := live[k]; ok {
-			if _, err := tx.Exec(ctx, `INSERT INTO server_settings (key, value) VALUES ($1, $2)`, k, v); err != nil {
-				return err
-			}
+			batch.Queue(`INSERT INTO server_settings (key, value) VALUES ($1, $2)`, k, v)
 		}
 	}
-	return nil
+	return batch.Exec(ctx, tx)
 }
 
 // clear deletes the bundle's secrets in tx and writes its off values,
@@ -196,6 +196,7 @@ func (b outboundBundle) clear(ctx context.Context, tx pgx.Tx, cipher *secret.Cip
 	if _, err := tx.Exec(ctx, `DELETE FROM server_settings WHERE key = ANY($1)`, b.secrets); err != nil {
 		return err
 	}
+	var batch dbbatch.Batch
 	for key, value := range b.off {
 		if cipher != nil && serversettings.SensitiveSettingKeys[key] {
 			sealed, err := cipher.Encrypt(value, secret.SettingsAAD(key))
@@ -204,12 +205,10 @@ func (b outboundBundle) clear(ctx context.Context, tx pgx.Tx, cipher *secret.Cip
 			}
 			value = sealed
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO server_settings (key, value) VALUES ($1, $2)
-			ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, key, value); err != nil {
-			return err
-		}
+		batch.Queue(`INSERT INTO server_settings (key, value) VALUES ($1, $2)
+			ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, key, value)
 	}
-	return nil
+	return batch.Exec(ctx, tx)
 }
 
 // carryOutboundSettings takes the outbound settings from the live server
@@ -272,26 +271,23 @@ func (l PGLoader) CarryServerSpecificSettings(ctx context.Context, dbURL, liveUR
 		if err != nil {
 			return err
 		}
+		var batch dbbatch.Batch
 		for key := range restored {
 			if _, keep := live[key]; keep {
 				continue
 			}
-			if _, err := tx.Exec(ctx, `DELETE FROM server_settings WHERE key = $1`, key); err != nil {
-				return err
-			}
+			batch.Queue(`DELETE FROM server_settings WHERE key = $1`, key)
 			changed++
 		}
 		for key, value := range live {
 			if v, ok := restored[key]; ok && v == value {
 				continue
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO server_settings (key, value) VALUES ($1, $2)
-				ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, key, value); err != nil {
-				return err
-			}
+			batch.Queue(`INSERT INTO server_settings (key, value) VALUES ($1, $2)
+				ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, key, value)
 			changed++
 		}
-		return nil
+		return batch.Exec(ctx, tx)
 	})
 	return changed, err
 }

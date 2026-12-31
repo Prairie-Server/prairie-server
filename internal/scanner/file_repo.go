@@ -19,6 +19,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/database/readtx"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/markers"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/pathscope"
@@ -2199,6 +2200,7 @@ func insertMarkerEditAuditRows(
 		segments = append(segments, changedSegment{"preview", before.preview, after.preview})
 	}
 
+	var batch dbbatch.Batch
 	for _, segment := range segments {
 		beforeJSON, err := marshalMarkerAuditSegment(markerAuditSegmentForState(segment.before))
 		if err != nil {
@@ -2212,7 +2214,7 @@ func insertMarkerEditAuditRows(
 		if len(afterJSON) == 0 {
 			action = "clear"
 		}
-		_, err = tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO marker_edit_audit (
 				media_file_id,
 				segment_kind,
@@ -2241,9 +2243,9 @@ func insertMarkerEditAuditRows(
 			nullableString(audit.UserAgent),
 			mutationAt,
 		)
-		if err != nil {
-			return fmt.Errorf("insert marker edit audit row: %w", err)
-		}
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return fmt.Errorf("insert marker edit audit row: %w", err)
 	}
 	return nil
 }

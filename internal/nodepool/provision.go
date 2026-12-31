@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/secret"
 )
 
@@ -225,19 +226,22 @@ func (p *provisionPlan) apply(ctx context.Context, tx pgx.Tx, sequence string) e
 			return fmt.Errorf("advance node id sequence: %w", err)
 		}
 	}
+	var batch dbbatch.Batch
 	for _, c := range p.creates {
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO stream_nodes (id, name, type, url, node_key_ciphertext, deployment_managed)
+		batch.Queue(`INSERT INTO stream_nodes (id, name, type, url, node_key_ciphertext, deployment_managed)
 			 VALUES ($1, $2, $3, $4, $5, true)`,
-			c.node.ID, c.node.Name, NodeTypeTranscode, c.node.URL, c.ciphertext); err != nil {
+			c.node.ID, c.node.Name, NodeTypeTranscode, c.node.URL, c.ciphertext).OnError(func(err error) error {
 			return fmt.Errorf("create node %d: %w", c.node.ID, err)
-		}
+		})
 		p.result.Created = append(p.result.Created, c.node.ID)
 	}
 	for id, ciphertext := range p.rotates {
-		if _, err := tx.Exec(ctx, `UPDATE stream_nodes SET node_key_ciphertext = $2 WHERE id = $1`, id, ciphertext); err != nil {
+		batch.Queue(`UPDATE stream_nodes SET node_key_ciphertext = $2 WHERE id = $1`, id, ciphertext).OnError(func(err error) error {
 			return fmt.Errorf("rotate node %d key: %w", id, err)
-		}
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 	if err := setDeploymentManaged(ctx, tx, p.result.Adopted, true); err != nil {
 		return err

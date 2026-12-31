@@ -390,22 +390,29 @@ func (r *titlesRepo) promoteEntry(ctx context.Context, userID int, profileID str
 // its connections. Removing the last entry deletes the title and its
 // aliases, and sync needs them afterwards to find the library item promotion
 // moved the entry onto, or to recognize the title under another TMDB ID. It
-// runs with the title row locked, before the entry goes.
+// runs with the title row locked, before the entry goes. It locks the sync rows
+// in the order a provider sync does, so the two cannot deadlock.
 func keepSyncTitleIDsLocked(ctx context.Context, tx pgx.Tx, userID int, profileID string, titleID int64) error {
 	if _, err := tx.Exec(ctx, `
 		WITH held AS (
 			SELECT ARRAY(SELECT provider || ':' || provider_id FROM watchlist_title_aliases WHERE title_id = $3) AS ids
+		), locked AS (
+			SELECT item.id
+			FROM watch_provider_list_items AS item
+			JOIN watch_provider_connections AS conn ON conn.id = item.connection_id
+			WHERE conn.user_id = $1 AND conn.profile_id = $2
+			  AND item.list_kind = 'watchlist'
+			  AND item.media_item_id IN (
+				SELECT 'watchlist-title:' || a.media_type || ':' || a.provider_id
+				FROM watchlist_title_aliases a WHERE a.title_id = $3 AND a.provider = 'tmdb')
+			ORDER BY item.connection_id, item.list_kind, item.media_item_id
+			FOR NO KEY UPDATE OF item
 		)
 		UPDATE watch_provider_list_items AS item
 		SET title_ids = ARRAY(SELECT DISTINCT id FROM unnest(item.title_ids || held.ids) AS ids(id) ORDER BY id),
 			updated_at = now()
-		FROM watch_provider_connections AS conn, held
-		WHERE conn.id = item.connection_id
-		  AND conn.user_id = $1 AND conn.profile_id = $2
-		  AND item.list_kind = 'watchlist'
-		  AND item.media_item_id IN (
-			SELECT 'watchlist-title:' || a.media_type || ':' || a.provider_id
-			FROM watchlist_title_aliases a WHERE a.title_id = $3 AND a.provider = 'tmdb')
+		FROM locked, held
+		WHERE item.id = locked.id
 		  AND NOT item.title_ids @> held.ids`, userID, profileID, titleID); err != nil {
 		return fmt.Errorf("keeping watch sync title ids: %w", err)
 	}

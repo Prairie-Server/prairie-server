@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -37,7 +39,9 @@ type Repository interface {
 	UpsertHistoryExports(ctx context.Context, exports []HistoryExport) error
 	ListPendingHistoryExports(ctx context.Context, connectionID string, after HistoryExportCursor, limit int) ([]HistoryExport, error)
 	ListPendingHistoryExportsByHistoryIDs(ctx context.Context, connectionID string, historyIDs []string, limit int) ([]HistoryExport, error)
-	MarkHistoryExportStatus(ctx context.Context, id string, status string, lastError string) error
+	// MarkHistoryExportStatuses gives every listed export the same status and
+	// sets its last error. lastErrors is keyed by export ID.
+	MarkHistoryExportStatuses(ctx context.Context, status string, lastErrors map[string]string) error
 	MarkHistoryExportSatisfiedByScrobble(ctx context.Context, connectionID string, historyID string) error
 	UpsertListItemStates(ctx context.Context, states []ListItemState) error
 	// AddListItemTitleIDs adds IDs to a title row's title IDs; see
@@ -47,10 +51,11 @@ type Repository interface {
 	ListPendingListItemExports(ctx context.Context, connectionID string, kind ListKind, limit int) ([]ListItemState, error)
 	ListPendingListItemRemovals(ctx context.Context, connectionID string, kind ListKind, limit int) ([]ListItemState, error)
 	ListListItemsWithSharedKeyHeld(ctx context.Context, connectionID string, kind ListKind, mediaItemIDs []string) (map[string]bool, error)
-	MarkListItemExported(ctx context.Context, connectionID string, kind ListKind, mediaItemID string, exportedAt time.Time) error
-	MarkListItemRemoteRemoved(ctx context.Context, connectionID string, kind ListKind, mediaItemID string, removedAt time.Time) error
-	MarkListItemLocalRemoved(ctx context.Context, connectionID string, kind ListKind, mediaItemID string, removedAt time.Time) error
-	MarkListItemError(ctx context.Context, connectionID string, kind ListKind, mediaItemID, lastError string) error
+	MarkListItemsExported(ctx context.Context, connectionID string, kind ListKind, mediaItemIDs []string, exportedAt time.Time) error
+	MarkListItemsRemoteRemoved(ctx context.Context, connectionID string, kind ListKind, mediaItemIDs []string, removedAt time.Time) error
+	MarkListItemsLocalRemoved(ctx context.Context, connectionID string, kind ListKind, mediaItemIDs []string, removedAt time.Time) error
+	// MarkListItemErrors sets each item's last error, keyed by media item ID.
+	MarkListItemErrors(ctx context.Context, connectionID string, kind ListKind, lastErrors map[string]string) error
 	// SetListItemProviderKey changes only a row's provider key, so it can't
 	// undo a presence change written after the caller read the row.
 	SetListItemProviderKey(ctx context.Context, connectionID string, kind ListKind, mediaItemID, key string) error
@@ -1587,21 +1592,46 @@ func (r *PostgresRepository) ListPendingHistoryExportsByHistoryIDs(
 	return exports, nil
 }
 
-func (r *PostgresRepository) MarkHistoryExportStatus(ctx context.Context, id string, status string, lastError string) error {
+func (r *PostgresRepository) MarkHistoryExportStatuses(ctx context.Context, status string, lastErrors map[string]string) error {
+	if len(lastErrors) == 0 {
+		return nil
+	}
+	ids, messages := splitLastErrors(lastErrors)
+	// Locked in the order UpsertHistoryExports and a title merge lock them, so
+	// they cannot deadlock.
 	_, err := r.pool.Exec(ctx, `
-		UPDATE watch_provider_history_exports
+		WITH locked AS (
+			SELECT id FROM watch_provider_history_exports
+			WHERE id = ANY($1::uuid[])
+			ORDER BY connection_id, history_id
+			FOR NO KEY UPDATE
+		)
+		UPDATE watch_provider_history_exports h
 		SET status = $2,
-			attempt_count = attempt_count + 1,
+			attempt_count = h.attempt_count + 1,
 			last_attempt_at = now(),
-			last_error = $3,
+			last_error = e.last_error,
 			updated_at = now()
-		WHERE id = $1::uuid
-		  AND status NOT IN ('sent', 'satisfied_by_scrobble', 'not_found')
-	`, id, status, lastError)
+		FROM locked
+		JOIN unnest($1::uuid[], $3::text[]) AS e(id, last_error) ON e.id = locked.id
+		WHERE h.id = locked.id
+		  AND h.status NOT IN ('sent', 'satisfied_by_scrobble', 'not_found')
+	`, ids, status, messages)
 	if err != nil {
-		return fmt.Errorf("mark history export status: %w", err)
+		return fmt.Errorf("mark history export statuses: %w", err)
 	}
 	return nil
+}
+
+// splitLastErrors turns errors keyed by ID into the two parallel arrays that
+// unnest reads, sorted by ID.
+func splitLastErrors(lastErrors map[string]string) (ids, messages []string) {
+	ids = slices.Sorted(maps.Keys(lastErrors))
+	messages = make([]string, len(ids))
+	for i, id := range ids {
+		messages[i] = lastErrors[id]
+	}
+	return ids, messages
 }
 
 func (r *PostgresRepository) MarkHistoryExportSatisfiedByScrobble(ctx context.Context, connectionID string, historyID string) error {
@@ -1796,8 +1826,8 @@ func (r *PostgresRepository) ListListItemsWithSharedKeyHeld(ctx context.Context,
 	return held, nil
 }
 
-func (r *PostgresRepository) MarkListItemExported(ctx context.Context, connectionID string, kind ListKind, mediaItemID string, exportedAt time.Time) error {
-	return r.updateListItemState(ctx, connectionID, kind, mediaItemID, `
+func (r *PostgresRepository) MarkListItemsExported(ctx context.Context, connectionID string, kind ListKind, mediaItemIDs []string, exportedAt time.Time) error {
+	return r.updateListItemStates(ctx, connectionID, kind, mediaItemIDs, `
 		remote_present = true,
 		local_present = true,
 		last_exported_at = $4,
@@ -1806,30 +1836,46 @@ func (r *PostgresRepository) MarkListItemExported(ctx context.Context, connectio
 	`, exportedAt)
 }
 
-func (r *PostgresRepository) MarkListItemRemoteRemoved(ctx context.Context, connectionID string, kind ListKind, mediaItemID string, removedAt time.Time) error {
-	return r.updateListItemState(ctx, connectionID, kind, mediaItemID, `
+func (r *PostgresRepository) MarkListItemsRemoteRemoved(ctx context.Context, connectionID string, kind ListKind, mediaItemIDs []string, removedAt time.Time) error {
+	return r.updateListItemStates(ctx, connectionID, kind, mediaItemIDs, `
 		remote_present = false,
 		last_removed_remote_at = $4,
 		last_error = ''
 	`, removedAt)
 }
 
-func (r *PostgresRepository) MarkListItemLocalRemoved(ctx context.Context, connectionID string, kind ListKind, mediaItemID string, removedAt time.Time) error {
-	return r.updateListItemState(ctx, connectionID, kind, mediaItemID, `
+func (r *PostgresRepository) MarkListItemsLocalRemoved(ctx context.Context, connectionID string, kind ListKind, mediaItemIDs []string, removedAt time.Time) error {
+	return r.updateListItemStates(ctx, connectionID, kind, mediaItemIDs, `
 		local_present = false,
 		last_removed_local_at = $4,
 		last_error = ''
 	`, removedAt)
 }
 
-func (r *PostgresRepository) MarkListItemError(ctx context.Context, connectionID string, kind ListKind, mediaItemID, lastError string) error {
-	_, err := r.pool.Exec(ctx, `
-		UPDATE watch_provider_list_items
-		SET last_error = $4, updated_at = now()
-		WHERE connection_id = $1::uuid AND list_kind = $2 AND media_item_id = $3
-	`, connectionID, string(kind), mediaItemID, lastError)
+// lockedListItemsSQL locks a connection's rows of one list, given as $1, $2 and
+// an array of media item IDs as $3. Everything that writes several list item rows
+// in one transaction locks them in this order, so no two can deadlock.
+const lockedListItemsSQL = `
+	WITH locked AS (
+		SELECT id FROM watch_provider_list_items
+		WHERE connection_id = $1::uuid AND list_kind = $2 AND media_item_id = ANY($3::text[])
+		ORDER BY connection_id, list_kind, media_item_id
+		FOR NO KEY UPDATE
+	)`
+
+func (r *PostgresRepository) MarkListItemErrors(ctx context.Context, connectionID string, kind ListKind, lastErrors map[string]string) error {
+	if len(lastErrors) == 0 {
+		return nil
+	}
+	ids, messages := splitLastErrors(lastErrors)
+	_, err := r.pool.Exec(ctx, lockedListItemsSQL+`
+		UPDATE watch_provider_list_items i
+		SET last_error = e.last_error, updated_at = now()
+		FROM locked, unnest($3::text[], $4::text[]) AS e(media_item_id, last_error)
+		WHERE i.id = locked.id AND i.media_item_id = e.media_item_id
+	`, connectionID, string(kind), ids, messages)
 	if err != nil {
-		return fmt.Errorf("mark list item error: %w", err)
+		return fmt.Errorf("mark list item errors: %w", err)
 	}
 	return nil
 }
@@ -1846,13 +1892,17 @@ func (r *PostgresRepository) SetListItemProviderKey(ctx context.Context, connect
 	return nil
 }
 
-func (r *PostgresRepository) updateListItemState(ctx context.Context, connectionID string, kind ListKind, mediaItemID, setClause string, at time.Time) error {
-	_, err := r.pool.Exec(ctx, `
-		UPDATE watch_provider_list_items
+func (r *PostgresRepository) updateListItemStates(ctx context.Context, connectionID string, kind ListKind, mediaItemIDs []string, setClause string, at time.Time) error {
+	if len(mediaItemIDs) == 0 {
+		return nil
+	}
+	_, err := r.pool.Exec(ctx, lockedListItemsSQL+`
+		UPDATE watch_provider_list_items i
 		SET `+setClause+`,
 			updated_at = now()
-		WHERE connection_id = $1::uuid AND list_kind = $2 AND media_item_id = $3
-	`, connectionID, string(kind), mediaItemID, at)
+		FROM locked
+		WHERE i.id = locked.id
+	`, connectionID, string(kind), mediaItemIDs, at)
 	if err != nil {
 		return fmt.Errorf("update list item state: %w", err)
 	}

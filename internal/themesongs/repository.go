@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/prairie-server/prairie-server/internal/catalog"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/pathscope"
 )
 
@@ -330,17 +331,18 @@ func (r *Repository) Replace(ctx context.Context, folderID int, directory string
 		return err
 	}
 	paths := make([]string, 0, len(files))
+	var batch dbbatch.Batch
 	for _, file := range files {
 		paths = append(paths, file.Path)
-		_, err := tx.Exec(ctx, `INSERT INTO item_theme_songs(media_folder_id,owner_path,file_path,title,duration_seconds,container,file_size,file_modified_at,audio_codec,audio_channels,bitrate_kbps,sample_rate)
+		batch.Queue(`INSERT INTO item_theme_songs(media_folder_id,owner_path,file_path,title,duration_seconds,container,file_size,file_modified_at,audio_codec,audio_channels,bitrate_kbps,sample_rate)
 			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT(media_folder_id,file_path) DO UPDATE SET
 			owner_path=EXCLUDED.owner_path,title=EXCLUDED.title,duration_seconds=EXCLUDED.duration_seconds,
 			container=EXCLUDED.container,file_size=EXCLUDED.file_size,file_modified_at=EXCLUDED.file_modified_at,
  audio_codec=EXCLUDED.audio_codec,audio_channels=EXCLUDED.audio_channels,bitrate_kbps=EXCLUDED.bitrate_kbps,sample_rate=EXCLUDED.sample_rate`,
 			folderID, directory, file.Path, file.Title, file.DurationSeconds, file.Container, file.Size, file.Modified, file.AudioCodec, file.AudioChannels, file.BitrateKbps, file.SampleRate)
-		if err != nil {
-			return err
-		}
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM item_theme_songs WHERE media_folder_id=$1 AND owner_path=$2 AND NOT(file_path=ANY($3))`, folderID, directory, paths); err != nil {
 		return err

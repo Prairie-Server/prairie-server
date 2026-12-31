@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/dvr"
 	"github.com/prairie-server/prairie-server/internal/idgen"
 )
@@ -212,6 +213,7 @@ func (s *PgStore) ReplaceChannelsForTuner(ctx context.Context, tunerID string, c
 	// reference kept IDs are not CASCADE-deleted by a wipe-and-reinsert.
 	matches := matchExistingChannels(existing, channels)
 	kept := map[string]struct{}{}
+	var batch dbbatch.Batch
 	for i := range channels {
 		ch := channels[i]
 		if key, ok := matches[i]; ok {
@@ -224,17 +226,16 @@ func (s *PgStore) ReplaceChannelsForTuner(ctx context.Context, tunerID string, c
 			if strings.TrimSpace(ch.LogoURL) == "" {
 				ch.LogoURL = prev.LogoURL
 			}
-			_, err := tx.Exec(ctx, `
+			batch.Queue(`
 				UPDATE livetv_channels SET
 					number = $2, callsign = $3, name = $4, logo_url = $5, hd = $6,
 					stream_url = $7, sort_key = $8, video_codec = $9, audio_codec = $10,
 					encrypted = $11, updated_at = now()
 				WHERE id = $1`,
 				ch.ID, ch.Number, ch.Callsign, ch.Name, ch.LogoURL, ch.HD, ch.StreamURL, sortKey(ch.Number, i),
-				ch.VideoCodec, ch.AudioCodec, ch.Encrypted)
-			if err != nil {
+				ch.VideoCodec, ch.AudioCodec, ch.Encrypted).OnError(func(err error) error {
 				return fmt.Errorf("replace channels: update: %w", err)
-			}
+			})
 			kept[key] = struct{}{}
 			continue
 		}
@@ -245,22 +246,24 @@ func (s *PgStore) ReplaceChannelsForTuner(ctx context.Context, tunerID string, c
 			}
 			ch.ID = id
 		}
-		_, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO livetv_channels (id, tuner_id, number, number_override, callsign, name, logo_url, hd, enabled, stream_url, guide_station_id, sort_key, video_codec, audio_codec, encrypted)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
 			ch.ID, tunerID, ch.Number, ch.NumberOverride, ch.Callsign, ch.Name, ch.LogoURL, ch.HD, ch.Enabled, ch.StreamURL, ch.GuideStationID, sortKey(ch.Number, i),
-			ch.VideoCodec, ch.AudioCodec, ch.Encrypted)
-		if err != nil {
+			ch.VideoCodec, ch.AudioCodec, ch.Encrypted).OnError(func(err error) error {
 			return fmt.Errorf("replace channels: insert: %w", err)
-		}
+		})
 	}
 	for key, prev := range existing {
 		if _, ok := kept[key]; ok {
 			continue
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM livetv_channels WHERE id = $1`, prev.ID); err != nil {
+		batch.Queue(`DELETE FROM livetv_channels WHERE id = $1`, prev.ID).OnError(func(err error) error {
 			return fmt.Errorf("replace channels: delete removed: %w", err)
-		}
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE livetv_tuners SET status = 'ready', last_error = '', last_scan_at = now(), updated_at = now() WHERE id = $1`, tunerID); err != nil {
 		return fmt.Errorf("replace channels: update tuner: %w", err)
@@ -455,6 +458,7 @@ func (s *PgStore) UpsertPrograms(ctx context.Context, sourceID string, programs 
 	if _, err := tx.Exec(ctx, `DELETE FROM livetv_programs WHERE source_id = $1 AND channel_id = ANY($2) AND start_at < $3 AND stop_at > $4`, sourceID, channelIDs, end, start); err != nil {
 		return fmt.Errorf("upsert programs: clear window: %w", err)
 	}
+	var batch dbbatch.Batch
 	for i := range programs {
 		p := programs[i]
 		if p.ID == "" {
@@ -468,14 +472,14 @@ func (s *PgStore) UpsertPrograms(ctx context.Context, sourceID string, programs 
 			p.SourceID = sourceID
 		}
 		genres := nonNilStringSlice(p.Genres)
-		_, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO livetv_programs (id, channel_id, source_id, series_id, external_id, start_at, stop_at, title, subtitle, description, season, episode, genres, image_url, is_new, is_live)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
 			p.ID, p.ChannelID, p.SourceID, p.SeriesID, p.ExternalID, p.Start, p.Stop, p.Title, p.Subtitle,
 			p.Description, p.Season, p.Episode, genres, p.ImageURL, p.IsNew, p.IsLive)
-		if err != nil {
-			return fmt.Errorf("upsert programs: insert: %w", err)
-		}
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return fmt.Errorf("upsert programs: insert: %w", err)
 	}
 	return tx.Commit(ctx)
 }

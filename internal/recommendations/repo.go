@@ -17,6 +17,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/access"
 	"github.com/prairie-server/prairie-server/internal/catalog"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/embeddingvectors"
 	"github.com/prairie-server/prairie-server/internal/models"
 )
@@ -1593,21 +1594,24 @@ func (r *Repo) UpsertTasteClusters(ctx context.Context, userID int, profileID st
 		return fmt.Errorf("delete old clusters: %w", err)
 	}
 
+	var batch dbbatch.Batch
 	for _, c := range clusters {
 		genresJSON, err := json.Marshal(c.DominantGenres)
 		if err != nil {
 			return fmt.Errorf("marshal genres: %w", err)
 		}
-		_, err = tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO user_taste_clusters
 				(user_id, profile_id, cluster_idx, embedding, dominant_genres, label, member_count, total_weight, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())`,
 			userID, profileID, c.ClusterIdx,
 			pgvector.NewVector(c.Embedding), genresJSON, c.Label,
-			c.MemberCount, c.TotalWeight)
-		if err != nil {
+			c.MemberCount, c.TotalWeight).OnError(func(err error) error {
 			return fmt.Errorf("insert cluster %d: %w", c.ClusterIdx, err)
-		}
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 
 	return tx.Commit(ctx)

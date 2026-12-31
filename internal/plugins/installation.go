@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/secret"
 )
 
@@ -984,6 +985,7 @@ func (s *InstallationStore) replaceCapabilities(
 		return fmt.Errorf("deleting plugin capabilities: %w", err)
 	}
 
+	var batch dbbatch.Batch
 	for _, capability := range capabilities {
 		metadata := capability.Metadata
 		if metadata == nil {
@@ -993,9 +995,7 @@ func (s *InstallationStore) replaceCapabilities(
 		if err != nil {
 			return fmt.Errorf("marshaling plugin capability metadata: %w", err)
 		}
-		_, err = tx.Exec(
-			ctx,
-			`INSERT INTO plugin_capabilities
+		batch.Queue(`INSERT INTO plugin_capabilities
 				(plugin_installation_id, capability_type, capability_id, metadata)
 			VALUES ($1, $2, $3, $4)`,
 			installationID,
@@ -1003,9 +1003,9 @@ func (s *InstallationStore) replaceCapabilities(
 			capability.ID,
 			metadataJSON,
 		)
-		if err != nil {
-			return fmt.Errorf("inserting plugin capability: %w", err)
-		}
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return fmt.Errorf("inserting plugin capability: %w", err)
 	}
 	return nil
 }

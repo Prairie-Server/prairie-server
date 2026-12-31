@@ -14,6 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 )
 
 const (
@@ -384,16 +386,18 @@ func (w *ProvisionWriter) saveFailureStatus(ctx context.Context, state, detail s
 
 func writeProvisionStatuses(ctx context.Context, tx pgx.Tx, statuses []ProvisionStatus) error {
 	ids := make([]string, 0, len(statuses))
+	var batch dbbatch.Batch
 	for _, row := range statuses {
 		ids = append(ids, row.PluginID)
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO plugin_provision_status (plugin_id, version, state, detail) VALUES ($1,$2,$3,$4)
 			ON CONFLICT (plugin_id) DO UPDATE SET version = EXCLUDED.version, state = EXCLUDED.state, detail = EXCLUDED.detail
 			WHERE (plugin_provision_status.version, plugin_provision_status.state, plugin_provision_status.detail)
 				IS DISTINCT FROM (EXCLUDED.version, EXCLUDED.state, EXCLUDED.detail)
-		`, row.PluginID, row.Version, row.State, row.Detail); err != nil {
-			return err
-		}
+		`, row.PluginID, row.Version, row.State, row.Detail)
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM plugin_provision_status WHERE NOT (plugin_id = ANY($1::text[]))`, ids); err != nil {
 		return fmt.Errorf("delete obsolete provisioning status: %w", err)

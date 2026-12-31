@@ -10,8 +10,9 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
-// finding is one call that queries while rows are open, or reads one item per
-// turn of a loop when a batch read exists.
+// finding is one call that queries while rows are open, reads one item per turn
+// of a loop when a batch read exists, or writes one item per turn when one
+// dbbatch.Batch can hold them all.
 type finding struct {
 	pos token.Position
 	// single and batch name the function that reads one item and the one that
@@ -21,9 +22,15 @@ type finding struct {
 	// that queries. It is empty when the call is the query itself.
 	chain []string
 	query string
+	// perItemWrite marks a write that belongs in a dbbatch.Batch.
+	perItemWrite bool
 }
 
 func (f finding) message() string {
+	if f.perItemWrite {
+		return f.query + " makes one round trip to the database for each item of this loop. " +
+			"Queue the statements on a dbbatch.Batch in the loop, then send them together with its Exec method after it."
+	}
 	if f.batch != "" {
 		return f.single + " runs its own query on each turn of this loop. " +
 			"Collect the keys first, call " + f.batch + " once before the loop, and look each result up in it."
@@ -64,6 +71,7 @@ func check(pkgs []*packages.Package) []finding {
 	siblings := batchSiblings(pkgs)
 	var functions []function
 	var findings []finding
+	var writes []writeLoop
 	for _, pkg := range pkgs {
 		for _, file := range pkg.Syntax {
 			for _, decl := range file.Decls {
@@ -79,11 +87,13 @@ func check(pkgs []*packages.Package) []finding {
 				w.visit(fd.Body, false)
 				functions = append(functions, function{name: obj.FullName(), calls: w.calls})
 				findings = append(findings, w.batchable(fd, siblings)...)
+				writes = append(writes, w.writeLoops(fd.Body)...)
 			}
 		}
 	}
 
 	routes := routesToQueries(functions)
+	findings = append(findings, writeLoopFindings(writes, routes)...)
 	for _, fn := range functions {
 		for _, call := range fn.calls {
 			if !call.open {

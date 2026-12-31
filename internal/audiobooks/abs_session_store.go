@@ -15,6 +15,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/audiobooks/abs"
 	"github.com/prairie-server/prairie-server/internal/cache"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 )
 
 // absTokenTouchThrottle bounds how often a token's last_seen_at is refreshed.
@@ -84,12 +85,13 @@ func (s *ABSSessionStore) IssueTokens(ctx context.Context, from abs.TokenSource,
 		if familyID == "" {
 			familyID = fallbackFamily
 		}
+		var batch dbbatch.Batch
 		for _, tok := range tokens {
 			tokFamily := tok.FamilyID
 			if tokFamily == "" {
 				tokFamily = familyID
 			}
-			if _, err := tx.Exec(ctx, `
+			batch.Queue(`
 				INSERT INTO abs_sessions
 				  (user_id, profile_id, token_hash, token_type, expires_at, device_id, device_name, client_name, client_version, last_seen_at, family_id)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), NULLIF($10, ''))
@@ -104,9 +106,10 @@ func (s *ABSSessionStore) IssueTokens(ctx context.Context, from abs.TokenSource,
 				"abs-compat",
 				"",
 				tokFamily,
-			); err != nil {
-				return fmt.Errorf("abs_session_store: insert token: %w", err)
-			}
+			)
+		}
+		if err := batch.Exec(ctx, tx); err != nil {
+			return fmt.Errorf("abs_session_store: insert token: %w", err)
 		}
 		return nil
 	})
