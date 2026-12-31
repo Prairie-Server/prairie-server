@@ -19100,6 +19100,63 @@
       "body_file": "token_refresh_required.json"
     },
     {
+      "name": "trailer_playback",
+      "operation_id": "createTrailerPlayback",
+      "scenario": "A login and verified profile receive a short-lived, non-cacheable grant for a downloaded trailer.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/catalog/items/movie:heat-1995/videos/abcdefghijk/playback",
+        "headers": {
+          "Authorization": "Bearer tok-events",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/TrailerPlayback",
+      "body_file": "trailer_playback.json"
+    },
+    {
+      "name": "trailer_playback_not_downloaded",
+      "operation_id": "createTrailerPlayback",
+      "scenario": "A trailer the server has not downloaded cannot be played from it.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/catalog/items/movie:heat-1995/videos/zzzzzzzzzzz/playback",
+        "headers": {
+          "Authorization": "Bearer tok-events",
+          "X-Profile-Id": "p-owner"
+        }
+      },
+      "expected_status": 404,
+      "response_headers": {
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "trailer_playback_not_downloaded.json"
+    },
+    {
+      "name": "trailer_playback_unauthorized",
+      "operation_id": "createTrailerPlayback",
+      "scenario": "Trailer playback cannot be granted without account authentication.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/catalog/items/movie:heat-1995/videos/abcdefghijk/playback"
+      },
+      "expected_status": 401,
+      "response_headers": {
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "trailer_playback_unauthorized.json"
+    },
+    {
       "name": "translate_catalog_item_description_authentication_required",
       "operation_id": "translateCatalogItemDescription",
       "scenario": "A translation request without a credential.",

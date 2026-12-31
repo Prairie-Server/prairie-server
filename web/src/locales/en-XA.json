@@ -81750,6 +81750,42 @@
       "value": "⟦Ļîƀŕåŕý & Ṁéţåđåţå~~~~~~~~⟧"
     }
   ],
+  "web.admin.settings.libraryMetadata.trailerDownload.description": [
+    {
+      "type": 0,
+      "value": "⟦Šåṽéš å çöþý öƒ éåçĥ ɱöṽîé åñđ šéŕîéš ţŕåîļéŕ öñ ţĥé šéŕṽéŕ, šö ţŕåîļéŕš þļåý ŵîţĥöûţ ÝöûŢûƀé.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.enabled.description": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđš öñé ţŕåîļéŕ þéŕ ţîţļé ƒŕöɱ ÝöûŢûƀé, ƒöŕ ţîţļéš îñ ýöûŕ ļîƀŕåŕîéš. Đöŵñļöåđîñĝ ƒŕöɱ ÝöûŢûƀé îš åĝåîñšţ îţš ţéŕɱš öƒ šéŕṽîçé. Ţŕåîļéŕš åļŕéåđý đöŵñļöåđéđ ķééþ þļåýîñĝ îƒ ýöû ţûŕñ ţĥîš öƒƒ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.enabled.label": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđ ţŕåîļéŕš~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.group": [
+    {
+      "type": 0,
+      "value": "⟦Ţŕåîļéŕ đöŵñļöåđš~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.limit.description": [
+    {
+      "type": 0,
+      "value": "⟦Ñéŵ đöŵñļöåđš šţöþ ŵĥéñ ţŕåîļéŕš ŕéåçĥ ţĥîš šîžé.~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.limit.label": [
+    {
+      "type": 0,
+      "value": "⟦Šţöŕåĝé ļîɱîţ (ĜƁ)~~~~~~~~⟧"
+    }
+  ],
   "web.admin.settings.logging.retention.days.label": [
     {
       "type": 0,

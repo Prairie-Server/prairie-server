@@ -130,6 +130,7 @@ services:
       - prairie-dev-plugins:/var/lib/prairie/plugins
       - prairie-dev-artwork:/var/lib/prairie/artwork
       - prairie-dev-compat:/var/lib/prairie/compat
+      - prairie-dev-trailers:/var/lib/prairie/trailers
       - prairie-dev-transcode:/tmp/silo-transcode
       - prairie-dev-download-artifacts:/tmp/silo-download-artifacts
       - ${MEDIA_ROOT:-/tmp/prairie-dev-media}:${MEDIA_CONTAINER_ROOT:-/mnt/media}:ro
@@ -178,6 +179,7 @@ services:
 
 volumes:
   prairie-dev-air-tmp:
+  prairie-dev-trailers:
   prairie-dev-compat:
   prairie-dev-download-artifacts:
   prairie-dev-go-build:

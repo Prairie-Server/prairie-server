@@ -98,6 +98,8 @@ const SUBTITLE_DOWNLOAD_KEYS = [
   "subtitles.auto_transcribe",
 ];
 
+const TRAILER_DOWNLOAD_KEYS = ["trailers.download_enabled", "trailers.storage_limit_gb"];
+
 const SUBTITLE_SYNC_KEYS = ["subtitles.auto_sync", ...SUBTITLE_SYNC_ADVANCED_KEYS];
 
 const KEYS = [
@@ -107,6 +109,7 @@ const KEYS = [
   ...RATINGS_KEYS,
   ...SUBTITLE_DOWNLOAD_KEYS,
   ...SUBTITLE_SYNC_KEYS,
+  ...TRAILER_DOWNLOAD_KEYS,
 ];
 
 export default function LibraryMetadataSettings() {
@@ -455,6 +458,38 @@ export default function LibraryMetadataSettings() {
                 restartRequired={restartKeys.has("subtitles.auto_transcribe")}
               />
             </>
+          )}
+        </FieldGroup>
+
+        <FieldGroup
+          label={t("web.admin.settings.libraryMetadata.trailerDownload.group")}
+          description={t("web.admin.settings.libraryMetadata.trailerDownload.description")}
+          restartAll={allRestart(TRAILER_DOWNLOAD_KEYS)}
+          dirty={anyDirty(TRAILER_DOWNLOAD_KEYS)}
+        >
+          <SettingField
+            label={t("web.admin.settings.libraryMetadata.trailerDownload.enabled.label")}
+            type="toggle"
+            description={t(
+              "web.admin.settings.libraryMetadata.trailerDownload.enabled.description",
+            )}
+            dirty={form.isDirty("trailers.download_enabled")}
+            value={form.getValue("trailers.download_enabled") || "false"}
+            onChange={(value) => form.setValue("trailers.download_enabled", value)}
+            restartRequired={restartKeys.has("trailers.download_enabled")}
+          />
+          {form.getValue("trailers.download_enabled") === "true" && (
+            <SettingField
+              label={t("web.admin.settings.libraryMetadata.trailerDownload.limit.label")}
+              type="number"
+              description={t(
+                "web.admin.settings.libraryMetadata.trailerDownload.limit.description",
+              )}
+              dirty={form.isDirty("trailers.storage_limit_gb")}
+              value={form.getValue("trailers.storage_limit_gb")}
+              onChange={(value) => form.setValue("trailers.storage_limit_gb", value)}
+              restartRequired={restartKeys.has("trailers.storage_limit_gb")}
+            />
           )}
         </FieldGroup>
 

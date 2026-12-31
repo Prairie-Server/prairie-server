@@ -10,6 +10,8 @@ import TrailerModal from "./TrailerModal";
 
 interface TrailersSectionProps {
   videos: ItemVideo[];
+  /** The library title the videos belong to. Without it every video streams from YouTube. */
+  contentId?: string;
 }
 
 /**
@@ -18,7 +20,7 @@ interface TrailersSectionProps {
  * straight from YouTube, so no server call is needed. Server order is kept
  * (trailers first, official first).
  */
-export default function TrailersSection({ videos }: TrailersSectionProps) {
+export default function TrailersSection({ videos, contentId }: TrailersSectionProps) {
   const t = useT();
   const { emblaRef, canScrollPrev, canScrollNext, scrollPrev, scrollNext } = useCarouselEmbla();
   const [activeVideo, setActiveVideo] = useState<ItemVideo | null>(null);
@@ -71,7 +73,11 @@ export default function TrailersSection({ videos }: TrailersSectionProps) {
         )}
       </div>
 
-      <TrailerModal video={activeVideo} onOpenChange={(open) => !open && setActiveVideo(null)} />
+      <TrailerModal
+        video={activeVideo}
+        contentId={contentId}
+        onOpenChange={(open) => !open && setActiveVideo(null)}
+      />
     </div>
   );
 }

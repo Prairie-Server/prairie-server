@@ -650,6 +650,8 @@ var adminSettingDefaults = map[string]string{
 	"subtitle_ai.transcribe_quota_period": "day",
 	"subtitles.auto_sync":                 "true",
 	"subtitles.auto_download":             "false",
+	"trailers.download_enabled":           "false",
+	"trailers.storage_limit_gb":           "50",
 	"subtitles.auto_transcribe":           "false",
 	SubtitleDownloadLanguagesSettingKey:   "en",
 	"subtitles.sync_execution":            "prefer_transcode_nodes",
@@ -929,7 +931,7 @@ func NormalizeAdminSetting(key, raw string) (string, error) {
 		PlaybackTranscodeSoftwareToneMapSettingKey, CatalogScopeVersionsToLibrarySettingKey, CatalogShowUnavailableEpisodesSettingKey,
 		Allow4KTranscodeSettingKey, playback.TranscodeThrottleEnabledSettingKey, "audiobookshelf_compat.enabled",
 		"jellyfin_compat.enabled", "jellyfin_compat.web_enabled", JellyfinCompatAddressStreamGrantSettingKey, "recommendations.enabled",
-		"subtitle_ai.enabled", "subtitle_ai.transcribe_enabled", "metadata_ai.enabled", UnderstoryEnabledSettingKey, "subtitles.auto_sync", "subtitles.auto_download", "subtitles.auto_transcribe",
+		"subtitle_ai.enabled", "subtitle_ai.transcribe_enabled", "metadata_ai.enabled", UnderstoryEnabledSettingKey, "subtitles.auto_sync", "subtitles.auto_download", "subtitles.auto_transcribe", "trailers.download_enabled",
 		"download.enabled", "download.transcode_enabled", DownloadLocalTranscodeFallbackSettingKey,
 		"email.enabled", "signup.enabled", "password_reset.self_service_enabled", SetupCompletedSettingKey,
 		"scanner.empty_trash_after_scan", "scanner.realtime_monitoring", "matcher.enable_tv_series_root_queue",
@@ -1081,6 +1083,8 @@ func NormalizeAdminSetting(key, raw string) (string, error) {
 		return normalized, nil
 	case "ai.max_concurrent_jobs", "subtitle_ai.max_concurrent_jobs":
 		return normalizeAdminInt(key, value, 1, 1024)
+	case "trailers.storage_limit_gb":
+		return normalizeAdminInt(key, value, 1, 100_000)
 	case "subtitle_ai.batch_size":
 		return normalizeAdminInt(key, value, 1, 1000)
 	case "subtitle_ai.context_neighbors":

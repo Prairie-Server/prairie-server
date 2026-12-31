@@ -74550,6 +74550,42 @@
       "value": "Kitaplık ve meta veri"
     }
   ],
+  "web.admin.settings.libraryMetadata.trailerDownload.description": [
+    {
+      "type": 0,
+      "value": "Saves a copy of each movie and series trailer on the server, so trailers play without YouTube."
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.enabled.description": [
+    {
+      "type": 0,
+      "value": "Downloads one trailer per title from YouTube, for titles in your libraries. Downloading from YouTube is against its terms of service. Trailers already downloaded keep playing if you turn this off."
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.enabled.label": [
+    {
+      "type": 0,
+      "value": "Download trailers"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.group": [
+    {
+      "type": 0,
+      "value": "Trailer downloads"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.limit.description": [
+    {
+      "type": 0,
+      "value": "New downloads stop when trailers reach this size."
+    }
+  ],
+  "web.admin.settings.libraryMetadata.trailerDownload.limit.label": [
+    {
+      "type": 0,
+      "value": "Storage limit (GB)"
+    }
+  ],
   "web.admin.settings.logging.retention.days.label": [
     {
       "type": 0,

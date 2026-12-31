@@ -81,6 +81,8 @@ func init() {
 type Dependencies struct {
 	ThemeSongs        ThemeSongService
 	ObserveThemeAudio func(string, http.Handler) http.Handler
+	// Trailers serves the trailers this server has downloaded.
+	Trailers TrailerService
 	// ObserveDownloadDelivery wraps the managed-download file and subtitle
 	// routes, given method and full path pattern, so their bytes count as
 	// viewer transfer egress like the v1 routes they mirror.

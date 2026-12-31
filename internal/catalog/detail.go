@@ -427,6 +427,7 @@ type ItemVideoInfo struct {
 	Name       string `json:"name,omitempty"`
 	Language   string `json:"language,omitempty" doc:"Language of the video as the provider reports it, usually ISO 639-1"`
 	IsOfficial bool   `json:"is_official"`
+	Downloaded bool   `json:"downloaded,omitempty" doc:"The server holds a copy that createTrailerPlayback can authorize"`
 }
 
 // ItemRatingSourceInfo is one source's rating of an item on a 0-100 scale.
@@ -2452,6 +2453,7 @@ func (s *DetailService) fetchItemVideos(ctx context.Context, contentID string, p
 			Name:       v.Name,
 			Language:   v.Language,
 			IsOfficial: v.IsOfficial,
+			Downloaded: v.Downloaded,
 		})
 	}
 	return infos

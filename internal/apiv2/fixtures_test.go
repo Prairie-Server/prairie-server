@@ -1874,6 +1874,7 @@ func fixtureCases() []fixtureCase {
 			method:   http.MethodPost, path: "/api/v2/catalog/items/batch", headers: viewer, body: `{"ids":["episode:signal-harbor-S01E01","episode:signal-harbor-S01E02","movie:unknown"]}`,
 			status: http.StatusOK, assertHeaders: []string{"Content-Type", "Cache-Control"}, schema: "#/components/schemas/CatalogItemsBatchResult"},
 	)
+	cases = append(cases, trailerFixtureCases()...)
 	return cases
 }
 
@@ -2406,6 +2407,7 @@ func fixtureDeps() Dependencies {
 	deps.AdminHistoryImports = fixtureAdminHistoryImports()
 	deps.AdminAPIKeys = fixtureAdminAPIKeys()
 	deps.ThemeSongs = &fakeThemeSongs{}
+	deps.Trailers = fakeTrailers{}
 	deps.UserLibraries = new(fakeUserLibraries)
 	deps.AdminPlaybackSessions = new(fakeAdminPlaybackSessions)
 	deps.AdminSessionEgress = fixtureSessionEgress()

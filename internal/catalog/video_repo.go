@@ -28,6 +28,13 @@ func NewVideoRepository(pool *pgxpool.Pool) *VideoRepository {
 
 const itemVideoColumns = `content_id, provider, provider_key, kind, site, site_key, name, language, is_official, size_hint, published_at, sort_order`
 
+// itemVideoDownloaded reports whether the server holds its own copy of the
+// video. It is read-only, so it stays out of itemVideoColumns.
+const itemVideoDownloaded = `EXISTS (
+			SELECT 1 FROM trailer_downloads d
+			WHERE d.site = item_videos.site AND d.site_key = item_videos.site_key AND d.status = 'ready'
+		)`
+
 // ReplaceByContentID replaces every stored video for the item with the given
 // set in one statement. An empty set clears the item's videos.
 func (r *VideoRepository) ReplaceByContentID(ctx context.Context, contentID string, videos []models.ItemVideo) error {
@@ -125,7 +132,7 @@ const replaceItemVideosSQL = `
 // entries before unofficial within the stored sort order.
 func (r *VideoRepository) GetByContentID(ctx context.Context, contentID string) ([]models.ItemVideo, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, `+itemVideoColumns+`
+		SELECT id, `+itemVideoColumns+`, `+itemVideoDownloaded+`
 		FROM item_videos
 		WHERE content_id = $1
 		ORDER BY sort_order, id`, contentID)
@@ -143,7 +150,7 @@ func (r *VideoRepository) ListByContentIDs(ctx context.Context, contentIDs []str
 		return map[string][]models.ItemVideo{}, nil
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, `+itemVideoColumns+`
+		SELECT id, `+itemVideoColumns+`, `+itemVideoDownloaded+`
 		FROM item_videos
 		WHERE content_id = ANY($1)
 		ORDER BY content_id, sort_order, id`, contentIDs)
@@ -169,7 +176,7 @@ func scanItemVideos(rows pgx.Rows) ([]models.ItemVideo, error) {
 		var v models.ItemVideo
 		var kind string
 		if err := rows.Scan(&v.ID, &v.ContentID, &v.Provider, &v.ProviderKey, &kind, &v.Site, &v.SiteKey,
-			&v.Name, &v.Language, &v.IsOfficial, &v.SizeHint, &v.PublishedAt, &v.SortOrder); err != nil {
+			&v.Name, &v.Language, &v.IsOfficial, &v.SizeHint, &v.PublishedAt, &v.SortOrder, &v.Downloaded); err != nil {
 			return nil, fmt.Errorf("scan item video: %w", err)
 		}
 		v.Kind = models.ExtraKind(kind)

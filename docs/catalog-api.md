@@ -2224,6 +2224,44 @@ support before enabling it. Provider downloads, theme videos, uploads, remote
 URLs, and HLS theme transcoding are outside this local-file capability. No V1
 route or V1 item-detail shape changes.
 
+## Trailer downloads
+
+Item detail lists a title's trailers in `videos[]`, and clients play them from
+YouTube. An administrator can also have the server keep its own copy of one
+trailer per movie and series: the official one first, then the order of
+`videos[]`. This is off by default. Two server settings control it, and both
+apply without a restart:
+
+- `trailers.download_enabled` (default `false`) turns downloads on. Downloading
+  from YouTube is against its terms of service, and the settings page says so.
+- `trailers.storage_limit_gb` (default `50`) caps the space the copies take. New
+  downloads stop at the limit.
+
+The `download_trailers` task runs every 6 hours and downloads up to 50 trailers
+a run with yt-dlp, as MP4 (H.264 and AAC, up to 1080p). It also removes copies
+whose title or trailer is gone. Turning downloads off stops new ones; copies
+already on disk keep playing.
+
+Copies are stored in `/var/lib/prairie/trailers`, never in media folders. Every
+API server must see the same folder. Discover titles are not in a library, so
+their trailers are never downloaded.
+
+A video with a copy has `downloaded: true`; the field is absent otherwise.
+
+| Method and path | Result |
+| --- | --- |
+| `POST /api/v2/catalog/items/{id}/videos/{site_key}/playback` | `url`, `expires_at`, and `content_type` for an authenticated login session and verified profile |
+| `GET\|HEAD /api/v2/catalog/items/{id}/videos/{site_key}/file?token=...` | The MP4, authorized by that URL's token |
+
+`url` is relative to the server and works for at most 30 minutes, or until the
+login expires if that is sooner. Every file request rechecks the account, login
+session, profile, and access to the title. Files support byte ranges, HEAD,
+ETags, and read preconditions. Clients must not log or persist signed URLs.
+
+`404` means there is no copy to play and `503` that the server cannot serve it
+now. Clients fall back to YouTube on any failure. The web app does this; other
+clients keep streaming from YouTube until they adopt the field.
+
 ## Localized titles and descriptions
 
 A movie or series refresh stores the title, overview and tagline supplied by
