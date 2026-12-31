@@ -32,7 +32,7 @@ func storeTestPool(t *testing.T) *pgxpool.Pool {
 		defer cancel()
 		_, _ = admin.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
 	})
-	for _, table := range []string{"media_folders", "media_items", "media_files", "downloaded_subtitles", "subtitle_auto_downloads"} {
+	for _, table := range []string{"media_folders", "media_items", "media_files", "downloaded_subtitles", "subtitle_auto_downloads", "subtitle_ai_jobs"} {
 		if _, err := admin.Exec(t.Context(), "CREATE TABLE "+schema+"."+table+" (LIKE public."+table+" INCLUDING ALL)"); err != nil {
 			t.Fatal(err)
 		}
@@ -119,6 +119,47 @@ func TestStoreFindsFilesMissingALanguageDB(t *testing.T) {
 		check(i+1, file.want)
 	}
 	check(100, []string{"pt-BR"})
+}
+
+func TestStoreListsFilesToTranscribeDB(t *testing.T) {
+	pool := storeTestPool(t)
+	seedLibrary(t, pool)
+	const english = `audio_tracks = '[{"language":"jpn"},{"language":"en-US"}]'`
+	for id, file := range map[int]struct{ extra, outcome string }{
+		1: {english, "not_found"},
+		2: {english, "not_found"},
+		3: {english, "failed"},
+		4: {`audio_tracks = '[{"language":"jpn"}]'`, "not_found"},
+		5: {`audio_tracks = 'null'`, "not_found"},
+		6: {english + `, subtitle_tracks = '[{"language":"eng"}]'`, "not_found"},
+		7: {english, "not_found"},
+		8: {english, "not_found"},
+		9: {english, "not_found"},
+	} {
+		addFile(t, pool, id, "movie", file.extra)
+		exec(t, pool, `INSERT INTO subtitle_auto_downloads (media_file_id, language, outcome) VALUES ($1, 'en', $2)`, id, file.outcome)
+	}
+	job := func(id int, status, age string) {
+		t.Helper()
+		exec(t, pool, `INSERT INTO subtitle_ai_jobs (id, media_file_id, kind, target_language, status, idempotency_key, created_at)
+			VALUES ($1, $1, 'transcribe', '', $2, $3, now() - $4::text::interval)`, id, status, fmt.Sprint(id), age)
+	}
+	job(7, "failed", "1 day")
+	job(8, "failed", "8 days")
+	job(9, "completed", "8 days")
+
+	store := NewPGStore(pool)
+	check := func(fileID, limit int, want ...Wanted) {
+		t.Helper()
+		got, err := store.Untranscribed(t.Context(), []string{"en"}, fileID, limit)
+		if err != nil || !slices.Equal(got, want) {
+			t.Fatalf("untranscribed = %v, %v; want %v", got, err, want)
+		}
+	}
+	check(0, 10, Wanted{1, "en"}, Wanted{2, "en"}, Wanted{8, "en"})
+	check(0, 1, Wanted{1, "en"})
+	check(2, 10, Wanted{2, "en"})
+	check(4, 10)
 }
 
 func TestStoreSchedulesSearchesDB(t *testing.T) {

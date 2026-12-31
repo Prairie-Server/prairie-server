@@ -67,6 +67,7 @@ type serviceInstallationStore interface {
 	ListByPluginID(ctx context.Context, pluginID string) ([]*Installation, error)
 	Update(ctx context.Context, id int, input UpdateInstallationInput) error
 	ListCapabilities(ctx context.Context, installationID int) ([]*Capability, error)
+	ListCapabilitiesFor(ctx context.Context, installationIDs []int) (map[int][]*Capability, error)
 }
 
 type serviceConfigStore interface {
@@ -1081,32 +1082,24 @@ func (s *Service) ScanSourceClientByPluginID(
 		return nil, fmt.Errorf("scan source plugin %q is ambiguous across %d installations", pluginID, len(installations))
 	}
 
-	var matches []*Installation
-	for _, installation := range installations {
-		if installation == nil {
-			continue
-		}
+	installation := installations[0]
+	installed := false
+	if installation != nil {
 		capabilities, err := s.installations.ListCapabilities(ctx, installation.ID)
 		if err != nil {
 			return nil, err
 		}
-		for _, capability := range capabilities {
-			if capability == nil {
-				continue
-			}
-			if capability.Type == "scan_source.v1" && capability.ID == capabilityID {
-				matches = append(matches, installation)
-				break
-			}
-		}
+		installed = slices.ContainsFunc(capabilities, func(c *Capability) bool {
+			return c != nil && c.Type == "scan_source.v1" && c.ID == capabilityID
+		})
 	}
-	if len(matches) == 0 {
+	if !installed {
 		return nil, fmt.Errorf("scan source capability %q is not installed for plugin %q", capabilityID, pluginID)
 	}
-	if !matches[0].Enabled {
+	if !installation.Enabled {
 		return nil, fmt.Errorf("scan source plugin %q is disabled", pluginID)
 	}
-	return s.ScanSourceClient(ctx, matches[0].ID, capabilityID)
+	return s.ScanSourceClient(ctx, installation.ID, capabilityID)
 }
 
 func (s *Service) WatchSyncProviderClient(

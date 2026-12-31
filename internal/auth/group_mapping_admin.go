@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/plugins"
 )
 
@@ -277,14 +278,15 @@ func (r *AccountResolver) SaveGroupMapping(ctx context.Context, installationID i
 		if _, err := tx.Exec(ctx, `DELETE FROM plugin_auth_group_rules WHERE plugin_installation_id = $1`, installationID); err != nil {
 			return fmt.Errorf("replacing the group rules: %w", err)
 		}
+		var batch dbbatch.Batch
 		for i, rule := range in.Rules {
-			if _, err := tx.Exec(ctx, `INSERT INTO plugin_auth_group_rules
+			batch.Queue(`INSERT INTO plugin_auth_group_rules
 				(plugin_installation_id, position, provider_group_id, provider_group_name, access_group_id)
-				VALUES ($1, $2, $3, $4, $5)`, installationID, i, rule.ProviderGroupID, rule.ProviderGroupName, rule.AccessGroupID); err != nil {
+				VALUES ($1, $2, $3, $4, $5)`, installationID, i, rule.ProviderGroupID, rule.ProviderGroupName, rule.AccessGroupID).OnError(func(err error) error {
 				return fmt.Errorf("saving group rule %d: %w", i, err)
-			}
+			})
 		}
-		return nil
+		return batch.Exec(ctx, tx)
 	})
 	if err != nil {
 		return GroupMapping{}, err

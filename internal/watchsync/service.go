@@ -1995,7 +1995,7 @@ func (s *Service) ExportWatched(
 		cursor = HistoryExportCursor{WatchedAt: last.WatchedAt, ID: last.ID}
 		pendingPlays := make([]LocalPlay, 0, len(pending))
 		exportByHistoryID := make(map[string]HistoryExport, len(pending))
-		progressed := false
+		missing := make(map[string]string)
 		for _, export := range pending {
 			play, ok := localByHistoryID[export.HistoryID]
 			if !ok && export.CreatedAt.After(historyReadAt.Add(-exportSnapshotSkew)) {
@@ -2004,15 +2004,16 @@ func (s *Service) ExportWatched(
 				continue
 			}
 			if !ok {
-				if err := s.repo.MarkHistoryExportStatus(ctx, export.ID, historyExportStatusNotFound, "local history entry not found"); err != nil {
-					return result, err
-				}
-				progressed = true
+				missing[export.ID] = "local history entry not found"
 				continue
 			}
 			pendingPlays = append(pendingPlays, play)
 			exportByHistoryID[export.HistoryID] = export
 		}
+		if err := s.repo.MarkHistoryExportStatuses(ctx, historyExportStatusNotFound, missing); err != nil {
+			return result, err
+		}
+		progressed := len(missing) > 0
 		// Local history can change while the backlog drains. A play the user
 		// marked unwatched after the run read history must not go out as
 		// watched; its export waits for the next run, whose read retires it.
@@ -2032,53 +2033,49 @@ func (s *Service) ExportWatched(
 			return result, errors.Join(err, s.persistConnectionError(ctx, conn, err.Error()))
 		}
 		if err != nil && !limited && !retryable {
-			var markErr error
+			failed := make(map[string]string, len(pendingPlays))
 			for _, play := range pendingPlays {
-				export := exportByHistoryID[play.HistoryID]
-				if export.ID != "" {
-					if statusErr := s.repo.MarkHistoryExportStatus(ctx, export.ID, historyExportStatusFailed, err.Error()); statusErr != nil {
-						markErr = errors.Join(markErr, statusErr)
-					}
+				if export := exportByHistoryID[play.HistoryID]; export.ID != "" {
+					failed[export.ID] = err.Error()
 				}
 			}
+			markErr := s.repo.MarkHistoryExportStatuses(ctx, historyExportStatusFailed, failed)
 			result.Failed += len(pendingPlays)
 			return result, errors.Join(err, markErr)
 		}
 		// Commit per-event outcomes even when the provider also returned a
 		// connection-wide rate limit so successfully applied events are not
 		// retried after the deferral.
+		sent := make(map[string]string, len(exportResult.Sent))
 		for _, historyID := range exportResult.Sent {
-			export := exportByHistoryID[historyID]
-			if export.ID == "" {
-				continue
+			if export := exportByHistoryID[historyID]; export.ID != "" {
+				sent[export.ID] = ""
 			}
-			if markErr := s.repo.MarkHistoryExportStatus(ctx, export.ID, historyExportStatusSent, ""); markErr != nil {
-				return result, markErr
-			}
-			result.Sent++
-			progressed = true
 		}
+		if markErr := s.repo.MarkHistoryExportStatuses(ctx, historyExportStatusSent, sent); markErr != nil {
+			return result, markErr
+		}
+		result.Sent += len(sent)
+		notFound := make(map[string]string, len(exportResult.NotFound))
 		for _, historyID := range exportResult.NotFound {
-			export := exportByHistoryID[historyID]
-			if export.ID == "" {
-				continue
+			if export := exportByHistoryID[historyID]; export.ID != "" {
+				notFound[export.ID] = "provider item not found"
 			}
-			if markErr := s.repo.MarkHistoryExportStatus(ctx, export.ID, historyExportStatusNotFound, "provider item not found"); markErr != nil {
-				return result, markErr
-			}
-			progressed = true
 		}
+		if markErr := s.repo.MarkHistoryExportStatuses(ctx, historyExportStatusNotFound, notFound); markErr != nil {
+			return result, markErr
+		}
+		failed := make(map[string]string, len(exportResult.Failed))
 		for historyID, message := range exportResult.Failed {
-			export := exportByHistoryID[historyID]
-			if export.ID == "" {
-				continue
+			if export := exportByHistoryID[historyID]; export.ID != "" {
+				failed[export.ID] = message
 			}
-			if markErr := s.repo.MarkHistoryExportStatus(ctx, export.ID, historyExportStatusFailed, message); markErr != nil {
-				return result, markErr
-			}
-			result.Failed++
-			progressed = true
 		}
+		if markErr := s.repo.MarkHistoryExportStatuses(ctx, historyExportStatusFailed, failed); markErr != nil {
+			return result, markErr
+		}
+		result.Failed += len(failed)
+		progressed = progressed || len(sent)+len(notFound)+len(failed) > 0
 		if limited || retryable {
 			// Leave unmentioned events pending for a later retry.
 			return result, err
@@ -2169,43 +2166,41 @@ func (s *Service) exportLocalPlays(
 		return errors.Join(err, s.persistConnectionError(ctx, conn, err.Error()))
 	}
 	if err != nil && !limited && !retryable {
-		var markErr error
+		failed := make(map[string]string, len(pendingPlays))
 		for _, play := range pendingPlays {
-			export := exportByHistoryID[play.HistoryID]
-			if export.ID != "" {
-				if statusErr := s.repo.MarkHistoryExportStatus(ctx, export.ID, historyExportStatusFailed, err.Error()); statusErr != nil {
-					markErr = errors.Join(markErr, statusErr)
-				}
+			if export := exportByHistoryID[play.HistoryID]; export.ID != "" {
+				failed[export.ID] = err.Error()
 			}
 		}
+		markErr := s.repo.MarkHistoryExportStatuses(ctx, historyExportStatusFailed, failed)
 		return errors.Join(err, markErr)
 	}
+	sent := make(map[string]string, len(exportResult.Sent))
 	for _, historyID := range exportResult.Sent {
-		export := exportByHistoryID[historyID]
-		if export.ID == "" {
-			continue
-		}
-		if markErr := s.repo.MarkHistoryExportStatus(ctx, export.ID, historyExportStatusSent, ""); markErr != nil {
-			return markErr
+		if export := exportByHistoryID[historyID]; export.ID != "" {
+			sent[export.ID] = ""
 		}
 	}
+	if markErr := s.repo.MarkHistoryExportStatuses(ctx, historyExportStatusSent, sent); markErr != nil {
+		return markErr
+	}
+	notFound := make(map[string]string, len(exportResult.NotFound))
 	for _, historyID := range exportResult.NotFound {
-		export := exportByHistoryID[historyID]
-		if export.ID == "" {
-			continue
-		}
-		if markErr := s.repo.MarkHistoryExportStatus(ctx, export.ID, historyExportStatusNotFound, "provider item not found"); markErr != nil {
-			return markErr
+		if export := exportByHistoryID[historyID]; export.ID != "" {
+			notFound[export.ID] = "provider item not found"
 		}
 	}
+	if markErr := s.repo.MarkHistoryExportStatuses(ctx, historyExportStatusNotFound, notFound); markErr != nil {
+		return markErr
+	}
+	failed := make(map[string]string, len(exportResult.Failed))
 	for historyID, message := range exportResult.Failed {
-		export := exportByHistoryID[historyID]
-		if export.ID == "" {
-			continue
+		if export := exportByHistoryID[historyID]; export.ID != "" {
+			failed[export.ID] = message
 		}
-		if markErr := s.repo.MarkHistoryExportStatus(ctx, export.ID, historyExportStatusFailed, message); markErr != nil {
-			return markErr
-		}
+	}
+	if markErr := s.repo.MarkHistoryExportStatuses(ctx, historyExportStatusFailed, failed); markErr != nil {
+		return markErr
 	}
 	if limited || retryable {
 		return err

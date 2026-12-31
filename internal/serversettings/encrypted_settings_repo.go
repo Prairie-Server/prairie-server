@@ -11,6 +11,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/ai/chatgpt"
 	"github.com/prairie-server/prairie-server/internal/config"
 	"github.com/prairie-server/prairie-server/internal/secret"
+	"github.com/prairie-server/prairie-server/internal/settingread"
 )
 
 // SettingsStore is the read/write surface over server_settings shared by the
@@ -328,6 +329,8 @@ func (r *EncryptedSettingsRepo) SetIfAbsent(ctx context.Context, key, value stri
 
 // Get reads a value and applies the read-path contract: legacy plaintext passes
 // through, an enc:v1: value is decrypted, and a corrupt ciphertext errors.
+//
+//prairie:batch GetMany
 func (r *EncryptedSettingsRepo) Get(ctx context.Context, key string) (string, error) {
 	value, err := r.inner.Get(ctx, key)
 	if err != nil {
@@ -417,7 +420,7 @@ func (r *EncryptedSettingsRepo) decryptAllError(all map[string]string, key strin
 // BackfillSensitiveSettings encrypts any plaintext value currently stored under
 // a sensitive key. It is idempotent (already-encrypted and empty values are
 // skipped) and best-effort: per-key failures are collected and returned but do
-// not abort the sweep, so one unreadable row cannot block startup. Returns the
+// not abort the sweep, so one unwritable row cannot block startup. Returns the
 // number of keys newly encrypted.
 func (r *EncryptedSettingsRepo) BackfillSensitiveSettings(ctx context.Context) (int, error) {
 	keys := make([]string, 0, len(SensitiveSettingKeys))
@@ -426,16 +429,16 @@ func (r *EncryptedSettingsRepo) BackfillSensitiveSettings(ctx context.Context) (
 	}
 	sort.Strings(keys) // deterministic order for logs and tests
 
+	// Read the RAW inner values (not through this decorator) so we can tell
+	// plaintext from an already-encrypted envelope.
+	stored, err := settingread.Many(ctx, r.inner, keys...)
+	if err != nil {
+		return 0, fmt.Errorf("read sensitive settings: %w", err)
+	}
 	encrypted := 0
 	var errs []error
 	for _, key := range keys {
-		// Read the RAW inner value (not through this decorator) so we can tell
-		// plaintext from an already-encrypted envelope.
-		raw, err := r.inner.Get(ctx, key)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("read %q: %w", key, err))
-			continue
-		}
+		raw := stored[key]
 		if raw == "" || secret.IsEncrypted(raw) {
 			continue
 		}

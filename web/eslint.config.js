@@ -5,11 +5,13 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import eslintConfigPrettier from "eslint-config-prettier";
 import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import formatjs from "eslint-plugin-formatjs";
+import effectCleanup from "./eslint-rules/effect-cleanup.js";
 import noAdminMessage from "./eslint-rules/no-admin-message-outside-admin.js";
 import noMediabunnyInternals from "./eslint-rules/no-mediabunny-internals.js";
 import buttonNeedsIcon from "./eslint-rules/button-needs-icon.js";
 import noPhysicalDirection from "./eslint-rules/no-physical-direction.js";
 import noRawStatusLabel from "./eslint-rules/no-raw-status-label.js";
+import noUnstableContextValue from "./eslint-rules/no-unstable-context-value.js";
 import textSizeInRem from "./eslint-rules/text-size-in-rem.js";
 
 // Requests infer their shape through the generated v2 contract.
@@ -65,8 +67,10 @@ const I18N_UNCHECKED = ["src/i18n/**", "src/locales/**", "src/test/**", "src/tes
 const prairie = {
   rules: {
     "button-needs-icon": buttonNeedsIcon,
+    "effect-cleanup": effectCleanup,
     "no-physical-direction": noPhysicalDirection,
     "no-raw-status-label": noRawStatusLabel,
+    "no-unstable-context-value": noUnstableContextValue,
     "text-size-in-rem": textSizeInRem,
   },
 };
@@ -243,7 +247,11 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["**/*.test.*", "**/*.test-support.*"],
     plugins: { prairie },
-    rules: { "prairie/button-needs-icon": "error" },
+    rules: {
+      "prairie/button-needs-icon": "error",
+      "prairie/effect-cleanup": "error",
+      "prairie/no-unstable-context-value": "error",
+    },
   },
   // Server codes are shown as translated labels, never as sent.
   {

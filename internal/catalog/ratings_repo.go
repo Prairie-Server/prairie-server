@@ -118,12 +118,43 @@ func (r *RatingsRepo) DeleteIfUnchanged(ctx context.Context, userID int, profile
 }
 
 // Get retrieves a user's rating for an item. Returns nil if not rated.
+//
+//prairie:batch GetMany
 func (r *RatingsRepo) Get(ctx context.Context, userID int, profileID, mediaItemID string) (*UserRating, error) {
 	ur, err := scanUserRating(r.pool.QueryRow(ctx, userRatingSQL, userID, profileID, mediaItemID))
 	if err != nil {
 		return nil, fmt.Errorf("get rating: %w", err)
 	}
 	return ur, nil
+}
+
+// GetMany retrieves a user's ratings for several items, keyed by media item.
+// Items without a rating are missing from the map.
+func (r *RatingsRepo) GetMany(ctx context.Context, userID int, profileID string, mediaItemIDs []string) (map[string]UserRating, error) {
+	ratings := make(map[string]UserRating, len(mediaItemIDs))
+	if len(mediaItemIDs) == 0 {
+		return ratings, nil
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT user_id, profile_id, media_item_id, rating, rated_at
+		FROM user_ratings
+		WHERE user_id = $1 AND profile_id = $2 AND media_item_id = ANY($3::text[])`,
+		userID, profileID, mediaItemIDs)
+	if err != nil {
+		return nil, fmt.Errorf("get ratings: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		ur, err := scanUserRating(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan rating: %w", err)
+		}
+		ratings[ur.MediaItemID] = *ur
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate ratings: %w", err)
+	}
+	return ratings, nil
 }
 
 // QueueUserRating queues Get's read on b, for a caller batching it with

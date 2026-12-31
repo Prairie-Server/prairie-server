@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/prairie-server/prairie-server/internal/backup/userdata"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/userstore"
 )
 
@@ -542,10 +543,9 @@ func (HomeRowsBackupData) Prepare(ctx context.Context, tx pgx.Tx, docs []userdat
 		users = append(users, doc.Owner.UserID)
 	}
 	slices.Sort(users)
+	var batch dbbatch.Batch
 	for _, user := range slices.Compact(users) {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1, $2)`, homeRowsLockClass, int32(user)); err != nil { //nolint:gosec // account ids are far below 2^31
-			return err
-		}
+		batch.Queue(`SELECT pg_advisory_xact_lock($1, $2)`, homeRowsLockClass, int32(user)) //nolint:gosec // account ids are far below 2^31
 	}
-	return nil
+	return batch.Exec(ctx, tx)
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/profileedits"
 	"github.com/prairie-server/prairie-server/internal/userstore"
 )
@@ -780,6 +781,7 @@ func rewriteSectionOverrides(ctx context.Context, tx pgx.Tx, userID int, rewrite
 	if err != nil {
 		return fmt.Errorf("reading section overrides: %w", err)
 	}
+	var batch dbbatch.Batch
 	for _, st := range settings {
 		var overrides []userstore.SectionOverride
 		if err := json.Unmarshal([]byte(st.value), &overrides); err != nil {
@@ -789,17 +791,18 @@ func rewriteSectionOverrides(ctx context.Context, tx pgx.Tx, userID int, rewrite
 		if !changed {
 			continue
 		}
+		var write *dbbatch.Statement
 		if len(next) == 0 {
-			_, err = tx.Exec(ctx, `DELETE FROM user_settings WHERE user_id = $1 AND key = $2`, userID, st.key)
+			write = batch.Queue(`DELETE FROM user_settings WHERE user_id = $1 AND key = $2`, userID, st.key)
 		} else {
 			data, _ := json.Marshal(next)
-			_, err = tx.Exec(ctx, `UPDATE user_settings SET value = $3 WHERE user_id = $1 AND key = $2`, userID, st.key, string(data))
+			write = batch.Queue(`UPDATE user_settings SET value = $3 WHERE user_id = $1 AND key = $2`, userID, st.key, string(data))
 		}
-		if err != nil {
+		write.OnError(func(err error) error {
 			return fmt.Errorf("writing section overrides %s: %w", st.key, err)
-		}
+		})
 	}
-	return nil
+	return batch.Exec(ctx, tx)
 }
 
 // RestoredProfile is a profile a backup restore creates: its name, avatar,

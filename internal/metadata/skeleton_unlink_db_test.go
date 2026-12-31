@@ -44,6 +44,10 @@ func (r *interveningFolderRepo) GetByID(ctx context.Context, id int) (*models.Me
 	return &disabled, nil
 }
 
+func (r *interveningFolderRepo) GetByIDs(ctx context.Context, ids []int) (map[int]*models.MediaFolder, error) {
+	return r.folders.GetByIDs(ctx, ids)
+}
+
 func (r *interveningFolderRepo) ListByIDs(ctx context.Context, ids []int) ([]*models.MediaFolder, error) {
 	return r.folders.ListByIDs(ctx, ids)
 }

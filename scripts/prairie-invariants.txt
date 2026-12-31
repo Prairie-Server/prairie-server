@@ -47,3 +47,9 @@ internal/api/handlers/stream.go	1	userID == 0 && !apimw\.IsStreamTokenAuthorized
 
 # --- Progressive remux that Samsung Tizen native players can follow.
 internal/playback/remux.go	1	"-movflags", "frag_keyframe\+delay_moov",	no default_base_moof: Tizen stalls after the first fragment (Iron Man, QN700B)
+
+# --- Performance leak checks (no query while rows are open; web lint rules).
+Makefile	1	^verify-query-loops:	the query-loops check CI runs
+.github/workflows/ci.yml	1	run: make verify-query-loops	CI step for the query-loops check
+web/eslint.config.js	1	"prairie/effect-cleanup": "error"	effects must stop what they start
+web/eslint.config.js	1	"prairie/no-unstable-context-value": "error"	context values must keep their identity

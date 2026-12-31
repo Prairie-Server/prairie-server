@@ -128,7 +128,8 @@ func hostMatchesAny(baseURL string, hosts []string) bool {
 
 // Transcribe performs one audio transcription against the ASR endpoint, using
 // the OpenAI-compatible /v1/audio/transcriptions API with
-// response_format=verbose_json for segment timestamps.
+// response_format=verbose_json for segment timestamps, or the Wyoming protocol
+// when the endpoint is a tcp:// address.
 func (c *Client) Transcribe(ctx context.Context, req TranscribeRequest) (*Transcription, error) {
 	cfg := c.Config()
 	if !cfg.ASRConfigured() {
@@ -145,11 +146,14 @@ func (c *Client) Transcribe(ctx context.Context, req TranscribeRequest) (*Transc
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	url := endpointURL(cfg.ASRBaseURL, "audio/transcriptions")
 	hint, _, _ := strings.Cut(lang.TranslationTag(req.Language), "-")
-
-	var result *Transcription
 	m := meter{providerID: cfg.ASRProviderID, model: cfg.ASRModel, feature: usage.FeatureTranscription}
+	if isWyomingURL(cfg.ASRBaseURL) {
+		return c.transcribeWyoming(ctx, cfg, m, hint, req.Audio)
+	}
+
+	url := endpointURL(cfg.ASRBaseURL, "audio/transcriptions")
+	var result *Transcription
 	doErr := c.doWithRetry(ctx, c.asrHTTP, "transcription API", m,
 		func() (*http.Request, error) {
 			var buf bytes.Buffer

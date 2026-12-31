@@ -2,6 +2,7 @@ package watchstate
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"testing"
@@ -28,6 +29,8 @@ func newTestReconciler(
 
 type fakeHistoryDB struct {
 	rows       [][]any
+	rowsErr    error
+	open       *fakeHistoryRows
 	execs      []fakeHistoryExec
 	execTag    pgconn.CommandTag
 	execTagSet bool
@@ -39,10 +42,14 @@ type fakeHistoryExec struct {
 }
 
 func (db *fakeHistoryDB) Query(context.Context, string, ...any) (pgx.Rows, error) {
-	return &fakeHistoryRows{rows: db.rows, pos: -1}, nil
+	db.open = &fakeHistoryRows{rows: db.rows, err: db.rowsErr, pos: -1}
+	return db.open, nil
 }
 
 func (db *fakeHistoryDB) Exec(_ context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+	if !db.open.closed {
+		return pgconn.CommandTag{}, errors.New("conn busy: the orphan rows are still open")
+	}
 	db.execs = append(db.execs, fakeHistoryExec{sql: sql, args: args})
 	if db.execTagSet {
 		return db.execTag, nil
@@ -52,6 +59,7 @@ func (db *fakeHistoryDB) Exec(_ context.Context, sql string, args ...any) (pgcon
 
 type fakeHistoryRows struct {
 	rows   [][]any
+	err    error
 	pos    int
 	closed bool
 }
@@ -61,7 +69,7 @@ func (r *fakeHistoryRows) Close() {
 }
 
 func (r *fakeHistoryRows) Err() error {
-	return nil
+	return r.err
 }
 
 func (r *fakeHistoryRows) CommandTag() pgconn.CommandTag {
@@ -130,6 +138,39 @@ func (r *fakeHistoryRows) TypeMap() *pgtype.Map {
 
 func (r *fakeHistoryRows) Conn() *pgx.Conn {
 	return nil
+}
+
+func TestHistoryReconcilerRunRepairsOrphansReadBeforeAReadError(t *testing.T) {
+	readErr := errors.New("connection reset")
+	db := &fakeHistoryDB{
+		rows: [][]any{{
+			42,
+			"history-1",
+			"episode-old",
+			`{"stable_type":"episode","series_provider_ids":{"tvdb":"81189"},"season":1,"episode":3}`,
+		}},
+		rowsErr: readErr,
+	}
+	r := &HistoryReconciler{
+		pool: db,
+		resolver: newTestReconciler(
+			nil,
+			map[string]*models.Episode{
+				"series-1": {ContentID: "episode-new", SeriesID: "series-1", SeasonNumber: 1, EpisodeNumber: 3},
+			},
+			map[string][]*models.MediaItemProviderID{
+				"series-1": {{Provider: "tvdb", ProviderID: "81189", ItemType: "series"}},
+			},
+		).resolver,
+	}
+
+	stats, err := r.Run(context.Background())
+	if !errors.Is(err, readErr) {
+		t.Fatalf("err = %v, want the read error", err)
+	}
+	if stats.Resolved != 1 || len(db.execs) != 1 {
+		t.Fatalf("stats = %+v with %d updates, want the orphan that was read rebound", stats, len(db.execs))
+	}
 }
 
 func TestHistoryReconcilerRunRebindsMissingEpisodeWithUserScopedUpdate(t *testing.T) {

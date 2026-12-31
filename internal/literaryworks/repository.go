@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/prairie-server/prairie-server/internal/catalog"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/models"
 )
 
@@ -489,14 +490,6 @@ func (r *Repository) GetWorkWithItems(ctx context.Context, workID string, filter
 		if err := rows.Scan(&item.ContentID, &item.FormatType, &item.LibraryID); err != nil {
 			return nil, nil, err
 		}
-		item.Files, err = r.ListFiles(ctx, item.ContentID, filter)
-		if err != nil {
-			return nil, nil, err
-		}
-		item.Progress, err = r.GetProgress(ctx, item.ContentID, item.FormatType, filter)
-		if err != nil {
-			return nil, nil, err
-		}
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
@@ -504,6 +497,28 @@ func (r *Repository) GetWorkWithItems(ctx context.Context, workID string, filter
 	}
 	if len(items) == 0 {
 		return nil, nil, ErrWorkNotFound
+	}
+
+	contentIDs := make([]string, len(items))
+	idsByFormat := make(map[string][]string)
+	for i, item := range items {
+		contentIDs[i] = item.ContentID
+		idsByFormat[item.FormatType] = append(idsByFormat[item.FormatType], item.ContentID)
+	}
+	files, err := r.listFiles(ctx, contentIDs, filter)
+	if err != nil {
+		return nil, nil, err
+	}
+	progress := make(map[string]map[string]*ProgressResponse, len(idsByFormat))
+	for format, ids := range idsByFormat {
+		if progress[format], err = r.listProgress(ctx, ids, format, filter); err != nil {
+			return nil, nil, err
+		}
+	}
+	for i := range items {
+		item := &items[i]
+		item.Files = files[item.ContentID]
+		item.Progress = progress[item.FormatType][item.ContentID]
 	}
 	return work, items, nil
 }
@@ -563,25 +578,24 @@ func appendWorkItemsAccessFilters(conditions *[]string, args *[]any, argIdx *int
 	catalog.ApplySectionAccessFilter("mi", catalog.AccessFilter{MaturityLimits: filter.MaturityLimits}, conditions, args, argIdx)
 }
 
-func (r *Repository) ListFiles(ctx context.Context, contentID string, filter catalog.AccessFilter) ([]WorkFile, error) {
-	if r == nil || r.pool == nil {
-		return nil, fmt.Errorf("literary works repository requires a database pool")
-	}
+// listFiles returns the files the filter allows, by content ID.
+func (r *Repository) listFiles(ctx context.Context, contentIDs []string, filter catalog.AccessFilter) (map[string][]WorkFile, error) {
 	rows, err := r.pool.Query(ctx, `
-			SELECT id, media_folder_id, file_path, COALESCE(file_size, 0),
+			SELECT content_id, id, media_folder_id, file_path, COALESCE(file_size, 0),
 				COALESCE(duration, 0)::double precision, COALESCE(resolution, '')
 			FROM media_files
-			WHERE content_id = $1 AND missing_since IS NULL
+			WHERE content_id = ANY($1) AND missing_since IS NULL
 			ORDER BY file_path ASC
-	`, contentID)
+	`, contentIDs)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var files []WorkFile
+	files := make(map[string][]WorkFile, len(contentIDs))
 	for rows.Next() {
+		var contentID string
 		var file WorkFile
-		if err := rows.Scan(&file.FileID, &file.MediaFolderID, &file.FilePath, &file.Size, &file.DurationSeconds, &file.Resolution); err != nil {
+		if err := rows.Scan(&contentID, &file.FileID, &file.MediaFolderID, &file.FilePath, &file.Size, &file.DurationSeconds, &file.Resolution); err != nil {
 			return nil, err
 		}
 		if !catalog.FileAllowedByAccess(&models.MediaFile{
@@ -590,69 +604,80 @@ func (r *Repository) ListFiles(ctx context.Context, contentID string, filter cat
 		}, filter) {
 			continue
 		}
-		files = append(files, file)
+		files[contentID] = append(files[contentID], file)
 	}
 	return files, rows.Err()
 }
 
-func (r *Repository) GetProgress(ctx context.Context, contentID, formatType string, filter catalog.AccessFilter) (*ProgressResponse, error) {
-	if r == nil || r.pool == nil {
-		return nil, fmt.Errorf("literary works repository requires a database pool")
-	}
+// listProgress returns the viewer's saved position in each item of one format,
+// by content ID. Items without one are absent.
+func (r *Repository) listProgress(ctx context.Context, contentIDs []string, formatType string, filter catalog.AccessFilter) (map[string]*ProgressResponse, error) {
 	if filter.UserID == 0 || strings.TrimSpace(filter.ProfileID) == "" {
 		return nil, nil
 	}
 	switch formatType {
 	case FormatEbook:
-		return r.getEbookProgress(ctx, contentID, filter)
+		return r.listEbookProgress(ctx, contentIDs, filter)
 	case FormatAudiobook:
-		return r.getAudiobookProgress(ctx, contentID, filter)
+		return r.listAudiobookProgress(ctx, contentIDs, filter)
 	default:
 		return nil, nil
 	}
 }
 
-func (r *Repository) getEbookProgress(ctx context.Context, contentID string, filter catalog.AccessFilter) (*ProgressResponse, error) {
-	var progress float64
-	var updatedAt time.Time
-	err := r.pool.QueryRow(ctx, `
-		SELECT progress, updated_at
+func (r *Repository) listEbookProgress(ctx context.Context, contentIDs []string, filter catalog.AccessFilter) (map[string]*ProgressResponse, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT content_id, progress, updated_at
 		FROM ebook_reader_progress
-		WHERE user_id = $1 AND profile_id = $2 AND content_id = $3
-	`, filter.UserID, filter.ProfileID, contentID).Scan(&progress, &updatedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
+		WHERE user_id = $1 AND profile_id = $2 AND content_id = ANY($3)
+	`, filter.UserID, filter.ProfileID, contentIDs)
 	if err != nil {
 		return nil, err
 	}
-	return &ProgressResponse{
-		Kind:      "reading",
-		Progress:  &progress,
-		UpdatedAt: updatedAt.UTC().Format(time.RFC3339),
-	}, nil
+	defer rows.Close()
+	out := make(map[string]*ProgressResponse, len(contentIDs))
+	for rows.Next() {
+		var contentID string
+		var progress float64
+		var updatedAt time.Time
+		if err := rows.Scan(&contentID, &progress, &updatedAt); err != nil {
+			return nil, err
+		}
+		out[contentID] = &ProgressResponse{
+			Kind:      "reading",
+			Progress:  &progress,
+			UpdatedAt: updatedAt.UTC().Format(time.RFC3339),
+		}
+	}
+	return out, rows.Err()
 }
 
-func (r *Repository) getAudiobookProgress(ctx context.Context, contentID string, filter catalog.AccessFilter) (*ProgressResponse, error) {
-	var positionSeconds, durationSeconds float64
-	var updatedAt time.Time
-	err := r.pool.QueryRow(ctx, `
-		SELECT position_seconds, duration_seconds, updated_at
+func (r *Repository) listAudiobookProgress(ctx context.Context, contentIDs []string, filter catalog.AccessFilter) (map[string]*ProgressResponse, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT media_item_id, position_seconds, duration_seconds, updated_at
 		FROM user_watch_progress
-		WHERE user_id = $1 AND profile_id = $2 AND media_item_id = $3
-	`, filter.UserID, filter.ProfileID, contentID).Scan(&positionSeconds, &durationSeconds, &updatedAt)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
+		WHERE user_id = $1 AND profile_id = $2 AND media_item_id = ANY($3)
+	`, filter.UserID, filter.ProfileID, contentIDs)
 	if err != nil {
 		return nil, err
 	}
-	return &ProgressResponse{
-		Kind:            "listening",
-		PositionSeconds: &positionSeconds,
-		DurationSeconds: &durationSeconds,
-		UpdatedAt:       updatedAt.UTC().Format(time.RFC3339),
-	}, nil
+	defer rows.Close()
+	out := make(map[string]*ProgressResponse, len(contentIDs))
+	for rows.Next() {
+		var contentID string
+		var positionSeconds, durationSeconds float64
+		var updatedAt time.Time
+		if err := rows.Scan(&contentID, &positionSeconds, &durationSeconds, &updatedAt); err != nil {
+			return nil, err
+		}
+		out[contentID] = &ProgressResponse{
+			Kind:            "listening",
+			PositionSeconds: &positionSeconds,
+			DurationSeconds: &durationSeconds,
+			UpdatedAt:       updatedAt.UTC().Format(time.RFC3339),
+		}
+	}
+	return out, rows.Err()
 }
 
 func (r *Repository) LinkItems(ctx context.Context, workID string, items []LinkItemParams) error {
@@ -664,11 +689,12 @@ func (r *Repository) LinkItems(ctx context.Context, workID string, items []LinkI
 		return err
 	}
 	defer tx.Rollback(ctx)
+	var batch dbbatch.Batch
 	for _, item := range items {
 		if item.Confidence == 0 {
 			item.Confidence = 1
 		}
-		_, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO literary_work_items (work_id, content_id, format_type, link_source, confidence, confirmed_at)
 			VALUES ($1,$2,$3,$4,$5, CASE WHEN $4 = 'manual' THEN NOW() ELSE NULL END)
 			ON CONFLICT (content_id) DO UPDATE SET
@@ -679,10 +705,12 @@ func (r *Repository) LinkItems(ctx context.Context, workID string, items []LinkI
 				confirmed_at = EXCLUDED.confirmed_at,
 				ignored_at = NULL,
 				updated_at = NOW()
-		`, workID, item.ContentID, item.FormatType, item.LinkSource, item.Confidence)
-		if err != nil {
+		`, workID, item.ContentID, item.FormatType, item.LinkSource, item.Confidence).OnError(func(err error) error {
 			return fmt.Errorf("linking %s to work %s: %w", item.ContentID, workID, err)
-		}
+		})
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return err
 	}
 	return tx.Commit(ctx)
 }
@@ -765,6 +793,9 @@ func (r *Repository) RecordDecision(ctx context.Context, sourceContentID, target
 	return err
 }
 
+// GetSummaryForContentID reads one; see ListSummariesForContentIDs for many.
+//
+//prairie:batch ListSummariesForContentIDs
 func (r *Repository) GetSummaryForContentID(ctx context.Context, contentID string, filter catalog.AccessFilter) (*catalog.WorkSummary, error) {
 	if r == nil || r.pool == nil {
 		return nil, fmt.Errorf("literary works repository requires a database pool")

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/secret"
 )
 
@@ -659,6 +660,75 @@ func (s *InstallationStore) ListEnabledWithCapabilityTypes(ctx context.Context, 
 	return installations, nil
 }
 
+// InstallationIDs returns the ids of the given installations, skipping nil
+// ones, for a batch read such as ListCapabilitiesFor.
+func InstallationIDs(installations []*Installation) []int {
+	ids := make([]int, 0, len(installations))
+	for _, installation := range installations {
+		if installation != nil {
+			ids = append(ids, installation.ID)
+		}
+	}
+	return ids
+}
+
+// ListCapabilitiesFor reads the capabilities of several installations in one
+// query, keyed by installation id. Each list is ordered as ListCapabilities
+// orders it; an installation without capabilities has no entry.
+func (s *InstallationStore) ListCapabilitiesFor(ctx context.Context, installationIDs []int) (map[int][]*Capability, error) {
+	byInstallation := make(map[int][]*Capability, len(installationIDs))
+	if len(installationIDs) == 0 {
+		return byInstallation, nil
+	}
+	query := `SELECT ` + capabilityColumns + ` FROM plugin_capabilities
+		WHERE plugin_installation_id = ANY($1)
+		ORDER BY plugin_installation_id ASC, capability_type ASC, capability_id ASC`
+	rows, err := s.pool.Query(ctx, query, installationIDs)
+	if err != nil {
+		return nil, fmt.Errorf("listing plugin capabilities: %w", err)
+	}
+	defer rows.Close()
+	capabilities, err := scanCapabilities(rows)
+	if err != nil {
+		return nil, err
+	}
+	for _, capability := range capabilities {
+		byInstallation[capability.InstallationID] = append(byInstallation[capability.InstallationID], capability)
+	}
+	return byInstallation, nil
+}
+
+// CapabilityReader reads installations' capabilities.
+type CapabilityReader interface {
+	ListCapabilities(ctx context.Context, installationID int) ([]*Capability, error)
+	ListCapabilitiesFor(ctx context.Context, installationIDs []int) (map[int][]*Capability, error)
+}
+
+// ReadableCapabilities is ListCapabilitiesFor for a caller that must keep going
+// when one installation's capabilities cannot be read. If the batch read fails
+// it reads each installation on its own, and unreadable holds the error of each
+// one that failed.
+func ReadableCapabilities(ctx context.Context, store CapabilityReader, installationIDs []int) (capabilities map[int][]*Capability, unreadable map[int]error) {
+	capabilities, err := store.ListCapabilitiesFor(ctx, installationIDs)
+	if err == nil {
+		return capabilities, nil
+	}
+	capabilities = make(map[int][]*Capability, len(installationIDs))
+	unreadable = make(map[int]error)
+	for _, id := range installationIDs {
+		read, err := store.ListCapabilities(ctx, id)
+		if err != nil {
+			unreadable[id] = err
+			continue
+		}
+		capabilities[id] = read
+	}
+	return capabilities, unreadable
+}
+
+// ListCapabilities lists the capabilities of one installation.
+//
+//prairie:batch ListCapabilitiesFor
 func (s *InstallationStore) ListCapabilities(ctx context.Context, installationID int) ([]*Capability, error) {
 	query := `SELECT ` + capabilityColumns + ` FROM plugin_capabilities
 		WHERE plugin_installation_id = $1
@@ -915,6 +985,7 @@ func (s *InstallationStore) replaceCapabilities(
 		return fmt.Errorf("deleting plugin capabilities: %w", err)
 	}
 
+	var batch dbbatch.Batch
 	for _, capability := range capabilities {
 		metadata := capability.Metadata
 		if metadata == nil {
@@ -924,9 +995,7 @@ func (s *InstallationStore) replaceCapabilities(
 		if err != nil {
 			return fmt.Errorf("marshaling plugin capability metadata: %w", err)
 		}
-		_, err = tx.Exec(
-			ctx,
-			`INSERT INTO plugin_capabilities
+		batch.Queue(`INSERT INTO plugin_capabilities
 				(plugin_installation_id, capability_type, capability_id, metadata)
 			VALUES ($1, $2, $3, $4)`,
 			installationID,
@@ -934,9 +1003,9 @@ func (s *InstallationStore) replaceCapabilities(
 			capability.ID,
 			metadataJSON,
 		)
-		if err != nil {
-			return fmt.Errorf("inserting plugin capability: %w", err)
-		}
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return fmt.Errorf("inserting plugin capability: %w", err)
 	}
 	return nil
 }

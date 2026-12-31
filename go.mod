@@ -33,7 +33,7 @@ require (
 	github.com/klauspost/compress v1.21.0
 	github.com/miekg/dns v1.1.74
 	github.com/mmcdole/gofeed/v2 v2.0.1
-	github.com/oasdiff/oasdiff v1.45.0
+	github.com/oasdiff/oasdiff v1.46.0
 	github.com/oklog/ulid/v2 v2.1.2
 	github.com/open-policy-agent/opa v1.23.3
 	github.com/pgvector/pgvector-go v0.4.1

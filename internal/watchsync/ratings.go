@@ -49,7 +49,7 @@ const (
 // rating is not echoed back to providers.
 type ratingStore interface {
 	ListAll(ctx context.Context, userID int, profileID string) ([]catalog.UserRating, error)
-	Get(ctx context.Context, userID int, profileID, mediaItemID string) (*catalog.UserRating, error)
+	GetMany(ctx context.Context, userID int, profileID string, mediaItemIDs []string) (map[string]catalog.UserRating, error)
 	SetIfUnchanged(ctx context.Context, userID int, profileID, mediaItemID string, observed catalog.ObservedRating, rating int, ratedAt time.Time) (bool, error)
 	DeleteIfUnchanged(ctx context.Context, userID int, profileID, mediaItemID string, observed catalog.ObservedRating) (bool, error)
 }
@@ -424,19 +424,36 @@ func (s *Service) sendLocalRatings(ctx context.Context, conn Connection, cfg Ser
 	return err
 }
 
+// currentRatings reads the profile's ratings for the items of batch that
+// accepted reports the provider took, keyed by the media item each is sent as.
+// The count of those items is valid even when the read fails.
+func (s *Service) currentRatings(ctx context.Context, conn Connection, batch []*ratingItem, accepted func(LocalFavorite) bool) (map[string]catalog.UserRating, int, error) {
+	ids := make([]string, 0, len(batch))
+	for _, item := range batch {
+		if identity := item.sendIdentity(); accepted(identity) {
+			ids = append(ids, identity.MediaItemID)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, 0, nil
+	}
+	ratings, err := s.ratings.GetMany(ctx, conn.UserID, conn.ProfileID, ids)
+	return ratings, len(ids), err
+}
+
 // loadRatingItems gathers the profile's movie and series ratings and the
 // connection's agreed ratings, keyed by media item. onlyIDs limits both to the
 // listed items; nil loads everything.
 func (s *Service) loadRatingItems(ctx context.Context, conn Connection, onlyIDs []string) (map[string]*ratingItem, []string, error) {
 	var local []catalog.UserRating
 	if onlyIDs != nil {
+		ratings, err := s.ratings.GetMany(ctx, conn.UserID, conn.ProfileID, onlyIDs)
+		if err != nil {
+			return nil, nil, err
+		}
 		for _, id := range onlyIDs {
-			rating, err := s.ratings.Get(ctx, conn.UserID, conn.ProfileID, id)
-			if err != nil {
-				return nil, nil, err
-			}
-			if rating != nil {
-				local = append(local, *rating)
+			if rating, ok := ratings[id]; ok {
+				local = append(local, rating)
 			}
 		}
 	} else {
@@ -915,6 +932,15 @@ func (s *Service) sendRatings(ctx context.Context, conn Connection, cfg ServerCo
 		if err != nil {
 			return sent, warnings, err
 		}
+		// Read after the send, so an edit made during it is seen.
+		currentRatings, accepted, err := s.currentRatings(ctx, conn, batch, func(identity LocalFavorite) bool {
+			confirmed, _ := exportItemOutcome(result, identity.MediaItemID, identity.ProviderItemKey)
+			return confirmed
+		})
+		sent += accepted
+		if err != nil {
+			return sent, warnings, err
+		}
 		states := make([]RatingSyncState, 0, len(batch))
 		for _, item := range batch {
 			identity := item.sendIdentity()
@@ -922,15 +948,11 @@ func (s *Service) sendRatings(ctx context.Context, conn Connection, cfg ServerCo
 				warnings = append(warnings, exportFailureReason(result, identity, "rating")+": "+identity.MediaItemID)
 				continue
 			}
-			sent++
-			current, err := s.ratings.Get(ctx, conn.UserID, conn.ProfileID, identity.MediaItemID)
-			if err != nil {
-				return sent, warnings, err
-			}
-			if current == nil || current.Score != item.local {
+			current, rated := currentRatings[identity.MediaItemID]
+			if !rated || current.Score != item.local {
 				changed := *item
 				changed.local, changed.localAt = 0, time.Time{}
-				if current != nil {
+				if rated {
 					changed.local, changed.localAt = current.Score, current.RatedAt
 				}
 				if changed.local > 0 {
@@ -971,16 +993,21 @@ func (s *Service) sendRatings(ctx context.Context, conn Connection, cfg ServerCo
 		if err != nil {
 			return sent, warnings, err
 		}
+		// Read after the send, so an edit made during it is seen.
+		currentRatings, accepted, err := s.currentRatings(ctx, conn, batch, func(identity LocalFavorite) bool {
+			confirmed, missing := exportItemOutcome(result, identity.MediaItemID, identity.ProviderItemKey)
+			return confirmed || missing
+		})
+		sent += accepted
+		if err != nil {
+			return sent, warnings, err
+		}
 		for _, item := range batch {
 			identity := item.sendIdentity()
 			// A provider that no longer knows the title has no rating to clear.
 			if confirmed, missing := exportItemOutcome(result, identity.MediaItemID, identity.ProviderItemKey); confirmed || missing {
-				sent++
-				current, err := s.ratings.Get(ctx, conn.UserID, conn.ProfileID, identity.MediaItemID)
-				if err != nil {
-					return sent, warnings, err
-				}
-				if current != nil {
+				current, rated := currentRatings[identity.MediaItemID]
+				if rated {
 					changed := *item
 					changed.local, changed.localAt = current.Score, current.RatedAt
 					changedSets = append(changedSets, &changed)

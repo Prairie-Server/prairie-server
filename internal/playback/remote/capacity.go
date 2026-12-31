@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/playback"
 )
 
@@ -215,20 +216,19 @@ func (r *room) reserve(ctx context.Context, tx pgx.Tx, a Actor) error {
 	AND NOT (slot_id=ANY(coalesce($3::text[],'{}')::uuid[]))`, a.UserID, a.ProfileID, ids); err != nil {
 		return err
 	}
+	var batch dbbatch.Batch
 	for _, op := range r.Operations {
 		for id, cmd := range op.Commands {
 			d := r.Devices[id]
 			if d == nil || !op.holdsSlot(cmd) {
 				continue
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO playback_remote_capacity(user_id,profile_id,slot_id,operation_id,source_session_id,login_id,file_id,attempt_id,expires_at)
+			batch.Queue(`INSERT INTO playback_remote_capacity(user_id,profile_id,slot_id,operation_id,source_session_id,login_id,file_id,attempt_id,expires_at)
 			 VALUES($1,$2,$3,$4,NULLIF($5,'')::uuid,$6,$7::text::bigint,NULLIF($8,''),$9)
-			 ON CONFLICT(slot_id) DO NOTHING`, a.UserID, a.ProfileID, cmd.ID, cmd.OperationID, cmd.SessionID, d.Login, cmd.FileID, cmd.PlaybackAttemptID, time.UnixMilli(cmd.ExpiresAtMS)); err != nil {
-				return err
-			}
+			 ON CONFLICT(slot_id) DO NOTHING`, a.UserID, a.ProfileID, cmd.ID, cmd.OperationID, cmd.SessionID, d.Login, cmd.FileID, cmd.PlaybackAttemptID, time.UnixMilli(cmd.ExpiresAtMS))
 		}
 	}
-	return nil
+	return batch.Exec(ctx, tx)
 }
 
 // allowance is what an account may play at once and the live TV channels it

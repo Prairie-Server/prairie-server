@@ -1437,6 +1437,7 @@ func newChiRouter(deps Dependencies) chi.Router {
 		}
 
 		autoscanRepo := autoscan.NewRepository(deps.DB, deps.SecretCipher)
+		requestSvc.SetAutoscanConnectionLookup(autoscanConnectionLookup{autoscanRepo})
 		if deps.FolderRepo != nil && deps.LibraryScanQueue != nil && deps.PluginService != nil {
 			autoscanSvc := BuildAutoscanService(
 				autoscanRepo,
@@ -2572,6 +2573,9 @@ func newChiRouter(deps Dependencies) chi.Router {
 			aiService.SetSubtitleCache(streamHandler.SubtitleCache)
 		}
 		aiService.Recover(deps.WorkQueues)
+		if deps.SubtitleAutoFetch != nil {
+			deps.SubtitleAutoFetch.SetTranscriber(aiService)
+		}
 		if deps.OnConfigChange != nil {
 			deps.OnConfigChange(func(_, updated *config.Config) {
 				newCfg := effectiveSubtitleAIConfig(updated)

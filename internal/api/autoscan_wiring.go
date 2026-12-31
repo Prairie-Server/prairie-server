@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -52,6 +53,22 @@ func checkRequestIntegrationUsable(integrationID string, enabled bool, baseURL s
 	return nil
 }
 
+// autoscanConnectionLookup lends a saved autoscan connection's address and key
+// to a request server, the reverse of RequestIntegrationLookup.
+type autoscanConnectionLookup struct{ repo *autoscan.Repository }
+
+func (l autoscanConnectionLookup) AutoscanConnection(ctx context.Context, id string) (mediarequests.AutoscanConnection, error) {
+	conn, err := l.repo.GetConnection(ctx, id)
+	if errors.Is(err, autoscan.ErrNotFound) {
+		return mediarequests.AutoscanConnection{}, mediarequests.ErrNotFound
+	}
+	if err != nil {
+		return mediarequests.AutoscanConnection{}, err
+	}
+	linked := conn.RequestIntegrationID != nil && strings.TrimSpace(*conn.RequestIntegrationID) != ""
+	return mediarequests.AutoscanConnection{BaseURL: conn.BaseURL, APIKey: conn.APIKeyRef, Linked: linked}, nil
+}
+
 // PluginScanSourceAdapter adapts plugins.Service to autoscan.ScanSourceResolver.
 // plugins.Service.ScanSourceClient returns the concrete
 // *pluginhost.ScanSourceClient; that concrete type satisfies
@@ -83,13 +100,13 @@ func (l PluginScanSourceLister) ListScanSources(ctx context.Context) ([]autoscan
 	if err != nil {
 		return nil, err
 	}
+	caps, err := l.Store.ListCapabilitiesFor(ctx, plugins.InstallationIDs(installations))
+	if err != nil {
+		return nil, err
+	}
 	var out []autoscan.DiscoveredSource
 	for _, inst := range installations {
-		caps, err := l.Store.ListCapabilities(ctx, inst.ID)
-		if err != nil {
-			return nil, err
-		}
-		for _, c := range caps {
+		for _, c := range caps[inst.ID] {
 			if c == nil || c.Type != scanSourceCapabilityType {
 				continue
 			}

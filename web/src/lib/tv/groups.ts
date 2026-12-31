@@ -25,7 +25,7 @@ export async function loadGroups(
 ): Promise<GroupList> {
   const items: TVGroup[] = [];
   const seen = new Set<string>();
-  let lineupRevision = "";
+  let lineupRevision: string;
   let cursor: string | undefined;
   const cursors = new Set<string>();
   for (;;) {

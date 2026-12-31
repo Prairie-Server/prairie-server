@@ -19,6 +19,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/database/readtx"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/markers"
 	"github.com/prairie-server/prairie-server/internal/models"
 	"github.com/prairie-server/prairie-server/internal/pathscope"
@@ -2199,6 +2200,7 @@ func insertMarkerEditAuditRows(
 		segments = append(segments, changedSegment{"preview", before.preview, after.preview})
 	}
 
+	var batch dbbatch.Batch
 	for _, segment := range segments {
 		beforeJSON, err := marshalMarkerAuditSegment(markerAuditSegmentForState(segment.before))
 		if err != nil {
@@ -2212,7 +2214,7 @@ func insertMarkerEditAuditRows(
 		if len(afterJSON) == 0 {
 			action = "clear"
 		}
-		_, err = tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO marker_edit_audit (
 				media_file_id,
 				segment_kind,
@@ -2241,9 +2243,9 @@ func insertMarkerEditAuditRows(
 			nullableString(audit.UserAgent),
 			mutationAt,
 		)
-		if err != nil {
-			return fmt.Errorf("insert marker edit audit row: %w", err)
-		}
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return fmt.Errorf("insert marker edit audit row: %w", err)
 	}
 	return nil
 }
@@ -2389,6 +2391,8 @@ func ptrStringEqual(a, b *string) bool {
 }
 
 // GetByID retrieves a media file by its primary key.
+//
+//prairie:batch GetByIDs
 func (r *FileRepository) GetByID(ctx context.Context, id int) (*models.MediaFile, error) {
 	query := `SELECT ` + fileColumns + ` FROM media_files WHERE id = $1`
 	return scanMediaFile(r.pool.QueryRow(ctx, query, id))
@@ -4348,6 +4352,8 @@ func (r *FileRepository) ListBySeriesUnlinked(ctx context.Context, seriesContent
 
 // GetByEpisodeID returns all media files serving the given episode ID: linked
 // to it, or a multi-episode file spanning it.
+//
+//prairie:batch ListByEpisodeIDs
 func (r *FileRepository) GetByEpisodeID(ctx context.Context, episodeID string) ([]*models.MediaFile, error) {
 	query := `SELECT ` + fileColumns + ` FROM media_files
 		WHERE id IN (SELECT served.file_id FROM (` + catalog.ServedEpisodeFilesSQL + `) served(episode_id, file_id))

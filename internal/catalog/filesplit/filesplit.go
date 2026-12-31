@@ -13,6 +13,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/catalog"
 	"github.com/prairie-server/prairie-server/internal/catalog/reattribute"
 	"github.com/prairie-server/prairie-server/internal/contentid"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 )
 
 const (
@@ -117,14 +118,16 @@ func Move(ctx context.Context, tx pgx.Tx, opts Options) (*Result, error) {
 		)
 	}
 
+	var batch dbbatch.Batch
 	for _, folderID := range distinctFolderIDs(opts.Files) {
-		if _, err := tx.Exec(ctx, `
+		batch.Queue(`
 			INSERT INTO media_item_libraries (content_id, media_folder_id)
 			VALUES ($1, $2)
 			ON CONFLICT DO NOTHING
-		`, opts.ToContentID, folderID); err != nil {
-			return nil, fmt.Errorf("filesplit: adding target library membership: %w", err)
-		}
+		`, opts.ToContentID, folderID)
+	}
+	if err := batch.Exec(ctx, tx); err != nil {
+		return nil, fmt.Errorf("filesplit: adding target library membership: %w", err)
 	}
 	// A folder whose files all moved no longer holds the source. Remove that
 	// membership here: a later subtree scan only reconciles content its files

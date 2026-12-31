@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { endSessionWithProvider } from "@/api/v2/providerLogout";
 import { clearSignedOut, markSignedOut, markSessionEnded } from "@/lib/externalSignIn";
 import type { ReactNode } from "react";
@@ -49,6 +57,8 @@ import {
 
 /** One sign-in option the server offers, as the v2 listAuthProviders operation describes it. */
 export type AuthProviderOption = V2Result<"GET /api/v2/auth/providers">["items"][number];
+
+const NO_PROVIDERS: AuthProviderOption[] = [];
 
 interface AuthState {
   user: User | null;
@@ -329,7 +339,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Public discovery is fetched explicitly at boot and when a sign-in surface
   // needs it. Clearing account caches must not start another public read.
   const providerQuery = useQuery({ ...authProviderQueryOptions(), enabled: false }, queryClient);
-  const providers = providerQuery.data?.items ?? [];
+  const providers = providerQuery.data?.items ?? NO_PROVIDERS;
   const refreshSignInProviders = useCallback(async () => {
     try {
       await queryClient.fetchQuery(authProviderQueryOptions());
@@ -909,40 +919,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applyAuthenticatedUser],
   );
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        pendingPasswordChange,
-        profile,
-        loading,
-        setupLoading,
-        setupRequired,
-        providers,
-        refreshSignInProviders,
-        sessionRestoreUnavailable,
-        sessionRestoreProviderUnavailable,
-        retrySessionRestore,
-        isImpersonating,
-        login,
-        settleTemporaryPassword,
-        refreshAccount,
-        completeLogin: applyAuthenticatedUser,
-        setupInitialUser,
-        signup,
-        beginImpersonation,
-        endImpersonation,
-        logout,
-        logoutOfPrairieOnly,
-        clearLoginSession,
-        selectProfile,
-        verifyProfilePin,
-        clearProfile,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo<AuthState>(
+    () => ({
+      user,
+      pendingPasswordChange,
+      profile,
+      loading,
+      setupLoading,
+      setupRequired,
+      providers,
+      refreshSignInProviders,
+      sessionRestoreUnavailable,
+      sessionRestoreProviderUnavailable,
+      retrySessionRestore,
+      isImpersonating,
+      login,
+      settleTemporaryPassword,
+      refreshAccount,
+      completeLogin: applyAuthenticatedUser,
+      setupInitialUser,
+      signup,
+      beginImpersonation,
+      endImpersonation,
+      logout,
+      logoutOfPrairieOnly,
+      clearLoginSession,
+      selectProfile,
+      verifyProfilePin,
+      clearProfile,
+    }),
+    [
+      user,
+      pendingPasswordChange,
+      profile,
+      loading,
+      setupLoading,
+      setupRequired,
+      providers,
+      refreshSignInProviders,
+      sessionRestoreUnavailable,
+      sessionRestoreProviderUnavailable,
+      retrySessionRestore,
+      isImpersonating,
+      login,
+      settleTemporaryPassword,
+      refreshAccount,
+      applyAuthenticatedUser,
+      setupInitialUser,
+      signup,
+      beginImpersonation,
+      endImpersonation,
+      logout,
+      logoutOfPrairieOnly,
+      clearLoginSession,
+      selectProfile,
+      verifyProfilePin,
+      clearProfile,
+    ],
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthState {

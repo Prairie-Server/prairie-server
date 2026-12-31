@@ -148,7 +148,7 @@ jobs:
           fi
 
       - name: Install golangci-lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@v10
         with:
           version: v2.16.0
           install-only: true
@@ -183,7 +183,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           # The contract diff compares against the PR's merge base.
           fetch-depth: 0
@@ -231,6 +231,13 @@ jobs:
       - name: Verify the v2 contract fixtures are current and valid
         run: make verify-apiv2-fixtures
 
+      # Open rows hold a pool connection, so a query inside the read loop
+      # takes a second one. Requests that each hold one and wait for another
+      # stall the whole server. This reads the whole tree, because a change in
+      # one package can put a query inside a loop in another.
+      - name: Verify no query runs while rows are open
+        run: make verify-query-loops
+
   web-lint:
     name: Web lint + format
     needs: changes
@@ -248,12 +255,12 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 10
+          package_json_file: web/package.json
 
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
@@ -301,7 +308,7 @@ jobs:
           cache: false
 
       - name: Cache Go build and modules
-        uses: actions/cache@v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/go-build
@@ -653,14 +660,12 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
         with:
-          # Match docker.yml: pin major here. Do not also pass package_json_file
-          # (web/package.json packageManager would conflict with "version").
-          version: 10
+          package_json_file: web/package.json
 
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
@@ -681,7 +686,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: web-vitest-blob-${{ matrix.shard }}
-          path: web/.vitest-reports
+          path: web/.vitest/blob
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -721,12 +726,12 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 10
+          package_json_file: web/package.json
 
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
 
@@ -738,7 +743,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           pattern: web-vitest-blob-*
-          path: web/.vitest-reports
+          path: web/.vitest/blob
           merge-multiple: true
 
       - name: Merge shard reports and enforce coverage

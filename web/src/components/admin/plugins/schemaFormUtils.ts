@@ -75,7 +75,7 @@ export function validateSchemaValues(
     if (typeof raw === "string") {
       let patternFailed = false;
       if (v?.pattern) {
-        let re: RegExp | null = null;
+        let re: RegExp | null;
         try {
           re = new RegExp(v.pattern);
         } catch {

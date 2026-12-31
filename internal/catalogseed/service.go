@@ -23,6 +23,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/access"
 	"github.com/prairie-server/prairie-server/internal/catalog"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 	"github.com/prairie-server/prairie-server/internal/idgen"
 	"github.com/prairie-server/prairie-server/internal/lang"
 	"github.com/prairie-server/prairie-server/internal/models"
@@ -941,11 +942,15 @@ func (s *Service) exportFolders(ctx context.Context, libraryIDs []int) ([]Librar
 			return nil, fmt.Errorf("listing folders for export: %w", err)
 		}
 	} else {
+		byID, err := folderRepo.GetByIDs(ctx, libraryIDs)
+		if err != nil {
+			return nil, fmt.Errorf("loading folders for export: %w", err)
+		}
 		folders = make([]*models.MediaFolder, 0, len(libraryIDs))
 		for _, libraryID := range libraryIDs {
-			folder, err := folderRepo.GetByID(ctx, libraryID)
-			if err != nil {
-				return nil, fmt.Errorf("loading folder %d for export: %w", libraryID, err)
+			folder, ok := byID[libraryID]
+			if !ok {
+				return nil, fmt.Errorf("loading folder %d for export: %w", libraryID, catalog.ErrFolderNotFound)
 			}
 			folders = append(folders, folder)
 		}
@@ -1242,13 +1247,16 @@ func importLibrary(ctx context.Context, tx pgx.Tx, library LibraryRecord, overwr
 		if err != nil {
 			return 0, false, false, fmt.Errorf("creating imported library %q: %w", library.Name, err)
 		}
+		var batch dbbatch.Batch
 		for _, path := range library.Paths {
-			if _, err := tx.Exec(ctx,
-				`INSERT INTO media_folder_paths (media_folder_id, path) VALUES ($1, $2)`,
+			batch.Queue(`INSERT INTO media_folder_paths (media_folder_id, path) VALUES ($1, $2)`,
 				localID, path,
-			); err != nil {
-				return 0, false, false, fmt.Errorf("creating imported library path %q: %w", path, err)
-			}
+			).OnError(func(err error) error {
+				return fmt.Errorf("creating imported library path %q: %w", path, err)
+			})
+		}
+		if err := batch.Exec(ctx, tx); err != nil {
+			return 0, false, false, err
 		}
 		return localID, true, false, nil
 	case 1:
@@ -1278,13 +1286,16 @@ func importLibrary(ctx context.Context, tx pgx.Tx, library LibraryRecord, overwr
 				return 0, false, false, fmt.Errorf("updating imported library %d: %w", localID, err)
 			}
 		}
+		var batch dbbatch.Batch
 		for _, path := range library.Paths {
-			if _, err := tx.Exec(ctx,
-				`INSERT INTO media_folder_paths (media_folder_id, path) VALUES ($1, $2) ON CONFLICT (path) DO NOTHING`,
+			batch.Queue(`INSERT INTO media_folder_paths (media_folder_id, path) VALUES ($1, $2) ON CONFLICT (path) DO NOTHING`,
 				localID, path,
-			); err != nil {
-				return 0, false, false, fmt.Errorf("upserting library path %q: %w", path, err)
-			}
+			).OnError(func(err error) error {
+				return fmt.Errorf("upserting library path %q: %w", path, err)
+			})
+		}
+		if err := batch.Exec(ctx, tx); err != nil {
+			return 0, false, false, err
 		}
 		return localID, false, true, nil
 	default:

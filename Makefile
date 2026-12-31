@@ -439,6 +439,12 @@ verify-local-paths:
 verify-darwin-node: embed-stub
 	go run ./scripts/ci/darwincheck
 
+# Fail on a database query made while an earlier query's rows are still open.
+# golangci-lint can't follow calls between packages, so this is its own check.
+.PHONY: verify-query-loops
+verify-query-loops: embed-stub
+	go run ./scripts/ci/queryloops ./cmd/... ./internal/...
+
 # Fail on tracked paths that name the same file on a case-insensitive file
 # system (macOS, Windows), including JS/TS modules that differ only in case
 # once the extension an import omits is removed.

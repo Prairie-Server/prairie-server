@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -42,6 +43,7 @@ const (
 	groqBaseURL       = "https://api.groq.com/openai"
 	ollamaBaseURL     = "http://ollama:11434"
 	speachesBaseURL   = "http://speaches:8000"
+	wyomingBaseURL    = "tcp://wyoming-whisper:10300"
 )
 
 // aiAuthModeChatGPT is the ai.auth_mode that serves text from a ChatGPT plan.
@@ -85,7 +87,9 @@ const (
 	AIProviderGroq       AIProviderType = "groq"
 	AIProviderOllama     AIProviderType = "ollama"
 	AIProviderWhisper    AIProviderType = "whisper"
-	AIProviderCustom     AIProviderType = "custom"
+	// AIProviderWyoming is a speech server on Home Assistant's Wyoming protocol.
+	AIProviderWyoming AIProviderType = "wyoming"
+	AIProviderCustom  AIProviderType = "custom"
 )
 
 // AIProviderTypeSpec describes a provider type.
@@ -127,6 +131,10 @@ var AIProviderTypes = []AIProviderTypeSpec{
 	},
 	{
 		Type: AIProviderWhisper, Label: "Self-hosted Whisper", DefaultBaseURL: speachesBaseURL,
+		Capabilities: []AICapability{AICapabilitySpeech},
+	},
+	{
+		Type: AIProviderWyoming, Label: "Wyoming (Whisper)", DefaultBaseURL: wyomingBaseURL,
 		Capabilities: []AICapability{AICapabilitySpeech},
 	},
 	{Type: AIProviderCustom, Label: "OpenAI-compatible"},
@@ -299,7 +307,11 @@ func NormalizeAIProvider(p AIProvider) (AIProvider, error) {
 	if p.Name == "" || utf8.RuneCountInString(p.Name) > maxAIProviderNameRunes {
 		return AIProvider{}, fmt.Errorf("AI provider name must be 1 to %d characters", maxAIProviderNameRunes)
 	}
-	baseURL, err := normalizeAdminURL("AI provider base URL", strings.TrimSpace(p.BaseURL))
+	normalizeURL := normalizeAdminURL
+	if p.Type == AIProviderWyoming {
+		normalizeURL = normalizeWyomingURL
+	}
+	baseURL, err := normalizeURL("AI provider base URL", strings.TrimSpace(p.BaseURL))
 	if err != nil {
 		return AIProvider{}, err
 	}
@@ -719,7 +731,8 @@ func detectAIProviderType(baseURL, apiKey string, capability AICapability) (AIPr
 		return "", ""
 	}
 	for _, spec := range AIProviderTypes {
-		if spec.DefaultBaseURL == "" || spec.Type == AIProviderOllama || spec.Type == AIProviderWhisper || !spec.supports(capability) {
+		if spec.DefaultBaseURL == "" || spec.Type == AIProviderOllama || spec.Type == AIProviderWhisper ||
+			spec.Type == AIProviderWyoming || !spec.supports(capability) {
 			continue
 		}
 		if !sameRequestEndpoint(spec.endpoint(spec.DefaultBaseURL, capability), baseURL, capability) {
@@ -743,4 +756,21 @@ func firstNonEmpty(values ...string) string {
 		}
 	}
 	return ""
+}
+
+// normalizeWyomingURL accepts only tcp://host:port, the address a Wyoming
+// server listens on.
+func normalizeWyomingURL(label, value string) (string, error) {
+	if value == "" {
+		return "", nil
+	}
+	parsed, err := url.Parse(strings.TrimRight(value, "/"))
+	if err != nil || !strings.EqualFold(parsed.Scheme, "tcp") || parsed.Hostname() == "" ||
+		parsed.Path != "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", fmt.Errorf("%s must look like tcp://host:port", label)
+	}
+	if port, err := strconv.ParseUint(parsed.Port(), 10, 16); err != nil || port == 0 {
+		return "", fmt.Errorf("%s must include a port from 1 to 65535, like tcp://host:10300", label)
+	}
+	return "tcp://" + parsed.Host, nil
 }

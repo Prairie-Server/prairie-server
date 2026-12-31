@@ -2136,6 +2136,10 @@ func main() {
 					if err != nil {
 						return nil, err
 					}
+					capabilitiesByInstallation, err := installationStore.ListCapabilitiesFor(ctx, plugins.InstallationIDs(installations))
+					if err != nil {
+						return nil, err
+					}
 					out := make([]pluginhost.InstalledPluginRecord, 0, len(installations))
 					for _, installation := range installations {
 						// The reserved builtin row is not a plugin; keep it out
@@ -2143,10 +2147,7 @@ func main() {
 						if installation.IsBuiltin() {
 							continue
 						}
-						capabilities, err := installationStore.ListCapabilities(ctx, installation.ID)
-						if err != nil {
-							return nil, err
-						}
+						capabilities := capabilitiesByInstallation[installation.ID]
 						descriptors := make([]*pluginv1.CapabilityDescriptor, 0, len(capabilities))
 						for _, capability := range capabilities {
 							descriptor, err := plugins.DecodeCapability(capability)
@@ -5466,7 +5467,7 @@ func configureS3Clients(cfg *config.Config, deps *api.Dependencies) {
 
 type pluginImageResolverCapabilityStore interface {
 	ListEnabled(ctx context.Context) ([]*plugins.Installation, error)
-	ListCapabilities(ctx context.Context, installationID int) ([]*plugins.Capability, error)
+	ListCapabilitiesFor(ctx context.Context, installationIDs []int) (map[int][]*plugins.Capability, error)
 }
 
 func reloadPluginImageResolvers(
@@ -5497,6 +5498,10 @@ func reloadPluginImageResolvers(
 		return installations[i].ID < installations[j].ID
 	})
 
+	capabilitiesByInstallation, err := store.ListCapabilitiesFor(ctx, plugins.InstallationIDs(installations))
+	if err != nil {
+		return fmt.Errorf("list image resolver capabilities: %w", err)
+	}
 	var registrations []metadata.PluginImageResolverSourceRegistration
 	for _, installation := range installations {
 		if installation == nil {
@@ -5508,10 +5513,7 @@ func reloadPluginImageResolvers(
 		if installation.IsBuiltin() {
 			continue
 		}
-		capabilities, err := store.ListCapabilities(ctx, installation.ID)
-		if err != nil {
-			return fmt.Errorf("list image resolver capabilities for installation %d: %w", installation.ID, err)
-		}
+		capabilities := capabilitiesByInstallation[installation.ID]
 		sort.Slice(capabilities, func(i, j int) bool {
 			if capabilities[i] == nil {
 				return false
@@ -5647,8 +5649,8 @@ func metadataInt(value any) int {
 var watchSyncPluginReloadMu sync.Mutex
 
 type markerPluginCapabilityStore interface {
+	plugins.CapabilityReader
 	ListEnabled(ctx context.Context) ([]*plugins.Installation, error)
-	ListCapabilities(ctx context.Context, installationID int) ([]*plugins.Capability, error)
 }
 
 // watchSyncPluginService is the plugin service surface a watch provider
@@ -5743,6 +5745,7 @@ func replaceWatchSyncPluginProviders(
 		}
 		return installations[i].ID < installations[j].ID
 	})
+	capabilitiesByInstallation, unreadable := plugins.ReadableCapabilities(ctx, store, plugins.InstallationIDs(installations))
 	for _, installation := range installations {
 		if installation == nil || installation.IsBuiltin() {
 			continue
@@ -5767,8 +5770,7 @@ func replaceWatchSyncPluginProviders(
 			)
 			continue
 		}
-		capabilities, err := store.ListCapabilities(ctx, installation.ID)
-		if err != nil {
+		if err := unreadable[installation.ID]; err != nil {
 			slog.WarnContext(ctx, "skip watch sync plugin with unreadable capabilities",
 				"component", "app",
 				"installation_id", installation.ID,
@@ -5776,7 +5778,7 @@ func replaceWatchSyncPluginProviders(
 			)
 			continue
 		}
-		for _, capability := range capabilities {
+		for _, capability := range capabilitiesByInstallation[installation.ID] {
 			if capability == nil || capability.Type != sdkcapability.WatchSyncProvider {
 				continue
 			}
@@ -5962,6 +5964,10 @@ func reloadMarkerPluginProviders(
 		// configuration revision. Healthy providers are restored below.
 		_ = registry.SetProviders(nil)
 	}
+	capabilitiesByInstallation, err := store.ListCapabilitiesFor(ctx, plugins.InstallationIDs(installations))
+	if err != nil {
+		return fmt.Errorf("list marker provider capabilities: %w", err)
+	}
 	nextPriority := 1000
 	for _, installation := range installations {
 		if installation == nil {
@@ -5972,10 +5978,7 @@ func reloadMarkerPluginProviders(
 		if installation.IsBuiltin() {
 			continue
 		}
-		capabilities, err := store.ListCapabilities(ctx, installation.ID)
-		if err != nil {
-			return fmt.Errorf("list marker provider capabilities for installation %d: %w", installation.ID, err)
-		}
+		capabilities := capabilitiesByInstallation[installation.ID]
 		sort.Slice(capabilities, func(i, j int) bool {
 			if capabilities[i] == nil {
 				return false

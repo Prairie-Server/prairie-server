@@ -143,26 +143,42 @@ func (s *ABSCollectionStore) DeleteCollection(ctx context.Context, id string) er
 	return deleteABSCollectionRow(ctx, s.Pool, id, absCollectionTypeManual)
 }
 
+// ListCollectionItems returns one collection's items in display order.
+//
+//prairie:batch ListItemsForCollections
 func (s *ABSCollectionStore) ListCollectionItems(ctx context.Context, collectionID string) ([]abs.CollectionItem, error) {
+	byCollection, err := s.ListItemsForCollections(ctx, []string{collectionID})
+	if err != nil {
+		return nil, err
+	}
+	if items := byCollection[collectionID]; items != nil {
+		return items, nil
+	}
+	return []abs.CollectionItem{}, nil
+}
+
+func (s *ABSCollectionStore) ListItemsForCollections(ctx context.Context, collectionIDs []string) (map[string][]abs.CollectionItem, error) {
+	out := make(map[string][]abs.CollectionItem, len(collectionIDs))
+	if len(collectionIDs) == 0 {
+		return out, nil
+	}
 	rows, err := s.Pool.Query(ctx, `
-		SELECT media_item_id, added_at
+		SELECT collection_id, media_item_id, added_at
 		FROM user_personal_collection_items
-		WHERE collection_id = $1 AND sub_item_id = ''
-		ORDER BY position ASC, added_at ASC, media_item_id ASC`,
-		collectionID,
+		WHERE collection_id = ANY($1::text[]) AND sub_item_id = ''
+		ORDER BY collection_id, position ASC, added_at ASC, media_item_id ASC`,
+		collectionIDs,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("abs_collection_store: list-items: %w", err)
 	}
 	defer rows.Close()
-	out := make([]abs.CollectionItem, 0)
 	for rows.Next() {
 		var it abs.CollectionItem
-		if err := rows.Scan(&it.LibraryItemID, &it.AddedAt); err != nil {
+		if err := rows.Scan(&it.CollectionID, &it.LibraryItemID, &it.AddedAt); err != nil {
 			return nil, fmt.Errorf("abs_collection_store: list-items scan: %w", err)
 		}
-		it.CollectionID = collectionID
-		out = append(out, it)
+		out[it.CollectionID] = append(out[it.CollectionID], it)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("abs_collection_store: list-items rows: %w", err)

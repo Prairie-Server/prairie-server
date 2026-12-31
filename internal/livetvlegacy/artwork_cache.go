@@ -61,7 +61,7 @@ type artworkIndex interface {
 	UpsertPending(ctx context.Context, kind, subjectID, sourceURL string, expiresAt time.Time) error
 	MarkReady(ctx context.Context, kind, subjectID, sourceURL, objectPath string, expiresAt time.Time) error
 	MarkFailed(ctx context.Context, kind, subjectID, errText string) error
-	TouchExpiry(ctx context.Context, kind, subjectID string, expiresAt time.Time) error
+	TouchExpiries(ctx context.Context, kind string, touches []artworkTouch) error
 	ListExpired(ctx context.Context, limit int) ([]artworkRow, error)
 	Delete(ctx context.Context, id int64) (bool, error)
 }
@@ -212,9 +212,7 @@ func (c *ArtworkCache) touchExpiries(kind string, touches []artworkTouch) {
 	run := func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
-		for _, t := range touches {
-			_ = c.index.TouchExpiry(ctx, kind, t.subjectID, t.expiresAt)
-		}
+		_ = c.index.TouchExpiries(ctx, kind, touches)
 	}
 	if c.syncKick {
 		run()

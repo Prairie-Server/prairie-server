@@ -19940,7 +19940,15 @@ export interface components {
       managed_by_env_var?: string;
       name: string;
       /** @enum {string} */
-      type: "openai" | "gemini" | "openrouter" | "groq" | "ollama" | "whisper" | "custom";
+      type:
+        | "openai"
+        | "gemini"
+        | "openrouter"
+        | "groq"
+        | "ollama"
+        | "whisper"
+        | "wyoming"
+        | "custom";
       /** @description Jobs currently sending requests to the provider. A provider in use cannot be deleted. */
       used_by: ("text" | "speech" | "embeddings")[];
     };
@@ -19956,7 +19964,15 @@ export interface components {
       /** @description The stored provider this draft edits. Its key is reused only for the same address. */
       id?: string;
       /** @enum {string} */
-      type: "openai" | "gemini" | "openrouter" | "groq" | "ollama" | "whisper" | "custom";
+      type:
+        | "openai"
+        | "gemini"
+        | "openrouter"
+        | "groq"
+        | "ollama"
+        | "whisper"
+        | "wyoming"
+        | "custom";
     };
     AdminAIProviderCreateInputBody: {
       api_key?: string;
@@ -19970,7 +19986,15 @@ export interface components {
       /** @description Defaults to the type's label. */
       name?: string;
       /** @enum {string} */
-      type: "openai" | "gemini" | "openrouter" | "groq" | "ollama" | "whisper" | "custom";
+      type:
+        | "openai"
+        | "gemini"
+        | "openrouter"
+        | "groq"
+        | "ollama"
+        | "whisper"
+        | "wyoming"
+        | "custom";
     };
     AdminAIProviderList: {
       providers: components["schemas"]["AdminAIProvider"][];
@@ -19984,7 +20008,15 @@ export interface components {
       key_required: boolean;
       label: string;
       /** @enum {string} */
-      type: "openai" | "gemini" | "openrouter" | "groq" | "ollama" | "whisper" | "custom";
+      type:
+        | "openai"
+        | "gemini"
+        | "openrouter"
+        | "groq"
+        | "ollama"
+        | "whisper"
+        | "wyoming"
+        | "custom";
     };
     AdminAIProviderUpdateInputBody: {
       /** @description Omit to keep the stored key; an empty string clears it. */
@@ -30787,6 +30819,8 @@ export interface components {
     AdminRequestCapabilitiesOutputBody: {
       /** @description Whether the current principal may use the capability */
       allowed: boolean;
+      /** @description Whether a request server takes autoscan_connection_id, reusing a saved autoscan connection's address and API key. Send it only when true */
+      autoscan_connections: boolean;
       available: boolean;
       /** @description Whether the Requests Discover page's layout can be edited under /admin/request-discover */
       discover_layout: boolean;
@@ -30952,6 +30986,8 @@ export interface components {
     AdminRequestIntegrationBody: {
       /** @description New credential; omitted or blank preserves the saved credential on update */
       api_key_ref?: string;
+      /** @description Saved autoscan connection to take the address and API key from, in place of base_url and api_key_ref; the request server keeps its own copy. Send it only when the autoscan_connections capability is true */
+      autoscan_connection_id?: string;
       /** @description Service base URL; a host[:port] without a scheme gets http://; not validated as a URI */
       base_url: string;
       capability_id: string;
@@ -30984,6 +31020,8 @@ export interface components {
     };
     AdminRequestOptionsInputBody: {
       api_key_ref?: string;
+      /** @description Saved autoscan connection to take the address and API key from, in place of base_url and api_key_ref; the request server keeps its own copy. Send it only when the autoscan_connections capability is true */
+      autoscan_connection_id?: string;
       /** @description Service base URL; a host[:port] without a scheme gets http://, and empty clears it; not validated as a URI */
       base_url?: string;
       capability_id?: string;

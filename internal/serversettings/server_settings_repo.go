@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/prairie-server/prairie-server/internal/config"
+	"github.com/prairie-server/prairie-server/internal/dbbatch"
 )
 
 const serverSettingsMutationLock = config.ServerSettingsMutationLock
@@ -75,6 +76,8 @@ func NewServerSettingsRepo(pool *pgxpool.Pool) *ServerSettingsRepo {
 }
 
 // Get retrieves a single setting by key. Returns empty string if not found.
+//
+//prairie:batch GetMany
 func (r *ServerSettingsRepo) Get(ctx context.Context, key string) (string, error) {
 	var value string
 	err := r.pool.QueryRow(ctx,
@@ -267,16 +270,16 @@ func upsertServerSettings(ctx context.Context, tx pgx.Tx, values map[string]stri
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
+	var batch dbbatch.Batch
 	for _, key := range keys {
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO server_settings (key, value) VALUES ($1, $2)
+		batch.Queue(`INSERT INTO server_settings (key, value) VALUES ($1, $2)
 			 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
 			key, values[key],
-		); err != nil {
+		).OnError(func(err error) error {
 			return fmt.Errorf("server_settings set %q: %w", key, err)
-		}
+		})
 	}
-	return nil
+	return batch.Exec(ctx, tx)
 }
 
 func getAllServerSettings(ctx context.Context, querier serverSettingsQuerier) (map[string]string, error) {

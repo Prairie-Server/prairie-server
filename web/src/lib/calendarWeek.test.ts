@@ -102,3 +102,17 @@ describe("formatShortDay", () => {
     expect(formatShortDay("2026-11-25")).toEqual({ label, compactLabel, day: 25 });
   });
 });
+
+describe("formatDayHeading in a language that writes weekdays in lowercase", () => {
+  afterEach(() => setAppLocale(ENGLISH_APP_LOCALE));
+
+  it("capitalizes a heading in the interface language", () => {
+    setAppLocale({ ...ENGLISH_APP_LOCALE, language: "es", formatLocale: "es" });
+    expect(formatDayHeading("2026-11-25")).toMatch(/^[\u2066-\u2069]*Mi/);
+  });
+
+  it("leaves the case alone when only the format locale differs", () => {
+    formatIn("es");
+    expect(formatDayHeading("2026-11-25")).toMatch(/^[\u2066-\u2069]*mi/);
+  });
+});

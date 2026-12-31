@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -739,10 +741,17 @@ func (h *AdminSplitHandler) runPostSplitFollowUps(origin context.Context, source
 			}
 		}
 		if h.scanner != nil && h.folderRepo != nil {
+			folders, err := h.folderRepo.GetByIDs(ctx, slices.Collect(maps.Keys(roots)))
+			if err != nil {
+				slog.WarnContext(ctx, "admin split: folder lookup for rescan failed", "error", err)
+			}
 			for folderID, folderRoots := range roots {
-				folder, err := h.folderRepo.GetByID(ctx, folderID)
-				if err != nil {
-					slog.Warn("admin split: folder lookup for rescan failed", "folder_id", folderID, "error", err)
+				folder, ok := folders[folderID]
+				if !ok {
+					if err == nil {
+						slog.WarnContext(ctx, "admin split: folder lookup for rescan failed",
+							"folder_id", folderID, "error", catalog.ErrFolderNotFound)
+					}
 					continue
 				}
 				for root := range folderRoots {

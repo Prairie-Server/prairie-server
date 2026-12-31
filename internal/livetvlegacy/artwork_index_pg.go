@@ -93,12 +93,26 @@ func (p *pgArtworkIndex) MarkFailed(ctx context.Context, kind, subjectID, errTex
 	return err
 }
 
-func (p *pgArtworkIndex) TouchExpiry(ctx context.Context, kind, subjectID string, expiresAt time.Time) error {
+func (p *pgArtworkIndex) TouchExpiries(ctx context.Context, kind string, touches []artworkTouch) error {
+	if len(touches) == 0 {
+		return nil
+	}
+	subjectIDs := make([]string, len(touches))
+	expiries := make([]time.Time, len(touches))
+	for i, t := range touches {
+		subjectIDs[i] = t.subjectID
+		expiries[i] = t.expiresAt.UTC()
+	}
 	_, err := p.db.Exec(ctx, `
-		UPDATE livetv_artwork_cache SET expires_at = $3, updated_at = now()
-		WHERE kind = $1 AND subject_id = $2 AND status = 'ready'
-			AND (expires_at IS NULL OR expires_at < $3)`,
-		kind, subjectID, expiresAt.UTC())
+		UPDATE livetv_artwork_cache c SET expires_at = t.expires_at, updated_at = now()
+		FROM (
+			SELECT subject_id, max(expires_at) AS expires_at
+			FROM unnest($2::text[], $3::timestamptz[]) AS u(subject_id, expires_at)
+			GROUP BY subject_id
+		) t
+		WHERE c.kind = $1 AND c.subject_id = t.subject_id AND c.status = 'ready'
+			AND (c.expires_at IS NULL OR c.expires_at < t.expires_at)`,
+		kind, subjectIDs, expiries)
 	return err
 }
 

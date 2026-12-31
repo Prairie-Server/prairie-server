@@ -3099,6 +3099,15 @@ func (s *DetailService) presignAudiobookPosterURL(ctx context.Context, posterPat
 	return s.PresignImageURL(ctx, posterPath, "poster", string(filter.ImageSizeFor(imagesize.SlotPoster)))
 }
 
+// signRelatedPosters fills in the poster URL of each item from the path at the
+// same index. Signing can query the image cache, so call it after the rows
+// that named the items are read.
+func (s *DetailService) signRelatedPosters(ctx context.Context, items []AudiobookRelatedItem, posterPaths []string, filter AccessFilter) {
+	for i := range items {
+		items[i].PosterURL = s.presignAudiobookPosterURL(ctx, posterPaths[i], filter)
+	}
+}
+
 func appendAudiobookItemAccessConditions(
 	alias string,
 	filter AccessFilter,
@@ -3340,6 +3349,7 @@ func (s *DetailService) fetchBookAlsoByAuthor(ctx context.Context, contentID str
 	defer rows.Close()
 
 	out := make([]AudiobookRelatedItem, 0, 12)
+	posterPaths := make([]string, 0, 12)
 	seen := make(map[string]struct{})
 	for rows.Next() {
 		var item AudiobookRelatedItem
@@ -3351,12 +3361,13 @@ func (s *DetailService) fetchBookAlsoByAuthor(ctx context.Context, contentID str
 			continue
 		}
 		seen[item.ContentID] = struct{}{}
-		item.PosterURL = s.presignAudiobookPosterURL(ctx, posterPath, filter)
 		out = append(out, item)
+		posterPaths = append(posterPaths, posterPath)
 	}
 	if rows.Err() != nil {
 		return []AudiobookRelatedItem{}
 	}
+	s.signRelatedPosters(ctx, out, posterPaths, filter)
 	return out
 }
 
@@ -3417,18 +3428,20 @@ func (s *DetailService) fetchBookSimilarByGenres(ctx context.Context, contentID 
 	defer rows.Close()
 
 	out := make([]AudiobookRelatedItem, 0, 12)
+	posterPaths := make([]string, 0, 12)
 	for rows.Next() {
 		var item AudiobookRelatedItem
 		var posterPath string
 		if err := rows.Scan(&item.ContentID, &item.Title, &item.Year, &posterPath, &item.PosterThumbhash, &item.DurationSeconds); err != nil {
 			return []AudiobookRelatedItem{}
 		}
-		item.PosterURL = s.presignAudiobookPosterURL(ctx, posterPath, filter)
 		out = append(out, item)
+		posterPaths = append(posterPaths, posterPath)
 	}
 	if rows.Err() != nil {
 		return []AudiobookRelatedItem{}
 	}
+	s.signRelatedPosters(ctx, out, posterPaths, filter)
 	return out
 }
 
@@ -3484,6 +3497,7 @@ func (s *DetailService) fetchBookSeries(ctx context.Context, contentID string, m
 
 	var seriesName string
 	entries := make([]AudiobookRelatedItem, 0, 16)
+	posterPaths := make([]string, 0, 16)
 	for rows.Next() {
 		var (
 			item   AudiobookRelatedItem
@@ -3503,8 +3517,8 @@ func (s *DetailService) fetchBookSeries(ctx context.Context, contentID string, m
 				item.SeriesIndex = &n
 			}
 		}
-		item.PosterURL = s.presignAudiobookPosterURL(ctx, poster, filter)
 		entries = append(entries, item)
+		posterPaths = append(posterPaths, poster)
 	}
 	if rows.Err() != nil {
 		return nil
@@ -3512,6 +3526,7 @@ func (s *DetailService) fetchBookSeries(ctx context.Context, contentID string, m
 	if len(entries) < 2 {
 		return nil
 	}
+	s.signRelatedPosters(ctx, entries, posterPaths, filter)
 	return &AudiobookSeriesGroup{Name: seriesName, Entries: entries}
 }
 

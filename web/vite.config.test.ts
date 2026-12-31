@@ -163,8 +163,11 @@ describe("catalogParts", () => {
     const hook = catalogParts().load;
     if (typeof hook !== "function") throw new Error("load is not a plain hook");
     const context = { addWatchFile: () => {} } as unknown as Rollup.PluginContext;
-    const code = await hook.call(context, id);
-    return typeof code === "string" ? JSON.parse(code) : code;
+    const result = await hook.call(context, id, { rawId: id, attributes: {}, phase: "evaluation" });
+    if (result === null) return null;
+    if (typeof result !== "object") throw new Error("load must name the module type");
+    expect(result.moduleType).toBe("json");
+    return JSON.parse(String(result.code));
   }
 
   it("splits web.admin.* and lazy extra namespaces cleanly from the core app part", async () => {

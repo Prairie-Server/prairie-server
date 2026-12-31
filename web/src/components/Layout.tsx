@@ -384,10 +384,11 @@ export default function Layout({ children }: LayoutProps) {
     }
     let lastY = window.scrollY;
     let ticking = false;
+    let frame = 0;
     const onScroll = () => {
       if (ticking) return;
       ticking = true;
-      requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
         const y = window.scrollY;
         const delta = y - lastY;
         if (Math.abs(delta) > 4) {
@@ -399,7 +400,10 @@ export default function Layout({ children }: LayoutProps) {
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
   }, [isCalendarRoute]);
 
   // Publish the header visibility on <html> so child sticky elements (e.g. the

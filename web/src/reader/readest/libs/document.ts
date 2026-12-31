@@ -427,7 +427,7 @@ export class DocumentLoader {
     } catch (e: unknown) {
       console.error("Failed to open document:", e);
       if (e instanceof Error && e.message?.includes("not a valid zip")) {
-        throw new Error(t("web.reader.error.unsupportedOrCorrupted"));
+        throw new Error(t("web.reader.error.unsupportedOrCorrupted"), { cause: e });
       }
       throw e;
     }

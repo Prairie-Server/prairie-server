@@ -2,13 +2,14 @@
 # jellyfin-web in the container. Jellyfin Web 12.x requires Node.js >=24,
 # independent of the Prairie frontend toolchain. The installer runs the npm
 # release each Jellyfin Web version declares in engines.npm.
-FROM node:24-slim AS jellyfin_web_node
+FROM node:26-slim AS jellyfin_web_node
 
 # Stage 1: Build frontend
-FROM node:24-slim AS frontend
-RUN corepack enable && corepack prepare pnpm@10.34.10 --activate
+FROM node:26-slim AS frontend
 WORKDIR /app/web
-COPY web/package.json web/pnpm-lock.yaml ./
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
+# Node.js 26 no longer ships corepack; packageManager still picks the version.
+RUN npm install --global "$(node -p 'require("./package.json").packageManager')"
 COPY web/patches/ ./patches/
 COPY web/vendor/foliate-js ./vendor/foliate-js
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
@@ -160,7 +161,7 @@ RUN echo "Packages as of ${DEPS_DATE:-this build}" && \
       libvorbis0a libvorbisenc2 libvpx9 libvulkan1 libwebp7 libwebpmux3 \
       libx264-164 libx265-215 libxml2 libzimg2 libzvbi0t64 \
       ocl-icd-libopencl1 mesa-va-drivers mesa-vulkan-drivers \
-      tesseract-ocr tesseract-ocr-eng && \
+      tesseract-ocr tesseract-ocr-eng libatomic1 && \
     if [ "${TARGETARCH}" = "amd64" ]; then \
       apt-get install -y --no-install-recommends libvpl2; \
     fi && \
@@ -249,7 +250,8 @@ RUN mkdir -p /tmp/silo-transcode /var/lib/prairie/userdb /var/lib/prairie/compat
 COPY --from=jellyfin_web_node /usr/local/bin/node /usr/local/bin/node
 COPY --from=jellyfin_web_node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
-    ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+    ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx && \
+    node --version && npm --version
 # Node.js verifies TLS against its own bundled CA list, which Debian's
 # ca-certificates updates do not reach. Use the system store instead, so a CA
 # that Debian removes stops being trusted by npm as well.

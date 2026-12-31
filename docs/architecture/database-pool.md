@@ -48,3 +48,57 @@ and the whole server stops answering until it is restarted. So:
   wait in memory.
 - Pass the transaction or connection you already hold to the code you call.
   Asking the pool again from inside a transaction has the same problem.
+- Open rows hold their connection too. Read them into a slice and close them
+  before the next query, then load what belongs to them with one query for all
+  their ids. `make verify-query-loops` fails in CI on a query inside a
+  `rows.Next()` loop, also when it is several calls away, and prints the calls
+  that lead to it.
+
+## One query per item
+
+A list of 200 items that reads each item's files on its own sends 200 queries.
+Read them with one query for all the ids and look each item up in the result.
+
+A repository method that reads one item, and has a sibling that reads many,
+names the sibling in its doc comment:
+
+```go
+// GetByID returns one item.
+//
+//prairie:batch GetByIDs
+func (r *ItemRepository) GetByID(ctx context.Context, id string) (*models.MediaItem, error)
+```
+
+`make verify-query-loops` then fails in CI on a call to it, directly or through
+an interface, inside a loop that passes it a value of that loop. Retrying the
+same value in a loop is fine. So is a function that also calls the batch method,
+because its loop is the fallback for a reader that has no batch method.
+
+The check only knows about marked methods. When you add a batch method, mark
+the single one, and mark helpers that wrap it once they have a batch version.
+For settings, `settingread.Many` reads several keys from any settings reader.
+
+Writes have the same cost: one `tx.Exec` per item is one round trip per item,
+with the transaction and its locks held open all the while. Queue the statements
+on a `dbbatch.Batch` and send them together:
+
+```go
+var batch dbbatch.Batch
+for _, id := range ids {
+	batch.Queue(`INSERT INTO t (id) VALUES ($1)`, id)
+}
+return batch.Exec(ctx, tx)
+```
+
+They run in the same order on the same transaction, and `Exec` returns the first
+error. Use `Statement.OnError` for an error message that names the item.
+`make verify-query-loops` reports a `range` loop over a slice or map that a
+batch can replace as it is. If the loop also does other work per item, such as
+sending an event, do that after the batch has run. It leaves out loops that read each result, build the SQL per item or make
+another query, because those need a different fix, such as one statement with
+`unnest` or `RETURNING`.
+
+One statement that updates many rows locks them in whatever order it finds them.
+If another transaction can write several of the same rows, lock them first in an
+agreed order, with `SELECT ... ORDER BY ... FOR NO KEY UPDATE` in a CTE. Otherwise
+the two can deadlock.

@@ -440,7 +440,9 @@ func (l *PlaybackSessionsLoader) load(ctx context.Context, query PlaybackSession
 	}
 	defer rows.Close()
 
+	type posterRef struct{ ownerID, path string }
 	sessions := make([]playbackSessionRow, 0)
+	var posters []posterRef
 	var total int
 	for rows.Next() {
 		var s playbackSessionRow
@@ -477,9 +479,7 @@ func (l *PlaybackSessionsLoader) load(ctx context.Context, query PlaybackSession
 			s.EpisodeFileItem = &evt.PlaybackFileItem{Title: s.MediaTitle, Type: s.MediaType}
 			s.MediaTitle, s.MediaType = *episodeTitle, itemTypeEpisode
 		}
-		if !summary {
-			s.PosterURL = l.posterURL(ctx, posterOwnerID, posterPath)
-		}
+		posters = append(posters, posterRef{ownerID: posterOwnerID, path: posterPath})
 		s.StreamBitrateKbps = streamBitrateKbps
 		s.TargetAudioChannels = targetAudioChannels
 		s.TargetBitrateKbps = targetBitrateKbps
@@ -501,6 +501,10 @@ func (l *PlaybackSessionsLoader) load(ctx context.Context, query PlaybackSession
 	}
 	l.fillPlaybackControl(ctx, sessions)
 	if !summary {
+		// Signing can query, so it waits until the rows are read.
+		for i, poster := range posters {
+			sessions[i].PosterURL = l.posterURL(ctx, poster.ownerID, poster.path)
+		}
 		l.populateProfileNames(ctx, sessions)
 	}
 
