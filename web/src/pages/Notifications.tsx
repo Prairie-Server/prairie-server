@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { notificationScope } from "@/api/v2/notifications";
 import { Fragment, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { CheckCheck, RefreshCw, Settings2 } from "lucide-react";
+import { CheckCheck, RefreshCw, Settings2, Eye } from "lucide-react";
 import { PageHeader } from "@/components/page/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -112,6 +112,8 @@ function NotificationPreferencesPopover({
                     onSeeSeries();
                   }}
                 >
+                  <Eye />
+
                   {t("web.notifications.preferences.seeSeries")}
                 </Button>
               </>

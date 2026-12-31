@@ -29,6 +29,8 @@ import { SaveBar } from "@/components/SaveBar";
 import { FieldGroup } from "./FieldGroup";
 import { SettingField, SettingFieldRow, SettingFieldStatus } from "./SettingField";
 import { formatDateTime } from "@/lib/datetime";
+import { humanizeCode } from "@/lib/humanize";
+import type { JellyfinCompatOperationStatus, JellyfinCompatStatus } from "@/api/types";
 
 /**
  * Rows in the Jellyfin Advanced section. The server ID is among them but is
@@ -66,13 +68,6 @@ const JELLYFIN = "Jellyfin";
 const AUDIOBOOKSHELF = "Audiobookshelf";
 const PUBLIC_URL_HINT = "https://media.example.com";
 
-function statusLabel(value: string): string {
-  return value
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
 // `web_state` is an internal enum; admins get plain wording instead.
 const WEB_STATE_LABELS: Record<string, MessageKey> = {
   missing: "web.admin.settings.compatibilityProxies.webState.missing",
@@ -86,8 +81,25 @@ const WEB_STATE_LABELS: Record<string, MessageKey> = {
 function webStateLabel(t: Translate, value?: string): string {
   if (!value) return t("web.admin.settings.compatibilityProxies.unknown");
   const key = WEB_STATE_LABELS[value];
-  return key ? t(key) : statusLabel(value);
+  return key ? t(key) : humanizeCode(value);
 }
+
+const API_STATE_LABELS: Record<JellyfinCompatStatus["api_state"], MessageKey> = {
+  enabled: "web.settings.value.enabled",
+  disabled: "web.settings.value.disabled",
+  error: "web.admin.common.taskStatus.failed",
+};
+
+function apiStateLabel(t: Translate, value: JellyfinCompatStatus["api_state"]): string {
+  const key: MessageKey | undefined = API_STATE_LABELS[value];
+  return key ? t(key) : humanizeCode(value);
+}
+
+const OPERATION_STATE_LABELS: Record<JellyfinCompatOperationStatus["state"], MessageKey> = {
+  running: "web.admin.common.taskStatus.running",
+  succeeded: "web.admin.common.taskStatus.completed",
+  failed: "web.admin.common.taskStatus.failed",
+};
 
 function operationTitle(t: Translate, kind?: string): string {
   return kind === "remove"
@@ -104,7 +116,7 @@ function formatTimestamp(t: Translate, value?: string): string {
 
 function formatOperationPhase(t: Translate, value?: string): string {
   if (!value) return t("web.admin.settings.compatibilityProxies.operation.working");
-  return statusLabel(value);
+  return humanizeCode(value);
 }
 
 /**
@@ -462,7 +474,7 @@ export default function CompatibilityProxiesSettings() {
               <div className="grid grid-cols-1 gap-x-8 py-2 md:grid-cols-2">
                 <StatusLine
                   label={t("web.admin.settings.compatibilityProxies.details.apiState")}
-                  value={status ? statusLabel(status.api_state) : ""}
+                  value={status ? apiStateLabel(t, status.api_state) : ""}
                 />
                 <StatusLine
                   label={t("web.admin.settings.compatibilityProxies.details.listen")}
@@ -486,7 +498,7 @@ export default function CompatibilityProxiesSettings() {
                   label={t("web.admin.settings.compatibilityProxies.details.currentJob")}
                   value={
                     status?.operation
-                      ? `${statusLabel(status.operation.kind)} ${statusLabel(status.operation.state)}`
+                      ? `${operationTitle(t, status.operation.kind)} · ${t(OPERATION_STATE_LABELS[status.operation.state])}`
                       : t("web.admin.settings.compatibilityProxies.details.none")
                   }
                 />

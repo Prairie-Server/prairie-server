@@ -1,6 +1,7 @@
 import { useT } from "@/i18n";
 import type { PickerCard } from "@/lib/homeRows/catalog";
 import { variantFamily } from "@/lib/homeRows/variants";
+import { Plus } from "lucide-react";
 
 const MAX_CHIPS = 3;
 
@@ -29,6 +30,8 @@ export function VariantChips({
           onClick={() => onPick(option.presetKey)}
           className="border-border bg-background/60 text-foreground/80 hover:bg-secondary hover:text-foreground focus-visible:ring-ring/50 inline-flex h-6.5 items-center rounded-full border px-2.5 text-[0.8125rem] font-medium whitespace-nowrap outline-none focus-visible:ring-[3px]"
         >
+          <Plus className="me-1 size-3.5 shrink-0" />
+
           {t(option.chip)}
         </button>
       ))}

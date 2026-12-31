@@ -10,6 +10,7 @@ import {
 import { useAdminPluginInstallations } from "@/hooks/queries/admin/plugins";
 import { useT } from "@/i18n";
 import { authProviderLabel } from "@/lib/externalSignInAdmin";
+import { Pin, PinOff, RefreshCw } from "lucide-react";
 
 /**
  * Under an account's access group: whether a sign-in provider's group rules
@@ -45,6 +46,8 @@ export function AccessGroupManagement({
           disabled={state.isFetching}
           onClick={() => void state.refetch()}
         >
+          <RefreshCw />
+
           {t("web.admin.users.detail.access.groupManagement.retry")}
         </Button>
       </div>
@@ -102,6 +105,8 @@ export function AccessGroupManagement({
           disabled={setPinned.isPending}
           onClick={() => void toggle(!state.data.pinned)}
         >
+          {state.data.pinned ? <PinOff /> : <Pin />}
+
           {state.data.pinned
             ? t("web.admin.users.detail.access.groupManagement.unpin", { provider: name })
             : t("web.admin.users.detail.access.groupManagement.pin")}

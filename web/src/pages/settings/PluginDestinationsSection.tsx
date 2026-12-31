@@ -1,5 +1,15 @@
 import { useState } from "react";
-import { AlertTriangle, BellPlus, Loader2, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  BellPlus,
+  Loader2,
+  Pencil,
+  Plus,
+  Send,
+  Trash2,
+  X,
+  Save,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { notificationScope } from "@/api/v2/notifications";
@@ -435,10 +445,12 @@ function DestinationFormDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={pending || !name.trim() || !channel || !settingsValid}>
-            {pending && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+            {pending ? <Loader2 className="animate-spin" /> : editing ? <Save /> : <Plus />}
             {editing ? t("common.save") : t("web.settings.notifications.destinations.addSubmit")}
           </Button>
         </DialogFooter>

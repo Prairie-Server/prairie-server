@@ -10,6 +10,7 @@ import {
   Tv,
   User,
   type LucideIcon,
+  RotateCcw,
 } from "lucide-react";
 import { useNavigate } from "react-router";
 
@@ -138,6 +139,8 @@ export function NewChannelDialog({
       description={t("web.admin.tv.builder.preset.description")}
       actions={
         <Button type="button" onClick={() => start()}>
+          <RotateCcw />
+
           {t("web.admin.tv.builder.preset.blank")}
         </Button>
       }

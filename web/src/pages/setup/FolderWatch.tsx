@@ -1,4 +1,4 @@
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, X, RefreshCw, type LucideIcon, FlaskConical } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { LibrarySettingsController } from "@/components/admin/libraries/useLibrarySettings";
@@ -74,6 +74,8 @@ function WatchResult({ result }: { result: FolderWatchResult }) {
             className={SETTINGS_BUTTON}
             onClick={stop}
           >
+            <X />
+
             {t("common.cancel")}
           </Button>
         </div>
@@ -95,7 +97,11 @@ function WatchResult({ result }: { result: FolderWatchResult }) {
             : t("web.setup.watch.noChange", { path })}
         </p>
         {attempt.state === "no_change" ? <p>{t("web.setup.watch.fallback")}</p> : null}
-        <TryButton label={t("web.setup.watch.tryAgain")} onClick={() => start(attempt.path)} />
+        <TryButton
+          icon={RefreshCw}
+          label={t("web.setup.watch.tryAgain")}
+          onClick={() => start(attempt.path)}
+        />
       </div>
     );
   }
@@ -145,9 +151,18 @@ function WatchResult({ result }: { result: FolderWatchResult }) {
   );
 }
 
-function TryButton({ label, onClick }: { label: string; onClick: () => void }) {
+function TryButton({
+  icon: Icon = FlaskConical,
+  label,
+  onClick,
+}: {
+  icon?: LucideIcon;
+  label: string;
+  onClick: () => void;
+}) {
   return (
     <Button type="button" size="sm" variant="outline" className={SETTINGS_BUTTON} onClick={onClick}>
+      <Icon />
       {label}
     </Button>
   );

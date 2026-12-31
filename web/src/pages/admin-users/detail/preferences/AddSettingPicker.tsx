@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -165,9 +165,13 @@ export function AddSettingPicker({
         </div>
         <div className="border-border/70 flex items-center justify-end gap-2 border-t p-2.5">
           <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button size="sm" disabled={chosen.length === 0 || saving} onClick={() => void add()}>
+            <Plus />
+
             {chosen.length > 1
               ? t("web.admin.users.detail.preferences.picker.addMany", { count: chosen.length })
               : t("web.admin.users.detail.preferences.picker.addOne")}

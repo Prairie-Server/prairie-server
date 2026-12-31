@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deleteShelfDescription, deleteShelfTitle } from "@/lib/collections/copy";
 import { useT } from "@/i18n";
+import { X, Plus, Save } from "lucide-react";
 
 /**
  * Names a new shelf, or renames one. Save stays off until the name has text
@@ -76,9 +77,13 @@ export function ShelfNameDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={!trimmed || unchanged || saving}>
+              {mode === "create" ? <Plus /> : <Save />}
+
               {mode === "create" ? t("web.collections.shelfDialogs.addShelf") : t("common.save")}
             </Button>
           </DialogFooter>

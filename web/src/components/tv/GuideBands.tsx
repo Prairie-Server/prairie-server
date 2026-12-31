@@ -3,6 +3,7 @@ import { fromColumn } from "@/lib/tv/guideColumn";
 import { useT } from "@/i18n";
 import type { SheetBlock } from "@/lib/tv/guideSheet";
 import type { GuideSpan } from "@/lib/tv/guideTimeline";
+import { RefreshCw } from "lucide-react";
 
 /** Rows drawn one after the other whose time is held alike: one block, or rows not read yet. */
 export interface GuideBandRows {
@@ -118,6 +119,8 @@ export const GuideBands = memo(function GuideBands({
                 className="bg-secondary text-secondary-foreground hover:bg-secondary/80 focus-visible:ring-ring rounded-full px-3 py-1.5 text-xs font-semibold outline-none focus-visible:ring-2"
                 onClick={onRetry}
               >
+                <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {t("common.tryAgain")}
               </button>
             </span>

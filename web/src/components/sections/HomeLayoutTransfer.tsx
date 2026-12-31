@@ -47,6 +47,7 @@ import {
   type HomeLayoutPlannedPage,
   type HomeLayoutReferences,
 } from "@/lib/homeLayoutTransfer";
+import { Upload, X, Loader2, Import } from "lucide-react";
 
 const NO_IDS: ReadonlySet<string> = new Set();
 const NO_REFERENCES: HomeLayoutReferences = { personalCollections: false, profiles: false };
@@ -386,6 +387,8 @@ export function HomeLayoutImportDialog({ onClose, libraries }: HomeLayoutImportD
               onClick={() => fileInputRef.current?.click()}
               disabled={applying}
             >
+              <Upload />
+
               {t("web.home.layout.chooseFile")}
             </Button>
             <input
@@ -434,9 +437,13 @@ export function HomeLayoutImportDialog({ onClose, libraries }: HomeLayoutImportD
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={applying}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button onClick={() => void handleImport()} disabled={!canImport || applying}>
+            {applying ? <Loader2 className="animate-spin" /> : <Import />}
+
             {applying ? t("web.home.layout.importing") : t("web.home.layout.import")}
           </Button>
         </DialogFooter>

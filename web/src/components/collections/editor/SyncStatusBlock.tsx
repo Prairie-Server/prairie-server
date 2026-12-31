@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
-import { AlertCircle, Info, Loader2 } from "lucide-react";
+import { AlertCircle, Info, Loader2, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -173,7 +173,7 @@ export function SyncFailedCallout({
           disabled={syncing || saveFirst}
           onClick={onSyncNow}
         >
-          {syncing ? <Loader2 aria-hidden className="animate-spin" /> : null}
+          {syncing ? <Loader2 aria-hidden className="animate-spin" /> : <RefreshCw aria-hidden />}
           {syncNow()}
         </Button>
       ) : null}

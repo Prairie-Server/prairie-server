@@ -32,6 +32,7 @@ import type { RowGroup } from "@/lib/homeRows/catalog";
 import type { DescriptionPart } from "@/lib/homeRows/describe";
 import type { HomeRow } from "@/lib/homeRows/types";
 import { sectionTitleKey } from "@/lib/sectionTitle";
+import { codeWords } from "@/lib/humanize";
 
 /**
  * The six rows the page had before it could be changed. Shipped apps merge
@@ -496,7 +497,7 @@ export function rowErrors(fields: Readonly<Record<string, string>>, index: numbe
     .map(([path, detail]) => {
       const field = path.slice(prefix.length + 1);
       return field
-        ? t("web.admin.requests.discover.fieldError", { field: field.replaceAll("_", " "), detail })
+        ? t("web.admin.requests.discover.fieldError", { field: codeWords(field), detail })
         : detail;
     });
 }

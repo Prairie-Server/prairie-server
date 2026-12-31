@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, X, PowerOff, ChevronDown } from "lucide-react";
 import { Link } from "react-router";
 
 import {
@@ -232,7 +232,10 @@ export function LocalPasswordOffDialog({
           })}
         </p>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel>
+            <X />
+            {t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             onClick={onConfirm}
@@ -240,6 +243,8 @@ export function LocalPasswordOffDialog({
             // refusal decides, naming any account that blocks.
             disabled={loading || (!failed && blockingTotal > 0)}
           >
+            <PowerOff />
+
             {t("web.admin.settings.signIn.passwordsOff.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -329,6 +334,8 @@ function AccountGroup({
           disabled={query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
         >
+          <ChevronDown />
+
           {more > 0
             ? t("web.admin.settings.signIn.passwordsOff.more", { count: more })
             : t("web.admin.downloads.deviceCopies.showMore")}

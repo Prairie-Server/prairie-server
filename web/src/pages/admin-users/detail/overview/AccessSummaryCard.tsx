@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Download, LayoutGrid, Mail, Play } from "lucide-react";
+import { Download, LayoutGrid, Mail, Play, ShieldCheck } from "lucide-react";
 
 import type { AdminUser } from "@/api/types";
 import { Button } from "@/components/ui/button";
@@ -198,6 +198,8 @@ export function AccessSummaryCard({ user }: { user: AdminUser }) {
       actions={
         <Button asChild variant="outline" size="xs">
           <Link to={userDetailTabSearch("access")}>
+            <ShieldCheck />
+
             {t("web.admin.users.detail.overview.access.openAccess")}
           </Link>
         </Button>

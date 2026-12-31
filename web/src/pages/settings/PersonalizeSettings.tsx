@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Sparkles, ArrowRight, Heart, Map } from "lucide-react";
+import { Sparkles, ArrowRight, Heart, Map, Compass } from "lucide-react";
 import { PageHeader } from "@/components/page/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useFavorites } from "@/hooks/queries/favorites";
@@ -70,6 +70,8 @@ export default function PersonalizeSettings() {
               </p>
             </div>
             <Button variant="outline" onClick={() => setReplaying(true)}>
+              <Compass />
+
               {t("web.settings.personalize.startTour")}
             </Button>
           </div>

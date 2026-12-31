@@ -10,6 +10,7 @@ import { useAdminPluginInstallations } from "@/hooks/queries/admin/plugins";
 import { providerMonogram } from "@/lib/monogram";
 import { pluginPagePath } from "@/lib/pluginPresentation";
 import { useT } from "@/i18n";
+import { RefreshCw, Settings2 } from "lucide-react";
 
 /**
  * The capability type watch-provider plugins declare (see
@@ -90,6 +91,8 @@ export function WatchProviderTiles() {
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
           <span>{t("web.admin.settings.watchProviders.loadError")}</span>
           <Button type="button" size="sm" variant="outline" onClick={() => void refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>
@@ -111,6 +114,7 @@ export function WatchProviderTiles() {
                     : t("web.admin.settings.watchProviders.needsSetup")
               }
               primaryAction={{
+                icon: Settings2,
                 label: t("web.admin.settings.watchProviders.configure"),
                 onClick: () => navigate(pluginPagePath(provider.pluginId)),
               }}

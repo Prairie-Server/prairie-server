@@ -12,6 +12,7 @@ import { profilePageKind } from "@/lib/homeRows/describe";
 import type { PageRef } from "@/lib/homeRows/types";
 import { useHomeRowTitle } from "@/lib/sectionTitle";
 import { useReturnFocus } from "./useReturnFocus";
+import { X, Trash2 } from "lucide-react";
 
 /**
  * Settings > Home Screen: confirms taking a row off this profile's page. A
@@ -63,9 +64,13 @@ export function RemoveRowDialog({
           </p>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button variant="destructive" onClick={onConfirm}>
+              <Trash2 />
+
               {own ? t("web.home.rows.deleteRow") : t("web.home.rows.remove.confirm")}
             </Button>
           </div>

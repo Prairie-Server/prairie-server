@@ -362,7 +362,7 @@ function LibraryCard({
             <span dir="auto" className="truncate text-sm font-medium">
               {library.name}
             </span>
-            <Badge variant="outline" className="shrink-0 capitalize">
+            <Badge variant="outline" className="shrink-0">
               {libraryTypeLabel(library.type)}
             </Badge>
             {hasOverride && (
@@ -745,9 +745,7 @@ export default function LibrarySettings() {
             <div className="surface-panel flex items-center gap-3 rounded-[1.5rem] px-4 py-4 shadow-lg">
               <GripVertical className="text-muted-foreground h-4 w-4" />
               <span className="text-sm font-medium">{activeLibrary.name}</span>
-              <Badge variant="outline" className="capitalize">
-                {libraryTypeLabel(activeLibrary.type)}
-              </Badge>
+              <Badge variant="outline">{libraryTypeLabel(activeLibrary.type)}</Badge>
             </div>
           ) : null}
         </DragOverlay>

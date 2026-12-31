@@ -11,7 +11,7 @@ import {
 import { toast } from "sonner";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { GripVertical, Plus } from "lucide-react";
+import { GripVertical, Plus, ChevronDown, UserX } from "lucide-react";
 import {
   DndContext,
   KeyboardSensor,
@@ -420,6 +420,7 @@ function YourCollections({
           name: confirmUnshare.collection?.name ?? "",
         })}
         description={unshareConsequence(otherProfileNames)}
+        icon={UserX}
         confirmLabel={t("web.collections.page.stopSharing")}
         onCloseAutoFocus={focusMenuTrigger}
         onConfirm={() => {
@@ -695,6 +696,8 @@ function Wall({
             aria-disabled={loading || undefined}
             onClick={pressLoadMore}
           >
+            <ChevronDown />
+
             {t("web.collections.page.loadMore")}
           </Button>
         </div>

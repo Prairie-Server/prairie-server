@@ -23,7 +23,16 @@ import {
   tooManyCodesMessage,
 } from "@/lib/deviceCode";
 import { QuickConnectApproval } from "@/components/auth/QuickConnectApproval";
-import { ArrowRight, Ban, Check, Loader2, LogIn, QrCode, Smartphone } from "lucide-react";
+import {
+  ArrowRight,
+  Ban,
+  Check,
+  Loader2,
+  LogIn,
+  QrCode,
+  Smartphone,
+  RefreshCw,
+} from "lucide-react";
 import { useT } from "@/i18n";
 
 type DeviceLoginDetails = V2Result<"GET /api/v2/auth/device">;
@@ -450,6 +459,8 @@ function ActivateDeviceRequest() {
                 </p>
                 {loadError === "failed" ? (
                   <Button type="button" className="w-full" onClick={() => void loadDetails()}>
+                    <RefreshCw />
+
                     {t("common.tryAgain")}
                   </Button>
                 ) : null}

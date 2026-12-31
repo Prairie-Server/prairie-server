@@ -36,6 +36,7 @@ import { numberStartOf } from "./live/liveLogic";
 import { counted } from "./live/liveText";
 import { NO_NUMBER } from "./tvText";
 import { useSingleFlight } from "./useGuardedEditor";
+import { Loader2, Plus, CheckSquare, X, RefreshCw } from "lucide-react";
 
 /** The orders a channel of one genre can have. */
 const ORDERS: ReadonlyArray<[TvOrdering, MessageKey]> = [
@@ -234,6 +235,8 @@ export function BulkGenreDialog({
           disabled={chosen.length === 0 || creation.pending || !ready || badStart}
           onClick={() => void create()}
         >
+          {creation.pending ? <Loader2 className="animate-spin" /> : <Plus />}
+
           {creation.pending
             ? t("web.ui.saving")
             : t("web.admin.tv.builder.bulk.create", {
@@ -289,6 +292,8 @@ export function BulkGenreDialog({
               disabled={!ready}
               onClick={() => toggleAll(true)}
             >
+              <CheckSquare />
+
               {t("web.admin.tv.builder.bulk.selectAll")}
             </Button>
             <Button
@@ -298,6 +303,8 @@ export function BulkGenreDialog({
               disabled={!ready}
               onClick={() => toggleAll(false)}
             >
+              <X />
+
               {t("web.admin.tv.builder.bulk.selectNone")}
             </Button>
           </div>
@@ -331,6 +338,8 @@ export function BulkGenreDialog({
                 if (dryRun.isError && !noRoom) void dryRun.refetch();
               }}
             >
+              <RefreshCw />
+
               {t("common.retry")}
             </Button>
           </div>

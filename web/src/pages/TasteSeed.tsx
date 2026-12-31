@@ -359,7 +359,7 @@ function TasteSeedDraft({ profile }: { profile: ProfileRequestContextSnapshot | 
         </>
       ) : (
         <>
-          {ready && <Check className="size-4" aria-hidden="true" />}
+          <Check className="size-4" aria-hidden="true" />
           {t("web.home.tasteSeed.done")}
         </>
       )}

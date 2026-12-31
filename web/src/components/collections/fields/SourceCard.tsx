@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Pencil } from "lucide-react";
 
 /** What a saved list follows, as one line, with the button that changes it when it may change. */
 export function SourceCard({
@@ -20,6 +21,8 @@ export function SourceCard({
       </div>
       {action && onChange ? (
         <Button type="button" size="sm" variant="outline" onClick={onChange}>
+          <Pencil />
+
           {action}
         </Button>
       ) : null}

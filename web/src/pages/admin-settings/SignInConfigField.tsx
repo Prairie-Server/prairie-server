@@ -28,6 +28,7 @@ import {
   SettingFieldRow,
   SettingFieldStatus,
 } from "./SettingField";
+import { Check, X } from "lucide-react";
 
 // Radix reserves the empty string for "no selection", so an option whose
 // value is "" (a plugin's "Provider default") travels as a stand-in.
@@ -173,6 +174,8 @@ export function SignInConfigField({
                 : t("web.admin.settings.signIn.configField.saved")}
             </SettingFieldStatus>
             <Button type="button" size="xs" variant="ghost" onClick={onToggleClear}>
+              {clearing ? <Check /> : <X />}
+
               {clearing
                 ? t("web.admin.settings.signIn.configField.keep")
                 : t("web.admin.settings.signIn.configField.clear")}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { DatabaseBackup, LoaderCircle, Upload } from "lucide-react";
+import { DatabaseBackup, LoaderCircle, Upload, Check, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -411,6 +411,8 @@ export default function AdminBackups() {
                 </SettingFieldStatus>
                 {warning.code === "key_not_confirmed" && needsKey ? (
                   <Button variant="outline" size="sm" onClick={() => setConfirmingKey(true)}>
+                    <Check />
+
                     {t("web.admin.backups.confirmKey.button")}
                   </Button>
                 ) : null}
@@ -433,6 +435,8 @@ export default function AdminBackups() {
             })}
           </p>
           <Button variant="outline" size="sm" onClick={() => void backups.refetch()}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>
@@ -512,6 +516,8 @@ export default function AdminBackups() {
         <div role="alert" className="surface-panel space-y-3 rounded-2xl p-6">
           <p>{t("web.admin.backups.settings.loadFailed")}</p>
           <Button variant="outline" size="sm" onClick={() => void form.retryLoad()}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>

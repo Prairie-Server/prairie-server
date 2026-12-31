@@ -23,7 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { AlertTriangle, Plus } from "lucide-react";
+import { AlertTriangle, Plus, ChevronDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useT } from "@/i18n";
@@ -177,6 +177,8 @@ export default function InviteCodesTab() {
           disabled={isFetchingNextPage}
           onClick={() => void fetchNextPage()}
         >
+          <ChevronDown />
+
           {t("web.admin.settings.inviteCodes.loadMore")}
         </Button>
       )}
@@ -238,6 +240,8 @@ function CreateInviteCodeForm({ onClose }: { onClose: () => void }) {
         className={cn("w-full", TOUCH_FIELD_CLASS)}
         disabled={createMutation.isPending}
       >
+        {createMutation.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
+
         {createMutation.isPending
           ? t("web.admin.settings.inviteCodes.form.creating")
           : t("web.admin.settings.inviteCodes.form.create")}
@@ -283,6 +287,8 @@ function TopUpInviteCodeForm({ code, onClose }: { code: InviteCode; onClose: () 
         className={cn("w-full", TOUCH_FIELD_CLASS)}
         disabled={topUpMutation.isPending}
       >
+        {topUpMutation.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
+
         {topUpMutation.isPending
           ? t("web.admin.settings.inviteCodes.topUpForm.adding")
           : t("web.admin.settings.inviteCodes.topUpForm.submit")}

@@ -9,6 +9,7 @@ import { formatEpisodeCode } from "@/lib/episodeCardLabels";
 import { formatLanguage } from "@/lib/languageNames";
 import { formatTaskProgress } from "@/lib/taskProgress";
 import { cn } from "@/lib/utils";
+import { humanizeCode } from "@/lib/humanize";
 
 const kindKeys: Record<SubtitleJob["kind"], MessageKey> = {
   transcribe: "web.admin.subtitleJobs.transcribe",
@@ -35,7 +36,7 @@ export function SubtitleJobRow({ job, compact = false }: { job: SubtitleJob; com
         <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5 text-xs wrap-anywhere">
           <span>
             {[
-              Object.hasOwn(kindKeys, job.kind) ? t(kindKeys[job.kind]) : job.kind,
+              Object.hasOwn(kindKeys, job.kind) ? t(kindKeys[job.kind]) : humanizeCode(job.kind),
               formatLanguage(job.language) || t("web.admin.subtitleJobs.auto"),
             ].join(" · ")}
           </span>
@@ -76,7 +77,7 @@ export function SubtitleJobRow({ job, compact = false }: { job: SubtitleJob; com
         </Badge>
       ) : (
         <Badge variant="outline" className="max-w-[45%] wrap-anywhere whitespace-normal">
-          {job.status}
+          {humanizeCode(job.status)}
         </Badge>
       )}
     </div>

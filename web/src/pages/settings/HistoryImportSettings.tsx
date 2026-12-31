@@ -50,10 +50,23 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { isActingAdmin } from "@/lib/permissions";
-import { AlertTriangle, CheckCircle2, CircleSlash2, Clock, Loader2, XCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CircleSlash2,
+  Clock,
+  Loader2,
+  XCircle,
+  ScanSearch,
+  RefreshCw,
+  LogIn,
+  Import,
+} from "lucide-react";
 import { formatRelativeTime as formatRelativeTimeBase } from "@/lib/date";
 import { useT, type Translate } from "@/i18n";
 import { formatLocale } from "@/lib/appLocale";
+import { importSourceName } from "@/lib/importSourceNames";
+import { itemTypeLabel } from "@/lib/itemTypeLabels";
 
 const STATUS_CONFIG = {
   queued: {
@@ -106,12 +119,7 @@ function plexHomeUserLabel(t: Translate, user: PlexHomeUser, accountUUID: string
   return user.title;
 }
 
-// Brand names and their card letters; not translated.
-const SOURCE_NAMES: Record<SourceType, string> = {
-  emby: "Emby",
-  jellyfin: "Jellyfin",
-  plex: "Plex",
-};
+// The letter on each source's card; not translated.
 const SOURCE_LETTERS: Record<SourceType, string> = { emby: "E", jellyfin: "J", plex: "P" };
 const EMBY_URL_EXAMPLE = "https://emby.example.com";
 const JELLYFIN_URL_EXAMPLE = "https://jellyfin.example.com";
@@ -604,6 +612,8 @@ export default function HistoryImportSettings() {
                   onClick={() => void handleConnectLogin().catch(() => undefined)}
                   disabled={loginMutation.isPending || !connectUsername.trim() || !connectPassword}
                 >
+                  {loginMutation.isPending ? <Loader2 className="animate-spin" /> : <ScanSearch />}
+
                   {loginMutation.isPending
                     ? t("web.settings.historyImport.connecting")
                     : t("web.settings.historyImport.findServers")}
@@ -760,6 +770,8 @@ export default function HistoryImportSettings() {
                     </div>
                     <p className="text-red-100/80">{plexAuthError}</p>
                     <Button onClick={handlePlexLogin} disabled={plexAuthPending} variant="outline">
+                      {plexAuthPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+
                       {plexAuthPending
                         ? t("web.settings.historyImport.starting")
                         : t("web.settings.historyImport.tryAgain")}
@@ -779,6 +791,8 @@ export default function HistoryImportSettings() {
                   </div>
                 ) : plexServers.length === 0 ? (
                   <Button onClick={handlePlexLogin} disabled={plexAuthPending}>
+                    {plexAuthPending ? <Loader2 className="animate-spin" /> : <LogIn />}
+
                     {plexAuthPending
                       ? t("web.settings.historyImport.starting")
                       : t("web.settings.historyImport.signInWithPlex")}
@@ -870,6 +884,8 @@ export default function HistoryImportSettings() {
                       </div>
                     )}
                     <Button onClick={handlePlexLogin} disabled={plexAuthPending} variant="outline">
+                      <RefreshCw />
+
                       {t("web.settings.historyImport.reconnectPlex")}
                     </Button>
                   </div>
@@ -1003,6 +1019,12 @@ export default function HistoryImportSettings() {
             disabled={!canStart || pending}
             className="sm:px-8"
           >
+            {createRunMutation.isPending || plexSwitchPending ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              <Import />
+            )}
+
             {createRunMutation.isPending || plexSwitchPending
               ? t("web.settings.historyImport.starting")
               : t("web.settings.historyImport.startImport")}
@@ -1044,6 +1066,8 @@ export default function HistoryImportSettings() {
           <div role="alert" className="text-destructive mb-3 text-sm">
             <p>{t("web.settings.historyImport.refreshFailed")}</p>
             <Button variant="outline" size="sm" onClick={() => void refreshRun()}>
+              <RefreshCw />
+
               {t("web.settings.historyImport.refreshStatus")}
             </Button>
           </div>
@@ -1092,7 +1116,7 @@ function SourceCard({
   const t = useT();
   const isEmby = type === "emby";
   const isJellyfin = type === "jellyfin";
-  const label = SOURCE_NAMES[type];
+  const label = importSourceName(type);
   const description = t(`web.settings.historyImport.source.${type}`);
   const letter = SOURCE_LETTERS[type];
 
@@ -1158,6 +1182,7 @@ function SegmentedControl({
     <div className="surface-panel-subtle flex gap-1 rounded-[1.1rem] p-1">
       {options.map((option) => (
         <button
+          aria-pressed={value === option.value}
           key={option.value}
           type="button"
           onClick={() => onChange(option.value)}
@@ -1228,7 +1253,7 @@ function RunSummary({ run }: { run: PersonalImportRun | null }) {
           <div className="flex items-center gap-2.5">
             <span className="text-sm font-medium">
               {t("web.settings.historyImport.runTitle", {
-                source: SOURCE_NAMES[sourceKind(run.source_type)],
+                source: importSourceName(sourceKind(run.source_type)),
               })}
             </span>
             <RunStatusIndicator status={run.status} />
@@ -1345,7 +1370,7 @@ function RunSummary({ run }: { run: PersonalImportRun | null }) {
                 </div>
                 <div className="text-muted-foreground mt-0.5 text-xs">
                   {t("web.settings.historyImport.sampleDetail", {
-                    kind: sample.kind,
+                    kind: itemTypeLabel(t, sample.kind),
                     reason: sample.reason,
                   })}
                 </div>
@@ -1427,12 +1452,12 @@ function HistoryRunCard({
           <div className="text-sm font-medium">
             {profileName
               ? t("web.settings.historyImport.runTitleForProfile", {
-                  source: SOURCE_NAMES[sourceKind(run.source_type)],
+                  source: importSourceName(sourceKind(run.source_type)),
                   profile: profileName,
                   muted: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
                 })
               : t("web.settings.historyImport.runTitle", {
-                  source: SOURCE_NAMES[sourceKind(run.source_type)],
+                  source: importSourceName(sourceKind(run.source_type)),
                 })}
           </div>
           <div className="text-muted-foreground text-xs">

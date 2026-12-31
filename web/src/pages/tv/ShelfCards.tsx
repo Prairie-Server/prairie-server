@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import { Direction } from "radix-ui";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { TVOnNowItem } from "@/api/v2/tv";
@@ -122,6 +122,8 @@ export const ShelfCards = memo(function ShelfCards({
               }
               className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-md px-1.5 py-0.5 text-sm font-semibold outline-none focus-visible:ring-2"
             >
+              <ArrowRight className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
               {t("web.tv.onNow.seeAll", { count: formatCount(count) })}
             </button>
           )}

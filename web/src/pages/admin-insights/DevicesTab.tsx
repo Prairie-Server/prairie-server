@@ -33,6 +33,7 @@ import {
 } from "./insightsHelpers";
 import { DevicesUsageSections } from "./DevicesUsageSections";
 import { InsightKpiCard, InsightNoticeBanner, InsightSectionError } from "./insightsShared";
+import { humanizeCode } from "@/lib/humanize";
 
 type SampleThreshold = "5" | "1";
 const EM_DASH = "—";
@@ -72,7 +73,7 @@ export function DevicesTab({ filters }: { filters: InsightsFilterState }) {
       const resolved = getAdaptationReasonByCode(item.reason);
       return {
         id: item.reason,
-        label: resolved?.label ?? item.reason,
+        label: resolved?.label ?? humanizeCode(item.reason),
         value: item.sessions,
         secondary: t("web.admin.insights.percent", {
           value: formatRatePercentNumber(item.share_of_adapted),

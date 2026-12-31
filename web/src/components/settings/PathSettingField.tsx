@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n";
 import { SETTINGS_CONTROL_WIDTH, SettingFieldRow } from "@/pages/admin-settings/SettingField";
 import { cn } from "@/lib/utils";
+import { RotateCcw } from "lucide-react";
 
 export interface PathSettingFieldProps {
   label: string;
@@ -89,6 +90,8 @@ export function PathSettingField({
             className="text-muted-foreground hover:text-foreground -me-2 self-end"
             onClick={() => onChange("")}
           >
+            <RotateCcw />
+
             {t("web.settings.pathSettingField.reset")}
           </Button>
         ) : null}

@@ -28,7 +28,20 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useMotionSafeSortable } from "@/hooks/useSortableList";
-import { Check, GripVertical, Loader2, Plus, Search, Undo2, X } from "lucide-react";
+import {
+  Check,
+  GripVertical,
+  Loader2,
+  Plus,
+  Search,
+  Undo2,
+  X,
+  RefreshCw,
+  ChevronUp,
+  ChevronDown,
+  ChevronsLeft,
+  ArrowRight,
+} from "lucide-react";
 
 import { fetchAdminTitles } from "@/api/adminCollections";
 import type { BrowseItem } from "@/api/types";
@@ -279,6 +292,8 @@ function TitleSearch({
         <div role="alert" className="flex flex-wrap items-center gap-2 px-1 text-[0.8125rem]">
           <span>{t("web.collections.manual.searchFailed")}</span>
           <Button type="button" size="sm" variant="outline" onClick={() => void results.refetch()}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>
@@ -879,6 +894,8 @@ export function ManualContentsPanel({
               className="h-8"
               onClick={() => onRetryStaged(nextPosition)}
             >
+              <RefreshCw />
+
               {t("common.tryAgain")}
             </Button>
           ) : null}
@@ -915,6 +932,8 @@ export function ManualContentsPanel({
               void items.refetch();
             }}
           >
+            <RefreshCw />
+
             {t("web.collections.manual.reloadFromStart")}
           </Button>
         </div>
@@ -963,6 +982,8 @@ export function ManualContentsPanel({
               size="sm"
               onClick={() => setExpanded((value) => !value)}
             >
+              {expanded ? <ChevronUp /> : <ChevronDown />}
+
               {expanded
                 ? t("web.collections.manual.showFewer")
                 : t("web.collections.manual.showAll", { count: rows.length })}
@@ -990,6 +1011,8 @@ export function ManualContentsPanel({
               disabled={!cursor}
               onClick={() => setPage({ collectionId, cursor: "" })}
             >
+              <ChevronsLeft />
+
               {t("web.collections.manual.firstPage")}
             </Button>
             <Button
@@ -998,6 +1021,8 @@ export function ManualContentsPanel({
               disabled={!items.data?.page?.has_more || !items.data.page?.next_cursor}
               onClick={() => setPage({ collectionId, cursor: items.data?.page?.next_cursor ?? "" })}
             >
+              <ArrowRight />
+
               {t("web.collections.manual.nextPage")}
             </Button>
           </div>

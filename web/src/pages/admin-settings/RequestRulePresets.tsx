@@ -31,6 +31,7 @@ import {
   type RulePresetId,
 } from "./requestRoutingPresets";
 import { serverKind } from "./requestServerModel";
+import { X, ArrowLeft, Loader2, Plus } from "lucide-react";
 
 /**
  * "Add a rule": pick a common rule (or a custom one), then, for a common
@@ -95,6 +96,8 @@ export function AddRuleFlow({
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={() => onDone()}>
+          <X />
+
           {t("common.cancel")}
         </Button>
       </DialogFooter>
@@ -277,6 +280,8 @@ function PresetStep({
 
       <DialogFooter className="gap-2 sm:justify-between">
         <Button type="button" variant="outline" onClick={onBack}>
+          <ArrowLeft />
+
           {t("common.back")}
         </Button>
         <Button
@@ -284,6 +289,8 @@ function PresetStep({
           onClick={add}
           disabled={createRoute.isPending || !choices.hd.dest.integration_id}
         >
+          {createRoute.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
+
           {createRoute.isPending
             ? t("web.admin.settings.requests.presets.adding")
             : t("web.admin.settings.requests.shared.addRule")}

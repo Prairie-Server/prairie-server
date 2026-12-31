@@ -11,6 +11,7 @@ import { recapNotice, recapWaiting } from "./recapStatus";
 import { ScrollFade } from "./ScrollFade";
 import { TranslationRow } from "./TranslationRow";
 import { useWatchCompanionRead } from "./useWatchCompanion";
+import { History } from "lucide-react";
 
 interface PreviouslyTabProps {
   contentId: string;
@@ -112,6 +113,8 @@ export function PreviouslyTab({
         </RecapArrival>
         {data?.earlier_available ? (
           <button type="button" className="hud-item font-semibold" onClick={() => setPaging(true)}>
+            <History className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.player.companion.previously.earlierButton")}
           </button>
         ) : null}

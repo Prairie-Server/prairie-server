@@ -14,6 +14,7 @@ import { exactAmount, useT, type Translate } from "@/i18n";
 import { formatAppVersion } from "@/lib/appVersion";
 import { episodeOwnTitle } from "@/lib/episodeCardLabels";
 import { cn } from "@/lib/utils";
+import { humanizeCode } from "@/lib/humanize";
 import { PROBLEM_KINDS, REFUSAL_KINDS } from "./problemTimeline";
 
 import { formatHistoryDuration } from "../admin-history/historyFormat";
@@ -214,7 +215,7 @@ export function RecentProblems({
                       <Badge variant="outline" className={cn(PROBLEM_KIND_CLASSES[problem.kind])}>
                         {Object.hasOwn(PROBLEM_KINDS, problem.kind)
                           ? t(PROBLEM_KINDS[problem.kind].label)
-                          : problem.kind}
+                          : humanizeCode(problem.kind)}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -341,7 +342,7 @@ export function RefusedStarts({
                       <Badge variant="outline" className={REFUSAL_KIND_CLASSES[refusal.kind]}>
                         {Object.hasOwn(REFUSAL_KINDS, refusal.kind)
                           ? t(REFUSAL_KINDS[refusal.kind].label)
-                          : refusal.kind}
+                          : humanizeCode(refusal.kind)}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-end tabular-nums">

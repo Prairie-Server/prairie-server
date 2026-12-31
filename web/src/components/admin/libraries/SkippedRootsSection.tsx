@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, ChevronRight } from "lucide-react";
+import { AlertTriangle, ChevronRight, Loader2, ChevronDown } from "lucide-react";
 
 import type { LibrarySkippedRoot } from "@/api/types";
 import { CollapsibleDiagnosticsSection } from "@/components/admin/CollapsibleDiagnosticsSection";
@@ -33,9 +33,18 @@ import {
 } from "@/components/ui/table";
 import { useSkippedLibraryRoots } from "@/hooks/queries/admin/libraries";
 import { useDebounce } from "@/hooks/useDebounce";
-import { numberText, useT } from "@/i18n";
+import { numberText, useT, type Translate } from "@/i18n";
 import { formatDateTime } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
+import { humanizeCode } from "@/lib/humanize";
+
+function reasonLabel(t: Translate, reason: string): string {
+  if (reason === "matchable") return t("web.admin.libraries.skippedRoots.reason.matchable");
+  if (reason === "missing_folder_ids") {
+    return t("web.admin.libraries.skippedRoots.reason.missingFolderIds");
+  }
+  return humanizeCode(reason);
+}
 
 type SkippedSortField = "root_path" | "library" | "reason" | "first_seen" | "last_seen";
 
@@ -189,7 +198,7 @@ export function SkippedRootsSection({
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className={REASON_BADGE_CLASS}>
-                          {root.reason}
+                          {reasonLabel(t, root.reason)}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground text-end text-xs tabular-nums">
@@ -238,7 +247,7 @@ export function SkippedRootsSection({
                     variant="outline"
                     className={cn(REASON_BADGE_CLASS, "max-w-full whitespace-normal")}
                   >
-                    {root.reason}
+                    {reasonLabel(t, root.reason)}
                   </Badge>
                 </div>
                 <CardFields>
@@ -269,6 +278,8 @@ export function SkippedRootsSection({
           disabled={isFetchingNextPage}
           onClick={() => void fetchNextPage()}
         >
+          {isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
           {isFetchingNextPage
             ? t("web.admin.libraries.skippedRoots.loading")
             : t("web.admin.libraries.loadMore")}

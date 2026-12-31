@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight, Trash2 } from "lucide-react";
+import { ArrowUpRight, Trash2, Braces, X, RotateCcw } from "lucide-react";
 
 import { readableErrorText } from "@/api/v2/request";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -182,6 +182,8 @@ function SettingRow({
                 so a key from a newer server is shown but not edited here. */}
             {definition ? (
               <Button variant="outline" size="sm" disabled={busy} onClick={onEditJson}>
+                <Braces />
+
                 {t("web.admin.users.detail.preferences.row.editJson")}
               </Button>
             ) : (
@@ -333,6 +335,8 @@ export function LevelSettings({
                 disabled={busy || level.entries.length === 0}
                 onClick={() => setClearing(true)}
               >
+                <X />
+
                 {t("web.admin.users.detail.preferences.level.clearDeviceSettings")}
               </Button>
             </>
@@ -399,6 +403,7 @@ export function LevelSettings({
           description={t("web.admin.users.detail.preferences.clear.description", {
             profile: level.profileName,
           })}
+          icon={RotateCcw}
           confirmLabel={t("web.admin.users.detail.preferences.clear.confirm")}
           className={TOUCH_TARGETS}
           variant="destructive"

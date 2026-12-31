@@ -1,4 +1,4 @@
-import { DatabaseBackup, Loader2, RefreshCw } from "lucide-react";
+import { DatabaseBackup, Loader2, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -82,6 +82,8 @@ export function LibraryRefreshDialog({
 
         <div className="flex justify-end">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
+            <X />
+
             {t("common.cancel")}
           </Button>
         </div>

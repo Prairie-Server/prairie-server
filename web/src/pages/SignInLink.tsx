@@ -30,6 +30,16 @@ import { useLinkToken } from "@/hooks/useLinkToken";
 import { linkTokenSpent, markLinkTokenSpent } from "@/lib/linkToken";
 import { newPasswordHint, newPasswordProblem, passwordErrorMessage } from "@/lib/newPassword";
 import { useT } from "@/i18n";
+import {
+  RefreshCw,
+  LogIn,
+  KeyRound,
+  ArrowRight,
+  X,
+  LogOut,
+  Loader2,
+  ArrowLeft,
+} from "lucide-react";
 
 type Stage =
   | { kind: "intro" }
@@ -147,6 +157,8 @@ export default function SignInLink() {
                 void refetch();
               }}
             >
+              <RefreshCw />
+
               {t("common.retry")}
             </Button>
           </>
@@ -175,7 +187,10 @@ export default function SignInLink() {
         description={t("web.auth.signInLink.providerRequired")}
       >
         <Button asChild className="w-full">
-          <Link to="/login">{t("web.auth.signIn")}</Link>
+          <Link to="/login">
+            <LogIn />
+            {t("web.auth.signIn")}
+          </Link>
         </Button>
       </AuthCard>
     );
@@ -190,7 +205,10 @@ export default function SignInLink() {
           {t("web.auth.signInLink.passwordSetLostDevices")}
         </p>
         <Button asChild className="w-full">
-          <Link to="/login">{t("web.auth.signIn")}</Link>
+          <Link to="/login">
+            <LogIn />
+            {t("web.auth.signIn")}
+          </Link>
         </Button>
       </AuthCard>
     );
@@ -236,6 +254,8 @@ export default function SignInLink() {
               className="mt-4 h-auto min-h-9 w-full whitespace-normal"
               onClick={() => setStage({ ...stage, view: "password" })}
             >
+              <KeyRound />
+
               {t("web.auth.signInLink.setPasswordInstead")}
             </Button>
           )}
@@ -262,6 +282,8 @@ export default function SignInLink() {
         </p>
       )}
       <Button type="button" className="w-full" disabled={pending} onClick={() => void redeem()}>
+        <ArrowRight />
+
         {t("web.ui.continue")}
       </Button>
       <SignInHint />
@@ -294,7 +316,10 @@ function LeaveDialog({ blocker }: { blocker: ReturnType<typeof useBlocker> }) {
           <AlertDialogDescription>{t("web.auth.signInLink.keepOpen")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel>
+            <X />
+            {t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             onClick={() => {
@@ -302,6 +327,8 @@ function LeaveDialog({ blocker }: { blocker: ReturnType<typeof useBlocker> }) {
               blocker.proceed?.();
             }}
           >
+            <LogOut />
+
             {t("web.auth.signInLink.leaveAction")}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -403,6 +430,8 @@ function SetPasswordForm({
           />
         </div>
         <Button type="submit" className="w-full" disabled={submitting}>
+          {submitting ? <Loader2 className="animate-spin" /> : <KeyRound />}
+
           {submitting ? t("web.ui.saving") : t("web.auth.passwordRules.savePassword")}
         </Button>
         {onBack && (
@@ -413,6 +442,8 @@ function SetPasswordForm({
             disabled={submitting}
             onClick={onBack}
           >
+            <ArrowLeft />
+
             {t("web.auth.signInLink.backToCode")}
           </Button>
         )}

@@ -20,6 +20,7 @@ import { DetailCard } from "@/pages/admin-users/detail/ui";
 
 import { useAdminTvSources, useAdminTvStreams } from "./liveQueries";
 import { counted, sourceHref } from "./liveText";
+import { RefreshCw, Square } from "lucide-react";
 
 const INGEST_STATE: Record<AdminTvIngest["state"], MessageKey> = {
   starting: "web.admin.tv.live.streams.state.starting",
@@ -179,6 +180,8 @@ export function StreamsPanel({ headingId }: { headingId: string }) {
               size="sm"
               onClick={() => void streams.refetch()}
             >
+              <RefreshCw />
+
               {t("common.retry")}
             </Button>
           </div>
@@ -238,6 +241,8 @@ export function StreamsPanel({ headingId }: { headingId: string }) {
                           : void stop(ingest.id)
                       }
                     >
+                      <Square />
+
                       {t("web.admin.tv.live.streams.stop")}
                     </Button>
                   </div>
@@ -326,6 +331,7 @@ export function StreamsPanel({ headingId }: { headingId: string }) {
             count: shownConfirm.count,
             channel: shownConfirm.channel,
           })}
+          icon={Square}
           confirmLabel={t("web.admin.tv.live.streams.stopConfirm.action")}
           variant="destructive"
           isPending={stopping.has(shownConfirm.id)}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2, RefreshCw, Save } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { StepCount, StepDialog } from "@/components/calm/StepDialog";
@@ -424,6 +424,8 @@ export function AddRowDialog({
             </p>
             {conflict ? (
               <Button type="button" size="sm" variant="outline" disabled={busy} onClick={reloadRow}>
+                <RefreshCw />
+
                 {t("web.home.addRow.reloadRow")}
               </Button>
             ) : null}
@@ -434,6 +436,8 @@ export function AddRowDialog({
       actions={
         step === "form" ? (
           <Button type="button" disabled={busy || conflict || !canSave} onClick={submit}>
+            {editing ? <Save /> : <Plus />}
+
             {editing ? (
               t("web.home.addRow.save")
             ) : (

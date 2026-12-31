@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { AuditLogEntry, OperationalLogEntry } from "@/api/types";
 import { numberText, useT } from "@/i18n";
 import { formatDateTime, shortID } from "./AdminLogs.format";
+import { ListFilter, FileText } from "lucide-react";
 
 export function PlaybackSessionSummary({
   playbackSessionID,
@@ -88,6 +89,12 @@ export function PlaybackSessionSummary({
                 : "border-border bg-background text-muted-foreground"
             }`}
           >
+            {component === "ffmpeg" ? (
+              <ListFilter className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+            ) : (
+              <FileText className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+            )}
+
             {component === "ffmpeg"
               ? t("web.admin.logs.ffmpeg.showingOnly")
               : t("web.admin.logs.ffmpeg.open")}

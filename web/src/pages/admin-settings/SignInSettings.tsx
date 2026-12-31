@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { joinList } from "@/lib/appLocale";
 import { useIsMutating } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, RefreshCw } from "lucide-react";
 import { Link } from "react-router";
 
 import { V2ProblemError } from "@/api/v2/request";
@@ -236,6 +236,8 @@ export default function SignInSettings() {
         <SettingsPageHeader title={t("web.admin.settings.signIn.page.title")} />
         <p role="alert">{t("web.admin.issues.settings.loadFailed")}</p>
         <Button variant="outline" onClick={() => void form.retryLoad()}>
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>

@@ -13,6 +13,7 @@ import { ChannelListPager } from "../ChannelListPager";
 import { followedOf, MAX_FOLLOWED_GROUPS } from "./liveLogic";
 import { useAdminTvSourceGroupCounts, useAdminTvSourceGroups } from "./liveQueries";
 import { counted } from "./liveText";
+import { RefreshCw } from "lucide-react";
 
 /** A group the source follows that its last refresh did not list. */
 const goneGroup = (name: string): AdminTvSourceGroup => ({
@@ -154,6 +155,8 @@ export function FollowedGroups({
               size="sm"
               onClick={() => void current.refetch()}
             >
+              <RefreshCw />
+
               {t("common.retry")}
             </Button>
           </div>
@@ -240,6 +243,8 @@ export function FollowedGroups({
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
           {t("web.admin.tv.live.field.followedGroupsLoadFailed")}
           <Button type="button" variant="outline" size="sm" onClick={() => void preview.refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

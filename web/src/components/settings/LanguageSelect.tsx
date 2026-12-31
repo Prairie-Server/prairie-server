@@ -14,6 +14,7 @@ import { useT } from "@/i18n";
 import { canonicalLanguageTag, getLanguageName } from "@/lib/languageNames";
 import type { SettingOption } from "@/lib/languageOptions";
 import { isImeComposing } from "@/lib/imeComposition";
+import { Check, X } from "lucide-react";
 
 const OTHER_VALUE = "__other__";
 
@@ -154,6 +155,8 @@ export function LanguageSelect({
               disabled={disabled || !draftTag}
               onClick={commitDraft}
             >
+              <Check />
+
               {t("web.settings.languageSelect.use")}
             </Button>
             <Button
@@ -164,6 +167,8 @@ export function LanguageSelect({
               disabled={disabled}
               onClick={() => setDraft(null)}
             >
+              <X />
+
               {t("common.cancel")}
             </Button>
           </div>

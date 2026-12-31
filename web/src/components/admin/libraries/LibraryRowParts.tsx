@@ -9,6 +9,8 @@ import {
   Pencil,
   Square,
   Trash2,
+  Eye,
+  History,
 } from "lucide-react";
 
 import type { LibraryMountCheckResponse, LibraryRealtimeMonitoringEntry } from "@/api/types";
@@ -107,6 +109,8 @@ export function LibraryStatusBadges({
             title={t("web.admin.libraries.list.viewScansFor", { name: library.name })}
             onClick={() => onViewActivity(library.id)}
           >
+            <Eye className="size-[1.15em] shrink-0" />
+
             {runningScanCount > 0 ? (
               <span className="relative flex h-1.5 w-1.5 shrink-0">
                 <span className="bg-success absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" />
@@ -199,6 +203,8 @@ export function LibraryLastScanned({ row }: { row: LibraryRow }) {
               className="hover:text-foreground cursor-pointer text-start tabular-nums underline-offset-4 hover:underline focus-visible:underline"
               title={exact}
             >
+              <History className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
               <time dateTime={scannedAt ?? undefined}>{relative}</time>
             </button>
           </PopoverTrigger>

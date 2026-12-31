@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bookmark, X } from "lucide-react";
+import { Bookmark, X, Loader2, Check } from "lucide-react";
 import { ClampedText } from "@/components/ClampedText";
 import { RatingEntry } from "@/components/ratings/RatingEntry";
 import { Button } from "@/components/ui/button";
@@ -264,9 +264,13 @@ export function MovieDetailPanel({
           </span>
         ) : null}
         <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button type="button" onClick={onConfirm} disabled={busy}>
+          {busy ? <Loader2 className="animate-spin" /> : <Check />}
+
           {busy ? t("web.watchTogether.common.working") : actionLabel}
         </Button>
       </div>

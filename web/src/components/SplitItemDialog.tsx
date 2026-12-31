@@ -373,6 +373,7 @@ export default function SplitItemDialog({ item, open, onOpenChange }: SplitItemD
                     .join("_");
                   return (
                     <button
+                      aria-pressed={selectedCandidate === candidate}
                       key={`${key}-${index}`}
                       type="button"
                       className={cn(

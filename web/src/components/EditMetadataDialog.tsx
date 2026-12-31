@@ -464,6 +464,7 @@ function EditMetadataForm({
           >
             {visibleSections.map((section) => (
               <button
+                aria-current={effectiveActiveSection === section.key ? "true" : undefined}
                 key={section.key}
                 type="button"
                 onClick={() => setActiveSection(section.key)}
@@ -1083,6 +1084,7 @@ function EditMetadataForm({
         description={t(
           RESET_DESCRIPTION_KEYS[item.type] ?? "web.item.editMetadata.resetDescription",
         )}
+        icon={RotateCcw}
         confirmLabel={t("web.item.editMetadata.resetConfirm")}
         variant="destructive"
         onConfirm={handleReset}

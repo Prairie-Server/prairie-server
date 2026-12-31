@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ThumbsDown } from "lucide-react";
+import { ChevronDown, Loader2, RefreshCw, ThumbsDown, Undo2 } from "lucide-react";
 import type { BrowseItem } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { useNotInterestedList, useToggleNotInterested } from "@/hooks/queries/notInterested";
@@ -44,6 +44,8 @@ function NotInterestedRow({ item }: { item: BrowseItem }) {
         disabled={isPending}
         onClick={() => toggle(true)}
       >
+        <Undo2 />
+
         {t("web.settings.notInterestedList.restore")}
       </Button>
     </li>
@@ -97,6 +99,8 @@ export function NotInterestedList() {
                 disabled={isRefetching}
                 onClick={() => void refetch()}
               >
+                <RefreshCw />
+
                 {t("common.retry")}
               </Button>
             </div>
@@ -126,6 +130,8 @@ export function NotInterestedList() {
                     disabled={isRefetching}
                     onClick={() => void refetch()}
                   >
+                    <RefreshCw />
+
                     {t("common.retry")}
                   </Button>
                 </div>
@@ -138,6 +144,14 @@ export function NotInterestedList() {
                     disabled={isFetchingNextPage}
                     onClick={() => void fetchNextPage()}
                   >
+                    {isFetchingNextPage ? (
+                      <Loader2 className="animate-spin" />
+                    ) : isFetchNextPageError ? (
+                      <RefreshCw />
+                    ) : (
+                      <ChevronDown />
+                    )}
+
                     {isFetchingNextPage
                       ? t("web.settings.notInterestedList.loading")
                       : isFetchNextPageError

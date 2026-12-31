@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ListVideo, Search } from "lucide-react";
+import { ListVideo, Search, ArrowRight, RefreshCw, Eye } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
@@ -439,6 +439,8 @@ export function SourceChannelsPanel({
                 {typeof advice === "object" ? (
                   <Button asChild variant="outline" size="sm">
                     <Link to={guideSourceHref(advice.trouble.id)}>
+                      <ArrowRight />
+
                       {t("web.admin.tv.live.steps.choose.open", { name: advice.trouble.name })}
                     </Link>
                   </Button>
@@ -451,6 +453,8 @@ export function SourceChannelsPanel({
                     disabled={guideRefresh.pending}
                     onClick={() => void refreshGuide()}
                   >
+                    <RefreshCw />
+
                     {guideRefresh.pending
                       ? t("web.admin.tv.live.channels.refreshingGuide")
                       : t("web.admin.tv.live.channels.refreshGuide")}
@@ -463,6 +467,8 @@ export function SourceChannelsPanel({
                     size="sm"
                     onClick={() => setState("noGuide")}
                   >
+                    <Eye />
+
                     {t("web.admin.tv.live.channels.showNoGuide")}
                   </Button>
                 ) : null}
@@ -542,6 +548,8 @@ export function SourceChannelsPanel({
                   size="sm"
                   onClick={() => void (groupsRead.isError ? groupsRead : selectedGroup).refetch()}
                 >
+                  <RefreshCw />
+
                   {t("common.retry")}
                 </Button>
               </div>
@@ -597,6 +605,8 @@ export function SourceChannelsPanel({
                   size="sm"
                   onClick={() => void channels.refetch()}
                 >
+                  <RefreshCw />
+
                   {t("common.retry")}
                 </Button>
               </div>

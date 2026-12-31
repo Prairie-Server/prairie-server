@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, ChevronUp, ChevronDown } from "lucide-react";
 import { numberText, useT, type Translate } from "@/i18n";
 import type { AudiobookChapter, AudiobookFile } from "@/lib/audiobooks/types";
 
@@ -106,6 +106,12 @@ export function ChaptersSection({ files, currentPositionSeconds, onSelect }: Cha
             aria-expanded={expanded}
             className="text-muted-foreground hover:text-foreground text-sm font-semibold transition-colors"
           >
+            {expanded ? (
+              <ChevronUp className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+            ) : (
+              <ChevronDown className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+            )}
+
             {expanded
               ? t("web.audiobooks.chapters.showFewer")
               : t("web.audiobooks.chapters.showAll", { count: numberText(rows.length) })}

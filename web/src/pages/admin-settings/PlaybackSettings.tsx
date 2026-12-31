@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { joinList } from "@/lib/appLocale";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, X, Save } from "lucide-react";
 import { Link } from "react-router";
 import { useSettingsForm } from "@/hooks/useSettingsForm";
 import { useRestartKeys } from "@/hooks/useRestartKeys";
@@ -670,8 +670,13 @@ export default function PlaybackSettings() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction onClick={() => void form.save().catch(() => {})}>
+              <Save />
+
               {t("common.save")}
             </AlertDialogAction>
           </AlertDialogFooter>

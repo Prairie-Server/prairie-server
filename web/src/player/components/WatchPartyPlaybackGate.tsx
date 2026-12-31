@@ -5,6 +5,7 @@ import { useT } from "@/i18n";
 import { usePlayerConfig } from "../context/PlayerConfigContext";
 import { playbackCapabilitiesV2 } from "../start-v2";
 import type { WatchPageProps } from "../types";
+import { RefreshCw, ArrowLeft } from "lucide-react";
 
 // A server that serves rooms but advertises no room socket is current but has
 // no Redis, which the room socket's one-time handshake credentials need. An
@@ -90,6 +91,8 @@ export function WatchPartyPlaybackGate({
               setAttempt((value) => value + 1);
             }}
           >
+            <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.player.watch.tryAgain")}
           </button>
         )}
@@ -100,6 +103,8 @@ export function WatchPartyPlaybackGate({
             void onExit();
           }}
         >
+          <ArrowLeft className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("player.goBack")}
         </button>
       </div>

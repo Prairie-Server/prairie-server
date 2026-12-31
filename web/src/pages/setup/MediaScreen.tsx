@@ -1,5 +1,19 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { Folder, FolderPlus, Pencil, Plus, Trash2, X } from "lucide-react";
+import {
+  Folder,
+  FolderPlus,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+  SkipForward,
+  ArrowRight,
+  RefreshCw,
+  Check,
+  RotateCcw,
+  Loader2,
+  Save,
+} from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -450,6 +464,8 @@ export function MediaScreen({ onDone }: { onDone: () => void }) {
     actions = (
       <>
         <Button type="submit" size="lg" disabled={busy || !canAdd}>
+          {busy ? <Loader2 className="animate-spin" /> : isNew ? <Plus /> : <Save />}
+
           {saveText}
         </Button>
         <Button
@@ -459,6 +475,8 @@ export function MediaScreen({ onDone }: { onDone: () => void }) {
           onClick={() => (added.length > 0 ? open(null) : void leave())}
           disabled={busy}
         >
+          {added.length > 0 ? <X /> : <SkipForward />}
+
           {added.length > 0 ? t("common.cancel") : t("web.setup.media.later")}
         </Button>
       </>
@@ -466,6 +484,8 @@ export function MediaScreen({ onDone }: { onDone: () => void }) {
   } else {
     actions = (
       <Button type="button" size="lg" disabled={busy} onClick={() => void leave()}>
+        <ArrowRight />
+
         {t("web.ui.continue")}
       </Button>
     );
@@ -568,6 +588,8 @@ export function MediaScreen({ onDone }: { onDone: () => void }) {
               disabled={providers.isFetching}
               onClick={() => void providers.refetch()}
             >
+              <RefreshCw />
+
               {t("web.setup.media.checkAgain")}
             </Button>
           </div>
@@ -895,6 +917,8 @@ function RootNotice({
       disabled={root.isFetching}
       onClick={() => void root.refetch()}
     >
+      <RefreshCw />
+
       {t("web.setup.media.checkAgain")}
     </Button>
   );
@@ -928,6 +952,8 @@ function RootNotice({
       <div className="flex flex-wrap gap-2">
         {emptyRoot ? (
           <Button type="button" size="sm" onClick={() => onUseRoot(emptyRoot)}>
+            <Check />
+
             {t("web.setup.media.useRoot", { path: <LtrPath path={emptyRoot} /> })}
           </Button>
         ) : null}
@@ -964,6 +990,8 @@ function StorageNotice({
             className={SETTINGS_BUTTON}
             onClick={storage.retry}
           >
+            <RefreshCw />
+
             {t("web.setup.media.checkAgain")}
           </Button>
         </div>
@@ -974,6 +1002,8 @@ function StorageNotice({
           <h2>{t("web.setup.media.storageRestartTitle")}</h2>
           <p>{t("web.setup.media.storageRestartBody")}</p>
           <Button type="button" size="sm" onClick={storage.restart}>
+            <RotateCcw />
+
             {t("web.setup.media.restart")}
           </Button>
         </div>
@@ -999,6 +1029,8 @@ function StorageNotice({
             className={SETTINGS_BUTTON}
             onClick={storage.stopWaiting}
           >
+            <RefreshCw />
+
             {t("web.setup.media.checkAgain")}
           </Button>
         </SetupNews>

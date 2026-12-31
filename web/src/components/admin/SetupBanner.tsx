@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { useAdminServerSettings } from "@/hooks/queries/admin/settings";
 import { useT } from "@/i18n";
+import { Check } from "lucide-react";
 
 /**
  * The way back into first-run setup, on every admin page while it is
@@ -29,7 +30,10 @@ export function SetupBanner() {
         </p>
       </div>
       <Button asChild size="sm">
-        <Link to="/setup">{t("web.admin.common.setupBanner.action")}</Link>
+        <Link to="/setup">
+          <Check />
+          {t("web.admin.common.setupBanner.action")}
+        </Link>
       </Button>
     </div>
   );

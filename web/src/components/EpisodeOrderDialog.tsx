@@ -6,7 +6,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronRight, History, Loader2 } from "lucide-react";
+import { ChevronRight, History, Loader2, X, Check, Undo2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   EpisodeOrderSeasonsView,
@@ -484,10 +484,16 @@ function Editor({
               )}
               <div className="flex items-center gap-2">
                 <Button variant="ghost" onClick={requestClose}>
+                  <X />
+
                   {t("common.cancel")}
                 </Button>
                 <Button disabled={!changed || save.isPending} onClick={requestApply}>
-                  {save.isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                  {save.isPending ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Check />
+                  )}
                   {t("web.item.episodeOrder.apply")}
                 </Button>
               </div>
@@ -506,6 +512,7 @@ function Editor({
                 : "web.item.episodeOrder.discardBody"
               : "web.item.arrangeSeasons.startOverBody",
           )}
+          icon={Undo2}
           confirmLabel={t("web.item.arrangeSeasons.discard")}
           cancelLabel={t("web.item.arrangeSeasons.keepEditing")}
           variant="destructive"

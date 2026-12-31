@@ -3,7 +3,7 @@ import { PartyOptions } from "@/components/watchtogether/PartyOptions";
 import { captureSuggestionDraft } from "@/api/v2/watchTogetherSuggestionCreate";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
-import { Users } from "lucide-react";
+import { Users, KeyRound, ArrowLeft, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { ApiClientError, getAuthContextVersion, StaleApiRequestContextError } from "@/api/client";
 import { Button } from "@/components/ui/button";
@@ -404,6 +404,8 @@ export default function WatchTogetherRoomPage() {
         description={t("web.watchTogether.room.incompleteBody")}
       >
         <Button type="button" onClick={() => navigate("/rooms")}>
+          <KeyRound />
+
           {t("watchParty.page.joinWithCode")}
         </Button>
       </RoomTerminalState>
@@ -416,6 +418,8 @@ export default function WatchTogetherRoomPage() {
         description={t("web.watchTogether.room.closedBody")}
       >
         <Button type="button" onClick={() => navigate("/rooms")}>
+          <ArrowLeft />
+
           {t("web.watchTogether.room.backToHub")}
         </Button>
       </RoomTerminalState>
@@ -428,9 +432,13 @@ export default function WatchTogetherRoomPage() {
         description={connection.replacementReason}
       >
         <Button type="button" onClick={connection.rejoinRoom}>
+          <RefreshCw />
+
           {t("web.watchTogether.room.rejoin")}
         </Button>
         <Button type="button" variant="outline" onClick={() => navigate("/rooms")}>
+          <ArrowLeft />
+
           {t("web.watchTogether.room.backToHub")}
         </Button>
       </RoomTerminalState>

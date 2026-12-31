@@ -15,9 +15,9 @@ import {
 import { quotaPeriodWindowLabel } from "@/lib/quotaPeriods";
 import { useT, type MessageKey } from "@/i18n";
 import { PlayerModalDialog } from "./PlayerModalDialog";
+import { X, Loader2, Languages } from "lucide-react";
 
 /** Glyph on the close button, which carries a translated label. */
-const CLOSE_GLYPH = "✕";
 
 interface SubtitleTranslateModalProps {
   preferredSubtitleLanguage?: string | null;
@@ -243,7 +243,7 @@ export function SubtitleTranslateModal({
           onClick={handleClose}
           aria-label={t("web.subtitles.closeDialog")}
         >
-          {CLOSE_GLYPH}
+          <X className="size-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -378,6 +378,8 @@ export function SubtitleTranslateModal({
                 className="rounded px-3 py-1.5 text-sm text-white/60 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
                 onClick={handleClose}
               >
+                <X className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {t("common.cancel")}
               </button>
               <button
@@ -390,6 +392,12 @@ export function SubtitleTranslateModal({
                   (mode === "audio" && quotaExhausted)
                 }
               >
+                {submitting ? (
+                  <Loader2 className="me-1.5 inline-block size-[1.15em] animate-spin align-[-0.15em]" />
+                ) : (
+                  <Languages className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+                )}
+
                 {submitting
                   ? t("web.subtitles.translate.starting")
                   : mode === "audio"

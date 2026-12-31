@@ -55,6 +55,7 @@ import { UnsavedCardGuard } from "./admin-users/detail/UnsavedCardGuard";
 import { UserDetailHeader } from "./admin-users/detail/UserDetailHeader";
 import { UserDetailTabBar } from "./admin-users/detail/UserDetailTabBar";
 import { parseUserDetailTab, userDetailTabSearch } from "./admin-users/detail/userDetailTabs";
+import { UserRound, ArrowRight } from "lucide-react";
 
 export default function AdminUserDetail() {
   useAuth();
@@ -131,6 +132,8 @@ function AdminUserDetailPage() {
         >
           <Button asChild variant="outline">
             <ViewTransitionLink to={guardRedirectTarget("/profiles", location)}>
+              <UserRound />
+
               {t("web.admin.users.page.chooseProfile")}
             </ViewTransitionLink>
           </Button>
@@ -144,6 +147,8 @@ function AdminUserDetailPage() {
       >
         <Button asChild variant="outline">
           <ViewTransitionLink to="/admin/users" up>
+            <ArrowRight />
+
             {t("web.admin.users.page.allUsers")}
           </ViewTransitionLink>
         </Button>

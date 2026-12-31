@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { SETTINGS_CONTROL_WIDTH, SettingFieldRow } from "@/pages/admin-settings/SettingField";
+import { Check, X } from "lucide-react";
 
 /** Placeholder standing in for a saved secret. */
 const SAVED_SECRET_MASK = "••••••••••••";
@@ -134,6 +135,8 @@ export function SecretField({
             variant="outline"
             onClick={clearStaged ? keepSaved : onClear}
           >
+            {clearStaged ? <Check /> : <X />}
+
             {clearStaged ? t("web.settings.secretField.keep") : t("web.settings.secretField.clear")}
           </Button>
         ) : null}

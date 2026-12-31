@@ -1,11 +1,26 @@
 import type { GuidedFormState } from "@/components/collections/CollectionGuidedRulesEditor";
 import { t } from "@/i18n";
+import { humanizeCode } from "@/lib/humanize";
 import { formatLanguage } from "@/lib/languageDisplay";
 
 export interface ActiveFilterBadge {
   key: string;
   label: string;
   clearPatch: Partial<GuidedFormState>;
+}
+
+/** The name the filter form gives a match status. */
+function matchStatusLabel(status: string): string {
+  switch (status) {
+    case "matched":
+      return t("web.collections.guidedRules.matched");
+    case "unmatched":
+      return t("web.collections.guidedRules.unmatched");
+    case "pending":
+      return t("web.collections.guidedRules.pending");
+    default:
+      return humanizeCode(status);
+  }
 }
 
 /**
@@ -165,7 +180,7 @@ export function getActiveFilterBadges(
   if (state.status) {
     badges.push({
       key: "status",
-      label: t("web.catalog.filters.badgeMatch", { status: state.status }),
+      label: t("web.catalog.filters.badgeMatch", { status: matchStatusLabel(state.status) }),
       clearPatch: { status: "" },
     });
   }

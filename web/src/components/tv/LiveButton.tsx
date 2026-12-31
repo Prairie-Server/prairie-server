@@ -1,5 +1,6 @@
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { Radio } from "lucide-react";
 
 /** Keep the live point beside the timeline on both kinds of channel. */
 export function LiveButton({
@@ -28,6 +29,8 @@ export function LiveButton({
         inert && "cursor-default",
       )}
     >
+      <Radio className="me-1.5 size-[1.15em] shrink-0" />
+
       <span
         className={cn(
           "inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[0.6875rem] font-bold tracking-wide uppercase group-focus-visible/live:ring-2 group-focus-visible/live:ring-[var(--hud-paper)] group-focus-visible/live:ring-offset-2 group-focus-visible/live:ring-offset-black sm:px-3",

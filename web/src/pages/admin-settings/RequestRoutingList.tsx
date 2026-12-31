@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { DndContext, type Announcements, type UniqueIdentifier } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { AlertTriangle, GripVertical, MoreHorizontal, Plus } from "lucide-react";
+import { AlertTriangle, GripVertical, MoreHorizontal, Plus, Wrench } from "lucide-react";
 
 import type { RequestIntegration } from "@/api/types";
 import type { RequestRoute, RequestRouteDestination } from "@/api/v2/adminRequests";
@@ -111,6 +111,8 @@ function RowWarnings({
                 disabled={busy}
                 onClick={() => onFix(warning.fix!)}
               >
+                <Wrench />
+
                 {fixLabel(warning.fix)}
               </Button>
             ) : null}

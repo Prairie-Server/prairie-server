@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Loader2, PauseCircle, RefreshCw } from "lucide-react";
+import { CircleAlert, CircleCheck, Loader2, PauseCircle, RefreshCw, Check } from "lucide-react";
 
 import type { AdminTvJob, AdminTvSourceTestResult } from "@/api/v2/adminTvLive";
 import { readableErrorText } from "@/api/v2/request";
@@ -288,6 +288,8 @@ export function RefreshPanel({
                 disabled={refreshing || !canRefresh}
                 onClick={held.onApply}
               >
+                <Check />
+
                 {t("web.admin.tv.live.held.apply")}
               </Button>
             </div>
@@ -338,6 +340,8 @@ export function RefreshPanel({
           <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
             {t("web.admin.tv.live.refresh.readFailed")}
             <Button type="button" variant="outline" size="sm" onClick={refresh.retry}>
+              <RefreshCw />
+
               {t("common.retry")}
             </Button>
           </div>

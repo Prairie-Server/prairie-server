@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, ArrowRight, Check, RefreshCw, X, Loader2, Flag } from "lucide-react";
 import { Link } from "react-router";
 
 import {
@@ -230,10 +230,15 @@ function ReportProblemForm({
         <DialogFooter>
           <Button variant="outline" asChild>
             <Link to={issueReportHref(created.id)} onClick={onClose}>
+              <ArrowRight />
+
               {t("web.issues.report.sent.view")}
             </Link>
           </Button>
-          <Button onClick={onClose}>{t("common.done")}</Button>
+          <Button onClick={onClose}>
+            <Check />
+            {t("common.done")}
+          </Button>
         </DialogFooter>
       </>
     );
@@ -344,6 +349,8 @@ function ReportProblemForm({
         <div role="alert" className="flex flex-wrap items-center gap-2">
           <p className="text-destructive text-sm">{loadErrorDescription(status.error)}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => void status.refetch()}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>
@@ -351,9 +358,13 @@ function ReportProblemForm({
 
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onClose}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={!canSubmit}>
+          {create.isPending ? <Loader2 className="animate-spin" /> : <Flag />}
+
           {create.isPending ? t("web.issues.report.sending") : t("web.issues.report.send")}
         </Button>
       </DialogFooter>
