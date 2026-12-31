@@ -330,6 +330,12 @@ func TestBusyEpisodeSortStartupDB(t *testing.T) {
 	if _, err := p.UpTo(ctx, 20261227083827); err != nil {
 		t.Fatal(err)
 	}
+	// Its foreign key needs a media_files lock the writer below blocks. Unlike
+	// episode sorting it is not deferred: startup waits for the writer, and
+	// here the writer never finishes. Apply it first.
+	if _, err := p.ApplyVersion(ctx, 20261230210000, true); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv(migrationTimeoutEnv, "5s")
 	boot := func(lock string, want int64, opts StartupOptions) {
 		t.Helper()

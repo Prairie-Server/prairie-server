@@ -137,7 +137,7 @@ GET /api/v2/notifications/capabilities
 {
   "apple_push": {
     "available": true,
-    "provider": "silo_relay",
+    "provider": "prairie_relay",
     "supported_modes": ["private_push", "in_app_only"],
     "display_token": true
   }
