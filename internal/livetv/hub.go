@@ -99,6 +99,14 @@ type JoinRequest struct {
 	// opened for a channel whose stream is known to need a transcode. Its
 	// refusal is the join's, and leaves the replaced session as it was.
 	MayTranscode func(context.Context) error
+	// Recording marks a join that records its channel instead of showing it.
+	// It goes before every viewer when the source is full, and nothing ends it
+	// for another start. It has no session record, so Hub.Attached leaves it out.
+	Recording bool
+	// MayEnd, when set, is asked before a watched channel is ended for this
+	// join, with that channel and its sessions. While it answers false the
+	// source stays full for the join. It must answer at once.
+	MayEnd func(ctx context.Context, channelID string, sessionIDs []string) bool
 }
 
 // Allowance is what an account may watch live, as the hub needs it.
@@ -111,10 +119,12 @@ type Allowance struct {
 
 // Standing is what decides between streams when a source is full. A reserved
 // stream goes before a conditional one, and the higher priority before the lower
-// within a kind. A start may end only a channel that stands strictly lower.
+// within a kind. A start may end only a channel that stands strictly lower. A
+// recording goes before them all.
 type Standing struct {
-	Reserved bool
-	Priority int
+	Recording bool
+	Reserved  bool
+	Priority  int
 }
 
 // Standings is how the running streams stand to each other now.
@@ -305,7 +315,8 @@ type Hub interface {
 	// payer left before it was admitted, or ends it.
 	PassCharge(ctx context.Context, ingestID string)
 	// Attached lists the sessions attached to this server's ingests, for
-	// Sessions.Reap, and IsAttached asks for one.
+	// Sessions.Reap, and IsAttached asks for one. Recordings have no session
+	// record to reap, so Attached leaves them out.
 	Attached() []string
 	IsAttached(sessionID string) bool
 	// EndReason is why the hub ended a session whose end is not recorded yet,

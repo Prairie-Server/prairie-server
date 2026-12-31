@@ -480,8 +480,8 @@ client places its now-line by, the profile's `timezone` to render in, and
 
 The events socket (`prairie.events.v2`) gains two channels in
 `internal/events/types.go`. `tv` carries `tv.guide_changed`,
-`tv.collections_changed` and the profile-bound `tv.session_ended`. `tv_admin`
-is admin-only, as `downloads` and `download_preparations` are, and carries
+`tv.collections_changed` and the profile-bound `tv.session_ended` and
+`tv.session_ending`. `tv_admin` is admin-only, as `downloads` and `download_preparations` are, and carries
 `tv.source_updated`, `tv.capacity_changed` and `tv.admin_lineup_changed`:
 identifiers and state, never an address.
 

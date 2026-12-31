@@ -1966,8 +1966,9 @@ The `tv` channel of the events socket
 carries `tv.guide_changed` and `tv.collections_changed`. Both have the body
 `{"lineup_revision": "…"}`, the receiving profile's, or `null`. Neither
 names a channel, a collection or a program. The connection must be bound to
-a profile. A third event, `tv.session_ended`, tells a profile that one of
-its own [live sessions](#heartbeat-state-and-the-end) ended.
+a profile. Two more events are about one of the profile's own
+[live sessions](#heartbeat-state-and-the-end): `tv.session_ended` says that
+it ended, and `tv.session_ending` that a recording may soon end it.
 
 | Frame | What the client does |
 | --- | --- |
@@ -1975,6 +1976,7 @@ its own [live sessions](#heartbeat-state-and-the-end) ended.
 | `tv.guide_changed` | Read the [capability](#capability) again: the profile may have gained its first channel or lost its last. If the revision differs or is `null`, reload channels and collections and drop guide cursors. Drop cached guide pages, read on-now again and re-tune even when it is the same. |
 | `tv.collections_changed` | If the revision differs, reload channels and collections, read on-now again and drop guide pages and cursors. |
 | `tv.session_ended` | If `session_id` is the session this player holds, stop it and act on `reason` as on `end_reason`. Otherwise ignore it. |
+| `tv.session_ending` | If `session_id` is the session this player holds, show that it may stop at `ends_at` for a recording, and keep playing: it may be spared. Otherwise ignore it. |
 
 A read that answers `409 capability_disabled` after an event means TV
 channels were turned off; turning them on or off sends `tv.guide_changed` to

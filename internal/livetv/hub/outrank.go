@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -20,10 +21,13 @@ type watcher struct {
 	userID int
 	player string
 	since  time.Time
+	// recording is a join that records its channel. It is no player of its
+	// account, so it takes none of the account's reserved streams.
+	recording bool
 }
 
 func watcherOf(req livetv.JoinRequest) watcher {
-	who := watcher{req.UserID, cmp.Or(req.Player, req.SessionID), req.Since}
+	who := watcher{userID: req.UserID, player: cmp.Or(req.Player, req.SessionID), since: req.Since, recording: req.Recording}
 	if who.since.IsZero() {
 		who.since = time.Now()
 	}
@@ -53,10 +57,20 @@ func (h *Hub) watcherLocked(req livetv.JoinRequest) watcher {
 	return watcherOf(req)
 }
 
-// compareStanding orders two streams by who is given a connection first: any
-// reserved stream before any conditional one, and the higher priority within a
-// kind.
+// compareStanding orders two streams by who is given a connection first: a
+// recording before any viewer, any reserved stream before any conditional one,
+// and the higher priority within a kind. Two recordings are equal, so that
+// neither ends the other.
 func compareStanding(a, b livetv.Standing) int {
+	if a.Recording || b.Recording {
+		switch {
+		case !b.Recording:
+			return 1
+		case !a.Recording:
+			return -1
+		}
+		return 0
+	}
 	if a.Reserved != b.Reserved {
 		if a.Reserved {
 			return 1
@@ -74,6 +88,9 @@ func compareStanding(a, b livetv.Standing) int {
 func (h *Hub) standingsLocked(allowances map[int]livetv.Allowance) func(watcher) (livetv.Standing, bool) {
 	since := map[int]map[string]time.Time{}
 	note := func(who watcher) {
+		if who.recording {
+			return
+		}
 		players := since[who.userID]
 		if players == nil {
 			players = map[string]time.Time{}
@@ -90,6 +107,9 @@ func (h *Hub) standingsLocked(allowances map[int]livetv.Allowance) func(watcher)
 		note(who)
 	}
 	return func(who watcher) (livetv.Standing, bool) {
+		if who.recording {
+			return livetv.Standing{Recording: true}, true
+		}
 		allowance, known := allowances[who.userID]
 		if !known {
 			return livetv.Standing{}, false
@@ -198,6 +218,8 @@ type contest struct {
 	asks         int
 	allowances   map[int]livetv.Allowance
 	asked        map[int]bool
+	// mayEnd is what the start answered (JoinRequest.MayEnd) for a channel.
+	mayEnd map[*ingest]bool
 }
 
 // stepLocked takes the next step. It answers what to wait for once a channel
@@ -215,7 +237,7 @@ func (c *contest) stepLocked(h *Hub, req livetv.JoinRequest, source livetv.Sourc
 	}
 	unasked := map[int]bool{}
 	used := 0
-	if !c.asked[req.UserID] {
+	if !req.Recording && !c.asked[req.UserID] {
 		unasked[req.UserID] = true
 	}
 	for _, in := range h.byChannel {
@@ -224,7 +246,7 @@ func (c *contest) stepLocked(h *Hub, req livetv.JoinRequest, source livetv.Sourc
 		}
 		used++
 		for _, v := range in.viewers {
-			if !c.asked[v.who.userID] {
+			if !v.who.recording && !c.asked[v.who.userID] {
 				unasked[v.who.userID] = true
 			}
 		}
@@ -247,6 +269,21 @@ func (c *contest) stepLocked(h *Hub, req livetv.JoinRequest, source livetv.Sourc
 	victim, found := firstToStop(lower, tie)
 	if !found {
 		return nil, nil
+	}
+	if req.MayEnd != nil {
+		may, asked := c.mayEnd[victim.in]
+		if !asked {
+			sessions := slices.Sorted(maps.Keys(victim.in.viewers))
+			return nil, func(ctx context.Context) {
+				if c.mayEnd == nil {
+					c.mayEnd = map[*ingest]bool{}
+				}
+				c.mayEnd[victim.in] = req.MayEnd(ctx, victim.in.channelID, sessions)
+			}
+		}
+		if !may {
+			return nil, nil
+		}
 	}
 	c.ended = true
 	h.holds[req.SessionID] = &hold{sessionID: req.SessionID, sourceID: req.SourceID, done: make(chan struct{})}
@@ -300,7 +337,9 @@ func (h *Hub) Standings(ctx context.Context) livetv.Standings {
 	accounts := map[int]bool{}
 	h.mu.Lock()
 	for id, in := range h.sessions {
-		accounts[in.viewers[id].who.userID] = true
+		if who := in.viewers[id].who; !who.recording {
+			accounts[who.userID] = true
+		}
 	}
 	h.mu.Unlock()
 	var c contest
@@ -322,8 +361,8 @@ func (h *Hub) Standings(ctx context.Context) livetv.Standings {
 	for sourceID := range sources {
 		channels := h.contendersLocked(sourceID, "", standingOf)
 		fewest, found := firstToStop(channels, tv.TieFewestViewers)
-		if !found {
-			continue
+		if !found || fewest.standing.Recording {
+			continue // recordings end for nobody
 		}
 		oldest, _ := firstToStop(channels, tv.TieOldest)
 		next := livetv.FirstToStop{SourceID: sourceID, Standing: fewest.standing, FewestViewers: fewest.in.id, Oldest: oldest.in.id, Now: fewest.in.id}

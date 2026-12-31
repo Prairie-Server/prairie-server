@@ -30,6 +30,10 @@ var (
 	// ErrNotReady is returned by a Capturer whose source is briefly out of
 	// service. The recording stays scheduled and the next pass tries again.
 	ErrNotReady = errors.New("livetv: channel source is not ready")
+	// ErrYielded ends a capture that this server may no longer make, while the
+	// recording itself is still wanted. The recording stays as it is, for the
+	// next pass, here or on another server, to carry on (AppendingCapturer).
+	ErrYielded = errors.New("livetv: recording handed over")
 )
 
 type Recording struct {
@@ -90,9 +94,14 @@ type Guide interface {
 
 // CaptureRequest asks for a channel to be written to a file.
 type CaptureRequest struct {
-	ID         string
-	ChannelID  string
+	ID        string
+	ChannelID string
+	// UserID and ProfileID own the recording.
+	UserID     int
+	ProfileID  string
 	OutputPath string
+	// StartAt is when the programme starts, which may be after the capture does.
+	StartAt time.Time
 	// StopAt ends the capture if nothing closed it before then.
 	StopAt time.Time
 }
@@ -101,7 +110,8 @@ type CaptureRequest struct {
 type Capture interface {
 	// Done is closed when the capture has ended for any reason.
 	Done() <-chan struct{}
-	// Err says why a capture ended, once Done is closed.
+	// Err says why a capture ended, once Done is closed. A capture that ran its
+	// course without getting anything says why it got nothing.
 	Err() error
 	Close() error
 	Path() string
@@ -113,6 +123,16 @@ type Capturer interface {
 	// calls it once the recording is stored as running: until then the backend
 	// must not treat the source as idle.
 	Start(ctx context.Context, req CaptureRequest) (capture Capture, release func(), err error)
+}
+
+// AppendingCapturer is a Capturer that adds to the file a recording already
+// has. Its recordings survive a restart: the pass after one carries on where the
+// file stops. They also start early, and get their tail.
+type AppendingCapturer interface {
+	Capturer
+	// Lead is how long before its start a recording is captured, which leaves
+	// the capturer time to find a free source.
+	Lead() time.Duration
 }
 
 // Store keeps recordings and series rules.

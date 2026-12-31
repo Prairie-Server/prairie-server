@@ -379,18 +379,24 @@ func TestLiveEventsAreAddressed(t *testing.T) {
 	events.SessionEnded(ctx, 7, "p", "s1", "signed_out")
 	events.SessionEnded(ctx, 0, "p", "s2", "expired")
 	events.SessionEnded(ctx, 7, "", "s3", "expired")
+	endsAt := time.Date(2026, 12, 7, 20, 0, 0, 0, time.FixedZone("", 3600))
+	events.SessionEnding(ctx, 7, "p", "s1", endsAt)
+	events.SessionEnding(ctx, 0, "p", "s2", endsAt)
+	events.SessionEnding(ctx, 7, "", "s3", endsAt)
 	events.SourceUpdated(ctx, UpdatedSource, "src", false)
 	events.SourceUpdated(ctx, UpdatedGuideSource, "guide", true)
 	events.SourceUpdated(ctx, UpdatedSource, "", false)
 	events.CapacityChanged(ctx)
 	var none *Events
 	none.SessionEnded(ctx, 7, "p", "s1", "expired")
+	none.SessionEnding(ctx, 7, "p", "s1", endsAt)
 	none.SourceUpdated(ctx, UpdatedSource, "src", false)
 	none.CapacityChanged(ctx)
 
 	admins := evt.PublishOptions{V2Only: true, AdminOnly: true}
 	want := []sent{
 		{evt.ChannelTV, EventSessionEnded, `{"session_id":"s1","reason":"signed_out"}`, evt.PublishOptions{V2Only: true, UserID: 7, ProfileID: "p"}},
+		{evt.ChannelTV, EventSessionEnding, `{"session_id":"s1","ends_at":"2026-12-07T19:00:00Z"}`, evt.PublishOptions{V2Only: true, UserID: 7, ProfileID: "p"}},
 		{evt.ChannelTVAdmin, EventSourceUpdated, `{"kind":"source","id":"src"}`, admins},
 		{evt.ChannelTVAdmin, EventSourceUpdated, `{"kind":"guide_source","id":"guide","deleted":true}`, admins},
 		{evt.ChannelTVAdmin, EventCapacityChanged, `null`, admins},

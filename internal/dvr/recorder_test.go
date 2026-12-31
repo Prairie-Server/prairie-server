@@ -274,3 +274,98 @@ func TestUntitledRecordingHasAName(t *testing.T) {
 		t.Fatalf("name = %q", got)
 	}
 }
+
+// appendingCapturer is a fakeCapturer whose captures carry a file on.
+type appendingCapturer struct{ fakeCapturer }
+
+func (c *appendingCapturer) Lead() time.Duration { return 90 * time.Second }
+
+func TestAppendingCaptureStartsEarlyAndTakesItsTail(t *testing.T) {
+	rec := dueRecording("rec")
+	rec.UserID, rec.ProfileID = 7, "kids"
+	now := rec.Start.Add(-91 * time.Second)
+	store := newFakeStore(rec)
+	capturer := &appendingCapturer{fakeCapturer{content: "ts"}}
+	r := NewRecorder(store, capturer, t.TempDir(), func() time.Time { return now })
+
+	wantCounts(t, r, 0, 0, 0)
+	now = rec.Start.Add(-90 * time.Second)
+	wantCounts(t, r, 1, 0, 0)
+	req := capturer.requests[0]
+	if req.UserID != 7 || req.ProfileID != "kids" || !req.StartAt.Equal(rec.Start) {
+		t.Fatalf("request = %+v", req)
+	}
+
+	now = rec.Stop
+	wantCounts(t, r, 0, 0, 0)
+	if capturer.captures[0].closed {
+		t.Fatal("capture closed before its tail was in")
+	}
+	now = rec.Stop.Add(stopGrace)
+	wantCounts(t, r, 0, 1, 0)
+
+	// One that ended by itself has nothing more to wait for.
+	store = newFakeStore(rec)
+	r = NewRecorder(store, capturer, t.TempDir(), func() time.Time { return now })
+	now = rec.Start
+	wantCounts(t, r, 1, 0, 0)
+	capturer.captures[1].exit(nil)
+	eventually(t, "the capture to be let go", func() bool { return !r.capturing("rec") })
+	now = rec.Stop
+	wantCounts(t, r, 0, 1, 0)
+}
+
+func TestAppendingCaptureResumes(t *testing.T) {
+	rec := dueRecording("rec")
+	rec.Status, rec.Path = StatusRecording, filepath.Join(t.TempDir(), "kept.ts")
+	store := newFakeStore(rec)
+	capturer := &appendingCapturer{fakeCapturer{err: ErrNotReady}}
+	r := NewRecorder(store, capturer, t.TempDir(), clock)
+
+	// Another server may be the one to carry it on.
+	wantCounts(t, r, 0, 0, 0)
+	if got := store.get("rec"); got.Status != StatusRecording {
+		t.Fatalf("recording = %+v", got)
+	}
+
+	capturer.err = nil
+	wantCounts(t, r, 0, 0, 0)
+	wantCounts(t, r, 0, 0, 0)
+	if len(capturer.requests) != 2 || capturer.requests[1].OutputPath != rec.Path {
+		t.Fatalf("requests = %+v", capturer.requests)
+	}
+
+	// Handed over: still a recording, and the next pass takes it up.
+	capturer.captures[0].exit(fmt.Errorf("%w: lease lost", ErrYielded))
+	eventually(t, "the capture to be let go", func() bool { return !r.capturing("rec") })
+	if got := store.get("rec"); got.Status != StatusRecording {
+		t.Fatalf("handed over recording = %+v", got)
+	}
+	wantCounts(t, r, 0, 0, 0)
+	if len(capturer.captures) != 2 {
+		t.Fatalf("captures = %d", len(capturer.captures))
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	capturer.err = errBoom
+	r = NewRecorder(store, capturer, t.TempDir(), clock)
+	if _, _, _, err := r.Process(ctx); !errors.Is(err, errBoom) {
+		t.Fatalf("a pass that was stopped went on: %v", err)
+	}
+}
+
+func TestCaptureSaysWhyItGotNothing(t *testing.T) {
+	rec := dueRecording("rec")
+	now := testNow
+	store := newFakeStore(rec)
+	capturer := &appendingCapturer{}
+	r := NewRecorder(store, capturer, t.TempDir(), func() time.Time { return now })
+	wantCounts(t, r, 1, 0, 0)
+	now = rec.Stop.Add(stopGrace)
+	capturer.captures[0].err = errBoom
+	wantCounts(t, r, 0, 0, 1)
+	if got := store.get("rec"); got.Status != StatusFailed || got.LastError != "boom" {
+		t.Fatalf("recording = %+v", got)
+	}
+}
