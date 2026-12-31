@@ -344,6 +344,8 @@ func listAIProviderModels(ctx context.Context, provider config.AIProvider) Admin
 		listing, baseURL = llm.ModelListingGemini, provider.BaseURL
 	case config.AIProviderOllama:
 		listing, baseURL = llm.ModelListingOllama, provider.BaseURL
+	case config.AIProviderWyoming:
+		listing, baseURL = llm.ModelListingWyoming, provider.BaseURL
 	}
 	checkCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()

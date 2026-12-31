@@ -354,6 +354,36 @@ func (r singleFileResolver) GetByID(context.Context, int) (*models.MediaFile, er
 	return r.file, nil
 }
 
+func TestTranscribeMissingNeedsAudioInTheLanguage(t *testing.T) {
+	for _, tc := range []struct {
+		name, language string
+		tracks         []models.AudioTrack
+		want           bool
+	}{
+		{"same language", "en", []models.AudioTrack{{Language: "ja"}, {Language: "eng"}}, true},
+		{"other region", "pt-BR", []models.AudioTrack{{Language: "pt-PT"}}, true},
+		{"other language", "en", []models.AudioTrack{{Language: "ja"}}, false},
+		{"unknown language", "en", []models.AudioTrack{{}}, false},
+		{"undetermined", "en", []models.AudioTrack{{Language: "und"}}, false},
+		{"no audio", "en", nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// The quota is used up; automatic jobs don't count towards it.
+			svc, repo := newQuotaTestService(t, 5, 5)
+			svc.files = singleFileResolver{file: &models.MediaFile{ID: 1, AudioTracks: tc.tracks}}
+			queued, err := svc.TranscribeMissing(t.Context(), 1, tc.language, false)
+			if err != nil || queued != tc.want {
+				t.Fatalf("TranscribeMissing = %v, %v; want %v", queued, err, tc.want)
+			}
+			repo.mu.Lock()
+			defer repo.mu.Unlock()
+			if (repo.inserts == 1) != tc.want {
+				t.Errorf("inserted %d jobs", repo.inserts)
+			}
+		})
+	}
+}
+
 func TestEnqueueCollapsesRegionVariantsAndEnforcesTranslateQuota(t *testing.T) {
 	// Cycling region/script variants of the same language collapses onto one job.
 	repo := &recordingRepo{}

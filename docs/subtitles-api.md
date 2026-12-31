@@ -85,6 +85,25 @@ The web subtitle menu uses the typed AI probe with the player's credentials.
 Jellyfin compatibility uses its existing subtitle
 protocol and needs no equivalent native capability route.
 
+## Wyoming transcription configuration
+
+A Wyoming speech server, such as the Whisper server Home Assistant uses, can
+create subtitles too. In Admin Settings → AI Services, add a "Wyoming (Whisper)"
+provider with the server's address as `tcp://host:port` (usually port 10300),
+then choose it for speech-to-text. The model list comes from the server.
+
+Standard Wyoming transcripts have no times, so Prairie adds `"timestamps": true`
+to its `transcribe` event and needs `segments` (start and end in seconds, and
+text) in the `transcript` reply. `wyoming-whisper-trt` supports this and reports
+`supports_timestamps` in its `info` event. Other servers ignore the field, and
+the connection check then says that the model returns no timed segments. Home
+Assistant never asks for times, so its replies do not change.
+
+Whisper hears 30 seconds at a time, so Prairie splits each chunk into windows of
+at most 29 seconds, cutting at a quiet moment, and sends each window over its own
+connection. The protocol has no authentication or encryption: keep the server on
+a trusted network. A model whose name ends in `.en` understands only English.
+
 ## OpenRouter transcription configuration
 
 In Admin Settings → AI Services, connect an OpenRouter provider (base URL
@@ -214,6 +233,13 @@ A search that finds nothing is repeated after 7, 14, 30 and then every 90 days,
 or after a day if the title is played. A search that fails is repeated after a
 day, or after ten minutes if the title is played. A subtitle that was
 downloaded and later deleted isn't downloaded again.
+
+With `subtitles.auto_transcribe` also on (off by default) and speech-to-text
+set up, a subtitle that no provider has is made from the audio instead, if the
+file has an audio track in that language. Each run of the task queues up to 20,
+newest files first, behind any transcription a user asked for; a file being
+played is queued right away. These jobs don't count towards anyone's quota. A
+failed one is tried again after a week.
 
 ### Announcing an added subtitle
 

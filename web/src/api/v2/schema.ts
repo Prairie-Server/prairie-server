@@ -19940,7 +19940,15 @@ export interface components {
       managed_by_env_var?: string;
       name: string;
       /** @enum {string} */
-      type: "openai" | "gemini" | "openrouter" | "groq" | "ollama" | "whisper" | "custom";
+      type:
+        | "openai"
+        | "gemini"
+        | "openrouter"
+        | "groq"
+        | "ollama"
+        | "whisper"
+        | "wyoming"
+        | "custom";
       /** @description Jobs currently sending requests to the provider. A provider in use cannot be deleted. */
       used_by: ("text" | "speech" | "embeddings")[];
     };
@@ -19956,7 +19964,15 @@ export interface components {
       /** @description The stored provider this draft edits. Its key is reused only for the same address. */
       id?: string;
       /** @enum {string} */
-      type: "openai" | "gemini" | "openrouter" | "groq" | "ollama" | "whisper" | "custom";
+      type:
+        | "openai"
+        | "gemini"
+        | "openrouter"
+        | "groq"
+        | "ollama"
+        | "whisper"
+        | "wyoming"
+        | "custom";
     };
     AdminAIProviderCreateInputBody: {
       api_key?: string;
@@ -19970,7 +19986,15 @@ export interface components {
       /** @description Defaults to the type's label. */
       name?: string;
       /** @enum {string} */
-      type: "openai" | "gemini" | "openrouter" | "groq" | "ollama" | "whisper" | "custom";
+      type:
+        | "openai"
+        | "gemini"
+        | "openrouter"
+        | "groq"
+        | "ollama"
+        | "whisper"
+        | "wyoming"
+        | "custom";
     };
     AdminAIProviderList: {
       providers: components["schemas"]["AdminAIProvider"][];
@@ -19984,7 +20008,15 @@ export interface components {
       key_required: boolean;
       label: string;
       /** @enum {string} */
-      type: "openai" | "gemini" | "openrouter" | "groq" | "ollama" | "whisper" | "custom";
+      type:
+        | "openai"
+        | "gemini"
+        | "openrouter"
+        | "groq"
+        | "ollama"
+        | "whisper"
+        | "wyoming"
+        | "custom";
     };
     AdminAIProviderUpdateInputBody: {
       /** @description Omit to keep the stored key; an empty string clears it. */

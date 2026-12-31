@@ -730,6 +730,7 @@ export const ADMIN_SETTINGS_NAV: AdminSettingsSearchItem[] = [
       "openrouter",
       "gemini",
       "whisper",
+      "wyoming",
       "chatgpt",
       "provider",
       "api key",
