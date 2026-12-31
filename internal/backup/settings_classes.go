@@ -112,6 +112,7 @@ var restoredFlagSettings = map[string]string{
 	"policy.editor_enabled":                                "the admin policy editor; admins only",
 	"scanner.empty_trash_after_scan":                       "catalog upkeep",
 	"scanner.realtime_monitoring":                          whyLocal,
+	"subtitles.auto_download":                              whyLocal,
 	"subtitles.auto_sync":                                  whyLocal,
 	tv.SettingShowSourceGroups:                             "presentation",
 }

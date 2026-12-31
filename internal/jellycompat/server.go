@@ -33,6 +33,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/settingsresolve"
 	"github.com/prairie-server/prairie-server/internal/streamtelemetry"
 	"github.com/prairie-server/prairie-server/internal/subtitles"
+	"github.com/prairie-server/prairie-server/internal/subtitles/autofetch"
 	"github.com/prairie-server/prairie-server/internal/userstore"
 	"github.com/prairie-server/prairie-server/internal/watchstate"
 	"github.com/prairie-server/prairie-server/internal/watchsync"
@@ -238,6 +239,8 @@ type Dependencies struct {
 	// SubtitlePlaySync aligns a subtitle the first time a client is served
 	// it, when it was never synced; nil leaves that to a request.
 	SubtitlePlaySync subtitles.PlaySyncer
+	// SubtitleAutoFetch downloads the subtitles a played file lacks; may be nil.
+	SubtitleAutoFetch *autofetch.Hook
 	// Trickplay serves seek-bar preview sheets; nil answers 404.
 	Trickplay TrickplaySheets
 }
