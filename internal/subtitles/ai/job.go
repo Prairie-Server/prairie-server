@@ -90,6 +90,8 @@ type JobRequest struct {
 	SessionID string
 	// StartPosition (seconds) makes translation start at the viewer's playhead.
 	StartPosition float64
+	// Background marks a job nobody is waiting for, so requested jobs go first.
+	Background bool
 }
 
 // idempotencyKey derives the dedup key for a job. Two requests for the same

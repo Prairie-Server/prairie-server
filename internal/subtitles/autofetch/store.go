@@ -67,6 +67,30 @@ func (s *PGStore) MissingFrom(ctx context.Context, fileID int, languages []strin
 	return s.list(ctx, `SELECT m.media_file_id, m.language FROM (`+missingSQL+` AND mf.id = $2) m`, languages, fileID)
 }
 
+// Untranscribed skips a file transcribed before, even if the transcript was
+// deleted, and retries a failed one after a week.
+func (s *PGStore) Untranscribed(ctx context.Context, languages []string, fileID, limit int) ([]Wanted, error) {
+	return s.list(ctx, `
+		SELECT m.media_file_id, m.language
+		FROM (`+missingSQL+` AND ($2::int = 0 OR mf.id = $2)) m
+		JOIN subtitle_auto_downloads a ON a.media_file_id = m.media_file_id AND a.language = m.language
+		JOIN media_files f ON f.id = m.media_file_id
+		WHERE a.outcome = 'not_found'
+		  AND EXISTS (
+			SELECT 1
+			FROM jsonb_array_elements(CASE WHEN jsonb_typeof(f.audio_tracks) = 'array' THEN f.audio_tracks ELSE '[]' END) t
+			WHERE canonical_language_code(split_part(replace(t->>'language', '_', '-'), '-', 1))
+			    = canonical_language_code(split_part(replace(m.language, '_', '-'), '-', 1))
+		  )
+		  AND NOT EXISTS (
+			SELECT 1 FROM subtitle_ai_jobs j
+			WHERE j.media_file_id = m.media_file_id AND j.kind = 'transcribe'
+			  AND (j.status = 'completed' OR j.created_at > now() - interval '7 days')
+		  )
+		ORDER BY m.created_at DESC, m.media_file_id DESC
+		LIMIT $3`, languages, fileID, limit)
+}
+
 func (s *PGStore) list(ctx context.Context, query string, args ...any) ([]Wanted, error) {
 	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {

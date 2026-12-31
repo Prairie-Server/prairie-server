@@ -269,8 +269,42 @@ func (s *Service) Enqueue(ctx context.Context, req JobRequest) (*Job, error) {
 		return nil, err
 	}
 
-	s.dispatch(*job, textConfig)
+	s.dispatch(*job, textConfig, req.Background)
 	return job, nil
+}
+
+// TranscribeMissing queues a transcription of the file's audio in language. It
+// returns false when transcription is off or no audio track is known to be in
+// that language. Unless the file is playing, requested jobs go first.
+func (s *Service) TranscribeMissing(ctx context.Context, fileID int, language string, playing bool) (bool, error) {
+	if !s.TranscribeEnabled() {
+		return false, nil
+	}
+	file, err := s.files.GetByID(ctx, fileID)
+	if err != nil {
+		return false, fmt.Errorf("load media file: %w", err)
+	}
+	if file == nil {
+		return false, nil
+	}
+	index := playback.SelectAudioTrack(file.AudioTracks, language, nil)
+	if index < 0 || index >= len(file.AudioTracks) {
+		return false, nil
+	}
+	spoken := file.AudioTracks[index].Language
+	if base := baseLanguage(spoken); base == "" || base != baseLanguage(language) {
+		return false, nil
+	}
+	_, err = s.Enqueue(ctx, JobRequest{
+		MediaFileID: fileID, Kind: JobKindTranscribe, SourceIndex: index, SourceLanguage: spoken,
+		QuotaExempt: true, Background: !playing,
+	})
+	return err == nil, err
+}
+
+func baseLanguage(tag string) string {
+	base, _, _ := strings.Cut(strings.ReplaceAll(strings.TrimSpace(tag), "_", "-"), "-")
+	return lang.Canonical(base)
 }
 
 // GetJob returns a job by ID.
@@ -314,8 +348,12 @@ func (s *Service) Cancel(ctx context.Context, id int64) error {
 }
 
 // dispatch launches a bounded background goroutine to run the job.
-func (s *Service) dispatch(job Job, textConfig *llm.Config) {
-	s.runner.Dispatch(job.ID, func(ctx context.Context) {
+func (s *Service) dispatch(job Job, textConfig *llm.Config, background bool) {
+	dispatch := s.runner.Dispatch
+	if background {
+		dispatch = s.runner.DispatchBackground
+	}
+	dispatch(job.ID, func(ctx context.Context) {
 		if textConfig != nil {
 			ctx = llm.WithTextConfig(ctx, *textConfig)
 		}

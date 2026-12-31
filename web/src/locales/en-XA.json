@@ -81678,6 +81678,18 @@
       "value": "⟦Çĥööšé ļåñĝûåĝéš~~~~~~~⟧"
     }
   ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.transcribe.description": [
+    {
+      "type": 0,
+      "value": "⟦Ŵĥéñ ñö šûƀţîţļé çåñ ƀé ƒöûñđ, ɱåķéš öñé ƒŕöɱ ţĥé åûđîö. Ñééđš šþééçĥ-ţö-ţéẋţ ţö ƀé šéţ ûþ ûñđéŕ ÅÎ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.transcribe.label": [
+    {
+      "type": 0,
+      "value": "⟦Ṁåķé ɱîššîñĝ šûƀţîţļéš ƒŕöɱ ţĥé åûđîö~~~~~~~~~~~~~~~⟧"
+    }
+  ],
   "web.admin.settings.libraryMetadata.subtitleSync.auto.description": [
     {
       "type": 0,

@@ -154,3 +154,26 @@ func checkAIConversion(t *testing.T, test aiConversionCase) {
 		t.Fatalf("second conversion = %v, %v; want nothing to do", again, err)
 	}
 }
+
+func TestNormalizeAIProviderWyomingAddress(t *testing.T) {
+	for address, want := range map[string]string{
+		" TCP://whisper:10300/ ": "tcp://whisper:10300",
+		"tcp://[::1]:10300":      "tcp://[::1]:10300",
+		"":                       "",
+		"http://whisper:10300":   "",
+		"tcp://whisper":          "",
+		"tcp://whisper:0":        "",
+		"tcp://whisper:70000":    "",
+		"tcp://u:p@whisper:1":    "",
+		"tcp://whisper:1/path":   "",
+		"tcp://whisper:1?a=b":    "",
+	} {
+		got, err := NormalizeAIProvider(AIProvider{ID: "wyoming", Name: "Whisper", Type: AIProviderWyoming, BaseURL: address})
+		if (err == nil) != (want != "") || got.BaseURL != want {
+			t.Errorf("%q: base URL = %q, err = %v, want %q", address, got.BaseURL, err, want)
+		}
+	}
+	if _, err := NormalizeAIProvider(AIProvider{ID: "custom", Name: "Custom", Type: AIProviderCustom, BaseURL: "tcp://whisper:10300"}); err == nil {
+		t.Error("an HTTP provider accepted a tcp:// address")
+	}
+}

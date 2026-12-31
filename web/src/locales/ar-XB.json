@@ -79158,6 +79158,18 @@
       "value": "\u200F\u202EChoose languages\u202C"
     }
   ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.transcribe.description": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EWhen no subtitle can be found, makes one from the audio. Needs speech-to-text to be set up under AI.\u202C"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.transcribe.label": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMake missing subtitles from the audio\u202C"
+    }
+  ],
   "web.admin.settings.libraryMetadata.subtitleSync.auto.description": [
     {
       "type": 0,
