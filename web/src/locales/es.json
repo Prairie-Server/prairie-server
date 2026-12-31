@@ -82535,6 +82535,18 @@
       "value": "Choose languages"
     }
   ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.transcribe.description": [
+    {
+      "type": 0,
+      "value": "When no subtitle can be found, makes one from the audio. Needs speech-to-text to be set up under AI."
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.transcribe.label": [
+    {
+      "type": 0,
+      "value": "Make missing subtitles from the audio"
+    }
+  ],
   "web.admin.settings.libraryMetadata.subtitleSync.auto.description": [
     {
       "type": 0,

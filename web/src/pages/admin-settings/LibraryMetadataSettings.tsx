@@ -92,7 +92,11 @@ const SCANNING_GROUP_KEYS = [REALTIME_MONITORING_KEY, ...SCANNER_KEYS];
 // supply the files. Where the audio is decoded is placement, behind Advanced.
 const SUBTITLE_SYNC_ADVANCED_KEYS = ["subtitles.sync_execution", "subtitles.sync_node_capacity"];
 
-const SUBTITLE_DOWNLOAD_KEYS = ["subtitles.auto_download", "subtitles.auto_download_languages"];
+const SUBTITLE_DOWNLOAD_KEYS = [
+  "subtitles.auto_download",
+  "subtitles.auto_download_languages",
+  "subtitles.auto_transcribe",
+];
 
 const SUBTITLE_SYNC_KEYS = ["subtitles.auto_sync", ...SUBTITLE_SYNC_ADVANCED_KEYS];
 
@@ -433,11 +437,24 @@ export default function LibraryMetadataSettings() {
             restartRequired={restartKeys.has("subtitles.auto_download")}
           />
           {form.getValue("subtitles.auto_download") === "true" && (
-            <SubtitleDownloadLanguagesField
-              value={form.getValue("subtitles.auto_download_languages")}
-              onChange={(value) => form.setValue("subtitles.auto_download_languages", value)}
-              managedByEnv={form.envVar("subtitles.auto_download_languages")}
-            />
+            <>
+              <SubtitleDownloadLanguagesField
+                value={form.getValue("subtitles.auto_download_languages")}
+                onChange={(value) => form.setValue("subtitles.auto_download_languages", value)}
+                managedByEnv={form.envVar("subtitles.auto_download_languages")}
+              />
+              <SettingField
+                label={t("web.admin.settings.libraryMetadata.subtitleDownload.transcribe.label")}
+                type="toggle"
+                description={t(
+                  "web.admin.settings.libraryMetadata.subtitleDownload.transcribe.description",
+                )}
+                dirty={form.isDirty("subtitles.auto_transcribe")}
+                value={form.getValue("subtitles.auto_transcribe") || "false"}
+                onChange={(value) => form.setValue("subtitles.auto_transcribe", value)}
+                restartRequired={restartKeys.has("subtitles.auto_transcribe")}
+              />
+            </>
           )}
         </FieldGroup>
 

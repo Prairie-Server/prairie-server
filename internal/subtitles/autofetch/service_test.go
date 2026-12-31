@@ -20,6 +20,28 @@ type fakeStore struct {
 	finished map[Wanted]Outcome
 	released []Wanted
 	playing  []bool
+
+	untranscribed []Wanted
+}
+
+func (s *fakeStore) Untranscribed(_ context.Context, _ []string, fileID, _ int) ([]Wanted, error) {
+	return slices.DeleteFunc(slices.Clone(s.untranscribed), func(w Wanted) bool { return fileID != 0 && w.FileID != fileID }), nil
+}
+
+type transcription struct {
+	wanted  Wanted
+	playing bool
+}
+
+type fakeTranscriber struct {
+	off  bool
+	made []transcription
+}
+
+func (f *fakeTranscriber) TranscribeEnabled() bool { return !f.off }
+func (f *fakeTranscriber) TranscribeMissing(_ context.Context, fileID int, language string, playing bool) (bool, error) {
+	f.made = append(f.made, transcription{Wanted{fileID, language}, playing})
+	return fileID != 9, nil // file 9 has no usable audio
 }
 
 func (s *fakeStore) Due(context.Context, []string, int) ([]Wanted, error) { return s.due, nil }
@@ -83,6 +105,42 @@ func movieResults(ids ...string) Found {
 		found.Results = append(found.Results, subtitles.SubtitleResult{ID: id, Language: "en", ReleaseName: "Movie.1999", Score: 80})
 	}
 	return found
+}
+
+func TestTranscribesWhatNoProviderHas(t *testing.T) {
+	on := fakeSettings{SettingEnabled: "true", SettingTranscribe: "true"}
+	for _, tc := range []struct {
+		name     string
+		settings fakeSettings
+		off      bool
+		want     int
+	}{
+		{"on", on, false, 1},
+		{"setting off", enabled, false, 0},
+		{"no speech model", on, true, 0},
+		{"downloads off", fakeSettings{SettingTranscribe: "true"}, false, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := &fakeStore{untranscribed: []Wanted{{1, "en"}, {9, "en"}}}
+			transcriber := &fakeTranscriber{off: tc.off}
+			service := newTestService(store, &fakeFinder{}, tc.settings)
+			service.SetTranscriber(transcriber)
+			result, err := service.Run(t.Context(), nil)
+			if err != nil || result.Transcribing != tc.want {
+				t.Fatalf("Run = %+v, %v; want %d transcribing", result, err, tc.want)
+			}
+			if err := service.fetchPlaying(t.Context(), 1); err != nil {
+				t.Fatal(err)
+			}
+			var want []transcription
+			if tc.want > 0 {
+				want = []transcription{{Wanted{1, "en"}, false}, {Wanted{9, "en"}, false}, {Wanted{1, "en"}, true}}
+			}
+			if !slices.Equal(transcriber.made, want) {
+				t.Errorf("transcribed %v, want %v", transcriber.made, want)
+			}
+		})
+	}
 }
 
 func TestRunRecordsEachOutcome(t *testing.T) {

@@ -99,6 +99,9 @@ func downloadMissingSubtitlesMessage(r autofetch.Result) string {
 		return "Automatic subtitle downloads are off"
 	}
 	message := fmt.Sprintf("Downloaded %d subtitles from %d searches", r.Downloaded, r.Searched)
+	if r.Transcribing > 0 {
+		message += fmt.Sprintf("; making %d from the audio", r.Transcribing)
+	}
 	if r.Stopped {
 		message += "; stopped early because the subtitle providers stopped answering"
 	}

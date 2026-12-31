@@ -49,7 +49,7 @@ type Direction = "total" | "input" | "output";
 
 const EM_DASH = "—";
 /** Provider types that run on the administrator's own hardware. */
-const LOCAL_PROVIDER_TYPES = new Set(["ollama", "whisper"]);
+const LOCAL_PROVIDER_TYPES = new Set(["ollama", "whisper", "wyoming"]);
 
 const FEATURE_LABELS: Record<AIFeature, MessageKey> = {
   subtitle_translation: "web.admin.insights.ai.feature.subtitleTranslation",
