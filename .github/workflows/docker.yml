@@ -102,12 +102,15 @@ jobs:
       # mount between runs so a commit only recompiles the packages it
       # touched. The key is go.mod + go.sum plus the ISO week, not the commit: most
       # runs get an exact hit, which skips the slow extraction after the build
-      # (3-10 min, on the critical path) and saves no new 1-3 GB copy. A
+      # (3-10 min of runner time) and saves no new 1-3 GB copy. A
       # per-commit key filled the repo's 10 GB Actions cache and evicted the
       # other entries. A dependency change or a new week saves a fresh copy,
       # seeded from the newest earlier one for the same platform.
+      # Publishing does not wait for the save (see "Publish manifest" below),
+      # and a cache that cannot be restored only makes the build slower.
       - name: Cache Go build cache for Docker
         id: go-docker-cache
+        continue-on-error: true
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: go-docker-cache
@@ -117,6 +120,7 @@ jobs:
             go-docker-${{ env.PLATFORM_PAIR }}-
 
       - name: Inject Go build cache into BuildKit
+        continue-on-error: true
         uses: reproducible-containers/buildkit-cache-dance@5422eac04292c961a382e0f584ea0f03ad9da723 # v3.4.0
         with:
           builder: ${{ steps.setup-buildx.outputs.name }}
@@ -179,22 +183,28 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      # A job's post steps (Go cache extraction and upload, several minutes)
+      # must finish before jobs that need it can start. So the platform that
+      # pushes last tags the images here, before its own post steps. If both
+      # finish together, both tag the same manifest.
+      - name: Publish manifest if every platform is pushed
+        uses: ./.github/actions/publish-manifest
+        with:
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_LC }}
+          platforms: ${{ strategy.job-total }}
+
+  # Backstop: tags the same manifest again once both build jobs have fully
+  # finished, and fails the run if a digest is missing.
   merge:
     runs-on: ubuntu-latest
     needs: build
     permissions:
+      contents: read
       packages: write
 
     steps:
-      - name: Prepare image name
-        run: echo "IMAGE_LC=${IMAGE_NAME}" >> "$GITHUB_ENV"
-
-      - name: Download digests
-        uses: actions/download-artifact@v8
-        with:
-          path: ${{ runner.temp }}/digests
-          pattern: digests-*
-          merge-multiple: true
+      - name: Checkout
+        uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -206,23 +216,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v6
+      - name: Publish manifest
+        id: publish
+        uses: ./.github/actions/publish-manifest
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_LC }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,prefix=,format=short
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          platforms: 2
 
-      - name: Create and push manifest list
-        working-directory: ${{ runner.temp }}/digests
-        run: |
-          # shellcheck disable=SC2046
-          docker buildx imagetools create \
-            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
-            $(printf "${REGISTRY}/${IMAGE_LC}@sha256:%s " *)
-
-      - name: Inspect manifest list
-        run: |
-          docker buildx imagetools inspect "${REGISTRY}/${IMAGE_LC}:${GITHUB_SHA::7}"
+      - name: Require every platform
+        if: steps.publish.outputs.complete != 'true'
+        run: exit 1
