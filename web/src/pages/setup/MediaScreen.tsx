@@ -432,7 +432,7 @@ export function MediaScreen({ onDone }: { onDone: () => void }) {
     );
   }
 
-  // The logo's bar has room for three lines.
+  // The hillside has room for three lines.
   const names = added.map((library) =>
     library.id === draft?.was?.id ? name.trim() : library.name,
   );

@@ -1,5 +1,5 @@
 .wr-invite {
-  --glow: var(--wr-blue);
+  --glow: var(--wr-teal);
   --glow-x: 90%;
   background:
     radial-gradient(
@@ -11,7 +11,7 @@
   border: 1px solid var(--wr-line);
 }
 .wr-invite[data-server="true"] {
-  --glow: var(--wr-red);
+  --glow: var(--wr-clay);
 }
 .wr-invite:dir(rtl) {
   --glow-x: 10%;

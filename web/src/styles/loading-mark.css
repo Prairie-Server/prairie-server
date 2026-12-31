@@ -1,7 +1,7 @@
 /* ── Loading mark (components/LoadingMark.tsx) ──────────────────
-   The mark's pieces light one after another from the bottom up, like a
-   silo filling. A server with its own mark gets a slow breath instead,
-   since its picture has no pieces to light. */
+   The Prairie icon, with its play button rising from behind the hills
+   like the sun. A server with its own mark gets a slow breath instead,
+   since its picture has no parts to move. */
 @layer components {
   .loading-mark {
     --loading-mark-height: 4.5rem;
@@ -32,19 +32,16 @@
     display: block;
     width: auto;
     height: 100%;
-    overflow: visible;
+    overflow: hidden;
+    border-radius: 20%;
+    background: linear-gradient(#9fc6e3 0, #b5c7cf 20%, #d8c09a 36%, #f4b058 50%, #ffa420 66%);
   }
-  .loading-mark-art path {
-    animation: loading-mark-light 1.8s ease-in-out infinite both;
+  .loading-mark-play {
+    fill: rgb(255 255 255 / 0.72);
+    animation: loading-mark-rise 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite both;
   }
-  .loading-mark-art path:nth-child(2) {
-    animation-delay: 160ms;
-  }
-  .loading-mark-art path:nth-child(3) {
-    animation-delay: 320ms;
-  }
-  .loading-mark-art path:nth-child(4) {
-    animation-delay: 480ms;
+  .loading-mark-hills {
+    fill: #0a605d;
   }
   .loading-mark-custom {
     height: 100%;
@@ -61,17 +58,19 @@
   }
 }
 
-@keyframes loading-mark-light {
-  0%,
-  75%,
-  100% {
-    opacity: 0.22;
+@keyframes loading-mark-rise {
+  0% {
+    opacity: 1;
+    transform: translateY(270px);
+  }
+  50%,
+  78% {
+    opacity: 1;
     transform: translateY(0);
   }
-  30%,
-  45% {
-    opacity: 1;
-    transform: translateY(-14px);
+  100% {
+    opacity: 0;
+    transform: translateY(0);
   }
 }
 @keyframes loading-mark-breathe {
@@ -87,7 +86,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loading-mark-art path,
+  .loading-mark-play,
   .loading-mark-custom {
     animation: none;
   }

@@ -1,6 +1,5 @@
 import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
 
-import wordmark from "@/assets/setup/prairie-wordmark.svg";
 import { LoadingMark } from "@/components/LoadingMark";
 import { PrairieBrand } from "@/components/PrairieBrand";
 import { AuthLanguagePicker } from "@/components/auth/AuthLanguagePicker";
@@ -36,7 +35,7 @@ export function SetupPage({
   return (
     <div className="setup-page" data-step={scene}>
       <header className="setup-top">
-        <PrairieBrand className="setup-brand" prairie={wordmark} />
+        <PrairieBrand className="setup-brand" />
         {step ? (
           <ol className="setup-progress" aria-label={t("web.setup.progress.label")}>
             {STEPS.map((entry, index) => (

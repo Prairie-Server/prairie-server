@@ -10,16 +10,16 @@ export function Reel() {
     <svg className="wr-reel" aria-hidden="true" viewBox="0 0 600 600" fill="none">
       <defs>
         <linearGradient id={`${id}-rim`} x2="100%" y2="65%">
-          <stop stopColor="var(--wr-blue-text)" />
-          <stop offset=".38" stopColor="var(--wr-blue)" />
-          <stop offset=".72" stopColor="var(--wr-red)" />
-          <stop offset="1" stopColor="var(--wr-orange)" />
+          <stop stopColor="var(--wr-sky)" />
+          <stop offset=".38" stopColor="var(--wr-teal)" />
+          <stop offset=".72" stopColor="var(--wr-clay)" />
+          <stop offset="1" stopColor="var(--wr-amber)" />
         </linearGradient>
         <linearGradient id={`${id}-face`} x1="0" y1="0" x2="85%" y2="95%">
-          <stop stopColor="var(--wr-blue-text)" />
+          <stop stopColor="var(--wr-sky)" />
           <stop offset=".42" stopColor="var(--wr-navy)" />
           <stop offset=".68" stopColor="var(--wr-night)" />
-          <stop offset="1" stopColor="var(--wr-red)" stopOpacity=".5" />
+          <stop offset="1" stopColor="var(--wr-clay)" stopOpacity=".5" />
         </linearGradient>
       </defs>
       <path d="M300 560 Q440 560 520 395 T910 250" stroke={rim} strokeWidth="44" />

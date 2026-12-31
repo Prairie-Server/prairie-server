@@ -19,7 +19,7 @@ describe("LoadingMark", () => {
     const status = screen.getByRole("status");
     expect(status.textContent).toBe("Loading libraries");
     expect(status.getAttribute("data-size")).toBe("screen");
-    expect(status.querySelectorAll("path")).toHaveLength(4);
+    expect(status.querySelectorAll("path")).toHaveLength(2);
   });
 
   it("shows the server's own mark when it has one", () => {

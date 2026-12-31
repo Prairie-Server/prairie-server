@@ -385,7 +385,7 @@ export default function WrappedStory({
     >
       <header>
         <strong>
-          <img src="/prairie-mark-flat.svg" width="10" height="32" alt="" />
+          <img src="/prairie-icon-128.webp" width="32" height="32" alt="" />
           {server?.title ?? t("web.wrapped.title")}
         </strong>
         <label>

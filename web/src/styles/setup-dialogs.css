@@ -1,23 +1,23 @@
 /* ================================================================
    First-run setup: dialogs, menus and toasts
    ================================================================
-   Another slab of the logo in front of the same light: near-black, a
+   A dark panel in front of the same light: near-black, a
    sharp edge lit in the step's colour, and what is chosen in white.
    They open outside the page, so every rule starts at the root and
    holds only while setup is open. The admin area shares the markup.
    ================================================================ */
 
 :root:has(.setup-stage) {
-  --setup-lamp-edge: #215cff;
-  --setup-lamp-glow: 0 52 251;
+  --setup-lamp-edge: #8fb9d8;
+  --setup-lamp-glow: 108 160 205;
 }
 :root:has(.setup-stage[data-step="media"]) {
-  --setup-lamp-edge: #ff3a5f;
-  --setup-lamp-glow: 245 11 79;
+  --setup-lamp-edge: #e0b060;
+  --setup-lamp-glow: 224 176 96;
 }
 :root:has(.setup-stage[data-step="choices"]) {
-  --setup-lamp-edge: #ff8431;
-  --setup-lamp-glow: 250 118 4;
+  --setup-lamp-edge: #ffa420;
+  --setup-lamp-glow: 255 164 32;
 }
 
 /* ── Surfaces ─────────────────────────────────────────────────── */
