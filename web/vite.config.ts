@@ -688,16 +688,13 @@ export default defineConfig(({ mode }) => {
           "src/lib/queryInvalidation.ts",
           "src/utils/storage.ts",
         ],
-        // Just under what these files measure (71.7/73.6/77.2/66.4). The old
-        // value of 95 was never enforced: Vitest 4 merged the shards' reports
-        // into an empty one, which passes any threshold.
         thresholds: process.env.VITEST_SHARD
           ? undefined
           : {
-              statements: 70,
-              lines: 72,
-              functions: 75,
-              branches: 65,
+              statements: 95,
+              lines: 95,
+              functions: 95,
+              branches: 95,
             },
       },
       // vmThreads workers are threads in one process, and vitest's default
