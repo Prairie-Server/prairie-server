@@ -124,7 +124,7 @@ export function VolumeControl({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      let newVolume: number | null = null;
+      let newVolume: number;
       switch (e.key) {
         case "ArrowUp":
         case "ArrowRight":

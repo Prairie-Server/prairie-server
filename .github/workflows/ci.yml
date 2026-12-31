@@ -681,7 +681,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: web-vitest-blob-${{ matrix.shard }}
-          path: web/.vitest-reports
+          path: web/.vitest/blob
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
@@ -738,7 +738,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           pattern: web-vitest-blob-*
-          path: web/.vitest-reports
+          path: web/.vitest/blob
           merge-multiple: true
 
       - name: Merge shard reports and enforce coverage
