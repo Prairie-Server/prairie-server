@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Search,
   X,
+  ChevronsLeft,
 } from "lucide-react";
 
 import { PageHeader } from "@/components/page/PageHeader";
@@ -689,6 +690,8 @@ export default function AdminPlaybackHistory() {
                         size="sm"
                         onClick={() => setCursorState({ key: filterKey, stack: [] })}
                       >
+                        <ChevronsLeft />
+
                         {t("web.admin.history.pagination.firstPage")}
                       </Button>
                     ) : null}

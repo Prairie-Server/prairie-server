@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { AlertTriangle, FolderOpen, XIcon } from "lucide-react";
+import {
+  AlertTriangle,
+  FolderOpen,
+  XIcon,
+  Loader2,
+  ChevronDown,
+  Pencil,
+  Check,
+  RotateCcw,
+  Save,
+} from "lucide-react";
 
 import type { Library, LibraryRoot } from "@/api/types";
 import { CollapsibleDiagnosticsSection } from "@/components/admin/CollapsibleDiagnosticsSection";
@@ -363,6 +373,8 @@ export function AmbiguousRootsSection({
               void fetchNextPage();
             }}
           >
+            {isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
             {isFetchingNextPage
               ? t("web.admin.libraries.loadingMore")
               : t("web.admin.libraries.loadMore")}
@@ -436,6 +448,8 @@ function AmbiguousRootActions({
   return (
     <>
       <Button variant="outline" size="sm" className={buttonClassName} onClick={onOverride}>
+        <Pencil />
+
         {t("web.admin.libraries.ambiguousRoots.override")}
       </Button>
       {root.content_id ? (
@@ -447,6 +461,8 @@ function AmbiguousRootActions({
           title={t("web.admin.libraries.ambiguousRoots.resolveTitle")}
         >
           <Link to={`/item/${encodeURIComponent(root.content_id)}`}>
+            <Check />
+
             {t("web.admin.libraries.ambiguousRoots.resolve")}
           </Link>
         </Button>
@@ -678,6 +694,8 @@ function RootOverrideDialog({
               );
             }}
           >
+            <RotateCcw />
+
             {t("web.admin.libraries.rootOverride.remove")}
           </Button>
           <Button
@@ -701,6 +719,8 @@ function RootOverrideDialog({
             }}
             disabled={upsertOverride.isPending}
           >
+            <Save />
+
             {t("web.admin.libraries.rootOverride.save")}
           </Button>
         </div>

@@ -57,7 +57,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Navigate, useLocation, useSearchParams } from "react-router";
-import { FolderOpen, GripVertical, Plus, RefreshCw, ScanLine, Square } from "lucide-react";
+import { FolderOpen, GripVertical, Plus, RefreshCw, ScanLine, Square, Pencil } from "lucide-react";
 import { legacyLibrariesAutoscanTarget } from "@/pages/autoscanSearchParams";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { cn } from "@/lib/utils";
@@ -691,6 +691,8 @@ function LibraryTable({
                             aria-label={t("web.admin.libraries.list.edit", { name: lib.name })}
                             onClick={row.edit}
                           >
+                            <Pencil />
+
                             {t("web.admin.libraries.list.editAction")}
                           </Button>
                           <LibraryActionMenu row={row} />

@@ -1,6 +1,6 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, RefreshCw } from "lucide-react";
 
 import { CollectionRowSummary } from "@/components/collections/CollectionRowSummary";
 import { Button } from "@/components/ui/button";
@@ -104,6 +104,8 @@ export function RowsThatShowIt({
       <span role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {rowsFailed()}
         <Button variant="outline" size="sm" className="h-7" onClick={rows.onRetry}>
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </span>

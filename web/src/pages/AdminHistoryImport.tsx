@@ -36,6 +36,7 @@ import {
   Trash2,
   X,
   XCircle,
+  ClipboardPaste,
 } from "lucide-react";
 import { PageHeader } from "@/components/page/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -100,7 +101,16 @@ import type {
 } from "@/api/types";
 import { cn } from "@/lib/utils";
 import { formatDateTime as formatPreferredDateTime } from "@/lib/datetime";
-import { numberText, useT, type MessageKey } from "@/i18n";
+import { numberText, useT, type MessageKey, type Translate } from "@/i18n";
+import { humanizeCode } from "@/lib/humanize";
+import { importSourceName } from "@/lib/importSourceNames";
+
+function bulkOutcomeLabel(t: Translate, status: string): string {
+  if (status === "accepted") return t("web.admin.historyImport.status.queued");
+  if (status === "active") return t("web.admin.historyImport.mappings.bulkAlreadyActive");
+  if (status === "failed") return t("web.admin.historyImport.status.failed");
+  return humanizeCode(status);
+}
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -339,7 +349,7 @@ function SourceDialog({
             ) : (
               <div className="space-y-1.5">
                 <Label>{t("web.admin.historyImport.sourceDialog.type")}</Label>
-                <Input value={existing?.source_type ?? ""} disabled className="capitalize" />
+                <Input value={existing ? importSourceName(existing.source_type) : ""} disabled />
               </div>
             )}
           </div>
@@ -398,6 +408,8 @@ function SourceDialog({
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
+                    <LogIn className="me-1.5 size-[1.15em] shrink-0" />
+
                     {t("web.admin.historyImport.credential.signInWithPlex")}
                   </button>
                   <button
@@ -410,6 +422,8 @@ function SourceDialog({
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
+                    <ClipboardPaste className="me-1.5 size-[1.15em] shrink-0" />
+
                     {t("web.admin.historyImport.credential.pasteToken")}
                   </button>
                 </div>
@@ -594,6 +608,8 @@ function TokenDialog({
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
+                <LogIn className="me-1.5 size-[1.15em] shrink-0" />
+
                 {t("web.admin.historyImport.credential.signInWithPlex")}
               </button>
               <button
@@ -606,6 +622,8 @@ function TokenDialog({
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
+                <ClipboardPaste className="me-1.5 size-[1.15em] shrink-0" />
+
                 {t("web.admin.historyImport.credential.pasteToken")}
               </button>
             </div>
@@ -971,7 +989,10 @@ function DiscoverDialog({
                           {t("web.admin.historyImport.credential.saving")}
                         </>
                       ) : (
-                        t("web.admin.historyImport.discover.saveMapping")
+                        <>
+                          <Save />
+                          {t("web.admin.historyImport.discover.saveMapping")}
+                        </>
                       )}
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setMappingTarget(null)}>
@@ -1054,8 +1075,8 @@ function SourceBar({
                 <SelectItem key={s.id} value={String(s.id)}>
                   <span className="flex items-center gap-2">
                     {s.name}
-                    <Badge variant="outline" className="text-[0.625rem] capitalize">
-                      {s.source_type}
+                    <Badge variant="outline" className="text-[0.625rem]">
+                      {importSourceName(s.source_type)}
                     </Badge>
                   </span>
                 </SelectItem>
@@ -1201,6 +1222,8 @@ function MappingProfileDialog({
           <div role="alert" className="space-y-2">
             <p>{t("web.admin.users.detail.common.loadProfilesFailed")}</p>
             <Button variant="outline" onClick={() => void profiles.refetch()}>
+              <RefreshCw />
+
               {t("common.retry")}
             </Button>
           </div>
@@ -1249,6 +1272,8 @@ function MappingProfileDialog({
         )}
         <DialogFooter>
           <Button variant="outline" disabled={update.isPending} onClick={onClose}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button
@@ -1265,6 +1290,8 @@ function MappingProfileDialog({
               );
             }}
           >
+            {update.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
             {update.isPending
               ? t("web.admin.historyImport.credential.saving")
               : t("web.admin.historyImport.discover.saveMapping")}
@@ -1300,6 +1327,8 @@ function SourceMappings({
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
           >
+            <RefreshCw />
+
             {t("web.admin.historyImport.page.retryMappings")}
           </Button>
         </div>
@@ -1426,12 +1455,12 @@ function MappingsSection({
               {outcome.error
                 ? t("web.admin.historyImport.mappings.bulkOutcomeWithError", {
                     id: outcome.mapping_id,
-                    status: outcome.status,
+                    status: bulkOutcomeLabel(t, outcome.status),
                     error: outcome.error,
                   })
                 : t("web.admin.historyImport.mappings.bulkOutcome", {
                     id: outcome.mapping_id,
-                    status: outcome.status,
+                    status: bulkOutcomeLabel(t, outcome.status),
                   })}
             </p>
           ))}
@@ -1635,11 +1664,12 @@ function RunsSection({ sourceId }: { sourceId: number }) {
         <div className="flex items-center gap-1 rounded-lg border p-0.5">
           {RUN_FILTERS.map(({ value: v, label }) => (
             <button
+              aria-pressed={filter === v}
               key={v}
               type="button"
               onClick={() => setFilter(v)}
               className={cn(
-                "rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors",
+                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
                 filter === v
                   ? "bg-accent text-foreground"
                   : "text-muted-foreground hover:text-foreground",
@@ -1683,9 +1713,9 @@ function RunsSection({ sourceId }: { sourceId: number }) {
                     <StatusBadge status={run.status} />
                     <div className="flex-1 space-y-0.5">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium capitalize">
+                        <p className="text-sm font-medium">
                           {t("web.admin.historyImport.runs.sourceImport", {
-                            source: run.source_type,
+                            source: importSourceName(run.source_type),
                           })}
                         </p>
                         {run.connection_mode === "admin_token" ? (
@@ -1886,6 +1916,8 @@ function RunsSection({ sourceId }: { sourceId: number }) {
           disabled={isFetchingNextPage}
           onClick={() => void fetchNextPage()}
         >
+          <ChevronDown />
+
           {t("web.admin.historyImport.runs.loadMore")}
         </Button>
       ) : null}
@@ -2079,6 +2111,8 @@ function ImportEditorConflict({ onReload }: { onReload: () => Promise<void> }) {
           }
         }}
       >
+        <RefreshCw />
+
         {t("web.admin.historyImport.conflict.reload")}
       </Button>
     </div>
@@ -2117,9 +2151,13 @@ function ImportConfirmDialog({
         {conflict ? <ImportEditorConflict onReload={onReload} /> : null}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button variant="destructive" disabled={isPending} onClick={onConfirm}>
+            <Trash2 />
+
             {confirmLabel}
           </Button>
         </DialogFooter>

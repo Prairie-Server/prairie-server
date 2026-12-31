@@ -54,6 +54,7 @@ import { MarkerProviderTiles } from "./MarkerProviderTiles";
 import { SettingField } from "./SettingField";
 import { WatchProviderTiles } from "./WatchProviderTiles";
 import { leadingGraphemes } from "@/lib/text";
+import { X, Loader2, Save, Plug, RefreshCw, Unplug, Wrench, Settings2 } from "lucide-react";
 
 /**
  * MDBList is the only provider on this page whose credential is a server
@@ -94,6 +95,8 @@ function DisconnectButton({
   return (
     <>
       <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
+        <Unplug />
+
         {label ?? t("web.admin.settings.providers.disconnect")}
       </Button>
       <AlertDialog open={open} onOpenChange={setOpen}>
@@ -103,7 +106,10 @@ function DisconnectButton({
             <AlertDialogDescription>{description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -111,6 +117,8 @@ function DisconnectButton({
                 setOpen(false);
               }}
             >
+              <Unplug />
+
               {actionLabel ?? t("web.admin.settings.providers.clear")}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -364,6 +372,7 @@ function SubtitleProviderTile({
       busy={updateProvider.isPending || testProvider.isPending}
       expanded={expanded}
       primaryAction={{
+        icon: test && !test.ok ? Wrench : configured ? Settings2 : Plug,
         label:
           test && !test.ok
             ? t("web.admin.settings.providers.subtitles.fix")
@@ -422,6 +431,8 @@ function SubtitleProviderTile({
         )}
         <ProviderPanelActions test={test}>
           <Button type="button" size="sm" onClick={handleSave} disabled={updateProvider.isPending}>
+            {updateProvider.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
             {updateProvider.isPending
               ? t("web.admin.settings.providers.subtitles.saving")
               : t("common.save")}
@@ -433,6 +444,8 @@ function SubtitleProviderTile({
             onClick={handleTest}
             disabled={testProvider.isPending}
           >
+            {testProvider.isPending ? <Loader2 className="animate-spin" /> : <Plug />}
+
             {testProvider.isPending
               ? t("web.admin.settings.providers.subtitles.testing")
               : t("web.admin.settings.providers.subtitles.testConnection")}
@@ -448,6 +461,8 @@ function SubtitleProviderTile({
         </ProviderPanelActions>
       </fieldset>
       <Button type="button" size="sm" variant="outline" onClick={onCollapse}>
+        <X />
+
         {t("web.admin.settings.providers.subtitles.close")}
       </Button>
       <Button
@@ -457,6 +472,8 @@ function SubtitleProviderTile({
         disabled={loadingEditor || updateProvider.isPending}
         onClick={() => void loadEditor()}
       >
+        <RefreshCw />
+
         {t("web.admin.settings.providers.subtitles.reload")}
       </Button>
       <p className="text-muted-foreground mt-2 text-xs">
@@ -583,6 +600,7 @@ function MDBListTile({
       // A pending restart has to be visible without opening the tile.
       badge={restartKeys.has("mdblist.api_key") ? <RestartBadge /> : undefined}
       primaryAction={{
+        icon: test && !test.ok ? Wrench : configured ? Settings2 : Plug,
         label:
           test && !test.ok
             ? t("web.admin.settings.providers.mdblist.fix")
@@ -626,6 +644,8 @@ function MDBListTile({
             onClick={() => void save()}
             disabled={updateSettings.isPending}
           >
+            {updateSettings.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
             {updateSettings.isPending
               ? t("web.admin.settings.providers.mdblist.saving")
               : t("common.save")}
@@ -638,6 +658,8 @@ function MDBListTile({
           onClick={() => void runTest()}
           disabled={testing || (!configured && !hasDraft)}
         >
+          {testing ? <Loader2 className="animate-spin" /> : <Plug />}
+
           {testing
             ? t("web.admin.settings.providers.mdblist.testing")
             : t("web.admin.settings.providers.mdblist.testConnection")}
@@ -650,6 +672,8 @@ function MDBListTile({
           />
         ) : null}
         <Button type="button" size="sm" variant="outline" onClick={onCollapse}>
+          <X />
+
           {t("web.admin.settings.providers.mdblist.close")}
         </Button>
       </ProviderPanelActions>

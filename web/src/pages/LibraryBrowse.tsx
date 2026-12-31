@@ -42,6 +42,7 @@ import {
   type AudiobookBrowseAxis,
   type LibraryBrowseType,
 } from "./libraryPageSearchParams";
+import { X } from "lucide-react";
 
 interface LibraryBrowseProps {
   libraryId: number;
@@ -171,6 +172,8 @@ function NoMatchingItems({ onClearFilters }: { onClearFilters?: () => void }) {
           onClick={onClearFilters}
           className="text-primary text-sm font-medium hover:underline"
         >
+          <X className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("web.library.browse.clearFilters")}
         </button>
       ) : null}

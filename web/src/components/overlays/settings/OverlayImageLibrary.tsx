@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus, Trash2, Upload } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -112,6 +112,8 @@ export function OverlayImageLibrary({
                   onClick={submit}
                   disabled={name.trim().length === 0 || upload.isPending}
                 >
+                  <Upload />
+
                   {t("web.settings.overlays.library.upload")}
                 </Button>
               </>

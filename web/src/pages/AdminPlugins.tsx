@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Navigate, useSearchParams } from "react-router";
-import { Blocks, Download, Package } from "lucide-react";
+import { Blocks, Download, Package, X, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { PluginCatalogEntry, PluginInstallation } from "@/api/types";
@@ -86,6 +86,8 @@ function NoMatches({ label, onClear }: { label: string; onClear: () => void }) {
         className="text-muted-foreground hover:text-foreground mt-1 text-xs transition-colors"
         onClick={onClear}
       >
+        <X className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
         {t("web.admin.plugins.list.clearFilters")}
       </button>
     </div>
@@ -187,6 +189,8 @@ function PluginsBoard() {
             disabled={provisioning.isFetching}
             onClick={() => void provisioning.refetch()}
           >
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

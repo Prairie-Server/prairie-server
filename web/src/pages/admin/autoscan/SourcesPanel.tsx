@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, X, Trash2 } from "lucide-react";
 import { Link } from "react-router";
 
 import { captureProfileRequestContext, isCapturedProfileAuthorityActive } from "@/api/client";
@@ -235,7 +235,10 @@ export default function SourcesPanel() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -251,6 +254,8 @@ export default function SourcesPanel() {
                 }
               }}
             >
+              <Trash2 />
+
               {t("web.admin.autoscan.sources.deleteConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { Download, X } from "lucide-react";
 import type { LiveTVTuner } from "@/api/types";
 import {
   AlertDialog,
@@ -47,8 +47,13 @@ export function TunerFirmwareButton({ tuner }: { tuner: LiveTVTuner }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction onClick={() => installFirmware.mutate(tuner.id)}>
+              <Download />
+
               {t("web.livetv.firmware.update")}
             </AlertDialogAction>
           </AlertDialogFooter>

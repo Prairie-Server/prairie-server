@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { saveFirstTitle } from "@/lib/collections/copy";
 import { useT } from "@/i18n";
+import { X, Undo2, Save } from "lucide-react";
 
 /**
  * Asks before leaving the editor for Home rows with unsaved changes: save
@@ -66,6 +67,8 @@ export function SaveFirstDialog({
         </AlertDialogHeader>
         <AlertDialogFooter className="sm:justify-between">
           <AlertDialogCancel variant="ghost" disabled={isSaving}>
+            <X />
+
             {t("common.cancel")}
           </AlertDialogCancel>
           {/* From sm up the two actions wrap when they don't fit one line, and
@@ -77,6 +80,8 @@ export function SaveFirstDialog({
               aria-describedby={discardBlockedReason ? reasonId : undefined}
               onClick={onDiscard}
             >
+              <Undo2 />
+
               {t("web.collections.saveFirst.discardChanges")}
             </Button>
             <Button
@@ -84,6 +89,8 @@ export function SaveFirstDialog({
               aria-describedby={saveBlockedReason ? saveReasonId : undefined}
               onClick={onSave}
             >
+              <Save />
+
               {isSaving ? (
                 <span
                   aria-hidden

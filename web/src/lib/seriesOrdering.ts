@@ -30,7 +30,11 @@ export const otherProvider = (p: Provider): Provider => (p === "tvdb" ? "tmdb" :
 export const asProvider = (v: string | undefined): Provider => (v === "tmdb" ? "tmdb" : "tvdb");
 
 // Provider names are brands, the same in every language.
-const PROVIDER_LABELS: Record<string, string | undefined> = { tvdb: "TVDB", tmdb: "TMDB" };
+const PROVIDER_LABELS: Record<string, string | undefined> = {
+  tvdb: "TVDB",
+  tmdb: "TMDB",
+  imdb: "IMDb",
+};
 
 /** A provider's brand name: TVDB, TMDB. */
 export function providerLabel(provider: string): string {

@@ -17,6 +17,7 @@ import { LiveOffNotice } from "../live/LiveNotices";
 import type { PickerOption } from "./pickerPage";
 import { ChannelPicker } from "./accessPickers";
 import { useTargetNames, useTargetText } from "./accessText";
+import { X, Check } from "lucide-react";
 
 /** Mounted only while the profile's access checker is open. */
 export function AccessExplain({ userId, profileId }: { userId: string; profileId: string }) {
@@ -32,6 +33,8 @@ export function AccessExplain({ userId, profileId }: { userId: string; profileId
         <ChannelPicker value={channel} onChange={setChannel} />
         {channel && (
           <Button type="button" variant="ghost" onClick={() => setChannel(null)}>
+            <X />
+
             {t("web.admin.tv.access.explain.noChannel")}
           </Button>
         )}
@@ -44,6 +47,8 @@ export function AccessExplain({ userId, profileId }: { userId: string; profileId
             {readableErrorText(read.error, t("web.admin.tv.access.explain.failed"))}
           </p>
           <Button type="button" size="sm" variant="outline" onClick={() => void read.refetch()}>
+            <Check />
+
             {t("web.admin.tv.access.explain.run")}
           </Button>
         </div>

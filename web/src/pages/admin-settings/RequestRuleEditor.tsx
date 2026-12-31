@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash2, X, Loader2, Plus, Save } from "lucide-react";
 
 import type { RequestIntegration } from "@/api/types";
 import {
@@ -316,9 +316,13 @@ export function RequestRuleEditor({
         </div>
         <div className="flex items-center gap-2">
           <Button type="button" variant="outline" onClick={() => onDone()}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button type="button" onClick={save} disabled={saving || conflict || (!isNew && !etag)}>
+            {saving ? <Loader2 className="animate-spin" /> : isNew ? <Plus /> : <Save />}
+
             {saving
               ? t("web.admin.settings.requests.shared.saving")
               : isNew
@@ -369,7 +373,10 @@ export function DeleteRuleDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel>
+            <X />
+            {t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={deleteRoute.isPending}
@@ -392,6 +399,8 @@ export function DeleteRuleDialog({
               );
             }}
           >
+            <Trash2 />
+
             {t("web.admin.settings.requests.shared.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>

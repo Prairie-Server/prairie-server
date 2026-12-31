@@ -9,6 +9,9 @@ import {
   Smartphone,
   Tablet,
   Tv,
+  SunMedium,
+  Pencil,
+  Braces,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RegistrySettingControl } from "@/components/settings/RegistrySettingControl";
@@ -274,6 +277,14 @@ export function DeviceOverrideRow({
             disabled={disabled}
             onClick={() => onEditJson(setting)}
           >
+            {setting.key === SETTING_KEYS.PLAYBACK_SUBTITLE_BRIGHTNESS ? (
+              <SunMedium />
+            ) : setting.key === SETTING_KEYS.PLAYBACK_SUBTITLE_APPEARANCE ? (
+              <Pencil />
+            ) : (
+              <Braces />
+            )}
+
             {setting.key === SETTING_KEYS.PLAYBACK_SUBTITLE_BRIGHTNESS
               ? t("web.settings.device.changeBrightness")
               : setting.key === SETTING_KEYS.PLAYBACK_SUBTITLE_APPEARANCE

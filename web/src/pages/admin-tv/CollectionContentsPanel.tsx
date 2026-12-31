@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Folder, Plus, RefreshCw, TriangleAlert, X } from "lucide-react";
+import { ChevronDown, Folder, Plus, RefreshCw, TriangleAlert, X, RotateCcw } from "lucide-react";
 import { Link } from "react-router";
 
 import { listAdminTvChannelIds, TV_CHANNEL_IDS_LIMIT } from "@/api/v2/adminTv";
@@ -293,6 +293,8 @@ function LeftOutList({
                 aria-label={t("web.admin.tv.collections.contents.putBackNamed", { name })}
                 onClick={() => onEdit((now) => withLeftOut(now, id, from, false))}
               >
+                <RotateCcw />
+
                 {t("web.admin.tv.collections.contents.putBack")}
               </Button>
             </li>

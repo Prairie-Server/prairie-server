@@ -14,6 +14,12 @@ import {
   Subtitles,
   Users,
   Wand2,
+  RefreshCw,
+  SkipForward,
+  ArrowLeft,
+  Check,
+  Eye,
+  ArrowRight,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
@@ -153,6 +159,8 @@ export function TourHost({ flow, resumeStep, onDone }: TourHostProps) {
         {/* eslint-disable-next-line formatjs/no-literal-string-in-jsx -- the space between the message and the button */}
         {t("web.onboarding.tour.saveFailed")}{" "}
         <Button onClick={() => window.location.reload()}>
+          <RefreshCw />
+
           {t("web.onboarding.tour.reloadTour")}
         </Button>
       </div>
@@ -200,6 +208,8 @@ export function TourHost({ flow, resumeStep, onDone }: TourHostProps) {
                 onClick={() => finish({ skipped: true })}
                 className="text-muted-foreground shrink-0"
               >
+                <SkipForward />
+
                 {t("web.onboarding.tour.skip")}
               </Button>
               <div className="flex min-w-0 items-center gap-4">
@@ -223,6 +233,8 @@ export function TourHost({ flow, resumeStep, onDone }: TourHostProps) {
                       disabled={progress.isPending}
                       onClick={() => goToStep(index - 1)}
                     >
+                      <ArrowLeft />
+
                       {t("common.back")}
                     </Button>
                   )}
@@ -233,6 +245,8 @@ export function TourHost({ flow, resumeStep, onDone }: TourHostProps) {
                       disabled={progress.isPending}
                       onClick={() => finish({ skipped: false, route: step.route })}
                     >
+                      <ArrowRight />
+
                       {step.title ?? t("web.onboarding.tour.finish")}
                     </Button>
                   ) : (
@@ -242,6 +256,8 @@ export function TourHost({ flow, resumeStep, onDone }: TourHostProps) {
                       disabled={progress.isPending}
                       onClick={() => goToStep(index + 1)}
                     >
+                      {isLast ? <Check /> : index === 0 ? <Eye /> : <ArrowRight />}
+
                       {isLast
                         ? t("common.done")
                         : index === 0
@@ -482,6 +498,7 @@ function SettingControl({
       <div className="bg-secondary inline-flex gap-1 rounded-lg p-1">
         {(spec.options ?? []).map((opt) => (
           <button
+            aria-pressed={value === opt.value}
             key={opt.value}
             type="button"
             onClick={() => save(opt.value)}
@@ -505,6 +522,7 @@ function SettingControl({
     <div className="grid gap-1.5">
       {(spec.options ?? []).map((opt) => (
         <button
+          aria-pressed={value === opt.value}
           key={opt.value}
           type="button"
           onClick={() => save(opt.value)}

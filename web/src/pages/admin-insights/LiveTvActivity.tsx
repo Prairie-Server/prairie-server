@@ -1,5 +1,15 @@
 import { useRef, useState, type RefObject } from "react";
-import { AudioLines, ChevronRight, Clock, Film, Gauge, Pause, Play, Radio } from "lucide-react";
+import {
+  AudioLines,
+  ChevronRight,
+  Clock,
+  Film,
+  Gauge,
+  Pause,
+  Play,
+  Radio,
+  ChevronDown,
+} from "lucide-react";
 import { Link } from "react-router";
 
 import { ChannelBadge } from "@/components/tv/ChannelBadge";
@@ -194,6 +204,8 @@ function LiveTvCard({
                 title={joinList(rest.map((reason) => liveReasonShort(t, reason)))}
                 className="text-muted-foreground hover:text-foreground border-border shrink-0 rounded border px-1 text-[0.6875rem] leading-4 tabular-nums transition-colors"
               >
+                <ChevronDown className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {t("web.admin.activity.row.moreReasons", { count_text: rest.length })}
               </button>
             ) : null}

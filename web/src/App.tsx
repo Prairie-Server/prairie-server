@@ -100,6 +100,7 @@ import { loadImageCapabilities } from "@/lib/artworkWidths";
 import { useCriticalContentLoaded } from "@/lib/startupPriority";
 import { importCatalog } from "@/pages/catalogRoute";
 import { ITEM_CONTENT_IMPORTS, importItemDetail } from "@/pages/itemDetailRoute";
+import { RefreshCw } from "lucide-react";
 
 // Hot routes keep their import factory in a named binding so the idle warm-up
 // below can pull the chunks before the user navigates. See HOT_ROUTE_CHUNKS.
@@ -461,6 +462,8 @@ function RequireIssuesEnabled({ children }: { children: ReactNode }) {
       <div className="flex flex-col items-start gap-3 p-8" role="alert">
         <p className="text-sm">{loadErrorDescription(status.error)}</p>
         <Button variant="outline" size="sm" onClick={() => void status.refetch()}>
+          <RefreshCw />
+
           {t("common.tryAgain")}
         </Button>
       </div>

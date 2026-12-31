@@ -48,6 +48,7 @@ import { formatPageCount, metadataLine } from "./components/versionFormatUtils";
 import { hasMachineTranslation } from "./components/machineTranslation";
 import { useAppLanguage, useT } from "@/i18n";
 import { motionScrollBehavior } from "@/hooks/usePrefersReducedMotion";
+import { mangaStatusLabel } from "@/lib/showStatus";
 
 function genreHref(genre: string, libraryId?: number): string {
   const params = new URLSearchParams();
@@ -337,7 +338,7 @@ export default function MangaContent({
             advisorySource={item.advisory_source || undefined}
             volumeCount={volumeCount}
             chapterCount={looseChapterCount}
-            status={item.show_status || undefined}
+            statusLabel={item.show_status ? mangaStatusLabel(t, item.show_status) : undefined}
           />
         }
         scoreRow={<ScoreRow ratings={item.ratings} />}

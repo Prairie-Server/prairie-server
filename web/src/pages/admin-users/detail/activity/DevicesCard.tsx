@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown, RefreshCw } from "lucide-react";
 
 import type { AdminUserDeviceRow } from "@/api/v2/adminUserActivity";
 import { PlatformTile, classifyPlatform, platformLabel } from "@/components/admin/deviceOverrides";
@@ -56,6 +56,8 @@ export function DevicesCard({ userId }: { userId: number }) {
         <>
           {hasOlder && (
             <Button variant="ghost" size="sm" onClick={() => setShowAll((value) => !value)}>
+              <ChevronDown />
+
               {showAll
                 ? t("web.admin.users.detail.activity.devices.showRecent")
                 : t("web.admin.users.detail.activity.showAllCount", { count: all.length })}
@@ -76,6 +78,8 @@ export function DevicesCard({ userId }: { userId: number }) {
             {t("web.admin.users.detail.activity.devices.failed")}
           </span>
           <Button variant="outline" size="sm" onClick={() => void devices.refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

@@ -47,6 +47,8 @@ export function ChannelVersionsField({
         {TV_VERSIONS.map((choice) => (
           <RadioGroupPrimitive.Item key={choice} value={choice} asChild>
             <Button
+              role="radio"
+              aria-checked={value === choice}
               size="sm"
               variant={value === choice ? "default" : "outline"}
               className="h-auto min-h-8 max-w-full py-1 whitespace-normal @max-md:min-h-11"

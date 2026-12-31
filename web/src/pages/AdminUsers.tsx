@@ -44,6 +44,8 @@ import {
   Settings2,
   Search,
   X,
+  RefreshCw,
+  ArrowLeft,
 } from "lucide-react";
 import { AdminUserDeleteDialog } from "@/components/AdminUserDeleteDialog";
 import { useAuth } from "@/hooks/useAuth";
@@ -214,6 +216,8 @@ function AdminUsersPage() {
 
   const reloadUsersButton = (
     <Button className="max-lg:h-11" onClick={() => void usersQuery.refetch()}>
+      <RefreshCw />
+
       {t("web.admin.users.list.reload")}
     </Button>
   );
@@ -403,6 +407,8 @@ function AdminUsersPage() {
                 className="max-lg:h-11"
                 onClick={() => void accessGroupsQuery.refetch()}
               >
+                <RefreshCw />
+
                 {t("common.retry")}
               </Button>
             </div>
@@ -653,6 +659,8 @@ function AdminUsersPage() {
                     onClick={() => setPage((p) => p - 1)}
                     disabled={page === 0}
                   >
+                    <ArrowLeft />
+
                     {t("web.admin.users.list.previousPage")}
                   </Button>
                   <Button
@@ -662,6 +670,8 @@ function AdminUsersPage() {
                     onClick={() => setPage((p) => p + 1)}
                     disabled={(page + 1) * pageSize >= total}
                   >
+                    <ArrowRight />
+
                     {t("web.admin.users.list.nextPage")}
                   </Button>
                 </div>

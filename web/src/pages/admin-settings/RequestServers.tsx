@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { joinList } from "@/lib/appLocale";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Loader2, FlaskConical, X, Save, Pencil } from "lucide-react";
 import { Link } from "react-router";
 
 import type {
@@ -207,7 +207,11 @@ function ServerTile({
               : undefined
       }
       meta={failing ? server.last_check_error : usage || undefined}
-      primaryAction={{ label: t("web.admin.settings.requests.shared.edit"), onClick: onEdit }}
+      primaryAction={{
+        icon: Pencil,
+        label: t("web.admin.settings.requests.shared.edit"),
+        onClick: onEdit,
+      }}
     />
   );
 }
@@ -1035,14 +1039,20 @@ export function RequestServerEditor({
             onClick={() => void runTest()}
             disabled={!canLoad || testing}
           >
+            {testing ? <Loader2 className="animate-spin" /> : <FlaskConical />}
+
             {testing
               ? t("web.admin.settings.requests.serverEditor.testing")
               : t("web.admin.settings.requests.serverEditor.test")}
           </Button>
           <Button type="button" variant="outline" onClick={onDone}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button type="button" onClick={save} disabled={!canSave || saving}>
+            {saving ? <Loader2 className="animate-spin" /> : isNew ? <Plus /> : <Save />}
+
             {saving
               ? t("web.admin.settings.requests.shared.saving")
               : isNew
@@ -1075,7 +1085,10 @@ export function RequestServerEditor({
           ) : null}
           {conflict ? <EditorConflict onReload={reload} /> : null}
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={deleteServer.isPending || conflict || !etag}
@@ -1104,6 +1117,8 @@ export function RequestServerEditor({
                 );
               }}
             >
+              <Trash2 />
+
               {t("web.admin.settings.requests.shared.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>

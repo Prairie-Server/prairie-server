@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { RadioCardItem, RadioGroup } from "@/components/ui/radio-group";
 import { tooManyCodesMessage } from "@/lib/deviceCode";
 import { useT } from "@/i18n";
+import { RefreshCw, Loader2, Check, Ban } from "lucide-react";
 
 interface QuickConnectApprovalProps {
   /** The six-digit code being approved. */
@@ -117,6 +118,8 @@ export function QuickConnectApproval({
           {t("web.auth.quickConnect.loadFailed")}
         </p>
         <Button type="button" className="w-full" onClick={() => void refetch()}>
+          <RefreshCw />
+
           {t("common.tryAgain")}
         </Button>
       </div>
@@ -179,9 +182,13 @@ export function QuickConnectApproval({
           disabled={disabled || !selected || (needsPin && pin.trim() === "")}
           onClick={() => void approve()}
         >
+          {acting ? <Loader2 className="animate-spin" /> : <Check />}
+
           {acting ? t("web.auth.login.signingIn") : t("web.auth.activate.signInTv")}
         </Button>
         <Button variant="outline" className="w-full" disabled={disabled} onClick={onDeny}>
+          <Ban />
+
           {t("web.auth.activate.notNow")}
         </Button>
       </div>

@@ -304,6 +304,7 @@ export function SchemaForm({
             const isSelected = selected.includes(option.value);
             return (
               <Button
+                aria-pressed={isSelected}
                 key={option.value}
                 type="button"
                 size="xs"

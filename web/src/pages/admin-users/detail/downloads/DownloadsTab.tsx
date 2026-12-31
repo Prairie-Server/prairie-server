@@ -24,6 +24,7 @@ import { StatStrip, StatTile, SubTabs } from "../ui";
 import { DeviceDownloadsCard } from "./DeviceDownloadsCard";
 import { MonitoredSeriesCard } from "./MonitoredSeriesCard";
 import { IN_PROGRESS_STATUSES, isAndroidPlatform } from "./downloadPresentation";
+import { RefreshCw } from "lucide-react";
 
 const ALL = "all";
 /** Keeps the space between the error and its Retry button. */
@@ -138,6 +139,8 @@ export function DownloadsTab({ user }: { user: AdminUser }) {
             void monitors.refetch();
           }}
         >
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </Message>

@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowRight, X, type LucideIcon } from "lucide-react";
 import { v2ErrorText } from "@/api/v2/request";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,7 @@ export function CurrentPasswordDialog({
   title,
   description,
   submitLabel,
+  submitIcon: SubmitIcon = ArrowRight,
   destructive = false,
   fallbackError,
   describeError,
@@ -33,6 +35,7 @@ export function CurrentPasswordDialog({
   title: ReactNode;
   description: ReactNode;
   submitLabel: string;
+  submitIcon?: LucideIcon;
   destructive?: boolean;
   fallbackError: string;
   /** The text for a refusal only the caller knows; null for the usual one. */
@@ -94,6 +97,7 @@ export function CurrentPasswordDialog({
           )}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+              <X />
               {t("common.cancel")}
             </Button>
             <Button
@@ -101,6 +105,7 @@ export function CurrentPasswordDialog({
               variant={destructive ? "destructive" : "default"}
               disabled={pending}
             >
+              <SubmitIcon />
               {submitLabel}
             </Button>
           </DialogFooter>

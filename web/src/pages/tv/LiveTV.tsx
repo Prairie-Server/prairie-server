@@ -13,6 +13,7 @@ import {
   Rows3,
   Search,
   X,
+  Clock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAddressParams, useAddressSearch } from "@/hooks/useAddressSearch";
@@ -518,6 +519,8 @@ function LiveTVPage({
               onClick={() => setTimeZoneOpen(true)}
               className="border-border bg-surface text-foreground hover:bg-surface-hover focus-visible:ring-ring tv-touch min-h-6 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide outline-none focus-visible:ring-2"
             >
+              <Clock className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
               {timeZoneAbbreviation(timeZone, nowMs)}
             </button>
           </div>

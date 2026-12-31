@@ -28,6 +28,7 @@ import { libraryIdsOfFiles } from "@/lib/itemLibraries";
 import { itemTypeLabel } from "@/lib/itemTypeLabels";
 import { cn } from "@/lib/utils";
 import { formatDecimal } from "@/lib/numberFormat";
+import { codeWords } from "@/lib/humanize";
 
 type MatchableItem = Pick<
   ItemDetail,
@@ -563,11 +564,7 @@ export default function MatchItemDialog({
                           {candidate.match_reasons?.length ? (
                             <div className="text-muted-foreground mt-1 text-xs">
                               {t("web.item.match.matchReasons", {
-                                reasons: joinList(
-                                  candidate.match_reasons.map((reason) =>
-                                    reason.replace(/_/g, " "),
-                                  ),
-                                ),
+                                reasons: joinList(candidate.match_reasons.map(codeWords)),
                               })}
                             </div>
                           ) : null}

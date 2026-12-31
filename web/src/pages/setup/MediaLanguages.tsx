@@ -66,12 +66,12 @@ export function MediaLanguages({
               onClick={toggle}
             >
               {t("web.setup.media.otherLanguages")}
+              <ChevronDown data-open={open || undefined} aria-hidden="true" />
             </button>
           </h2>
           <p id={`${id}-hint`} className="setup-choice-about">
             {t("web.setup.media.otherLanguagesHint")}
           </p>
-          <ChevronDown data-open={open || undefined} aria-hidden="true" />
         </div>
         <div id={id} hidden={!open} className="setup-group-body">
           {opened ? (

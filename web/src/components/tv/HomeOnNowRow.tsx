@@ -23,6 +23,7 @@ import { nextOnNowChangeMs } from "@/lib/tv/onNow";
 import { cn } from "@/lib/utils";
 
 import { HomeOnNowFrame } from "./HomeOnNowFrame";
+import { RefreshCw } from "lucide-react";
 
 /**
  * A Home row of what live TV has on now: the cards of the On Now page for the
@@ -122,6 +123,8 @@ export function HomeOnNowRow({
             >
               <p>{t("web.tv.onNow.loadFailed")}</p>
               <Button type="button" size="sm" variant="outline" onClick={row.refresh}>
+                <RefreshCw />
+
                 {t("common.retry")}
               </Button>
             </div>

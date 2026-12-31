@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, TriangleAlert, EyeOff, Eye, RefreshCw } from "lucide-react";
 
 import {
   isTvPreviewBusy,
@@ -480,6 +480,8 @@ export function ChannelPreviewPane({
           aria-controls={`${headingId}-body`}
           onClick={() => setAsked(!asked)}
         >
+          {unfolded ? <EyeOff /> : <Eye />}
+
           {unfolded
             ? t("web.admin.tv.builder.preview.hide")
             : t("web.admin.tv.builder.preview.show")}
@@ -504,6 +506,8 @@ export function ChannelPreviewPane({
                 variant="outline"
                 onClick={() => void preview.refetch()}
               >
+                <RefreshCw />
+
                 {t("web.admin.tv.rule.preview.tryAgain")}
               </Button>
             </div>
@@ -525,6 +529,8 @@ export function ChannelPreviewPane({
               variant="outline"
               onClick={() => void preview.refetch()}
             >
+              <RefreshCw />
+
               {t("web.admin.tv.rule.preview.tryAgain")}
             </Button>
           </div>

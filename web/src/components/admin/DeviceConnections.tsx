@@ -5,6 +5,7 @@ import { formatConnectionRateKbps } from "@/lib/bitrateOptions";
 import { formatDate } from "@/lib/datetime";
 import { useResetAdminDeviceLearnedLimit } from "@/hooks/queries/admin/users";
 import { useT, type MessageKey, type Translate } from "@/i18n";
+import { X } from "lucide-react";
 
 type DeviceConnection = NonNullable<AdminDeviceDetail["connections"]>[number];
 
@@ -120,6 +121,8 @@ export function DeviceConnections({ device }: { device: AdminDeviceDetail }) {
                   })
                 }
               >
+                <X />
+
                 {t("web.admin.common.deviceConnections.clearLimit")}
               </Button>
             </div>

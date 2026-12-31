@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { ChoiceOption } from "@/components/ChoiceOption";
-import { ArrowRight, Copy } from "lucide-react";
+import { ArrowRight, Copy, Check, X, Send, Link2, KeyRound } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { SignsBackInNote } from "@/components/appKeys/SignsBackInNote";
@@ -138,16 +138,19 @@ export function AdminUserPasswordResetDialog({
   const primary = {
     email: {
       label: t("web.admin.users.passwordResetDialog.emailAction"),
+      icon: Send,
       disabled: !canEmail,
       run: () => void send("email"),
     },
     link: {
       label: t("web.admin.users.passwordResetDialog.linkAction"),
+      icon: Link2,
       disabled: !canLink,
       run: () => void send("link"),
     },
     password: {
       label: t("web.admin.users.passwordResetDialog.passwordAction"),
+      icon: KeyRound,
       disabled: !passwordValid,
       run: () => void setTemporaryPassword(),
     },
@@ -335,13 +338,20 @@ export function AdminUserPasswordResetDialog({
 
         <DialogFooter>
           {done ? (
-            <Button onClick={onClose}>{t("common.done")}</Button>
+            <Button onClick={onClose}>
+              <Check />
+              {t("common.done")}
+            </Button>
           ) : (
             <>
               <Button variant="ghost" disabled={pending} onClick={onClose}>
+                <X />
+
                 {t("common.cancel")}
               </Button>
               <Button disabled={primary.disabled || pending} onClick={primary.run}>
+                <primary.icon />
+
                 {primary.label}
               </Button>
             </>

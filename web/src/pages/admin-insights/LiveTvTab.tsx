@@ -24,6 +24,7 @@ import { formatCount } from "@/lib/numberFormat";
 import { formatInsightsCount, type InsightsFilterState } from "./insightsHelpers";
 import { InsightKpiCard, InsightSectionError } from "./insightsShared";
 import { liveFailureText, liveReasonLabel } from "./liveTvText";
+import { ChevronDown } from "lucide-react";
 
 /**
  * The page's window as the live history reads it: the range, its days and
@@ -297,6 +298,8 @@ export function LiveTvTab({ filters }: { filters: InsightsFilterState }) {
                 disabled={history.isFetchingNextPage}
                 onClick={() => void history.fetchNextPage()}
               >
+                <ChevronDown />
+
                 {t("web.admin.insights.liveTv.more")}
               </Button>
             </div>

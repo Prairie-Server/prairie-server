@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useQueries } from "@tanstack/react-query";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Pencil, ArrowUpDown } from "lucide-react";
 
 import { fetchAdminCollections } from "@/api/adminCollections";
 import LibraryMultiSelect from "@/components/LibraryMultiSelect";
@@ -129,6 +129,8 @@ function ServerFacts({
               aria-label={t("web.collections.whereItShows.changeLibraries")}
               onClick={focusLibrariesLine}
             >
+              <Pencil />
+
               {t("web.collections.whereItShows.change")}
             </Button>
           }
@@ -149,6 +151,8 @@ function ServerFacts({
           collectionId && first ? (
             <Button asChild variant="outline" size="sm">
               <Link to={SERVER_SCOPE.paths.list({ view: "arrange", libraryId: first.id })}>
+                <ArrowUpDown />
+
                 {t("web.collections.whereItShows.arrange")}
               </Link>
             </Button>

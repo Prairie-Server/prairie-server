@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, RefreshCw, Save } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -591,6 +591,8 @@ export function DiscoverRowDialog({
             disabled={busy}
             onClick={() => void reload()}
           >
+            <RefreshCw />
+
             {t("web.admin.requests.rowDialog.reloadRows")}
           </Button>
         ) : null}
@@ -619,6 +621,8 @@ export function DiscoverRowDialog({
             disabled={busy || conflict || !row || rowProblem(row) !== null}
             onClick={() => void submit()}
           >
+            {editing ? <Save /> : <Plus />}
+
             {editing ? (
               t("common.save")
             ) : (

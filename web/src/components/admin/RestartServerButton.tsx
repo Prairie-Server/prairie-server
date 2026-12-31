@@ -54,6 +54,7 @@ export function RestartServerButton({
         onOpenChange={setShowConfirm}
         title={t("web.admin.common.restartServer.confirmTitle")}
         description={t("web.admin.common.restartServer.confirmDescription")}
+        icon={RotateCcw}
         confirmLabel={t("web.admin.common.restartServer.confirm")}
         variant="destructive"
         onConfirm={handleRestart}

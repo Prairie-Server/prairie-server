@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, RefreshCw } from "lucide-react";
+import { ArrowRight, RefreshCw, ChevronDown, ArrowUpDown } from "lucide-react";
 
 import type { BrowseItem } from "@/api/types";
 import CastCarousel from "@/components/CastCarousel";
@@ -259,6 +259,8 @@ export default function SearchResults({
   const showAllButton = split.hasMoreThanShown ? (
     <div className="flex justify-center pt-4">
       <Button variant="outline" className="rounded-full px-6" onClick={openLibrary}>
+        <ChevronDown />
+
         {t("web.search.results.showAll")}
         <span className="text-muted-foreground tabular-nums">{libraryCountLabel}</span>
       </Button>
@@ -373,6 +375,8 @@ export default function SearchResults({
             onClick={sortByRelevance}
             className="hover:text-foreground underline underline-offset-4"
           >
+            <ArrowUpDown className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.search.results.backToRelevance")}
           </button>
         </p>

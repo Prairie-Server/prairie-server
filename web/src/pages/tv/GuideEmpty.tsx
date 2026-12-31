@@ -1,4 +1,4 @@
-import { Tv } from "lucide-react";
+import { Tv, X, ArrowRight, RefreshCw } from "lucide-react";
 import type { TVProgramKind } from "@/api/v2/tv";
 import { v2ErrorText } from "@/api/v2/request";
 import { Button } from "@/components/ui/button";
@@ -67,16 +67,22 @@ export function GuideEmpty({
       <p className="text-muted-foreground max-w-sm text-sm">{t(text[kind][1])}</p>
       {kind === "search" && onClearSearch ? (
         <Button type="button" variant="outline" className="mt-2" onClick={onClearSearch}>
+          <X />
+
           {t("web.tv.search.clear")}
         </Button>
       ) : null}
       {kind === "kind" && onAllKinds ? (
         <Button type="button" variant="outline" className="mt-2" onClick={onAllKinds}>
+          <ArrowRight />
+
           {t("web.tv.typeFilter.all")}
         </Button>
       ) : null}
       {(kind === "group" || kind === "groupWith") && onAllGroups ? (
         <Button type="button" variant="outline" className="mt-2" onClick={onAllGroups}>
+          <ArrowRight />
+
           {t("web.tv.groups.all")}
         </Button>
       ) : null}
@@ -112,6 +118,8 @@ export function GuideError({
         <p className="text-base font-semibold">{t("web.tv.search.refused.title")}</p>
         <p className="text-muted-foreground max-w-sm text-sm">{t("web.tv.search.refused.body")}</p>
         <Button type="button" variant="outline" className="mt-2" onClick={onClearSearch}>
+          <X />
+
           {t("web.tv.search.clear")}
         </Button>
       </div>
@@ -129,6 +137,8 @@ export function GuideError({
         {isInvalidTVCursor(error) ? fallback : v2ErrorText(error, fallback)}
       </p>
       <Button type="button" variant="outline" onClick={onRetry}>
+        <RefreshCw />
+
         {t("common.tryAgain")}
       </Button>
     </div>

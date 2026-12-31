@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
-import { Film } from "lucide-react";
+import { Film, Loader2, Ban, ArrowLeft } from "lucide-react";
 import type { MediaRequest, RequestTarget } from "@/api/types";
 import { RequestStatusBadge } from "@/components/RequestStatusBadge";
 import { Badge } from "@/components/ui/badge";
@@ -189,9 +189,12 @@ function ReasonForm({
       </div>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onCancel}>
+          <ArrowLeft />
           {t("web.admin.requests.reason.keep")}
         </Button>
         <Button type="submit" disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" /> : <Ban />}
+
           {confirmLabel}
         </Button>
       </DialogFooter>

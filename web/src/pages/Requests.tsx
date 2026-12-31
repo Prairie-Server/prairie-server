@@ -1,7 +1,7 @@
 import { RequestAppAttribution } from "@/components/RequestAppAttribution";
 import { useMemo, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
-import { Film, Info, Library, RefreshCw, Tv } from "lucide-react";
+import { Film, Info, Library, RefreshCw, Tv, ArrowRight, X, Trash2 } from "lucide-react";
 import BrandCarousel from "@/components/BrandCarousel";
 import { CancelRequestDialog } from "@/components/CancelRequestDialog";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -354,6 +354,8 @@ function YoursTab({
               {t("web.requests.hub.emptyHint")}
             </p>
             <Button variant="outline" size="sm" onClick={onBrowse}>
+              <ArrowRight />
+
               {t("web.requests.hub.browseDiscover")}
             </Button>
           </>
@@ -577,6 +579,8 @@ function RequestRow({
                 disabled={isCancelling}
                 aria-label={t("web.requests.cancel.actionFor", { title: request.title })}
               >
+                <X />
+
                 {t("web.requests.cancel.action")}
               </Button>
             ) : null}
@@ -589,6 +593,8 @@ function RequestRow({
                 disabled={isRemoving}
                 aria-label={t("web.requests.remove.actionFor", { title: request.title })}
               >
+                <Trash2 />
+
                 {t("web.requests.remove.action")}
               </Button>
             ) : null}

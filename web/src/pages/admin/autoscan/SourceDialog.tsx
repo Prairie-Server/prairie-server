@@ -1,5 +1,15 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, RefreshCw, Trash2, Webhook } from "lucide-react";
+import {
+  AlertTriangle,
+  RefreshCw,
+  Trash2,
+  Webhook,
+  X,
+  Loader2,
+  Save,
+  Check,
+  Plus,
+} from "lucide-react";
 import { Link } from "react-router";
 
 import { captureProfileRequestContext, isCapturedProfileAuthorityActive } from "@/api/client";
@@ -744,9 +754,13 @@ export function SourceDialog(props: SourceDialogProps) {
             </Button>
             {problemMessage}
             <Button variant="outline" onClick={close} disabled={busy}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button onClick={handleSubmit} disabled={saveBlocked}>
+              {updateSource.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
               {updateSource.isPending
                 ? t("web.admin.autoscan.sourceDialog.saving")
                 : t("common.save")}
@@ -980,15 +994,22 @@ export function SourceDialog(props: SourceDialogProps) {
           {createdWebhookSource ? (
             // The source already exists at this point, so there is nothing to
             // cancel — only an acknowledgement that the URL has been copied.
-            <Button onClick={close}>{t("common.done")}</Button>
+            <Button onClick={close}>
+              <Check />
+              {t("common.done")}
+            </Button>
           ) : (
             <>
               {problemMessage}
               <Button variant="outline" onClick={close} disabled={busy}>
+                <X />
+
                 {t("common.cancel")}
               </Button>
               {plugins.length > 0 && (
                 <Button onClick={handleSubmit} disabled={!selectedPlugin || busy}>
+                  {busy ? <Loader2 className="animate-spin" /> : <Plus />}
+
                   {busy
                     ? t("web.admin.autoscan.sourceDialog.adding")
                     : isWebhook

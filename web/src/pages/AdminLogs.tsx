@@ -67,7 +67,16 @@ function levelLabel(t: Translate, value: string): string {
   return key ? t(key) : value;
 }
 
-import { RefreshCw } from "lucide-react";
+import {
+  RefreshCw,
+  ListFilter,
+  Radio,
+  ArrowLeft,
+  ArrowRight,
+  History,
+  FileText,
+} from "lucide-react";
+import { codeWords } from "@/lib/humanize";
 export default function AdminLogs() {
   useOptionalAuth();
   const authority = captureProfileRequestContext();
@@ -301,6 +310,8 @@ function AdminLogsPage() {
                   updateSearchParam("component", component === "ffmpeg" ? "" : "ffmpeg")
                 }
               >
+                <ListFilter className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {component === "ffmpeg"
                   ? t("web.admin.logs.ffmpeg.showingOnly")
                   : t("web.admin.logs.ffmpeg.filter")}
@@ -425,6 +436,8 @@ function AdminLogsPage() {
         {browsingHistory ? (
           <>
             <Button variant="outline" onClick={() => setHistoryCursors([])}>
+              <Radio />
+
               {t("web.admin.logs.history.returnToLive")}
             </Button>
             <Button
@@ -432,6 +445,8 @@ function AdminLogsPage() {
               disabled={historyCursors.length < 2 || activeHistory.isFetching}
               onClick={() => setHistoryCursors(historyCursors.slice(0, -1))}
             >
+              <ArrowLeft />
+
               {t("web.admin.logs.history.newer")}
             </Button>
             <span className="text-muted-foreground text-sm">
@@ -449,6 +464,8 @@ function AdminLogsPage() {
                 if (next) setHistoryCursors([...historyCursors, next]);
               }}
             >
+              <ArrowRight />
+
               {t("web.admin.logs.history.older")}
             </Button>
           </>
@@ -456,6 +473,8 @@ function AdminLogsPage() {
           // Start with a fresh REST snapshot: the live stream may have trimmed
           // rows since its snapshot cursor was issued.
           <Button variant="outline" onClick={() => setHistoryCursors([undefined])}>
+            <History />
+
             {t("web.admin.logs.history.browse")}
           </Button>
         )}
@@ -467,6 +486,8 @@ function AdminLogsPage() {
               disabled={activeHistory.isFetching}
               onClick={() => void activeHistory.refetch()}
             >
+              <RefreshCw />
+
               {t("web.admin.logs.history.retry")}
             </Button>
           </div>
@@ -547,6 +568,8 @@ function AdminLogsPage() {
                       setSelectedEntry(null);
                     }}
                   >
+                    <FileText className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                     {t("web.admin.logs.detail.viewPlaybackSessionLogs")}
                   </button>
                 )}
@@ -705,9 +728,7 @@ function auditChangeSummary(t: Translate, change: AuditChange, targetType?: stri
 }
 
 function auditTargetLabel(t: Translate, targetType: string): string {
-  return targetType === "api_key"
-    ? t("web.admin.logs.audit.targetApiKey")
-    : targetType.replaceAll("_", " ");
+  return targetType === "api_key" ? t("web.admin.logs.audit.targetApiKey") : codeWords(targetType);
 }
 
 const AuditLogRow = memo(function AuditLogRow({ entry }: { entry: AuditLogEntry }) {
@@ -721,7 +742,7 @@ const AuditLogRow = memo(function AuditLogRow({ entry }: { entry: AuditLogEntry 
         {entry.changes?.map((change) => (
           <div key={change.field} className="text-muted-foreground text-xs break-words">
             {t("web.admin.logs.audit.change", {
-              field: change.field.replaceAll("_", " "),
+              field: codeWords(change.field),
               summary: auditChangeSummary(t, change, entry.target_type),
               name: (chunks) => <span className="font-medium">{chunks}</span>,
             })}

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Bookmark, BookmarkCheck, Loader2, Plus } from "lucide-react";
+import { Bookmark, BookmarkCheck, Loader2, Plus, X } from "lucide-react";
 import type { MediaRequest, RequestMediaResult, RequestMediaType } from "@/api/types";
 import { cn } from "@/lib/utils";
 import {
@@ -184,6 +184,8 @@ function MineCard({ request, fluid, onCancel, isCancelling }: Omit<MineProps, "v
               aria-label={t("web.requests.cancel.actionFor", { title: request.title })}
               className="text-muted-foreground -ms-2 mt-1.5"
             >
+              <X />
+
               {t("web.requests.cancel.action")}
             </Button>
           ) : null}

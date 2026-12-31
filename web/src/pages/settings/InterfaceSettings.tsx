@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, X } from "lucide-react";
+import { ArrowDown, ArrowUp, X, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { v2ErrorText } from "@/api/v2/request";
@@ -133,6 +133,8 @@ function OverrideNotice({
     <div className="border-border/70 bg-muted/25 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-muted-foreground text-sm">{children}</p>
       <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={onAction}>
+        <RotateCcw />
+
         {action}
       </Button>
     </div>

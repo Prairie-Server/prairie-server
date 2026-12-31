@@ -14,6 +14,7 @@ import { ModelField } from "./AIModelField";
 import { ReasoningLevelField, ServiceTierField } from "./AITextModelFields";
 import { SettingField } from "./SettingField";
 import { UNDERSTORY_MODEL_KEYS } from "./understoryModelKeys";
+import { Loader2, FlaskConical } from "lucide-react";
 
 /** The ChatGPT model select's value for using the text model; a select option can't be empty. */
 const SHARED_MODEL = "__shared__";
@@ -154,6 +155,8 @@ export function UnderstoryModel({
               disabled={testing || model.trim() === "" || (!chatGPT && !provider)}
               onClick={() => void test()}
             >
+              {testing ? <Loader2 className="animate-spin" /> : <FlaskConical />}
+
               {testing
                 ? t("web.admin.settings.ai.companionModel.testing")
                 : t("web.admin.settings.ai.companionModel.test")}

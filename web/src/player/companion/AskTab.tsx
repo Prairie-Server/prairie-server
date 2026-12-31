@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowUp, Play, RotateCcw } from "lucide-react";
+import { ArrowUp, Play, RotateCcw, ArrowLeft } from "lucide-react";
 
 import { V2ProblemError, V2TransportError } from "@/api/v2/request";
 import { codeNumber, useT } from "@/i18n";
@@ -139,6 +139,8 @@ export function AskTab({
             })}
           </span>
           <button type="button" className="hud-mini-btn shrink-0" onClick={session.backToAsked}>
+            <ArrowLeft className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.player.companion.ask.backToTime", { time: formatTime(exchange.at) })}
           </button>
         </div>

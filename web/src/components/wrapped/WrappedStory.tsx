@@ -1,5 +1,13 @@
 import { useRef, useEffect, useState, type ReactNode, type KeyboardEvent } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, RotateCcw, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  RotateCcw,
+  X,
+  RefreshCw,
+} from "lucide-react";
 
 import type { V2Result } from "@/api/v2/request";
 import { numberText, useT, type Translate } from "@/i18n";
@@ -421,6 +429,8 @@ export default function WrappedStory({
                   onRetry();
                 }}
               >
+                <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {t("common.retry")}
               </button>
             </>

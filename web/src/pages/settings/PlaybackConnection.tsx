@@ -15,6 +15,7 @@ import {
   readPlaybackConnection,
   testConnectionSpeed,
 } from "@/player/bandwidth-probe";
+import { RotateCcw, Loader2, Gauge } from "lucide-react";
 
 const TRANSPORT_LABELS: Record<string, MessageKey> = {
   wifi: "web.settings.playbackConnection.transport.wifi",
@@ -102,6 +103,8 @@ export function LearnedLimitRow() {
                 .finally(() => setResetting(false));
             }}
           >
+            <RotateCcw />
+
             {t("web.settings.playbackConnection.reset")}
           </Button>
         )}
@@ -240,6 +243,8 @@ export function PlaybackConnection({ ignoresLearnedLimit = false }) {
                   .finally(() => setTesting(false));
               }}
             >
+              {testing ? <Loader2 className="animate-spin" /> : <Gauge />}
+
               {testing
                 ? t("web.settings.playbackConnection.testing")
                 : t("web.settings.playbackConnection.test")}

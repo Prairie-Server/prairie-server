@@ -15,6 +15,7 @@ import {
   Search,
   Server,
   Trash2,
+  Save,
 } from "lucide-react";
 import { PageHeader } from "@/components/page/PageHeader";
 import { useProfiles } from "@/hooks/queries/profiles";
@@ -75,6 +76,7 @@ import {
 } from "@/lib/plexAuth";
 import { formatLocale } from "@/lib/appLocale";
 import { useT, type MessageKey, type Translate } from "@/i18n";
+import { humanizeCode } from "@/lib/humanize";
 
 const UNMAPPED_VALUE = "__unmapped__";
 /** Item cell of a delivery with no matched item: punctuation, not text. */
@@ -232,7 +234,7 @@ const EVENT_ATTR_LABELS: Record<string, MessageKey> = {
 
 function eventAttrLabel(t: Translate, key: string) {
   const label = EVENT_ATTR_LABELS[key];
-  return label ? t(label) : key.replace(/_/g, " ");
+  return label ? t(label) : humanizeCode(key);
 }
 
 /** Rich-text tag for a control name in the media server's own interface. */
@@ -998,7 +1000,9 @@ export default function WebhookSyncSettings() {
                       >
                         {updateConnectionMutation.isPending ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : null}
+                        ) : (
+                          <Save />
+                        )}
                         {t("web.settings.webhooks.detail.save")}
                       </Button>
                     </div>
@@ -1079,7 +1083,9 @@ export default function WebhookSyncSettings() {
                           >
                             {updateMappingsMutation.isPending ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : null}
+                            ) : (
+                              <Save />
+                            )}
                             {t("web.settings.webhooks.mapping.save")}
                           </Button>
                         </div>

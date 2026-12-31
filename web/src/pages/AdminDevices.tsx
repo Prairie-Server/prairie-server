@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
-import { RotateCcw, Search, X } from "lucide-react";
+import { RotateCcw, Search, X, RefreshCw } from "lucide-react";
 import { useAdminUserDevices } from "@/hooks/queries/admin/userActivity";
 import { useAdminDeviceAccounts } from "@/hooks/queries/admin/deviceAccounts";
 import { useAdminDevices } from "@/hooks/queries/admin/users";
@@ -289,6 +289,8 @@ export default function AdminDevices() {
                 onClick={clearAllFilters}
                 className="hover:text-foreground transition-colors"
               >
+                <X className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {t("web.admin.devices.list.clearAll")}
               </button>
             )}
@@ -310,6 +312,8 @@ export default function AdminDevices() {
                   {t("web.admin.users.detail.activity.devices.failed")}
                 </p>
                 <Button variant="outline" size="sm" onClick={() => void fleet.refetch()}>
+                  <RefreshCw />
+
                   {t("common.retry")}
                 </Button>
               </div>

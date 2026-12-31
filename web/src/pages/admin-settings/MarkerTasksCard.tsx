@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Loader2, Play } from "lucide-react";
+import { Loader2, Play, History } from "lucide-react";
 
 import type { TaskInfo } from "@/api/types";
 import { TaskStatusBadge } from "@/components/admin/TaskStatusBadge";
@@ -85,7 +85,10 @@ function TaskActionRow({
       <div className="flex flex-col gap-2 sm:flex-row">
         {key && (
           <Button variant="outline" size="sm" asChild>
-            <Link to={`/admin/tasks/${key}`}>{t("web.admin.settings.markers.tasks.history")}</Link>
+            <Link to={`/admin/tasks/${key}`}>
+              <History />
+              {t("web.admin.settings.markers.tasks.history")}
+            </Link>
           </Button>
         )}
         <Button type="button" size="sm" onClick={onRun} disabled={!task || running || pending}>

@@ -11,6 +11,7 @@ import type { CollectionContents } from "./collectionContents";
 import type { CollectionOrder } from "./tvDrafts";
 import { NO_NUMBER } from "./tvText";
 import { useCollectionPreview } from "./useCollectionPreview";
+import { RefreshCw } from "lucide-react";
 
 /** The start of the collection as viewers see it, with the page's edits, before they are saved. */
 export function CollectionPreview({
@@ -54,6 +55,8 @@ export function CollectionPreview({
         <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
           {t("web.admin.tv.collections.preview.failed")}
           <Button type="button" size="sm" variant="outline" onClick={() => void read.refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

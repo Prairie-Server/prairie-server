@@ -4,6 +4,7 @@ import { LoginSessionsPanel } from "@/components/sessions/LoginSessionsPanel";
 import { Button } from "@/components/ui/button";
 import { useLoginSessionCapabilities } from "@/hooks/queries/loginSessions";
 import { useT } from "@/i18n";
+import { RefreshCw } from "lucide-react";
 
 export default function SignedInSessions() {
   const t = useT();
@@ -14,7 +15,10 @@ export default function SignedInSessions() {
     return (
       <div role="alert" className="space-y-3">
         <p>{t("web.settings.signedInSessions.loadFailed")}</p>
-        <Button onClick={() => void capabilities.refetch()}>{t("common.retry")}</Button>
+        <Button onClick={() => void capabilities.refetch()}>
+          <RefreshCw />
+          {t("common.retry")}
+        </Button>
       </div>
     );
   if (!capabilities.data?.available)

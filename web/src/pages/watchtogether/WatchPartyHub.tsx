@@ -1,7 +1,18 @@
 import { captureRoomCreationDraft, type RoomCreationDraft } from "@/api/v2/watchTogetherCreate";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { ClipboardPaste, Crown, Loader2, Sparkles, Ticket, UsersRound, Vote } from "lucide-react";
+import {
+  ClipboardPaste,
+  Crown,
+  Loader2,
+  Sparkles,
+  Ticket,
+  UsersRound,
+  Vote,
+  Plus,
+  Users,
+  RefreshCw,
+} from "lucide-react";
 import { V2ProblemError, V2TransportError } from "@/api/v2/request";
 import {
   ApiClientError,
@@ -416,6 +427,8 @@ export default function WatchPartyHub() {
               disabled={busy}
               className="h-12 rounded-lg text-base"
             >
+              {creating ? <Loader2 className="animate-spin" /> : <Plus />}
+
               {creating ? t("web.watchTogether.hub.creating") : t("web.watchTogether.hub.create")}
             </Button>
             <p className="text-muted-foreground text-xs leading-5">
@@ -487,6 +500,8 @@ export default function WatchPartyHub() {
               disabled={busy || code.trim() === ""}
               className="h-12 rounded-lg"
             >
+              {joining ? <Loader2 className="animate-spin" /> : <Users />}
+
               {joining ? t("web.watchTogether.hub.joining") : t("web.watchTogether.hub.join")}
             </Button>
           </form>
@@ -498,6 +513,8 @@ export default function WatchPartyHub() {
               disabled={busy}
               className="self-start"
             >
+              <RefreshCw />
+
               {t("web.watchTogether.hub.retryInvite")}
             </Button>
           ) : null}
@@ -593,6 +610,8 @@ function RecentRoomRow({
       </div>
       {live || status === "unknown" ? (
         <Button type="button" size="sm" onClick={onRejoin}>
+          <RefreshCw />
+
           {t("web.watchTogether.hub.rejoin")}
         </Button>
       ) : (
