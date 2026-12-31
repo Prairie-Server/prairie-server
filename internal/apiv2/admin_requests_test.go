@@ -124,18 +124,20 @@ var actingRequestAdmin = with(bearer(adminToken), "X-Profile-Id", "p-primary")
 const requestIntegrationBody = `{"name":"Router","capability_id":"arr","installation_id":"7","supported_media_types":["movie"],"plugin_config":{},"enabled":true,"base_url":"https://router.example.test","api_key_ref":"private-key"}`
 
 func TestAdminRequestIntegrationAutoscanConnection(t *testing.T) {
-	body := strings.Replace(requestIntegrationBody, `"base_url":"https://router.example.test","api_key_ref":"private-key"`, `"base_url":"","autoscan_connection_id":"autoscan-1"`, 1)
-	for path, want := range map[string]int{
-		"/admin/request-integrations":             http.StatusCreated,
-		"/admin/request-integrations/new/options": http.StatusOK,
+	for _, tc := range []struct {
+		path, body string
+		want       int
+	}{
+		{"/admin/request-integrations", strings.Replace(requestIntegrationBody, `"base_url":"https://router.example.test","api_key_ref":"private-key"`, `"base_url":"","autoscan_connection_id":"autoscan-1"`, 1), http.StatusCreated},
+		{"/admin/request-integrations/new/options", `{"capability_id":"arr","installation_id":"7","base_url":"","autoscan_connection_id":"autoscan-1"}`, http.StatusOK},
 	} {
 		f := fixtureAdminRequests()
-		w := do(t, adminRequestsHandler(f), http.MethodPost, Prefix+path, body, actingRequestAdmin)
-		if w.Code != want {
-			t.Fatalf("%s: status = %d, want %d: %s", path, w.Code, want, w.Body)
+		w := do(t, adminRequestsHandler(f), http.MethodPost, Prefix+tc.path, tc.body, actingRequestAdmin)
+		if w.Code != tc.want {
+			t.Fatalf("%s: status = %d, want %d: %s", tc.path, w.Code, tc.want, w.Body)
 		}
 		if f.received.AutoscanConnectionID != "autoscan-1" {
-			t.Errorf("%s: connection = %q, want autoscan-1", path, f.received.AutoscanConnectionID)
+			t.Errorf("%s: connection = %q, want autoscan-1", tc.path, f.received.AutoscanConnectionID)
 		}
 	}
 	for _, supported := range []bool{true, false} {
