@@ -105,6 +105,8 @@ type Service struct {
 	discoverSnapshots DiscoverSnapshots
 	discoverRefresher DiscoverListRefresher
 	Now               func() time.Time
+
+	autoscanConnections AutoscanConnectionLookup
 }
 
 type DiscoverySection struct {
@@ -1549,6 +1551,9 @@ func (s *Service) CreateIntegration(ctx context.Context, viewer Viewer, in Integ
 	if err := validateInstance(&in); err != nil {
 		return nil, err
 	}
+	if err := s.applyAutoscanConnection(ctx, &in); err != nil {
+		return nil, err
+	}
 	if err := s.validateViaPlugin(ctx, in); err != nil {
 		return nil, err
 	}
@@ -1563,6 +1568,9 @@ func (s *Service) UpdateIntegration(ctx context.Context, viewer Viewer, in Integ
 		return nil, fmt.Errorf("%w: integration id required", ErrInvalidInput)
 	}
 	if err := validateInstance(&in); err != nil {
+		return nil, err
+	}
+	if err := s.applyAutoscanConnection(ctx, &in); err != nil {
 		return nil, err
 	}
 	if err := s.ensureRoutesKeepServerKind(ctx, in); err != nil {
@@ -1681,6 +1689,13 @@ func validateInstance(in *Integration) error {
 func (s *Service) LoadIntegrationOptions(ctx context.Context, viewer Viewer, integration Integration) (map[string][]RouterOption, error) {
 	if !viewer.IsAdmin {
 		return nil, ErrForbidden
+	}
+	if err := s.applyAutoscanConnection(ctx, &integration); err != nil {
+		var ve *ValidationError
+		if errors.As(err, &ve) {
+			return nil, probeValidation(ve)
+		}
+		return nil, err
 	}
 	// For a saved instance the request body carries only the path id (no creds and
 	// often no plugin wiring), so resolve the saved row by id and backfill what the

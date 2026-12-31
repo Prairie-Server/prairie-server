@@ -30787,6 +30787,8 @@ export interface components {
     AdminRequestCapabilitiesOutputBody: {
       /** @description Whether the current principal may use the capability */
       allowed: boolean;
+      /** @description Whether a request server takes autoscan_connection_id, reusing a saved autoscan connection's address and API key. Send it only when true */
+      autoscan_connections: boolean;
       available: boolean;
       /** @description Whether the Requests Discover page's layout can be edited under /admin/request-discover */
       discover_layout: boolean;
@@ -30952,6 +30954,8 @@ export interface components {
     AdminRequestIntegrationBody: {
       /** @description New credential; omitted or blank preserves the saved credential on update */
       api_key_ref?: string;
+      /** @description Saved autoscan connection to take the address and API key from, in place of base_url and api_key_ref; the request server keeps its own copy. Send it only when the autoscan_connections capability is true */
+      autoscan_connection_id?: string;
       /** @description Service base URL; a host[:port] without a scheme gets http://; not validated as a URI */
       base_url: string;
       capability_id: string;
@@ -30984,6 +30988,8 @@ export interface components {
     };
     AdminRequestOptionsInputBody: {
       api_key_ref?: string;
+      /** @description Saved autoscan connection to take the address and API key from, in place of base_url and api_key_ref; the request server keeps its own copy. Send it only when the autoscan_connections capability is true */
+      autoscan_connection_id?: string;
       /** @description Service base URL; a host[:port] without a scheme gets http://, and empty clears it; not validated as a URI */
       base_url?: string;
       capability_id?: string;

@@ -75698,6 +75698,18 @@
       "value": "Choose languages"
     }
   ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.transcribe.description": [
+    {
+      "type": 0,
+      "value": "When no subtitle can be found, makes one from the audio. Needs speech-to-text to be set up under AI."
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.transcribe.label": [
+    {
+      "type": 0,
+      "value": "Make missing subtitles from the audio"
+    }
+  ],
   "web.admin.settings.libraryMetadata.subtitleSync.auto.description": [
     {
       "type": 0,
@@ -84896,6 +84908,24 @@
     {
       "type": 0,
       "value": "Jätkamiseks valige serveri tüüp."
+    }
+  ],
+  "web.admin.settings.requests.serverEditor.connection": [
+    {
+      "type": 0,
+      "value": "Autoscan connection"
+    }
+  ],
+  "web.admin.settings.requests.serverEditor.connectionHint": [
+    {
+      "type": 0,
+      "value": "Use the address and API key saved in Autoscan. This server keeps its own copy, so a changed key must be updated in both places."
+    }
+  ],
+  "web.admin.settings.requests.serverEditor.connectionManual": [
+    {
+      "type": 0,
+      "value": "Enter address and key manually"
     }
   ],
   "web.admin.settings.requests.serverEditor.deleteBlocked": [

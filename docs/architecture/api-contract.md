@@ -2518,6 +2518,14 @@ acting administrator gate and preserve demo restrictions. Native Apple and Andro
 have no request-administration consumers; the bundled web migrates these workflows.
 Jellyfin compatibility has no corresponding administration contract.
 
+When request capabilities report `autoscan_connections`, creating, replacing or
+probing a request integration accepts `autoscan_connection_id`. The server then
+takes the address and API key from that saved autoscan connection and ignores
+`base_url` and `api_key_ref`. The request integration keeps its own encrypted
+copy, so later changes to either side do not reach the other. A connection that
+is missing, already uses a request integration, or lacks an address or key is a
+field error on `autoscan_connection_id`.
+
 Moderation uses signed `(created_at, id)` cursors scoped to the administrator,
 profile and filters. The v2 queue adds filters v1 never had: a `view`
 (`needs_approval`, `in_progress`, `failed`, `done`), a title or TMDB ID search

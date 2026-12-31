@@ -1437,6 +1437,7 @@ func newChiRouter(deps Dependencies) chi.Router {
 		}
 
 		autoscanRepo := autoscan.NewRepository(deps.DB, deps.SecretCipher)
+		requestSvc.SetAutoscanConnectionLookup(autoscanConnectionLookup{autoscanRepo})
 		if deps.FolderRepo != nil && deps.LibraryScanQueue != nil && deps.PluginService != nil {
 			autoscanSvc := BuildAutoscanService(
 				autoscanRepo,

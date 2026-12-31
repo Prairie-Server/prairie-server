@@ -97,14 +97,15 @@ type AdminRequestLimitOutput struct {
 }
 
 type AdminRequestIntegrationBody struct {
-	Name                string         `json:"name" minLength:"1"`
-	CapabilityID        string         `json:"capability_id" minLength:"1"`
-	InstallationID      ID             `json:"installation_id" pattern:"^[1-9][0-9]*$"`
-	SupportedMediaTypes []string       `json:"supported_media_types"`
-	PluginConfig        map[string]any `json:"plugin_config"`
-	Enabled             bool           `json:"enabled"`
-	BaseURL             string         `json:"base_url" doc:"Service base URL; a host[:port] without a scheme gets http://; not validated as a URI"`
-	APIKey              string         `json:"api_key_ref,omitempty" writeOnly:"true" doc:"New credential; omitted or blank preserves the saved credential on update"`
+	Name                 string         `json:"name" minLength:"1"`
+	CapabilityID         string         `json:"capability_id" minLength:"1"`
+	InstallationID       ID             `json:"installation_id" pattern:"^[1-9][0-9]*$"`
+	SupportedMediaTypes  []string       `json:"supported_media_types"`
+	PluginConfig         map[string]any `json:"plugin_config"`
+	Enabled              bool           `json:"enabled"`
+	BaseURL              string         `json:"base_url" doc:"Service base URL; a host[:port] without a scheme gets http://; not validated as a URI"`
+	APIKey               string         `json:"api_key_ref,omitempty" writeOnly:"true" doc:"New credential; omitted or blank preserves the saved credential on update"`
+	AutoscanConnectionID string         `json:"autoscan_connection_id,omitempty" maxLength:"256" doc:"Saved autoscan connection to take the address and API key from, in place of base_url and api_key_ref; the request server keeps its own copy. Send it only when the autoscan_connections capability is true"`
 }
 type AdminRequestIntegration struct {
 	ID                  ID              `json:"id"`
@@ -148,12 +149,13 @@ type AdminRequestIntegrationCollectionOutput struct {
 type AdminRequestOptionsInput struct {
 	MediaRequestGetInput
 	Body struct {
-		Name           string         `json:"name,omitempty"`
-		CapabilityID   string         `json:"capability_id,omitempty"`
-		InstallationID *ID            `json:"installation_id,omitempty" pattern:"^[1-9][0-9]*$"`
-		BaseURL        *string        `json:"base_url,omitempty" doc:"Service base URL; a host[:port] without a scheme gets http://, and empty clears it; not validated as a URI"`
-		APIKey         string         `json:"api_key_ref,omitempty" writeOnly:"true"`
-		PluginConfig   map[string]any `json:"plugin_config,omitempty"`
+		Name                 string         `json:"name,omitempty"`
+		CapabilityID         string         `json:"capability_id,omitempty"`
+		InstallationID       *ID            `json:"installation_id,omitempty" pattern:"^[1-9][0-9]*$"`
+		BaseURL              *string        `json:"base_url,omitempty" doc:"Service base URL; a host[:port] without a scheme gets http://, and empty clears it; not validated as a URI"`
+		APIKey               string         `json:"api_key_ref,omitempty" writeOnly:"true"`
+		AutoscanConnectionID string         `json:"autoscan_connection_id,omitempty" maxLength:"256" doc:"Saved autoscan connection to take the address and API key from, in place of base_url and api_key_ref; the request server keeps its own copy. Send it only when the autoscan_connections capability is true"`
+		PluginConfig         map[string]any `json:"plugin_config,omitempty"`
 	}
 }
 type AdminRequestOptions struct {
@@ -182,6 +184,7 @@ type AdminRequestCapabilitiesOutputBody struct {
 	DiscoverLayout       bool `json:"discover_layout" doc:"Whether the Requests Discover page's layout can be edited under /admin/request-discover"`
 	DiscoverListOrder    bool `json:"discover_list_order" doc:"Whether an mdblist Discover row takes list.order. Send it only when true"`
 	RequestPosters       bool `json:"request_posters" doc:"Whether admin request reads return poster_url, a path on this server that serves the request's TMDB poster (getAdminRequestPoster)"`
+	AutoscanConnections  bool `json:"autoscan_connections" doc:"Whether a request server takes autoscan_connection_id, reusing a saved autoscan connection's address and API key. Send it only when true"`
 }
 
 func adminRequestViewer(ctx context.Context) mediarequests.Viewer {
@@ -230,6 +233,9 @@ func registerAdminRequests(reg *Registry) {
 		_, out.Body.DiscoverLayout = reg.deps.AdminRequests.(adminRequestDiscover)
 		out.Body.DiscoverListOrder = out.Body.DiscoverLayout
 		_, out.Body.RequestPosters = reg.requestPosters()
+		if s, ok := reg.deps.AdminRequests.(interface{ ReusesAutoscanConnections() bool }); ok {
+			out.Body.AutoscanConnections = s.ReusesAutoscanConnections()
+		}
 		return out, nil
 	})
 	Register(reg, op(http.MethodGet, "/admin/requests", opListAdminRequests, false), func(ctx context.Context, in *AdminMediaRequestListInput) (*MediaRequestCollectionOutput, error) {
@@ -489,7 +495,7 @@ func (b AdminRequestIntegrationBody) domain() (mediarequests.Integration, *Probl
 	if p != nil {
 		return mediarequests.Integration{}, p
 	}
-	return mediarequests.Integration{Name: b.Name, CapabilityID: b.CapabilityID, InstallationID: &id, SupportedMediaTypes: b.SupportedMediaTypes, PluginConfig: b.PluginConfig, Enabled: b.Enabled, BaseURL: baseURL, APIKeyRef: b.APIKey}, nil
+	return mediarequests.Integration{Name: b.Name, CapabilityID: b.CapabilityID, InstallationID: &id, SupportedMediaTypes: b.SupportedMediaTypes, PluginConfig: b.PluginConfig, Enabled: b.Enabled, BaseURL: baseURL, APIKeyRef: b.APIKey, AutoscanConnectionID: b.AutoscanConnectionID}, nil
 }
 func (reg *Registry) listAdminRequestIntegrations(ctx context.Context, cursors *Cursors, in *CursorListInput) (*AdminRequestIntegrationCollectionOutput, error) {
 	s, p := reg.adminRequestService()
@@ -637,7 +643,7 @@ func (reg *Registry) loadAdminRequestOptions(ctx context.Context, in *AdminReque
 		}
 	}
 	cleared := b.BaseURL != nil && baseURL == ""
-	options, err := s.LoadIntegrationOptions(ctx, adminRequestViewer(ctx), mediarequests.Integration{ID: string(in.ID), Name: b.Name, CapabilityID: b.CapabilityID, InstallationID: install, BaseURL: baseURL, BaseURLCleared: cleared, TestConnection: true, APIKeyRef: b.APIKey, PluginConfig: b.PluginConfig})
+	options, err := s.LoadIntegrationOptions(ctx, adminRequestViewer(ctx), mediarequests.Integration{ID: string(in.ID), Name: b.Name, CapabilityID: b.CapabilityID, InstallationID: install, BaseURL: baseURL, BaseURLCleared: cleared, TestConnection: true, APIKeyRef: b.APIKey, AutoscanConnectionID: b.AutoscanConnectionID, PluginConfig: b.PluginConfig})
 	if err != nil {
 		return nil, requestProblem(err)
 	}

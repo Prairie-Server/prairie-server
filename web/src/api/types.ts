@@ -2107,6 +2107,8 @@ export interface RequestIntegration {
   enabled: boolean;
   base_url: string;
   api_key_ref?: string;
+  /** Write only: take the address and key from this saved autoscan connection. */
+  autoscan_connection_id?: string;
   has_api_key?: boolean;
   // Two-tier plugin-driven connection model. Generic fields above are owned by
   // the host; the arr-specific config now lives in plugin_config. Optional for
@@ -2129,6 +2131,7 @@ export interface LoadRequestIntegrationOptionsRequest {
   kind?: "radarr" | "sonarr";
   base_url: string;
   api_key_ref?: string;
+  autoscan_connection_id?: string;
   // For unsaved connections the host cannot backfill from a stored row, so the
   // body must carry enough to resolve the plugin (installation + capability +
   // arr-specific config) when testing the connection.
