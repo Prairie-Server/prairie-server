@@ -98047,6 +98047,90 @@
       "value": "Pemutaran"
     }
   ],
+  "web.admin.tv.live.provider.chooseLineup": [
+    {
+      "type": 0,
+      "value": "Find lineups, then choose one."
+    }
+  ],
+  "web.admin.tv.live.provider.country": [
+    {
+      "type": 0,
+      "value": "Country code"
+    }
+  ],
+  "web.admin.tv.live.provider.countryHelp": [
+    {
+      "type": 0,
+      "value": "Three letters, such as USA or CAN."
+    }
+  ],
+  "web.admin.tv.live.provider.findLineups": [
+    {
+      "type": 0,
+      "value": "Find lineups"
+    }
+  ],
+  "web.admin.tv.live.provider.gracenote": [
+    {
+      "type": 0,
+      "value": "Gracenote"
+    }
+  ],
+  "web.admin.tv.live.provider.gracenoteHelp": [
+    {
+      "type": 0,
+      "value": "Free listings for the US and Canada. No account needed."
+    }
+  ],
+  "web.admin.tv.live.provider.lineup": [
+    {
+      "type": 0,
+      "value": "Lineup"
+    }
+  ],
+  "web.admin.tv.live.provider.lookupFailed": [
+    {
+      "type": 0,
+      "value": "Could not look up lineups."
+    }
+  ],
+  "web.admin.tv.live.provider.noLineups": [
+    {
+      "type": 0,
+      "value": "No lineups found for this postal code."
+    }
+  ],
+  "web.admin.tv.live.provider.password": [
+    {
+      "type": 0,
+      "value": "Password"
+    }
+  ],
+  "web.admin.tv.live.provider.postalCode": [
+    {
+      "type": 0,
+      "value": "Postal code"
+    }
+  ],
+  "web.admin.tv.live.provider.schedulesDirect": [
+    {
+      "type": 0,
+      "value": "Schedules Direct"
+    }
+  ],
+  "web.admin.tv.live.provider.schedulesDirectHelp": [
+    {
+      "type": 0,
+      "value": "Needs a paid Schedules Direct account. The lineup you choose is added to that account."
+    }
+  ],
+  "web.admin.tv.live.provider.username": [
+    {
+      "type": 0,
+      "value": "Username"
+    }
+  ],
   "web.admin.tv.live.refresh.done": [
     {
       "type": 0,

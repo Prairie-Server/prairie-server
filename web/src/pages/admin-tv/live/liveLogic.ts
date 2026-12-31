@@ -4,6 +4,9 @@
  * how a refresh job is followed.
  */
 import type {
+  AdminTvGuideLineup,
+  AdminTvGuideLineupQuery,
+  AdminTvGuideProvider,
   AdminTvGuideSource,
   AdminTvGuideSourceBody,
   AdminTvJob,
@@ -89,14 +92,17 @@ export function switchEdits(
 /**
  * The address part of a form. An address is write-only: the form never has
  * the stored one. `keep` sends nothing, so the stored address, its headers
- * and its private-network switch stay; `url` and `file` replace all three.
+ * and its private-network switch stay; every other mode replaces all three.
  */
 export interface AddressDraft {
-  mode: "keep" | "url" | "file";
+  mode: "keep" | "url" | "file" | AdminTvGuideProvider;
+  /** The address or the file; for a guide provider, the address of the chosen lineup. */
   value: string;
   allowPrivate: boolean;
   /** Request headers, one `Name: value` a line. */
   headers: string;
+  /** The headers that sign in to a guide provider, sent exactly as they were typed. */
+  signIn?: Record<string, string>;
 }
 
 export const emptyAddress = (mode: AddressDraft["mode"]): AddressDraft => ({
@@ -105,6 +111,43 @@ export const emptyAddress = (mode: AddressDraft["mode"]): AddressDraft => ({
   allowPrivate: false,
   headers: "",
 });
+
+/** Whether a draft names a lineup of a guide provider and not an address of its own. */
+export const isGuideProvider = (mode: AddressDraft["mode"]): mode is AdminTvGuideProvider =>
+  mode === "schedulesDirect" || mode === "gracenote";
+
+/**
+ * The draft that reads the guide of a provider's lineup. The server knows both
+ * providers by these addresses and asks them for the guide itself.
+ */
+export function guideProviderDraft(
+  query: AdminTvGuideLineupQuery,
+  lineup: AdminTvGuideLineup,
+): AddressDraft {
+  const draft = emptyAddress(query.provider);
+  if (query.provider === "schedulesDirect")
+    return {
+      ...draft,
+      value: `https://json.schedulesdirect.org/20141201/lineups/${encodeURIComponent(lineup.lineup)}`,
+      signIn: { Username: query.username, Password: query.password },
+    };
+  const search = new URLSearchParams({
+    country: query.country,
+    postalCode: query.postalCode,
+    lineupId: lineup.lineup,
+    headendId: lineup.headend,
+    device: lineup.device || "-",
+  });
+  return { ...draft, value: `https://tvlistings.gracenote.com/api/grid?${search.toString()}` };
+}
+
+/** Where the antenna lineup is in a list, which is what a tuner needs; the first when none is. */
+export function antennaLineup(lineups: AdminTvGuideLineup[]): number {
+  const index = lineups.findIndex((lineup) =>
+    /\b(antenna|ota|over the air)\b/i.test(`${lineup.transport} ${lineup.name}`),
+  );
+  return Math.max(index, 0);
+}
 
 /** The headers of a draft, or the 1-based number of the first line that is not `Name: value`. */
 export function parseHeaders(text: string): { headers: Record<string, string> } | { line: number } {
@@ -140,6 +183,8 @@ export function addressProblem(draft: AddressDraft): AddressProblem | null {
     // A path inside the import directory: relative, and never climbing out.
     return value.startsWith("/") || value.split(/[\\/]/).includes("..") ? "filePath" : null;
   }
+  // Built from a lineup the provider listed, so there is nothing to check.
+  if (isGuideProvider(draft.mode)) return null;
   if (!/^https?:\/\/[^\s/]+/i.test(value)) return "notWeb";
   // The server refuses a user name or password before the host.
   if (/^https?:\/\/[^/?#]*@/i.test(value)) return "userInfo";
@@ -156,6 +201,8 @@ export function addressBody(draft: AddressDraft): AdminTvPlaylistConfig | undefi
   // still be on a private network.
   if (draft.mode === "file")
     return { file: value, ...(draft.allowPrivate ? { allow_private: true } : {}) };
+  if (isGuideProvider(draft.mode))
+    return { url: value, ...(draft.signIn ? { headers: draft.signIn } : {}) };
   const parsed = parseHeaders(draft.headers);
   const headers = "headers" in parsed ? parsed.headers : {};
   return {

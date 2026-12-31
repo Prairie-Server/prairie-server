@@ -112969,6 +112969,90 @@
       "value": "\u200F\u202EPlayback\u202C"
     }
   ],
+  "web.admin.tv.live.provider.chooseLineup": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFind lineups, then choose one.\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.country": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECountry code\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.countryHelp": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThree letters, such as USA or CAN.\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.findLineups": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFind lineups\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.gracenote": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EGracenote\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.gracenoteHelp": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFree listings for the US and Canada. No account needed.\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.lineup": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ELineup\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.lookupFailed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECould not look up lineups.\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.noLineups": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo lineups found for this postal code.\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.password": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPassword\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.postalCode": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPostal code\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.schedulesDirect": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESchedules Direct\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.schedulesDirectHelp": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENeeds a paid Schedules Direct account. The lineup you choose is added to that account.\u202C"
+    }
+  ],
+  "web.admin.tv.live.provider.username": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EUsername\u202C"
+    }
+  ],
   "web.admin.tv.live.refresh.done": [
     {
       "type": 0,

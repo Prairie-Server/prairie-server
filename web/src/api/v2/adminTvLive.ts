@@ -201,6 +201,40 @@ export async function lookupAdminTvAddress(
   return match.id;
 }
 
+/** The providers a guide can be read from without an XMLTV address of one's own. */
+export type AdminTvGuideProvider = "schedulesDirect" | "gracenote";
+export type AdminTvGuideLineup = Schemas["LiveTVLineup"];
+
+export interface AdminTvGuideLineupQuery {
+  provider: AdminTvGuideProvider;
+  /** The Schedules Direct account; Gracenote has none. */
+  username: string;
+  password: string;
+  /** Three letters, such as USA. */
+  country: string;
+  postalCode: string;
+}
+
+/** The lineups a guide provider has for a postal code. */
+export async function findAdminTvGuideLineups(
+  query: AdminTvGuideLineupQuery,
+  signal?: AbortSignal,
+  profileContext = captureAdminAuthority(),
+): Promise<AdminTvGuideLineup[]> {
+  requireAdminAuthority(profileContext);
+  const options = { profileContext, retryAuthentication: false, signal } as const;
+  const area = { country: query.country, postal_code: query.postalCode };
+  const body =
+    query.provider === "schedulesDirect"
+      ? await v2("POST /api/v2/admin/livetv/schedules-direct/lineups", {
+          ...options,
+          body: { ...area, username: query.username, password: query.password },
+        })
+      : await v2("POST /api/v2/admin/livetv/xml-sync/lineups", { ...options, body: area });
+  requireAdminAuthority(profileContext);
+  return body.items ?? [];
+}
+
 /** The tuners that answer on the server's network. */
 export async function discoverAdminTvTuners(
   profileContext = captureAdminAuthority(),

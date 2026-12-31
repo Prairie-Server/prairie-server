@@ -12,8 +12,14 @@ import { pathInText } from "@/lib/pathInText";
 import { cn } from "@/lib/utils";
 
 import { TvFieldError } from "../tvPresentation";
+import { GuideProviderField } from "./GuideProviderField";
 import { StoredOrigin } from "./StoredAddress";
-import { emptyAddress, type AddressDraft, type AddressProblem } from "./liveLogic";
+import {
+  emptyAddress,
+  isGuideProvider,
+  type AddressDraft,
+  type AddressProblem,
+} from "./liveLogic";
 
 // Examples shown in the empty fields; they are the same in every language.
 const FILE_EXAMPLE = { playlist: "lists/home.m3u", guide: "lists/guide.xml" };
@@ -31,12 +37,23 @@ const HELP = {
     fileIn: "web.admin.tv.live.address.fileHelpInGuide",
   },
 } as const;
+const MODE_LABEL = {
+  url: "web.admin.tv.live.address.byWeb",
+  file: "web.admin.tv.live.address.byFile",
+  schedulesDirect: "web.admin.tv.live.provider.schedulesDirect",
+  gracenote: "web.admin.tv.live.provider.gracenote",
+} as const;
+const MODES = {
+  playlist: ["url", "file"],
+  guide: ["url", "file", "schedulesDirect", "gracenote"],
+} as const;
 const HEADER_EXAMPLE = "User-Agent: Example/1.0";
 
 /**
  * Where a source or a guide source is read from: a web address, or a file in
  * the server's import folder. There is no upload: the file is put in that
- * folder on the server.
+ * folder on the server. A guide can also be a lineup of Schedules Direct or
+ * Gracenote.
  *
  * Of a stored web address only `origin` is shown, with dots for the rest, which
  * can hold account details. With `stored`, the field offers to replace it;
@@ -92,7 +109,9 @@ export function AddressField({
       ? t(
           value.mode === "file"
             ? "web.admin.tv.live.address.fileRequired"
-            : "web.admin.tv.live.address.required",
+            : isGuideProvider(value.mode)
+              ? "web.admin.tv.live.provider.chooseLineup"
+              : "web.admin.tv.live.address.required",
         )
       : problem === "notWeb"
         ? t("web.admin.tv.live.address.notWeb")
@@ -151,7 +170,7 @@ export function AddressField({
       </legend>
       {files ? (
         <div className="flex flex-wrap gap-2">
-          {(["url", "file"] as const).map((mode) => (
+          {MODES[kind].map((mode) => (
             <label
               key={mode}
               className={cn(
@@ -166,61 +185,74 @@ export function AddressField({
                 name={name}
                 className="sr-only"
                 checked={value.mode === mode}
-                onChange={() => onChange({ ...value, mode, value: "" })}
+                onChange={() =>
+                  onChange({
+                    ...emptyAddress(mode),
+                    allowPrivate: value.allowPrivate,
+                    headers: value.headers,
+                  })
+                }
               />
-              {t(
-                mode === "url"
-                  ? "web.admin.tv.live.address.byWeb"
-                  : "web.admin.tv.live.address.byFile",
-              )}
+              {t(MODE_LABEL[mode])}
             </label>
           ))}
         </div>
       ) : null}
-      <div className="space-y-1.5">
-        <Label htmlFor={inputId}>
-          {value.mode === "file"
-            ? t("web.admin.tv.live.address.fileName")
-            : what === "tuner"
-              ? t("web.admin.tv.live.address.tunerAddress")
-              : t("web.admin.tv.live.address.webAddress")}
-        </Label>
-        <Input
-          id={inputId}
-          dir="ltr"
-          type={value.mode === "file" ? "text" : "url"}
-          inputMode={value.mode === "file" ? "text" : "url"}
-          autoComplete="off"
-          spellCheck={false}
-          value={value.value}
-          placeholder={value.mode === "file" ? FILE_EXAMPLE[kind] : WEB_EXAMPLE}
-          className="max-w-xl"
-          aria-invalid={addressError || refusal ? true : undefined}
-          aria-describedby={addressError || refusal ? errorId : undefined}
-          onChange={(event) => onChange({ ...value, value: event.target.value })}
+      {isGuideProvider(value.mode) ? (
+        <GuideProviderField
+          // What was typed for one provider is not of the other.
+          key={value.mode}
+          provider={value.mode}
+          onChange={onChange}
+          problem={addressError ?? refusal}
+          inputId={inputId}
         />
-        <TvFieldError id={errorId}>{addressError ?? refusal}</TvFieldError>
-        <div role="status">
-          {warning ? (
-            <p className="text-warning-label flex items-start gap-2 text-sm">
-              <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              {warning}
-            </p>
-          ) : null}
+      ) : (
+        <div className="space-y-1.5">
+          <Label htmlFor={inputId}>
+            {value.mode === "file"
+              ? t("web.admin.tv.live.address.fileName")
+              : what === "tuner"
+                ? t("web.admin.tv.live.address.tunerAddress")
+                : t("web.admin.tv.live.address.webAddress")}
+          </Label>
+          <Input
+            id={inputId}
+            dir="ltr"
+            type={value.mode === "file" ? "text" : "url"}
+            inputMode={value.mode === "file" ? "text" : "url"}
+            autoComplete="off"
+            spellCheck={false}
+            value={value.value}
+            placeholder={value.mode === "file" ? FILE_EXAMPLE[kind] : WEB_EXAMPLE}
+            className="max-w-xl"
+            aria-invalid={addressError || refusal ? true : undefined}
+            aria-describedby={addressError || refusal ? errorId : undefined}
+            onChange={(event) => onChange({ ...value, value: event.target.value })}
+          />
+          <TvFieldError id={errorId}>{addressError ?? refusal}</TvFieldError>
+          <div role="status">
+            {warning ? (
+              <p className="text-warning-label flex items-start gap-2 text-sm">
+                <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                {warning}
+              </p>
+            ) : null}
+          </div>
+          <p className="text-muted-foreground text-xs">
+            {value.mode === "file"
+              ? importDir
+                ? t(HELP[kind].fileIn, { folder: pathInText(importDir) })
+                : t(
+                    // Settings that name no folder are of a server without one.
+                    settings ? "web.admin.tv.live.address.noFolder" : HELP[kind].file,
+                  )
+              : what === "tuner"
+                ? t("web.admin.tv.live.address.tunerHelp")
+                : t(HELP[kind].web)}
+          </p>
         </div>
-        <p className="text-muted-foreground text-xs">
-          {value.mode === "file"
-            ? importDir
-              ? t(HELP[kind].fileIn, { folder: pathInText(importDir) })
-              : t(
-                  // Settings that name no folder are of a server without one.
-                  settings ? "web.admin.tv.live.address.noFolder" : HELP[kind].file,
-                )
-            : what === "tuner"
-              ? t("web.admin.tv.live.address.tunerHelp")
-              : t(HELP[kind].web)}
-        </p>
-      </div>
+      )}
       {what === "playlist" || (what === "guide" && value.mode === "url") ? (
         <>
           <div className="flex items-start gap-2.5">
