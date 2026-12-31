@@ -32,6 +32,7 @@ import {
 } from "./playbackSettings.utils";
 import { SavedLanguagesField } from "./SavedLanguagesField";
 import { SettingField, SettingFieldStatus } from "./SettingField";
+import { SubtitleDownloadLanguagesField } from "./SubtitleDownloadLanguagesField";
 import { WORKER_SETTING_DEFAULTS, hasWorkerOverrides } from "./settingsWorkerDefaults";
 
 const SAVED_LANGUAGES_KEY = "metadata.saved_languages";
@@ -91,6 +92,8 @@ const SCANNING_GROUP_KEYS = [REALTIME_MONITORING_KEY, ...SCANNER_KEYS];
 // supply the files. Where the audio is decoded is placement, behind Advanced.
 const SUBTITLE_SYNC_ADVANCED_KEYS = ["subtitles.sync_execution", "subtitles.sync_node_capacity"];
 
+const SUBTITLE_DOWNLOAD_KEYS = ["subtitles.auto_download", "subtitles.auto_download_languages"];
+
 const SUBTITLE_SYNC_KEYS = ["subtitles.auto_sync", ...SUBTITLE_SYNC_ADVANCED_KEYS];
 
 const KEYS = [
@@ -98,6 +101,7 @@ const KEYS = [
   ...SCANNING_GROUP_KEYS,
   ...MATURITY_KEYS,
   ...RATINGS_KEYS,
+  ...SUBTITLE_DOWNLOAD_KEYS,
   ...SUBTITLE_SYNC_KEYS,
 ];
 
@@ -412,6 +416,30 @@ export default function LibraryMetadataSettings() {
             )}
           </FieldGroup>
         )}
+
+        <FieldGroup
+          label={t("web.admin.settings.libraryMetadata.subtitleDownload.group")}
+          description={t("web.admin.settings.libraryMetadata.subtitleDownload.description")}
+          restartAll={allRestart(SUBTITLE_DOWNLOAD_KEYS)}
+          dirty={anyDirty(SUBTITLE_DOWNLOAD_KEYS)}
+        >
+          <SettingField
+            label={t("web.admin.settings.libraryMetadata.subtitleDownload.auto.label")}
+            type="toggle"
+            description={t("web.admin.settings.libraryMetadata.subtitleDownload.auto.description")}
+            dirty={form.isDirty("subtitles.auto_download")}
+            value={form.getValue("subtitles.auto_download") || "false"}
+            onChange={(value) => form.setValue("subtitles.auto_download", value)}
+            restartRequired={restartKeys.has("subtitles.auto_download")}
+          />
+          {form.getValue("subtitles.auto_download") === "true" && (
+            <SubtitleDownloadLanguagesField
+              value={form.getValue("subtitles.auto_download_languages")}
+              onChange={(value) => form.setValue("subtitles.auto_download_languages", value)}
+              managedByEnv={form.envVar("subtitles.auto_download_languages")}
+            />
+          )}
+        </FieldGroup>
 
         <FieldGroup
           label={t("web.admin.settings.libraryMetadata.subtitleSync.group")}

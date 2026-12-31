@@ -32,6 +32,7 @@ type fakeHub struct {
 	// streams are what each opened reader gives, in order. The last one stays
 	// open when it has been read; the others break off.
 	streams [][]byte
+	ingests []livetv.IngestStatus
 
 	joins, opened int
 	ended         []string
@@ -60,6 +61,8 @@ func (h *fakeHub) Abandon(context.Context, string) error {
 	h.attached = false
 	return nil
 }
+
+func (h *fakeHub) Ingests() []livetv.IngestStatus { return h.ingests }
 
 func (h *fakeHub) SessionReader(context.Context, string, livetv.StartDelay, time.Duration) (livetv.RingReader, error) {
 	if h.opened >= len(h.streams) {
@@ -283,25 +286,68 @@ func TestAnOldWarningDoesNotCount(t *testing.T) {
 }
 
 // TestTwoRecordingsInARowCostNoViewer: a recording waits for the connection of
-// one that ends about when it starts, and takes a viewer's when none does.
+// one that ends about when it starts, and takes a viewer's when none does or
+// when somebody watches that one's channel too.
 func TestTwoRecordingsInARowCostNoViewer(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		b := newBench(t, &fakeHub{})
+		hub := &fakeHub{ingests: []livetv.IngestStatus{{ChannelID: "film", SourceID: "source-1", Viewers: 1}}}
+		b := newBench(t, hub)
 		begins := time.Now().Add(warning)
 		c := &capture{capturer: b.Capturer, req: dvr.CaptureRequest{StartAt: begins}, warned: map[string]*notice{}}
-		other := &capture{source: "source-1", req: dvr.CaptureRequest{StopAt: begins.Add(15 * time.Second)}}
+		other := &capture{source: "source-1", req: dvr.CaptureRequest{ChannelID: "film", StopAt: begins.Add(15 * time.Second)}}
 		b.active[other] = struct{}{}
 
 		c.mayEnd(t.Context(), "source-1", "news", []string{"tv"})
 		if len(b.warned) != 0 {
 			t.Errorf("warned %+v while another recording is about to end", b.warned)
 		}
-		other.req.StopAt = begins.Add(time.Hour)
+		hub.ingests[0].Viewers = 2
 		c.mayEnd(t.Context(), "source-1", "news", []string{"tv"})
 		if len(b.warned) != 1 {
+			t.Errorf("warned %+v, want the viewer: the other channel is watched too", b.warned)
+		}
+		hub.ingests[0].Viewers = 1
+		other.req.StopAt = begins.Add(time.Hour)
+		c.mayEnd(t.Context(), "source-1", "sport", []string{"tv"})
+		if len(b.warned) != 2 {
 			t.Errorf("warned %+v, want the viewer", b.warned)
 		}
 	})
+}
+
+// TestALateViewerIsWarnedOnce: somebody who joins as the time runs out is told
+// and given a moment, and whoever joins after that puts the end off no further.
+func TestALateViewerIsWarnedOnce(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b := newBench(t, &fakeHub{})
+		c := &capture{capturer: b.Capturer, req: dvr.CaptureRequest{StartAt: time.Now()}, warned: map[string]*notice{}}
+		ask := func(sessions ...string) bool { return c.mayEnd(t.Context(), "source-1", "news", sessions) }
+		ask("tv")
+		time.Sleep(warning) //nolint:forbidigo // the synctest bubble's clock, not real time
+		if ask("tv", "phone") {
+			t.Fatal("ended on a viewer who was not told")
+		}
+		if len(b.warned) != 2 || !slices.Equal(b.warned[1].sessions, []string{"phone"}) || !b.warned[1].at.Equal(time.Now().Add(lastCall)) {
+			t.Fatalf("warned %+v, want the late viewer alone", b.warned)
+		}
+		time.Sleep(lastCall) //nolint:forbidigo // the synctest bubble's clock, not real time
+		if !ask("tv", "phone", "tablet") {
+			t.Error("put off a second time")
+		}
+	})
+}
+
+// TestAFileErrorIsNotHidden: a file that could not be closed fails the capture
+// whatever else went wrong, but for a server that no longer runs live TV.
+func TestAFileErrorIsNotHidden(t *testing.T) {
+	c := &capture{wrote: true}
+	broken := &fileError{io.ErrShortWrite}
+	if err := c.outcome(errors.Join(errSourceFull, broken)); !errors.Is(err, broken) {
+		t.Errorf("error %v, want the file's", err)
+	}
+	if err := c.outcome(errors.Join(livetv.ErrCoordination, broken)); !errors.Is(err, dvr.ErrYielded) {
+		t.Errorf("error %v, want the recording handed over", err)
+	}
 }
 
 func TestHowACaptureFails(t *testing.T) {

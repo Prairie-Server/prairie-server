@@ -47,6 +47,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/streamtelemetry"
 	"github.com/prairie-server/prairie-server/internal/streamtoken"
 	"github.com/prairie-server/prairie-server/internal/subtitles"
+	"github.com/prairie-server/prairie-server/internal/subtitles/autofetch"
 	"github.com/prairie-server/prairie-server/internal/tonemap"
 	"github.com/prairie-server/prairie-server/internal/transcodenode"
 	"github.com/prairie-server/prairie-server/internal/transcodeproxy"
@@ -315,6 +316,7 @@ type PlaybackHandler struct {
 	SubtitleRepo           subtitles.Repository       // optional; enables downloaded subtitles in playback
 	SubtitleTrackFacts     SubtitleTrackFactsLoaderV3 // optional; what reading embedded tracks taught the server, for native_embedded limitations
 	SubtitlePrefetch       SubtitlePrefetcherV3       // optional; reads the subtitle tracks a playback will likely want, at its start
+	SubtitleAutoFetch      *autofetch.Hook            // optional; downloads the subtitles a played file lacks
 	RealtimeHub            *playback.RealtimeHub
 	CommandTracker         *playback.CommandTracker
 	CommandDispatcher      *playback.CommandDispatcher

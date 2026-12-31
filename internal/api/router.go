@@ -116,6 +116,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/subtitlefont"
 	"github.com/prairie-server/prairie-server/internal/subtitles"
 	subtitleai "github.com/prairie-server/prairie-server/internal/subtitles/ai"
+	"github.com/prairie-server/prairie-server/internal/subtitles/autofetch"
 	"github.com/prairie-server/prairie-server/internal/subtitles/opensubtitles"
 	"github.com/prairie-server/prairie-server/internal/subtitles/subdl"
 	"github.com/prairie-server/prairie-server/internal/subtitles/subsource"
@@ -169,6 +170,10 @@ type Dependencies struct {
 	// synced is aligned the first time it is played. The routes here connect
 	// it to the subtitle sync service; the Jellyfin routes share it. May be nil.
 	SubtitlePlaySync *subtitles.PlaySyncHook
+	// SubtitleAutoFetch downloads the subtitles a video lacks, on a schedule
+	// and when it is played. The routes here connect it to the subtitle
+	// providers; the Jellyfin routes share it. May be nil.
+	SubtitleAutoFetch *autofetch.Hook
 	// LiveConfig returns the current hot-reloaded config. May be nil (tests,
 	// worker modes); read through CurrentConfig(), which falls back to Config.
 	LiveConfig func() *config.Config
@@ -1944,6 +1949,7 @@ func newChiRouter(deps Dependencies) chi.Router {
 		if subtitleRepo != nil {
 			playbackHandler.SubtitleRepo = subtitleRepo
 		}
+		playbackHandler.SubtitleAutoFetch = deps.SubtitleAutoFetch
 		if deps.KeptSubtitles != nil {
 			playbackHandler.SubtitleTrackFacts = deps.KeptSubtitles
 			playbackHandler.SubtitlePrefetch = deps.SubtitlePrefetch
@@ -2430,6 +2436,9 @@ func newChiRouter(deps Dependencies) chi.Router {
 			subtitleSearchHandler.SetSyncService(syncService, subtitleRepo)
 			if deps.SubtitlePlaySync != nil {
 				deps.SubtitlePlaySync.Set(syncService)
+			}
+			if deps.SubtitleAutoFetch != nil && deps.DB != nil {
+				deps.SubtitleAutoFetch.Set(autofetch.NewService(autofetch.NewPGStore(deps.DB), subtitleSearchHandler, settingsRepo))
 			}
 		}
 	}

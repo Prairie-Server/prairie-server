@@ -253,6 +253,10 @@ const (
 	MetadataFallbackOriginal           = "original"
 )
 
+// SubtitleDownloadLanguagesSettingKey lists the languages every video should have
+// subtitles in, as language tags separated by commas.
+const SubtitleDownloadLanguagesSettingKey = "subtitles.auto_download_languages"
+
 // MetadataSavedLanguagesSettingKey is the languages a refresh saves the
 // providers' titles and descriptions in, beyond those of the item's libraries,
 // for profiles that read another language: empty for none, MetadataSavedLanguagesAll,
@@ -645,6 +649,8 @@ var adminSettingDefaults = map[string]string{
 	"subtitle_ai.transcribe_quota_jobs":   "0",
 	"subtitle_ai.transcribe_quota_period": "day",
 	"subtitles.auto_sync":                 "true",
+	"subtitles.auto_download":             "false",
+	SubtitleDownloadLanguagesSettingKey:   "en",
 	"subtitles.sync_execution":            "prefer_transcode_nodes",
 	"subtitles.sync_node_capacity":        "1",
 	"metadata_ai.enabled":                 "false",
@@ -858,6 +864,19 @@ func normalizeSavedLanguages(key, value string) (string, error) {
 	return strings.Join(slices.Compact(languages), ","), nil
 }
 
+// normalizeSubtitleDownloadLanguages sorts the languages and drops repeats. An
+// empty list means the default, since turning downloads off has its own switch.
+func normalizeSubtitleDownloadLanguages(key, value string) (string, error) {
+	languages, err := normalizeSavedLanguages(key, value)
+	if err != nil || languages == MetadataSavedLanguagesAll {
+		return "", fmt.Errorf("%s must be language tags such as en,es,pt-BR", key)
+	}
+	if languages == "" {
+		return adminSettingDefaults[key], nil
+	}
+	return languages, nil
+}
+
 func applyLegacyAdminSettingFallback(effective, stored map[string]string, canonical, legacy string) {
 	if stored[canonical] != "" {
 		return
@@ -909,7 +928,7 @@ func NormalizeAdminSetting(key, raw string) (string, error) {
 		PlaybackTranscodeSoftwareToneMapSettingKey, CatalogScopeVersionsToLibrarySettingKey, CatalogShowUnavailableEpisodesSettingKey,
 		Allow4KTranscodeSettingKey, playback.TranscodeThrottleEnabledSettingKey, "audiobookshelf_compat.enabled",
 		"jellyfin_compat.enabled", "jellyfin_compat.web_enabled", JellyfinCompatAddressStreamGrantSettingKey, "recommendations.enabled",
-		"subtitle_ai.enabled", "subtitle_ai.transcribe_enabled", "metadata_ai.enabled", UnderstoryEnabledSettingKey, "subtitles.auto_sync",
+		"subtitle_ai.enabled", "subtitle_ai.transcribe_enabled", "metadata_ai.enabled", UnderstoryEnabledSettingKey, "subtitles.auto_sync", "subtitles.auto_download",
 		"download.enabled", "download.transcode_enabled", DownloadLocalTranscodeFallbackSettingKey,
 		"email.enabled", "signup.enabled", "password_reset.self_service_enabled", SetupCompletedSettingKey,
 		"scanner.empty_trash_after_scan", "scanner.realtime_monitoring", "matcher.enable_tv_series_root_queue",
@@ -932,6 +951,8 @@ func NormalizeAdminSetting(key, raw string) (string, error) {
 
 	case MetadataSavedLanguagesSettingKey:
 		return normalizeSavedLanguages(key, value)
+	case SubtitleDownloadLanguagesSettingKey:
+		return normalizeSubtitleDownloadLanguages(key, value)
 	case BackupTimeSettingKey:
 		hour, minute, ok := ParseBackupTime(value)
 		if !ok {
