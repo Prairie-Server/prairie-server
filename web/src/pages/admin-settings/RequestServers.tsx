@@ -346,6 +346,9 @@ export function RequestServersGroup({
   );
 }
 
+/** One shared value, so effects that depend on the options stay quiet. */
+const NO_OPTIONS: RequestIntegrationOptions = {};
+
 /** The "enter it by hand" choice; Select items cannot have an empty value. */
 const MANUAL_CONNECTION = "__none__";
 
@@ -412,7 +415,8 @@ function useServerOptions(
   },
 ) {
   const load = useLoadRequestIntegrationOptions();
-  const [options, setOptions] = useState<RequestIntegrationOptions>({});
+  // The last answer, with the connection (`sig`) it came from.
+  const [loaded, setLoaded] = useState({ sig: "", options: NO_OPTIONS });
   const [status, setStatus] = useState<OptionsStatus>("idle");
   const [problem, setProblem] = useState<ProbeProblem | null>(null);
   // Bumped whenever the connection changes. A probe that finishes under a
@@ -459,15 +463,15 @@ function useServerOptions(
     const conn = connRef.current;
     setStatus("loading");
     try {
-      const loaded = await load.mutateAsync({ id: connectionID || "new", body: body() });
+      const answer = await load.mutateAsync({ id: connectionID || "new", body: body() });
       if (conn !== connRef.current) return null;
-      setOptions(loaded);
+      setLoaded({ sig, options: answer });
       setStatus("idle");
       setProblem(null);
-      return loaded;
+      return answer;
     } catch (error) {
       if (conn !== connRef.current) return null;
-      setOptions({});
+      setLoaded({ sig, options: NO_OPTIONS });
       setStatus("error");
       setProblem(probeProblem(error));
       throw error;
@@ -486,7 +490,7 @@ function useServerOptions(
   useEffect(() => {
     if (!canLoad) {
       connRef.current += 1;
-      setOptions({});
+      setLoaded({ sig, options: NO_OPTIONS });
       setStatus("idle");
       setProblem(null);
       return;
@@ -497,6 +501,9 @@ function useServerOptions(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the connection identity decides when to probe again
   }, [debouncedSig, canLoad]);
 
+  // Another connection's choices are never offered, not even while the next
+  // probe waits or runs.
+  const options = loaded.sig === sig ? loaded.options : NO_OPTIONS;
   return { options, status, problem, canLoad, probe };
 }
 
