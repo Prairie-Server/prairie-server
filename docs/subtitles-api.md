@@ -85,6 +85,25 @@ The web subtitle menu uses the typed AI probe with the player's credentials.
 Jellyfin compatibility uses its existing subtitle
 protocol and needs no equivalent native capability route.
 
+## Wyoming transcription configuration
+
+A Wyoming speech server, such as the Whisper server Home Assistant uses, can
+create subtitles too. In Admin Settings → AI Services, add a "Wyoming (Whisper)"
+provider with the server's address as `tcp://host:port` (usually port 10300),
+then choose it for speech-to-text. The model list comes from the server.
+
+Standard Wyoming transcripts have no times, so Prairie adds `"timestamps": true`
+to its `transcribe` event and needs `segments` (start and end in seconds, and
+text) in the `transcript` reply. `wyoming-whisper-trt` supports this and reports
+`supports_timestamps` in its `info` event. Other servers ignore the field, and
+the connection check then says that the model returns no timed segments. Home
+Assistant never asks for times, so its replies do not change.
+
+Whisper hears 30 seconds at a time, so Prairie splits each chunk into windows of
+at most 29 seconds, cutting at a quiet moment, and sends each window over its own
+connection. The protocol has no authentication or encryption: keep the server on
+a trusted network. A model whose name ends in `.en` understands only English.
+
 ## OpenRouter transcription configuration
 
 In Admin Settings → AI Services, connect an OpenRouter provider (base URL

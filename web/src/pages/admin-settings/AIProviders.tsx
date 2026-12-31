@@ -57,6 +57,7 @@ const TYPE_MONOGRAMS: Record<AIProviderType["type"], [string, string]> = {
   groq: ["GQ", "bg-orange-500/15 text-orange-600 dark:text-orange-300"],
   ollama: ["OL", "bg-muted text-foreground"],
   whisper: ["WH", "bg-slate-500/15 text-slate-600 dark:text-slate-300"],
+  wyoming: ["WY", "bg-teal-500/15 text-teal-600 dark:text-teal-300"],
   custom: ["{ }", "bg-muted text-muted-foreground"],
 };
 
@@ -576,7 +577,7 @@ function ProviderPanel({
         description={
           custom
             ? t("web.admin.settings.ai.providers.baseUrlCustom")
-            : type.type === "ollama" || type.type === "whisper"
+            : type.type === "ollama" || type.type === "whisper" || type.type === "wyoming"
               ? t("web.admin.settings.ai.providers.baseUrlLocal")
               : t("web.admin.settings.ai.providers.baseUrlProxy")
         }
