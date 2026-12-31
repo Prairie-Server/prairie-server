@@ -475,8 +475,10 @@ func adminIntegrationOf(r mediarequests.Integration) AdminRequestIntegration {
 // assumed and no trailing slash, so the probe and the saved row agree. A blank
 // address, spaces included, is "": the save stores it blank, and a probe that
 // sends it blank tests no address for a router that needs none.
-func adminRequestBaseURL(raw string) (string, *Problem) {
-	if strings.TrimSpace(raw) == "" {
+// An address sent along with an autoscan connection is dropped: the service
+// takes the connection's own.
+func adminRequestBaseURL(raw, autoscanConnectionID string) (string, *Problem) {
+	if strings.TrimSpace(raw) == "" || strings.TrimSpace(autoscanConnectionID) != "" {
 		return "", nil
 	}
 	normalized, err := mediarequests.NormalizeIntegrationBaseURL(raw)
@@ -491,7 +493,7 @@ func (b AdminRequestIntegrationBody) domain() (mediarequests.Integration, *Probl
 	if err != nil || id <= 0 {
 		return mediarequests.Integration{}, NewProblem(TypeValidationFailed, "Invalid installation ID.")
 	}
-	baseURL, p := adminRequestBaseURL(b.BaseURL)
+	baseURL, p := adminRequestBaseURL(b.BaseURL, b.AutoscanConnectionID)
 	if p != nil {
 		return mediarequests.Integration{}, p
 	}
@@ -638,7 +640,7 @@ func (reg *Registry) loadAdminRequestOptions(ctx context.Context, in *AdminReque
 	// for a router that needs none.
 	var baseURL string
 	if b.BaseURL != nil {
-		if baseURL, p = adminRequestBaseURL(*b.BaseURL); p != nil {
+		if baseURL, p = adminRequestBaseURL(*b.BaseURL, b.AutoscanConnectionID); p != nil {
 			return nil, p
 		}
 	}

@@ -576,6 +576,12 @@ export function RequestServerEditor({
     [canReuseConnection, autoscanConnections],
   );
   const reusesConnection = form.autoscan_connection_id !== "";
+  // The server uses the connection's address as it is now, which may have
+  // changed since it was picked.
+  const baseURL =
+    connections.find((candidate) => candidate.id === form.autoscan_connection_id)?.base_url ??
+    form.base_url;
+  useEffect(() => setTest(null), [baseURL]);
   const showConnections = connections.length > 0 || reusesConnection;
 
   const installationID = Number(form.installation_id);
@@ -605,7 +611,7 @@ export function RequestServerEditor({
     canLoad,
     probe,
   } = useServerOptions(form.id, {
-    base_url: form.base_url,
+    base_url: baseURL,
     api_key_ref: form.api_key_ref,
     autoscan_connection_id: form.autoscan_connection_id,
     has_api_key: form.has_api_key,
@@ -767,7 +773,7 @@ export function RequestServerEditor({
     !conflict &&
     (isNew || Boolean(etag)) &&
     form.name.trim().length > 0 &&
-    (form.base_url.trim().length > 0 || !needsBaseURL) &&
+    (baseURL.trim().length > 0 || !needsBaseURL) &&
     (hasKey || !needsAPIKey) &&
     hasInstallation &&
     (!descriptor || schemaValid);
@@ -790,7 +796,7 @@ export function RequestServerEditor({
       etag,
       name: form.name.trim(),
       enabled: form.enabled,
-      base_url: form.base_url.trim(),
+      base_url: baseURL.trim(),
       api_key_ref: form.api_key_ref.trim() || undefined,
       autoscan_connection_id: form.autoscan_connection_id || undefined,
       capability_id: selected?.capability.id ?? "",
@@ -958,7 +964,7 @@ export function RequestServerEditor({
           <Input
             dir="ltr"
             id={urlId}
-            value={form.base_url}
+            value={baseURL}
             onChange={(event) => patch({ base_url: event.target.value })}
             onBlur={() => {
               const next = withScheme(form.base_url);

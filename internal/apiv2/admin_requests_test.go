@@ -128,8 +128,8 @@ func TestAdminRequestIntegrationAutoscanConnection(t *testing.T) {
 		path, body string
 		want       int
 	}{
-		{"/admin/request-integrations", strings.Replace(requestIntegrationBody, `"base_url":"https://router.example.test","api_key_ref":"private-key"`, `"base_url":"","autoscan_connection_id":"autoscan-1"`, 1), http.StatusCreated},
-		{"/admin/request-integrations/new/options", `{"capability_id":"arr","installation_id":"7","base_url":"","autoscan_connection_id":"autoscan-1"}`, http.StatusOK},
+		{"/admin/request-integrations", strings.Replace(requestIntegrationBody, `"base_url":"https://router.example.test","api_key_ref":"private-key"`, `"base_url":"ftp://ignored.example.test","autoscan_connection_id":"autoscan-1"`, 1), http.StatusCreated},
+		{"/admin/request-integrations/new/options", `{"capability_id":"arr","installation_id":"7","base_url":"ftp://ignored.example.test","autoscan_connection_id":"autoscan-1"}`, http.StatusOK},
 	} {
 		f := fixtureAdminRequests()
 		w := do(t, adminRequestsHandler(f), http.MethodPost, Prefix+tc.path, tc.body, actingRequestAdmin)
@@ -138,6 +138,9 @@ func TestAdminRequestIntegrationAutoscanConnection(t *testing.T) {
 		}
 		if f.received.AutoscanConnectionID != "autoscan-1" {
 			t.Errorf("%s: connection = %q, want autoscan-1", tc.path, f.received.AutoscanConnectionID)
+		}
+		if f.received.BaseURL != "" {
+			t.Errorf("%s: base URL = %q, want none", tc.path, f.received.BaseURL)
 		}
 	}
 	for _, supported := range []bool{true, false} {
