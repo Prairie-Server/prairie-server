@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ThumbsDown, Sparkles, RefreshCw, Loader2, ChevronDown } from "lucide-react";
+import { ChevronDown, Loader2, RefreshCw, ThumbsDown, Undo2 } from "lucide-react";
 import type { BrowseItem } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { useNotInterestedList, useToggleNotInterested } from "@/hooks/queries/notInterested";
@@ -44,7 +44,7 @@ function NotInterestedRow({ item }: { item: BrowseItem }) {
         disabled={isPending}
         onClick={() => toggle(true)}
       >
-        <Sparkles />
+        <Undo2 />
 
         {t("web.settings.notInterestedList.restore")}
       </Button>

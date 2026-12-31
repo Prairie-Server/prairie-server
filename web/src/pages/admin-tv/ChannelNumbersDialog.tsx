@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ChevronDown, Pencil, X, Loader2, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Loader2, Save, X } from "lucide-react";
 import { Fragment, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -347,7 +347,7 @@ export function ChannelNumbersDialog({
           ) : null}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving.pending} onClick={onClose}>
-              {picking ? <Pencil /> : <X />}
+              {picking ? <ArrowLeft /> : <X />}
 
               {t(picking ? "web.admin.tv.channels.arrange.back" : "common.cancel")}
             </Button>

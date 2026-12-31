@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Copy, Check, X, Send, Plus } from "lucide-react";
+import { Check, Copy, Link2, Send, X } from "lucide-react";
 import { toast } from "sonner";
 import type { AdminUser } from "@/api/types";
 import type { AdminSignInLink } from "@/api/v2/adminUsers";
@@ -173,7 +173,7 @@ export function AdminUserSignInLinkDialog({
                 </Button>
               )}
               <Button disabled={pending} onClick={() => void run(false)}>
-                <Plus />
+                <Link2 />
 
                 {t("web.admin.users.passwordResetDialog.linkAction")}
               </Button>

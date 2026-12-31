@@ -1,15 +1,15 @@
 import type { ComponentProps, CSSProperties, MouseEvent, ReactNode } from "react";
 import {
+  ArrowDown,
   ArrowUpDown,
+  ChevronDown,
   ChevronRight,
   Copy,
   Ellipsis,
   GripVertical,
+  Hash,
   RotateCcw,
   Settings,
-  Pencil,
-  Hash,
-  ChevronDown,
 } from "lucide-react";
 import { Link } from "react-router";
 
@@ -328,7 +328,7 @@ export function ChannelRow({
               aria-label={t("web.admin.tv.channels.arrange.afterOf", { name: channel.name })}
               onClick={placing.onPlace}
             >
-              <Pencil />
+              <ArrowDown />
 
               {t("web.admin.tv.channels.arrange.placeAfter")}
             </Button>
