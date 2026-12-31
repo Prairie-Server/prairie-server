@@ -76,11 +76,11 @@ func Diff(base, revision []byte) ([]Change, error) {
 	}
 	config := diff.NewConfig()
 	config.IncludePathParams = true
-	report, sources, err := diff.GetWithOperationsSourcesMap(config, s1, s2)
+	report, err := diff.GetFromSpecInfo(config, s1, s2)
 	if err != nil {
 		return nil, err
 	}
-	findings := checker.CheckBackwardCompatibilityUntilLevel(checker.NewConfig(checker.GetAllChecks(), checker.WithSeverityLevels(additiveRules)), report, sources, checker.INFO)
+	findings := checker.CheckBackwardCompatibilityUntilLevel(checker.NewConfig(checker.GetAllChecks(), checker.WithSeverityLevels(additiveRules)), report, checker.INFO)
 	// oasdiff rates a removed response enum value INFO, so a rename (one value
 	// removed, one added) is breaking only through the addition.
 	renamed := map[string]bool{}
