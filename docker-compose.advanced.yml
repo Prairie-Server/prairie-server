@@ -51,8 +51,8 @@ services:
       retries: 5
 
   meilisearch:
-    # Pinned: Meilisearch will not open data written by another version.
-    image: ${MEILISEARCH_IMAGE:-getmeili/meilisearch:v1.54.0}
+    # Renovate moves this together with MEILISEARCH_VERSION in the Dockerfile.
+    image: ${MEILISEARCH_IMAGE:-getmeili/meilisearch:v1.60.2}
     restart: unless-stopped
     profiles: [search]
     entrypoint:
@@ -66,7 +66,8 @@ services:
         exec /bin/meilisearch
     environment:
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-}
-      MEILI_UPGRADE_DB: ${MEILI_UPGRADE_DB:-false}
+      # Meilisearch refuses data from an older version unless this is true.
+      MEILI_UPGRADE_DB: ${MEILI_UPGRADE_DB:-true}
       MEILI_MAX_INDEXING_MEMORY: ${MEILI_MAX_INDEXING_MEMORY:-512MiB}
       MEILI_MAX_INDEXING_THREADS: ${MEILI_MAX_INDEXING_THREADS:-2}
       MIMALLOC_ARENA_EAGER_COMMIT: ${MIMALLOC_ARENA_EAGER_COMMIT:-0}
