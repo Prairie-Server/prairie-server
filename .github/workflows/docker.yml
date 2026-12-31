@@ -152,6 +152,9 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
+          # The all-in-one image docker-compose.yml runs; the Dockerfile's
+          # default target is the slim runtime.
+          target: omnibus
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
           # Named context replaces the Dockerfile frontend_dist stage so BuildKit
