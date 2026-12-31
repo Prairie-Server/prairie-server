@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import QRCode from "react-qr-code";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { sessionFromTokenPair } from "@/api/v2/account";
@@ -13,7 +12,6 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import {
   Select,
   SelectContent,
@@ -27,13 +25,16 @@ import { useServerBranding } from "@/hooks/useServerBranding";
 import { AuthBackground } from "@/components/auth/AuthBackground";
 import { AuthBrandHero } from "@/components/auth/AuthBrandHero";
 import { AuthLanguagePicker } from "@/components/auth/AuthLanguagePicker";
+import { PasskeySignInButton } from "@/components/auth/PasskeySignInButton";
+import { QuickConnectPanel } from "@/components/auth/QuickConnectPanel";
+import { SecondStepForm } from "@/components/auth/SecondStepForm";
+import { secondStepOf, type SecondStep } from "@/lib/secondStep";
 import {
   dropRedirectFromAddress,
   dropRedirectOnClick,
   sanitizeAuthRedirect,
 } from "@/lib/authRedirect";
 import { personId, returnPage } from "@/lib/pageOwner";
-import { formatDeviceCode, spokenDeviceCode } from "@/lib/deviceCode";
 import {
   clearSignedOut,
   leaveForProvider,
@@ -47,7 +48,7 @@ import {
 import { toast } from "sonner";
 import { useT, type MessageKey } from "@/i18n";
 
-import { Loader2, LogIn, QrCode, RotateCcw } from "lucide-react";
+import { Loader2, LogIn } from "lucide-react";
 type DeviceLoginSession = V2Result<"POST /api/v2/auth/device/start">;
 // The phone sign-in status line: a catalog message, or an error's own text.
 type DeviceStatus = { key: MessageKey } | { text: string };
@@ -121,6 +122,7 @@ export default function Login() {
   const providerPickerId = useId();
   const providerPickerHintId = useId();
   const [loginRefusal, setLoginRefusal] = useState<string | null>(null);
+  const [secondStep, setSecondStep] = useState<SecondStep | null>(null);
   // Read once: a sign-out in this tab keeps the page from sending the person
   // straight back to the provider (see markSignedOut).
   const [signedOutHere] = useState(wasSignedOut);
@@ -395,6 +397,11 @@ export default function Login() {
       );
       await navigateAfterLogin(signedIn);
     } catch (err) {
+      const step = secondStepOf(err);
+      if (step) {
+        setSecondStep(step);
+        return;
+      }
       const refusal = err instanceof V2ProblemError ? passwordLoginRefusal(err.problemType) : null;
       if (refusal) {
         setLoginRefusal(refusal);
@@ -404,6 +411,14 @@ export default function Login() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  /** Takes the session that a passkey or a finished second step returned. */
+  async function acceptSignIn(pair: Parameters<typeof sessionFromTokenPair>[0]) {
+    clearSignedOut();
+    const session = sessionFromTokenPair(pair);
+    completeLogin(session);
+    await navigateAfterLogin(session.user);
   }
 
   async function handleNetworkSignIn(entry: (typeof networkProviders)[number]) {
@@ -561,237 +576,219 @@ export default function Login() {
                 {loginRefusal}
               </div>
             )}
-            {autoRedirectProvider && readyToRedirect && (
-              <p className="text-muted-foreground text-sm" role="status">
-                {t("web.auth.login.takingYouTo", { provider: autoRedirectProvider.display_name })}
-              </p>
-            )}
-            {switchingAccount && oauthProviders.length > 0 && (
-              <p className="text-muted-foreground text-sm">
-                {t("web.auth.login.switchAccountHint")}
-              </p>
-            )}
-            {networkProviders.length > 0 && (
-              <div className="space-y-2">
-                {networkProviders.map((entry) => {
-                  const owner = networkIdentityName(entry);
-                  let label = t("web.auth.login.network.continueWith", {
-                    provider: entry.display_name,
-                  });
-                  if (networkSigningIn === entry.id) label = t("web.auth.login.network.signingIn");
-                  else if (owner) label = t("web.auth.login.network.continueAs", { name: owner });
-                  return (
-                    <Button
-                      key={entry.id}
-                      type="button"
-                      className="h-auto w-full justify-start gap-3 py-2"
-                      disabled={networkSigningIn !== null}
-                      onClick={() => void handleNetworkSignIn(entry)}
-                    >
-                      {entry.icon_url && <img src={entry.icon_url} alt="" className="h-5 w-5" />}
-                      <span className="flex flex-col items-start text-start">
-                        <span>{label}</span>
-                        {owner && (
-                          <span className="text-xs font-normal">
-                            {t("web.auth.login.network.via", { provider: entry.display_name })}
-                          </span>
-                        )}
-                      </span>
-                    </Button>
-                  );
-                })}
-                {(passwordFormShown || oauthProviders.length > 0) && (
-                  <div className="text-muted-foreground flex items-center gap-2 pt-2 text-xs">
-                    <div className="bg-border h-px flex-1" />
-                    <span>{t("web.auth.login.or")}</span>
-                    <div className="bg-border h-px flex-1" />
-                  </div>
-                )}
-              </div>
-            )}
-            {oauthProviders.length > 0 && (
-              <div className="space-y-2">
-                {oauthProviders.map((entry) => (
-                  <Button key={entry.id} asChild variant="outline" className="w-full gap-3">
-                    <a
-                      href={startHref(entry.installation_id ?? "")}
-                      onClick={(event) => {
-                        clearSignedOut();
-                        dropRedirectOnClick(event);
-                      }}
-                    >
-                      {entry.icon_url && <img src={entry.icon_url} alt="" className="h-5 w-5" />}
-                      <span>{t("signIn.withProvider", { provider: entry.display_name })}</span>
-                    </a>
-                  </Button>
-                ))}
-                {passwordFormShown && (
-                  <div className="text-muted-foreground flex items-center gap-2 pt-2 text-xs">
-                    <div className="bg-border h-px flex-1" />
-                    <span>{t("web.auth.login.or")}</span>
-                    <div className="bg-border h-px flex-1" />
-                  </div>
-                )}
-              </div>
-            )}
-            {passwordFormShown && (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="username">{t("web.auth.username")}</Label>
-                  <Input
-                    id="username"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    autoComplete="username"
-                    autoFocus
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password">{t("web.auth.password")}</Label>
-                  <PasswordInput
-                    id="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete="current-password"
-                    required
-                  />
-                  {forgotPasswordShown && (
-                    <div className="flex justify-end">
-                      <Link
-                        to={forgotPasswordHref}
-                        className="text-muted-foreground hover:text-foreground text-xs underline-offset-4 hover:underline"
-                      >
-                        {t("web.auth.login.forgotPassword")}
-                      </Link>
-                    </div>
-                  )}
-                </div>
-                {(credentialProviders.length > 1 || hasDirectoryProvider) && (
-                  <div className="space-y-2">
-                    <Label htmlFor={providerPickerId}>{t("web.auth.login.providerLabel")}</Label>
-                    <Select value={selectedProvider} onValueChange={setProvider}>
-                      <SelectTrigger
-                        id={providerPickerId}
-                        className="w-full"
-                        aria-describedby={hasDirectoryProvider ? providerPickerHintId : undefined}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {hasDirectoryProvider && (
-                          <SelectItem value={AUTO_PROVIDER}>
-                            {t("web.auth.login.providerAutomatic")}
-                          </SelectItem>
-                        )}
-                        {credentialProviders.map((entry) => (
-                          <SelectItem key={entry.id} value={entry.id}>
-                            {entry.display_name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {hasDirectoryProvider ? (
-                      <p id={providerPickerHintId} className="text-muted-foreground text-xs">
-                        {t("web.auth.login.providerAutomaticHint")}
-                      </p>
-                    ) : null}
-                  </div>
-                )}
-                <Button type="submit" className="w-full" disabled={submitting}>
-                  {submitting ? <Loader2 className="animate-spin" /> : <LogIn />}
-                  {submitting ? t("web.auth.login.signingIn") : t("web.auth.signIn")}
-                </Button>
-              </form>
-            )}
-
-            <div className="space-y-4">
-              <Separator />
-              <div className="space-y-3">
-                <div>
-                  <h2 className="text-sm font-semibold">Quick Connect</h2>
-                  <p className="text-muted-foreground mt-1 text-sm">
-                    Show a code, then approve from Settings → Quick Connect on a signed-in device.
+            {secondStep ? (
+              <SecondStepForm
+                step={secondStep}
+                onSignedIn={acceptSignIn}
+                onEnded={(message) => {
+                  setSecondStep(null);
+                  setPassword("");
+                  setLoginRefusal(message);
+                }}
+                onBack={() => {
+                  setSecondStep(null);
+                  setPassword("");
+                }}
+              />
+            ) : (
+              <>
+                {autoRedirectProvider && readyToRedirect && (
+                  <p className="text-muted-foreground text-sm" role="status">
+                    {t("web.auth.login.takingYouTo", {
+                      provider: autoRedirectProvider.display_name,
+                    })}
                   </p>
-                </div>
-                {!deviceSession ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    disabled={startingDeviceLogin}
-                    onClick={() => void handleStartDeviceLogin()}
-                  >
-                    {startingDeviceLogin ? <Loader2 className="animate-spin" /> : <QrCode />}
-                    {startingDeviceLogin ? "Generating code..." : "Show Quick Connect code"}
-                  </Button>
-                ) : (
-                  <div className="border-border/60 bg-background/50 space-y-4 rounded-md border p-4">
-                    <div className="flex justify-center rounded-md bg-white p-3">
-                      <QRCode value={deviceSession.verification_uri_complete} size={176} />
-                    </div>
-                    <div className="space-y-1 text-center">
-                      <p className="text-muted-foreground text-sm">
-                        {t("web.auth.login.device.goToAndEnter", {
-                          url: deviceSession.verification_uri,
-                          address: (chunks) => (
-                            <code className="text-foreground [font-family:inherit] break-all">
-                              {chunks}
-                            </code>
-                          ),
-                        })}
-                      </p>
-                      <div
-                        className="font-mono text-2xl font-semibold tracking-[0.12em]"
-                        aria-hidden="true"
-                      >
-                        {formatDeviceCode(deviceSession.user_code)}
+                )}
+                {switchingAccount && oauthProviders.length > 0 && (
+                  <p className="text-muted-foreground text-sm">
+                    {t("web.auth.login.switchAccountHint")}
+                  </p>
+                )}
+                {networkProviders.length > 0 && (
+                  <div className="space-y-2">
+                    {networkProviders.map((entry) => {
+                      const owner = networkIdentityName(entry);
+                      let label = t("web.auth.login.network.continueWith", {
+                        provider: entry.display_name,
+                      });
+                      if (networkSigningIn === entry.id)
+                        label = t("web.auth.login.network.signingIn");
+                      else if (owner)
+                        label = t("web.auth.login.network.continueAs", { name: owner });
+                      return (
+                        <Button
+                          key={entry.id}
+                          type="button"
+                          className="h-auto w-full justify-start gap-3 py-2"
+                          disabled={networkSigningIn !== null}
+                          onClick={() => void handleNetworkSignIn(entry)}
+                        >
+                          {entry.icon_url && (
+                            <img src={entry.icon_url} alt="" className="h-5 w-5" />
+                          )}
+                          <span className="flex flex-col items-start text-start">
+                            <span>{label}</span>
+                            {owner && (
+                              <span className="text-xs font-normal">
+                                {t("web.auth.login.network.via", { provider: entry.display_name })}
+                              </span>
+                            )}
+                          </span>
+                        </Button>
+                      );
+                    })}
+                    {(passwordFormShown || oauthProviders.length > 0) && (
+                      <div className="text-muted-foreground flex items-center gap-2 pt-2 text-xs">
+                        <div className="bg-border h-px flex-1" />
+                        <span>{t("web.auth.login.or")}</span>
+                        <div className="bg-border h-px flex-1" />
                       </div>
-                      <span className="sr-only">{spokenDeviceCode(deviceSession.user_code)}</span>
+                    )}
+                  </div>
+                )}
+                {oauthProviders.length > 0 && (
+                  <div className="space-y-2">
+                    {oauthProviders.map((entry) => (
+                      <Button key={entry.id} asChild variant="outline" className="w-full gap-3">
+                        <a
+                          href={startHref(entry.installation_id ?? "")}
+                          onClick={(event) => {
+                            clearSignedOut();
+                            dropRedirectOnClick(event);
+                          }}
+                        >
+                          {entry.icon_url && (
+                            <img src={entry.icon_url} alt="" className="h-5 w-5" />
+                          )}
+                          <span>{t("signIn.withProvider", { provider: entry.display_name })}</span>
+                        </a>
+                      </Button>
+                    ))}
+                    {passwordFormShown && (
+                      <div className="text-muted-foreground flex items-center gap-2 pt-2 text-xs">
+                        <div className="bg-border h-px flex-1" />
+                        <span>{t("web.auth.login.or")}</span>
+                        <div className="bg-border h-px flex-1" />
+                      </div>
+                    )}
+                  </div>
+                )}
+                {passwordFormShown && (
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="username">{t("web.auth.username")}</Label>
+                      <Input
+                        id="username"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        autoComplete="username"
+                        autoFocus
+                        required
+                      />
                     </div>
                     <div className="space-y-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="w-full"
-                        onClick={() => {
-                          if (pendingDeviceCode.current) {
-                            cancelDeviceLogin(pendingDeviceCode.current);
-                            pendingDeviceCode.current = null;
-                          }
-                          setDeviceSession(null);
-                          setDeviceStatus(null);
-                        }}
-                      >
-                        <RotateCcw />
-                        {t("web.auth.login.device.startOver")}
-                      </Button>
-                      <p className="text-muted-foreground text-center text-sm">
-                        {devicePolling
-                          ? t("web.auth.login.device.checking")
-                          : deviceStatus &&
-                            ("key" in deviceStatus ? t(deviceStatus.key) : deviceStatus.text)}
-                      </p>
+                      <Label htmlFor="password">{t("web.auth.password")}</Label>
+                      <PasswordInput
+                        id="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete="current-password"
+                        required
+                      />
+                      {forgotPasswordShown && (
+                        <div className="flex justify-end">
+                          <Link
+                            to={forgotPasswordHref}
+                            className="text-muted-foreground hover:text-foreground text-xs underline-offset-4 hover:underline"
+                          >
+                            {t("web.auth.login.forgotPassword")}
+                          </Link>
+                        </div>
+                      )}
                     </div>
-                  </div>
+                    {(credentialProviders.length > 1 || hasDirectoryProvider) && (
+                      <div className="space-y-2">
+                        <Label htmlFor={providerPickerId}>
+                          {t("web.auth.login.providerLabel")}
+                        </Label>
+                        <Select value={selectedProvider} onValueChange={setProvider}>
+                          <SelectTrigger
+                            id={providerPickerId}
+                            className="w-full"
+                            aria-describedby={
+                              hasDirectoryProvider ? providerPickerHintId : undefined
+                            }
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {hasDirectoryProvider && (
+                              <SelectItem value={AUTO_PROVIDER}>
+                                {t("web.auth.login.providerAutomatic")}
+                              </SelectItem>
+                            )}
+                            {credentialProviders.map((entry) => (
+                              <SelectItem key={entry.id} value={entry.id}>
+                                {entry.display_name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {hasDirectoryProvider ? (
+                          <p id={providerPickerHintId} className="text-muted-foreground text-xs">
+                            {t("web.auth.login.providerAutomaticHint")}
+                          </p>
+                        ) : null}
+                      </div>
+                    )}
+                    <Button type="submit" className="w-full" disabled={submitting}>
+                      {submitting ? <Loader2 className="animate-spin" /> : <LogIn />}
+                      {submitting ? t("web.auth.login.signingIn") : t("web.auth.signIn")}
+                    </Button>
+                  </form>
                 )}
-              </div>
-            </div>
+                <PasskeySignInButton
+                  onStart={() => setLoginRefusal(null)}
+                  onSignedIn={acceptSignIn}
+                  onFailed={setLoginRefusal}
+                />
 
-            {signupOpen && (
-              <p className="text-muted-foreground text-center text-sm">
-                {t("web.auth.login.noAccount", {
-                  link: (chunks) => (
-                    <Link
-                      to={signupHref}
-                      onClick={dropRedirectOnClick}
-                      className="text-foreground underline hover:no-underline"
-                    >
-                      {chunks}
-                    </Link>
-                  ),
-                })}
-              </p>
+                <QuickConnectPanel
+                  session={deviceSession}
+                  starting={startingDeviceLogin}
+                  statusText={
+                    devicePolling
+                      ? t("web.auth.login.device.checking")
+                      : deviceStatus &&
+                        ("key" in deviceStatus ? t(deviceStatus.key) : deviceStatus.text)
+                  }
+                  onStart={() => void handleStartDeviceLogin()}
+                  onStartOver={() => {
+                    if (pendingDeviceCode.current) {
+                      cancelDeviceLogin(pendingDeviceCode.current);
+                      pendingDeviceCode.current = null;
+                    }
+                    setDeviceSession(null);
+                    setDeviceStatus(null);
+                  }}
+                />
+
+                {signupOpen && (
+                  <p className="text-muted-foreground text-center text-sm">
+                    {t("web.auth.login.noAccount", {
+                      link: (chunks) => (
+                        <Link
+                          to={signupHref}
+                          onClick={dropRedirectOnClick}
+                          className="text-foreground underline hover:no-underline"
+                        >
+                          {chunks}
+                        </Link>
+                      ),
+                    })}
+                  </p>
+                )}
+              </>
             )}
           </CardContent>
         </Card>

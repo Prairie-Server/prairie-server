@@ -77,17 +77,24 @@ function normalizeBuiltInTrack(
   };
 }
 
+const AI_SUBTITLE_PROVIDERS = new Set(["transcribed", "translated"]);
+
 function normalizeDownloadedSubtitle(subtitle: DownloadedSubtitle): VersionSubtitleInventoryRow {
   const language = subtitle.language?.trim() || UNTAGGED_SUBTITLE_LANGUAGE;
+  const provider = subtitle.provider?.trim();
+  const releaseName = subtitle.release_name?.trim();
 
   return {
     key: `downloaded:${subtitle.id}`,
     source: "downloaded",
     language,
     languageLabel: getLanguageName(language),
+    // AI subtitles have a short name that says how they were made. A provider's
+    // is a list of releases, so those rows show only the language.
+    title: AI_SUBTITLE_PROVIDERS.has(provider ?? "") ? releaseName || undefined : undefined,
     codec: subtitle.format?.trim(),
-    provider: subtitle.provider?.trim(),
-    releaseName: subtitle.release_name?.trim(),
+    provider,
+    releaseName,
     score: subtitle.score,
     downloadedSubtitleId: subtitle.id,
     hearingImpaired: subtitle.hearing_impaired,

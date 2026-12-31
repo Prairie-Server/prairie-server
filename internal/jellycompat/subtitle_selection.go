@@ -112,17 +112,13 @@ func compatSubtitleCandidates(version catalog.FileVersion, downloaded []subtitle
 	}
 	base := nextDownloadedSubtitleIndex(version)
 	for index, dl := range downloaded {
-		label := dl.Language
-		if dl.ReleaseName != "" || dl.Provider != "" {
-			label = dl.ReleaseName + " (" + dl.Provider + ")"
-		}
 		candidates = append(candidates, compatSubtitleCandidate{
 			Index:           base + index,
 			Language:        dl.Language,
 			External:        true,
 			Source:          playback.SubtitleSourceDownloadedV3,
 			Codec:           string(dl.Format),
-			Label:           label,
+			Label:           dl.TrackLabel(),
 			HearingImpaired: dl.HearingImpaired,
 		})
 	}

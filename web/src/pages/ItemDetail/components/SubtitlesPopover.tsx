@@ -139,7 +139,7 @@ function SubtitleSection({
           const description =
             row.title && !titleFlags.flagOnly && !isSubtitleFormatLabel(row.title, row.codec)
               ? row.title
-              : row.releaseName;
+              : undefined;
 
           return (
             <SelectionRow

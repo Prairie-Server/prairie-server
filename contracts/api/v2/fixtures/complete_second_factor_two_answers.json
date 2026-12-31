@@ -1,0 +1,14 @@
+{
+  "type": "https://siloserver.org/docs/api/v2/problems/validation_failed",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "Send exactly one of totp_code, recovery_code and passkey.",
+  "instance": "urn:silo:request:000000000000000000000375",
+  "errors": [
+    {
+      "location": "body",
+      "code": "invalid",
+      "detail": "Send exactly one of totp_code, recovery_code and passkey."
+    }
+  ]
+}

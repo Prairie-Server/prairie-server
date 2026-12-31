@@ -6885,6 +6885,42 @@
       "body_file": "complete_oauth_login_ok.json"
     },
     {
+      "name": "complete_second_factor_ok",
+      "operation_id": "completeSecondFactor",
+      "scenario": "The second step of a password sign-in, answered with an authenticator code: the same token pair login gives.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/auth/login/second-factor",
+        "body": "{\"challenge\":\"synthetic-challenge\",\"totp_code\":\"123456\"}"
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/TokenPair",
+      "body_file": "complete_second_factor_ok.json"
+    },
+    {
+      "name": "complete_second_factor_two_answers",
+      "operation_id": "completeSecondFactor",
+      "scenario": "A second step carries exactly one of totp_code, recovery_code and passkey.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/auth/login/second-factor",
+        "body": "{\"challenge\":\"synthetic-challenge\",\"totp_code\":\"123456\",\"recovery_code\":\"AAAA-BBBB-CCCC-DDDD\"}"
+      },
+      "expected_status": 422,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/problem+json"
+      },
+      "response_media_type": "application/problem+json",
+      "schema": "#/components/schemas/Problem",
+      "body_file": "complete_second_factor_two_answers.json"
+    },
+    {
       "name": "confirm_empty_root_cleanup_ok",
       "operation_id": "confirmEmptyRootCleanup",
       "scenario": "The next scan of the library may clean up an empty root once.",
@@ -7176,6 +7212,23 @@
       "response_media_type": "application/problem+json",
       "schema": "#/components/schemas/Problem",
       "body_file": "create_library_validation_failed.json"
+    },
+    {
+      "name": "create_passkey_sign_in_options_ok",
+      "operation_id": "createPasskeySignInOptions",
+      "scenario": "The options a signed-out client passes to the platform's passkey prompt, and the challenge it sends back.",
+      "request": {
+        "method": "POST",
+        "path": "/api/v2/auth/passkeys/options"
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/PasskeySignInOptions",
+      "body_file": "create_passkey_sign_in_options_ok.json"
     },
     {
       "name": "create_profile_created",
@@ -10859,6 +10912,23 @@
       "body_file": "get_overlay_config_ok.json"
     },
     {
+      "name": "get_passkey_capability_ok",
+      "operation_id": "getPasskeyCapability",
+      "scenario": "Whether the sign-in page offers passkeys, and for which domain.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/auth/passkeys/capability"
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "private, no-cache",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/PasskeyCapability",
+      "body_file": "get_passkey_capability_ok.json"
+    },
+    {
       "name": "get_password_policy_ok",
       "operation_id": "getPasswordPolicy",
       "scenario": "The rules a new password must meet, before login: setup, signup and a password reset read them.",
@@ -11358,6 +11428,26 @@
       "response_media_type": "application/problem+json",
       "schema": "#/components/schemas/Problem",
       "body_file": "get_recommendation_section_profile_header_required.json"
+    },
+    {
+      "name": "get_second_factors_ok",
+      "operation_id": "getSecondFactors",
+      "scenario": "The account page: two-step sign-in on, nine recovery codes left and one passkey.",
+      "request": {
+        "method": "GET",
+        "path": "/api/v2/account/second-factors",
+        "headers": {
+          "Authorization": "Bearer tok-admin"
+        }
+      },
+      "expected_status": 200,
+      "response_headers": {
+        "Cache-Control": "private, no-cache",
+        "Content-Type": "application/json"
+      },
+      "response_media_type": "application/json",
+      "schema": "#/components/schemas/SecondFactors",
+      "body_file": "get_second_factors_ok.json"
     },
     {
       "name": "get_series_season_invalid_number",

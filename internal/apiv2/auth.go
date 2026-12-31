@@ -129,7 +129,10 @@ func registerAuth(reg *Registry) {
 	// with no account while account creation is off (account_required); an
 	// account a directory sign-in cannot create or link is 409 (email_in_use,
 	// identity_linked_elsewhere). A name that has used its sign-in attempt
-	// budget, or a client over the login rate limit, is 429 rate_limited.
+	// budget, or a client over the login rate limit, is 429 rate_limited. The
+	// right password for an account with two-step sign-in is 403
+	// second_factor_required.
+	login.Description = "The right password for an account with two-step sign-in on opens no session: it answers 403 second_factor_required, whose second_factor member carries a challenge, its expiry and the methods the account can answer with. completeSecondFactor answers it. A client that does not know the type shows the problem's detail."
 	login.Errors = []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusConflict, http.StatusTooManyRequests}
 	Register(reg, Operation{
 		Operation:   login,
@@ -336,6 +339,9 @@ func (reg *Registry) completeOAuthLogin(ctx context.Context, in *CompleteOAuthLo
 // invalid_token type (the status default is authentication_required, which
 // would tell the client to present a credential it just presented).
 func loginProblem(err error) *Problem {
+	if required, ok := errors.AsType[*auth.SecondFactorRequiredError](err); ok {
+		return secondFactorRequiredProblem(required)
+	}
 	apiErr, ok := err.(*handlers.APIError) //nolint:errorlint // Login returns the value directly
 	if ok && apiErr.Status == http.StatusUnauthorized {
 		return NewProblem(TypeInvalidToken, apiErr.Message+".")

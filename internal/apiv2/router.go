@@ -296,6 +296,9 @@ type Dependencies struct {
 	AdminTaskHistory              AdminTaskHistoryService
 	Devices                       DeviceLoginService
 	Sessions                      SessionService
+	// SecondFactors serves two-step sign-in and passkeys
+	// (*handlers.SecondFactorHandler).
+	SecondFactors SecondFactorService
 	// PluginLaunch mints the plugin access cookie token (*handlers.AuthHandler).
 	PluginLaunch    PluginLaunchService
 	OAuth           OAuthService

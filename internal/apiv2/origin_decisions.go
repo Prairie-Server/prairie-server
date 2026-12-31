@@ -638,6 +638,7 @@ var downloadOperations = []string{"createDownloads", "listDownloads", "createDir
 var capabilityMembers = map[string]capabilityMember{
 	"getAccountPasswordCapability allowed":                 {governs: []string{"changePassword"}},
 	"getAccountPasswordCapability add_password":            {governs: []string{"addAccountPassword"}},
+	"getSecondFactors allowed":                             {governs: secondFactorOperations},
 	"getApplePushRegistrationCapabilities allowed":         {governs: []string{"registerApplePushDevice", "resetApplePushInstallation"}},
 	"getPushRegistrationCapabilities allowed":              {governs: []string{"registerPushDevice", "unregisterPushDevice", "resetPushDeviceInstallation"}},
 	"getDirectConnectionsCapability allowed":               {governs: []string{"enrollDirectConnectionDevice"}},

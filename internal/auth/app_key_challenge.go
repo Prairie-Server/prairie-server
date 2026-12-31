@@ -85,8 +85,8 @@ func (c *KeyChallenges) Spend(ctx context.Context, raw []byte) error {
 const grantUseRetention = time.Hour
 
 // DeleteExpiredChallenges removes challenges that expired unspent, the IDs
-// of used grants past their exp and grantUseRetention, and app codes and
-// sign-in links past their expiry, spent or not, for the retention step. A spent challenge has
+// of used grants past their exp and grantUseRetention, and app codes,
+// sign-in links and second-factor challenges past their expiry, spent or not, for the retention step. A spent challenge has
 // no row left. The challenge and grant deletes may wait, but no request holds
 // one of their rows while it waits on anything: a challenge is spent by one
 // statement, and a grant redemption holds only the fresh row it inserted.
@@ -118,5 +118,12 @@ func (c *KeyChallenges) DeleteExpiredChallenges(ctx context.Context) (int, error
 	if err != nil {
 		return int(tag.RowsAffected() + grants.RowsAffected() + codes.RowsAffected()), fmt.Errorf("deleting expired sign-in links: %w", err)
 	}
-	return int(tag.RowsAffected() + grants.RowsAffected() + codes.RowsAffected() + links.RowsAffected()), nil
+	deleted := tag.RowsAffected() + grants.RowsAffected() + codes.RowsAffected() + links.RowsAffected()
+	// Skips a row a sign-in holds, which that sign-in refuses or deletes.
+	steps, err := c.pool.Exec(ctx, `DELETE FROM auth_second_factor_challenges WHERE token_hash IN (
+		SELECT token_hash FROM auth_second_factor_challenges WHERE expires_at < NOW() FOR UPDATE SKIP LOCKED)`)
+	if err != nil {
+		return int(deleted), fmt.Errorf("deleting expired second-factor challenges: %w", err)
+	}
+	return int(deleted + steps.RowsAffected()), nil
 }

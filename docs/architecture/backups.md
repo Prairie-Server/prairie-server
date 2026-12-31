@@ -1446,7 +1446,9 @@ nothing.
 | `notifications` | `notifications` | `notification_preferences`, `profile_series_notification_mutes` | preferences (`enabled`, `notify_next_up`) overwritten; mutes added. An older backup's `notify_favorites`, `notify_watchlist` and `notify_continue_watching` are accepted and ignored, and an export does not write them |
 
 Never carried: login sessions, API keys, app keys (an account a restore set
-creates has none, and signs in another way to enroll), push and device registrations,
+creates has none, and signs in another way to enroll), authenticator apps, recovery
+codes and passkeys (the account signs in with its password and sets them up
+again), push and device registrations,
 device-scoped settings, watch-provider and history-import credentials,
 external sign-in links (OAuth, plugin identities, Discord), email delivery
 addresses (they must be verified here), webhooks, downloads, logs, derived
@@ -2214,6 +2216,11 @@ that holds a bearer secret or a public capability, each one way:
   same decision as accounts (see Accounts roll back): their switches are
   kept at the stricter value (`stricterFlags`) and grants made from them
   are compared, but their limits roll back with the accounts.
+- Second factors (`auth_totp_factors`, `auth_passkeys`) are the live server's:
+  a full restore carries its rows and never the backup's, so a factor removed
+  since the backup stays removed and a spent recovery code stays spent.
+  Pending challenges (`auth_second_factor_challenges`) are left out. See
+  [second factors](second-factors.md#changing-factors-and-getting-back-in).
 - App keys (`auth_person_keys`, `auth_device_keys`) are carried with the
   backup's rows kept (`restoredStay`): on a full restore the live server's
   row wins wherever it has one, and a row only the backup has stays. A live
