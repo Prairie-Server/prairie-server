@@ -12,10 +12,13 @@ import (
 )
 
 // Attached lists the sessions attached to this server's ingests, sorted.
+// Recordings are left out: they have no session record to be reaped by.
 func (h *Hub) Attached() []string {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return slices.Sorted(maps.Keys(h.sessions))
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(h.sessions)), func(id string) bool {
+		return h.sessions[id].viewers[id].who.recording
+	})
 }
 
 // IsAttached reports whether a session is attached to an ingest here.

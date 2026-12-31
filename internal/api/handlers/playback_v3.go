@@ -6171,19 +6171,12 @@ func downloadedSubtitleEntriesV3(file *models.MediaFile, downloaded []subtitles.
 			Codec:                string(value.Format),
 			Source:               playback.SubtitleSourceDownloadedV3,
 			Language:             value.Language,
-			Label:                downloadedSubtitleLabelV3(value),
+			Label:                value.TrackLabel(),
 			HearingImpaired:      value.HearingImpaired,
 			DownloadedSubtitleID: value.ID,
 		})
 	}
 	return result
-}
-
-func downloadedSubtitleLabelV3(value subtitles.DownloadedSubtitle) string {
-	if value.ReleaseName == "" && value.Provider == "" {
-		return ""
-	}
-	return value.ReleaseName + " (" + value.Provider + ")"
 }
 
 // replanPlaybackApplicationV3 validates the request and serializes the

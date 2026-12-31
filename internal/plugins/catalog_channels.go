@@ -84,10 +84,10 @@ var managedRepositoryDefinitions = []managedRepositoryDefinition{
 	},
 }
 
-var approvedCommunityPluginIDs = map[string]struct{}{
-	"prairie.requests.arr":   {},
-	"prairie.requests.seerr": {},
-}
+// approvedCommunityPluginIDs lists the plugins only the approved community
+// catalog may offer. It is empty: the request plugins it once held are now
+// first-party (officialPluginRepositories).
+var approvedCommunityPluginIDs = map[string]struct{}{}
 
 func isApprovedCommunityPlugin(pluginID string) bool {
 	_, ok := approvedCommunityPluginIDs[pluginID]
@@ -116,6 +116,8 @@ var officialPluginRepositories = map[string]string{
 	"prairie.ebook-metadata":        "https://github.com/Prairie-Server/prairie-plugin-metadata-ebook",
 	"prairie.manga-metadata":        "https://github.com/Prairie-Server/prairie-plugin-metadata-manga",
 	"prairie.mdblist":               "https://github.com/Prairie-Server/prairie-plugin-metadata-mdblist",
+	"prairie.requests.arr":          "https://github.com/Prairie-Server/prairie-plugin-requests-arr",
+	"prairie.requests.seerr":        "https://github.com/Prairie-Server/prairie-plugin-requests-seerr",
 	"prairie.sportarr":              "https://github.com/Prairie-Server/prairie-plugin-metadata-sportarr",
 	pluginIDTheIntroDB:              "https://github.com/Prairie-Server/prairie-plugin-markers-theintrodb",
 	pluginIDTMDB:                    "https://github.com/Prairie-Server/prairie-plugin-metadata-tmdb",

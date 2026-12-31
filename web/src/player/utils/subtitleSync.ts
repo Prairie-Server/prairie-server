@@ -2,6 +2,7 @@ import type { components } from "@/api/v2/schema";
 import { t } from "@/i18n";
 import type { PlayerSubtitleInfo } from "../types";
 import { formatDecimal } from "@/lib/numberFormat";
+import { getLanguageName } from "./languageNames";
 
 export type StoredSubtitle = components["schemas"]["StoredSubtitle"];
 export type SubtitleSyncState = components["schemas"]["SubtitleSyncState"];
@@ -44,7 +45,7 @@ export function storedSyncState(subtitle: StoredSubtitle): SubtitleSyncState {
     stored_subtitle_id: subtitle.id,
     language: subtitle.language,
     format: subtitle.format,
-    label: subtitle.release_name || subtitle.provider,
+    label: getLanguageName(subtitle.language),
     timing: subtitle.timing,
     sync: subtitle.sync,
   };
