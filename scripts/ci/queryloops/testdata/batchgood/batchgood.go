@@ -43,6 +43,10 @@ func retry(ctx context.Context, r *repo, id string) {
 			return
 		}
 	}
+	for range 3 {
+		same := id
+		_, _ = r.get(ctx, same)
+	}
 }
 
 // A reader without the batch method is read one by one.

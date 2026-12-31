@@ -424,19 +424,21 @@ func (s *Service) sendLocalRatings(ctx context.Context, conn Connection, cfg Ser
 	return err
 }
 
-// currentRatings reads the profile's ratings for the items of batch that sent
-// accepts, keyed by the media item each is sent as.
-func (s *Service) currentRatings(ctx context.Context, conn Connection, batch []*ratingItem, sent func(LocalFavorite) bool) (map[string]catalog.UserRating, error) {
+// currentRatings reads the profile's ratings for the items of batch that
+// accepted reports the provider took, keyed by the media item each is sent as.
+// The count of those items is valid even when the read fails.
+func (s *Service) currentRatings(ctx context.Context, conn Connection, batch []*ratingItem, accepted func(LocalFavorite) bool) (map[string]catalog.UserRating, int, error) {
 	ids := make([]string, 0, len(batch))
 	for _, item := range batch {
-		if identity := item.sendIdentity(); sent(identity) {
+		if identity := item.sendIdentity(); accepted(identity) {
 			ids = append(ids, identity.MediaItemID)
 		}
 	}
 	if len(ids) == 0 {
-		return nil, nil
+		return nil, 0, nil
 	}
-	return s.ratings.GetMany(ctx, conn.UserID, conn.ProfileID, ids)
+	ratings, err := s.ratings.GetMany(ctx, conn.UserID, conn.ProfileID, ids)
+	return ratings, len(ids), err
 }
 
 // loadRatingItems gathers the profile's movie and series ratings and the
@@ -931,10 +933,11 @@ func (s *Service) sendRatings(ctx context.Context, conn Connection, cfg ServerCo
 			return sent, warnings, err
 		}
 		// Read after the send, so an edit made during it is seen.
-		currentRatings, err := s.currentRatings(ctx, conn, batch, func(identity LocalFavorite) bool {
+		currentRatings, accepted, err := s.currentRatings(ctx, conn, batch, func(identity LocalFavorite) bool {
 			confirmed, _ := exportItemOutcome(result, identity.MediaItemID, identity.ProviderItemKey)
 			return confirmed
 		})
+		sent += accepted
 		if err != nil {
 			return sent, warnings, err
 		}
@@ -945,7 +948,6 @@ func (s *Service) sendRatings(ctx context.Context, conn Connection, cfg ServerCo
 				warnings = append(warnings, exportFailureReason(result, identity, "rating")+": "+identity.MediaItemID)
 				continue
 			}
-			sent++
 			current, rated := currentRatings[identity.MediaItemID]
 			if !rated || current.Score != item.local {
 				changed := *item
@@ -992,10 +994,11 @@ func (s *Service) sendRatings(ctx context.Context, conn Connection, cfg ServerCo
 			return sent, warnings, err
 		}
 		// Read after the send, so an edit made during it is seen.
-		currentRatings, err := s.currentRatings(ctx, conn, batch, func(identity LocalFavorite) bool {
+		currentRatings, accepted, err := s.currentRatings(ctx, conn, batch, func(identity LocalFavorite) bool {
 			confirmed, missing := exportItemOutcome(result, identity.MediaItemID, identity.ProviderItemKey)
 			return confirmed || missing
 		})
+		sent += accepted
 		if err != nil {
 			return sent, warnings, err
 		}
@@ -1003,7 +1006,6 @@ func (s *Service) sendRatings(ctx context.Context, conn Connection, cfg ServerCo
 			identity := item.sendIdentity()
 			// A provider that no longer knows the title has no rating to clear.
 			if confirmed, missing := exportItemOutcome(result, identity.MediaItemID, identity.ProviderItemKey); confirmed || missing {
-				sent++
 				current, rated := currentRatings[identity.MediaItemID]
 				if rated {
 					changed := *item

@@ -743,13 +743,13 @@ func (h *AdminSplitHandler) runPostSplitFollowUps(origin context.Context, source
 		if h.scanner != nil && h.folderRepo != nil {
 			folders, err := h.folderRepo.GetByIDs(ctx, slices.Collect(maps.Keys(roots)))
 			if err != nil {
-				slog.Warn("admin split: folder lookup for rescan failed", "error", err)
+				slog.WarnContext(ctx, "admin split: folder lookup for rescan failed", "error", err)
 			}
 			for folderID, folderRoots := range roots {
 				folder, ok := folders[folderID]
 				if !ok {
 					if err == nil {
-						slog.Warn("admin split: folder lookup for rescan failed",
+						slog.WarnContext(ctx, "admin split: folder lookup for rescan failed",
 							"folder_id", folderID, "error", catalog.ErrFolderNotFound)
 					}
 					continue

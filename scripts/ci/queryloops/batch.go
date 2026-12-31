@@ -125,7 +125,7 @@ func (w *walker) loopCalls(body *ast.BlockStmt) []loopCall {
 }
 
 // takesLoopValue reports whether an argument of call uses a variable that one of
-// the loops declares, other than a context.
+// the loops changes, other than a context.
 func (w *walker) takesLoopValue(call *ast.CallExpr, loops []ast.Node) bool {
 	found := false
 	for _, arg := range call.Args {
@@ -141,13 +141,111 @@ func (w *walker) takesLoopValue(call *ast.CallExpr, loops []ast.Node) bool {
 			if !ok || v.IsField() || v.Type().String() == "context.Context" {
 				return true
 			}
-			for _, loop := range loops {
-				if v.Pos() >= loop.Pos() && v.Pos() < loop.End() {
-					found = true
-				}
-			}
+			found = w.varies(v, loops, map[*types.Var]bool{})
 			return true
 		})
 	}
 	return found
+}
+
+// varies reports whether one of the loops steps v, or declares it with a value
+// that can differ between turns. `same := id` in a retry loop does not vary.
+func (w *walker) varies(v *types.Var, loops []ast.Node, seen map[*types.Var]bool) bool {
+	if seen[v] {
+		return true
+	}
+	seen[v] = true
+	defer delete(seen, v)
+	for _, loop := range loops {
+		if w.steps(loop, v) {
+			return true
+		}
+		if v.Pos() >= loop.Pos() && v.Pos() < loop.End() && !w.aliasesFixed(loop, v, loops, seen) {
+			return true
+		}
+	}
+	return false
+}
+
+// aliasesFixed reports whether every write to v in loop copies a value that no
+// loop changes.
+func (w *walker) aliasesFixed(loop ast.Node, v *types.Var, loops []ast.Node, seen map[*types.Var]bool) bool {
+	is := func(expr ast.Expr) bool {
+		id, ok := expr.(*ast.Ident)
+		return ok && w.pkg.TypesInfo.ObjectOf(id) == v
+	}
+	copies, fixed := 0, true
+	ast.Inspect(loop, func(n ast.Node) bool {
+		switch s := n.(type) {
+		case *ast.RangeStmt:
+			if is(s.Key) || is(s.Value) {
+				fixed = false
+			}
+		case *ast.IncDecStmt:
+			if is(s.X) {
+				fixed = false
+			}
+		case *ast.UnaryExpr:
+			if s.Op == token.AND && is(ast.Unparen(s.X)) {
+				fixed = false
+			}
+		case *ast.AssignStmt:
+			for i, lhs := range s.Lhs {
+				if !is(lhs) {
+					continue
+				}
+				copies++
+				plain := s.Tok == token.DEFINE || s.Tok == token.ASSIGN
+				if !plain || len(s.Lhs) != len(s.Rhs) || !w.fixedExpr(s.Rhs[i], loops, seen) {
+					fixed = false
+				}
+			}
+		}
+		return fixed
+	})
+	return fixed && copies == 1
+}
+
+// fixedExpr reports whether expr only reads names that no loop changes.
+func (w *walker) fixedExpr(expr ast.Expr, loops []ast.Node, seen map[*types.Var]bool) bool {
+	fixed := true
+	ast.Inspect(expr, func(n ast.Node) bool {
+		switch e := n.(type) {
+		case *ast.CallExpr, *ast.FuncLit:
+			fixed = false
+		case *ast.UnaryExpr:
+			if e.Op == token.ARROW {
+				fixed = false
+			}
+		case *ast.Ident:
+			if v, ok := w.pkg.TypesInfo.Uses[e].(*types.Var); ok && !v.IsField() && w.varies(v, loops, seen) {
+				fixed = false
+			}
+		}
+		return fixed
+	})
+	return fixed
+}
+
+// steps reports whether the header of loop sets v on each turn, for a variable
+// declared before the loop: `for _, v = range` or `for ; ; v++`.
+func (w *walker) steps(loop ast.Node, v *types.Var) bool {
+	var set []ast.Expr
+	switch s := loop.(type) {
+	case *ast.RangeStmt:
+		set = []ast.Expr{s.Key, s.Value}
+	case *ast.ForStmt:
+		switch post := s.Post.(type) {
+		case *ast.IncDecStmt:
+			set = []ast.Expr{post.X}
+		case *ast.AssignStmt:
+			set = post.Lhs
+		}
+	}
+	for _, expr := range set {
+		if id, ok := expr.(*ast.Ident); ok && w.pkg.TypesInfo.Uses[id] == v {
+			return true
+		}
+	}
+	return false
 }
