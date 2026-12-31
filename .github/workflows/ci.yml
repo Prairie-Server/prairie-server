@@ -231,6 +231,13 @@ jobs:
       - name: Verify the v2 contract fixtures are current and valid
         run: make verify-apiv2-fixtures
 
+      # Open rows hold a pool connection, so a query inside the read loop
+      # takes a second one. Requests that each hold one and wait for another
+      # stall the whole server. This reads the whole tree, because a change in
+      # one package can put a query inside a loop in another.
+      - name: Verify no query runs while rows are open
+        run: make verify-open-rows
+
   web-lint:
     name: Web lint + format
     needs: changes

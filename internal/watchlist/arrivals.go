@@ -404,24 +404,36 @@ func (a *Arrivals) promotedWaiters(ctx context.Context, q Querier, contentID, me
 			itemTMDBIDs = append(itemTMDBIDs, id)
 		}
 	}
+	// currentPromotion can open the user's store and query it, so read all the
+	// promotions first.
+	type promotion struct {
+		waiter              Waiter
+		currentTMDB, source *string
+		titleTMDBIDs        []int
+		addedAt, promotedAt time.Time
+	}
+	var promotions []promotion
+	for rows.Next() {
+		p := promotion{waiter: Waiter{MediaType: mediaType}}
+		if err := rows.Scan(&p.waiter.UserID, &p.waiter.ProfileID, &p.currentTMDB, &p.titleTMDBIDs, &p.source, &p.addedAt, &p.promotedAt); err != nil {
+			return nil, fmt.Errorf("scanning promoted watchlist waiter: %w", err)
+		}
+		if len(only) > 0 && !slices.Contains(only, ArrivalRetry{ContentID: contentID, UserID: p.waiter.UserID, ProfileID: p.waiter.ProfileID}) {
+			continue
+		}
+		promotions = append(promotions, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	var waiters []Waiter
 	var failedUsers []int
 	var failedProfiles []string
 	var failedSources []*string
 	var promotedTimes []time.Time
-	for rows.Next() {
-		w := Waiter{MediaType: mediaType}
-		var currentTMDB *string
-		var titleTMDBIDs []int
-		var source *string
-		var addedAt, promotedAt time.Time
-		if err := rows.Scan(&w.UserID, &w.ProfileID, &currentTMDB, &titleTMDBIDs, &source, &addedAt, &promotedAt); err != nil {
-			return nil, fmt.Errorf("scanning promoted watchlist waiter: %w", err)
-		}
-		if len(only) > 0 && !slices.Contains(only, ArrivalRetry{ContentID: contentID, UserID: w.UserID, ProfileID: w.ProfileID}) {
-			continue
-		}
-		current, err := a.currentPromotion(ctx, w, contentID, source, addedAt)
+	for _, p := range promotions {
+		w := p.waiter
+		current, err := a.currentPromotion(ctx, w, contentID, p.source, p.addedAt)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
@@ -429,23 +441,20 @@ func (a *Arrivals) promotedWaiters(ctx context.Context, q Querier, contentID, me
 			slog.WarnContext(ctx, "deferring watchlist arrival", "component", "notifications", "user_id", w.UserID, "error", err)
 			failedUsers = append(failedUsers, w.UserID)
 			failedProfiles = append(failedProfiles, w.ProfileID)
-			failedSources = append(failedSources, source)
-			promotedTimes = append(promotedTimes, promotedAt)
+			failedSources = append(failedSources, p.source)
+			promotedTimes = append(promotedTimes, p.promotedAt)
 			continue
 		}
 		if !current {
 			continue
 		}
-		w.TMDBIDs = currentFirst(itemTMDBIDs, currentTMDB)
-		for _, id := range titleTMDBIDs {
+		w.TMDBIDs = currentFirst(itemTMDBIDs, p.currentTMDB)
+		for _, id := range p.titleTMDBIDs {
 			if !slices.Contains(w.TMDBIDs, id) {
 				w.TMDBIDs = append(w.TMDBIDs, id)
 			}
 		}
 		waiters = append(waiters, w)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	if len(failedUsers) > 0 {
 		// Binding a legacy source updates xmin even if the subsequent edit

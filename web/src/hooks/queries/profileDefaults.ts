@@ -39,21 +39,22 @@ export function isDeviceOverridable(key: SettingKey): boolean {
  * case, and a DELETE for a row that does not exist is a wasted round trip.
  */
 export function useProfileDefaultWriter(effective: EffectiveSettingsMap | undefined) {
-  const setValue = useSetSettingValue();
-  const clearValue = useClearSettingValue();
+  // The mutation objects are new on every render; their mutateAsync is not.
+  const { mutateAsync: setValue, isPending: isSetting } = useSetSettingValue();
+  const { mutateAsync: clearValue, isPending: isClearing } = useClearSettingValue();
 
   const save = useCallback(
     async (key: SettingKey, value: unknown, assertActive?: () => void) => {
       // The profile value is the durable expression, so it is written first: a
       // failed clear leaves the choice stored rather than losing it.
       assertActive?.();
-      await setValue.mutateAsync({ key, value, identity: PROFILE_SCOPE });
+      await setValue({ key, value, identity: PROFILE_SCOPE });
 
       if (!isDeviceOverridable(key)) return;
       if (effective?.[key]?.source !== "profile_device") return;
       assertActive?.();
       try {
-        await clearValue.mutateAsync({ key, identity: DEVICE_SCOPE });
+        await clearValue({ key, identity: DEVICE_SCOPE });
       } catch (error) {
         // Nothing to clear is the state this asks for.
         if (isSettingValueMissing(error)) return;
@@ -71,7 +72,7 @@ export function useProfileDefaultWriter(effective: EffectiveSettingsMap | undefi
       const clearScope = async (identity: SettingIdentity) => {
         assertActive?.();
         try {
-          await clearValue.mutateAsync({ key, identity });
+          await clearValue({ key, identity });
         } catch (error) {
           if (isSettingValueMissing(error)) return;
           throw error;
@@ -86,6 +87,6 @@ export function useProfileDefaultWriter(effective: EffectiveSettingsMap | undefi
   return {
     save,
     reset,
-    isSaving: setValue.isPending || clearValue.isPending,
+    isSaving: isSetting || isClearing,
   };
 }

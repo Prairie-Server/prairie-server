@@ -1435,6 +1435,24 @@ describe("VideoPlayer session end", () => {
     await waitFor(() => expect(onExit).toHaveBeenCalledOnce());
   });
 
+  // The browser reports the end of picture-in-picture a tick before the player
+  // passes it on, and the player can unmount in between.
+  it("reports the end of picture-in-picture once when it unmounts before the report", async () => {
+    const onPictureInPictureChange = vi.fn();
+    const { container, unmount } = renderPlayer({ onPictureInPictureChange });
+    const video = container.querySelector("video")!;
+    fireEvent(video, new Event("leavepictureinpicture"));
+    expect(onPictureInPictureChange).not.toHaveBeenCalled();
+
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    expect(onPictureInPictureChange).toHaveBeenCalledOnce();
+    expect(onPictureInPictureChange).toHaveBeenCalledWith(
+      expect.objectContaining({ active: false }),
+    );
+  });
+
   // Three other leaves can arrive while a minimize holds the leave guard. Each
   // must still leave the minimized player once the minimize is done (#5253).
 });

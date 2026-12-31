@@ -68,6 +68,10 @@ for path in "${changed[@]}"; do
 		internal/compat/zishang520-webtransport-go | internal/compat/zishang520-webtransport-go/*)
 			continue
 			;;
+		# Fixtures, which the go list in list_all_packages skips too.
+		testdata/* | */testdata/*)
+			continue
+			;;
 		esac
 		dirs["$dir"]=1
 		;;

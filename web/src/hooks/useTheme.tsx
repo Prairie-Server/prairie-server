@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useReducer, useState, useCallback } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useState,
+  useCallback,
+} from "react";
 import type { ReactNode } from "react";
 import { useEffectiveSettings } from "@/hooks/queries/settingValues";
 import { useProfileDefaultWriter } from "@/hooks/queries/profileDefaults";
@@ -297,20 +305,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     [reconcile, saveProfileDefault, showThenSave, highContrast],
   );
 
-  return (
-    <ThemeContext
-      value={{
-        textScale,
-        setTextScale,
-        textWeight,
-        setTextWeight,
-        highContrast,
-        setHighContrast,
-      }}
-    >
-      {children}
-    </ThemeContext>
+  const value = useMemo(
+    () => ({
+      textScale,
+      setTextScale,
+      textWeight,
+      setTextWeight,
+      highContrast,
+      setHighContrast,
+    }),
+    [textScale, setTextScale, textWeight, setTextWeight, highContrast, setHighContrast],
   );
+
+  return <ThemeContext value={value}>{children}</ThemeContext>;
 }
 
 /**

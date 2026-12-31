@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useReducer,
   useSyncExternalStore,
 } from "react";
@@ -69,7 +70,7 @@ export function DateTimeFormatProvider({ children }: { children: ReactNode }) {
     enabled: loadApiSettings,
   });
   const { data: effectiveSettings } = settingsRead;
-  const settingMutation = useSetSettingValue();
+  const { mutateAsync: saveSetting } = useSetSettingValue();
 
   const local = useDateTimeFormat();
   // Once the effective settings have loaded they are authoritative: the server
@@ -122,14 +123,14 @@ export function DateTimeFormatProvider({ children }: { children: ReactNode }) {
         show: (v) =>
           setDateTimeFormatPreferences({ ...getDateTimeFormatPreferences(), dateFormat: v }),
         save: (v) =>
-          settingMutation.mutateAsync({
+          saveSetting({
             key: SETTING_KEYS.UI_DATE_FORMAT,
             value: v,
             identity: PROFILE_SCOPE,
           }),
         reconcile,
       }),
-    [reconcile, settingMutation, showThenSave],
+    [reconcile, saveSetting, showThenSave],
   );
 
   const setTimeFormat = useCallback(
@@ -142,28 +143,22 @@ export function DateTimeFormatProvider({ children }: { children: ReactNode }) {
         show: (v) =>
           setDateTimeFormatPreferences({ ...getDateTimeFormatPreferences(), timeFormat: v }),
         save: (v) =>
-          settingMutation.mutateAsync({
+          saveSetting({
             key: SETTING_KEYS.UI_TIME_FORMAT,
             value: v,
             identity: PROFILE_SCOPE,
           }),
         reconcile,
       }),
-    [reconcile, settingMutation, showThenSave],
+    [reconcile, saveSetting, showThenSave],
   );
 
-  return (
-    <DateTimeFormatContext
-      value={{
-        dateFormat,
-        timeFormat,
-        setDateFormat,
-        setTimeFormat,
-      }}
-    >
-      {children}
-    </DateTimeFormatContext>
+  const value = useMemo(
+    () => ({ dateFormat, timeFormat, setDateFormat, setTimeFormat }),
+    [dateFormat, timeFormat, setDateFormat, setTimeFormat],
   );
+
+  return <DateTimeFormatContext value={value}>{children}</DateTimeFormatContext>;
 }
 
 /** Settings-page access to the persisted preferences and their setters. */
