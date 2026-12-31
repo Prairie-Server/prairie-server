@@ -259,4 +259,9 @@ describe("impersonationSession", () => {
       },
     ]);
   });
+
+  it("stores nothing when there is no administrator session to keep", () => {
+    expect(() => preserveImpersonationAdminSession("x", null, "/admin")).not.toThrow();
+    expect(loadStoredImpersonationAdminSession()).toBeNull();
+  });
 });

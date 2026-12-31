@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach } from "vitest";
 import { resetImageFormatsCacheForTests } from "./imageFormats";
 import {
   artworkCandidates,
+  artworkPreferred,
   artworkSrcSet,
   artworkWidthVariant,
   isPrairieSignedArtworkURL,
@@ -216,5 +217,37 @@ describe("signed original artwork URLs", () => {
   it("does not mistake a third-party URL containing 'original' for ours", () => {
     const external = "https://images.example.test/original.jpg?sig=abc&expires=99";
     expect(isSignedOriginalArtworkURL(external)).toBe(false);
+  });
+});
+
+describe("artworkPreferred", () => {
+  beforeEach(() => {
+    localStorage.setItem("prairie.imageFormats.v2", "avif,webp,png");
+    resetImageFormatsCacheForTests();
+  });
+
+  it("picks the best format this browser can show", () => {
+    expect(artworkPreferred("/artwork/m1/poster/original.webp")).toBe(
+      "/artwork/m1/poster/original.avif",
+    );
+  });
+
+  it("is empty without artwork", () => {
+    expect(artworkPreferred(null)).toBe("");
+  });
+});
+
+describe("malformed absolute URLs", () => {
+  const malformed = "http://[bad/artwork/m1/poster/original.webp";
+
+  it("offers no width variants", () => {
+    expect(artworkWidthVariant(malformed, 300)).toBe("");
+    expect(artworkSrcSet(malformed, [200, 300])).toBe("");
+  });
+
+  it("is not taken for one of our signed URLs", () => {
+    const signed = `${malformed}?sig=abc&expires=99`;
+    expect(isPrairieSignedArtworkURL(signed)).toBe(false);
+    expect(isSignedArtworkURL(signed)).toBe(true);
   });
 });
