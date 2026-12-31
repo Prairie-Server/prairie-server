@@ -18,7 +18,7 @@ Renovate squash-merges minor, patch, digest and pin updates itself once every ch
 
 These still need a person:
 
-- Major updates, which wait for approval on the Dependency Dashboard.
+- Major updates. Renovate opens a PR for each without waiting for approval; merge it once its checks pass. Hold a package back only for a reason, such as a failing check, with an `allowedVersions` rule that says when to lift it.
 - shunpike and its patched quic-go and tailscale forks, whose versions must move together.
 - Any PR with a failing check.
 
