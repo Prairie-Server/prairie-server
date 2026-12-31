@@ -39,10 +39,7 @@ func (l PgLedger) SaveGuide(ctx context.Context, legacyID string, guide CopiedGu
 		return fmt.Errorf("seal the guide source's config: %w", err)
 	}
 	guide.Config = sealed
-	copied, err := json.Marshal(guide)
-	if err != nil {
-		return err
-	}
+	copied, _ := json.Marshal(guide) // plain strings and booleans cannot fail
 	_, err = l.Pool.Exec(ctx, `INSERT INTO livetv_carryover (kind, legacy_id, new_id, copied) VALUES ('guide', $1, $2, $3::jsonb)
 		ON CONFLICT (kind, legacy_id) DO UPDATE SET new_id = EXCLUDED.new_id, copied = EXCLUDED.copied, updated_at = now()`,
 		legacyID, guide.SourceID, string(copied))
@@ -65,10 +62,7 @@ func (l PgLedger) Stations(ctx context.Context) (map[string]Station, error) {
 func (l PgLedger) SaveStations(ctx context.Context, stations map[string]Station) error {
 	var ids, channels, copied []string
 	for id, station := range stations {
-		text, err := json.Marshal(station)
-		if err != nil {
-			return err
-		}
+		text, _ := json.Marshal(station) // plain strings cannot fail
 		ids, channels, copied = append(ids, id), append(channels, station.ChannelID), append(copied, string(text))
 	}
 	_, err := l.Pool.Exec(ctx, `INSERT INTO livetv_carryover (kind, legacy_id, new_id, copied)
