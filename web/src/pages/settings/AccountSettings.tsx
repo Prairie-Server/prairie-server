@@ -26,6 +26,8 @@ import {
   refusedPasswordMember,
 } from "@/lib/newPassword";
 import { AccountSignInSection } from "./AccountSignInSection";
+import { PasskeysSection } from "./PasskeysSection";
+import { TwoStepSection } from "./TwoStepSection";
 import { AddAccountPasswordForm } from "./AddAccountPasswordForm";
 import { Loader2, KeyRound } from "lucide-react";
 
@@ -256,6 +258,8 @@ export default function AccountSettings() {
         )}
       </SettingsGroup>
 
+      <TwoStepSection />
+      <PasskeysSection />
       <AccountSignInSection />
     </div>
   );

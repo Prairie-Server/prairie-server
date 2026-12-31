@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"slices"
+	"time"
 
 	"github.com/prairie-server/prairie-server/internal/access"
 	evt "github.com/prairie-server/prairie-server/internal/events"
@@ -19,10 +20,14 @@ const (
 	// hidden collections changed.
 	EventCollectionsChanged = "tv.collections_changed"
 	// EventSessionEnded tells one profile that the server ended one of its
-	// live sessions. It is the one event on the tv channel that is a frame
-	// and not a cue: it is published already addressed to the profile, and
-	// carries SessionEnded.
+	// live sessions. It and EventSessionEnding are the events on the tv
+	// channel that are frames and not cues: they are published already
+	// addressed to the profile. It carries SessionEnded.
 	EventSessionEnded = "tv.session_ended"
+	// EventSessionEnding warns one profile that the server is about to end
+	// one of its live sessions, for a recording that needs the connection.
+	// It carries SessionEnding.
+	EventSessionEnding = "tv.session_ending"
 )
 
 // The events an administrator's connection receives on the tv_admin
@@ -49,6 +54,19 @@ const (
 type SessionEnded struct {
 	SessionID string `json:"session_id"`
 	Reason    string `json:"reason"`
+}
+
+// SessionEnding is the body of tv.session_ending. EndsAt is the earliest the
+// session ends; it may also be spared, when a connection becomes free first.
+type SessionEnding struct {
+	SessionID string    `json:"session_id"`
+	EndsAt    time.Time `json:"ends_at"`
+}
+
+// SessionFrame reports whether an event on the tv channel is a frame about
+// one profile's own live session, and not a cue about the lineup.
+func SessionFrame(event string) bool {
+	return event == EventSessionEnded || event == EventSessionEnding
 }
 
 // The kinds SourceUpdated names.
@@ -426,6 +444,16 @@ func (e *Events) SessionEnded(ctx context.Context, userID int, profileID, sessio
 		evt.PublishOptions{UserID: userID, ProfileID: profileID}, true)
 }
 
+// SessionEnding warns a profile's connections that one of its live sessions
+// is about to end. Like SessionEnded it is never sent unaddressed.
+func (e *Events) SessionEnding(ctx context.Context, userID int, profileID, sessionID string, endsAt time.Time) {
+	if e == nil || userID <= 0 || profileID == "" || sessionID == "" {
+		return
+	}
+	e.send(ctx, evt.ChannelTV, EventSessionEnding, SessionEnding{SessionID: sessionID, EndsAt: endsAt.UTC()},
+		evt.PublishOptions{UserID: userID, ProfileID: profileID}, true)
+}
+
 // SourceUpdated tells administrators that a source or a guide source
 // changed. kind is UpdatedSource or UpdatedGuideSource. The source and guide
 // parts call it after the write or the refresh.
@@ -467,7 +495,7 @@ func (e *Events) send(ctx context.Context, channel evt.EventChannel, event strin
 	if e == nil {
 		return
 	}
-	if channel == evt.ChannelTV && e.published != nil && event != EventSessionEnded {
+	if channel == evt.ChannelTV && e.published != nil && !SessionFrame(event) {
 		e.published(dropOf(data))
 	}
 	// A guide source's change is no change to any channel list.

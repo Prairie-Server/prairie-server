@@ -49,5 +49,12 @@ func revokeCredentialsIssuedToNonAdmin(ctx context.Context, db interface {
 	if _, err := db.Exec(ctx, `DELETE FROM auth_app_codes WHERE user_id = $1 AND redeemed_at IS NULL`, id); err != nil {
 		return nil, fmt.Errorf("deleting the promoted account's app codes: %w", err)
 	}
+	// The authenticator stays: it only ever adds a check to the password.
+	if _, err := db.Exec(ctx, `DELETE FROM auth_passkeys WHERE user_id = $1`, id); err != nil {
+		return nil, fmt.Errorf("deleting the promoted account's passkeys: %w", err)
+	}
+	if _, err := db.Exec(ctx, `DELETE FROM auth_second_factor_challenges WHERE user_id = $1`, id); err != nil {
+		return nil, fmt.Errorf("deleting the promoted account's sign-in challenges: %w", err)
+	}
 	return ended, nil
 }

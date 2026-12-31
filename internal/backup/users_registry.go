@@ -80,6 +80,9 @@ var excludedUserTables = map[string]string{
 	"auth_grant_uses":                  "IDs of grants another app redeemed, kept until each grant expires",
 	"auth_app_codes":                   "one-time app codes, which live ten minutes",
 	"auth_sign_in_links":               "one-time sign-in links, which live a day",
+	"auth_totp_factors":                "authenticator apps and recovery codes: a full restore onto the same server carries them; an account restored from a restore set sets them up again",
+	"auth_passkeys":                    "passkeys: a full restore onto the same server carries them; an account restored from a restore set adds them again",
+	"auth_second_factor_challenges":    "two-step and passkey sign-ins in progress, which live five minutes",
 	tableAPIKeys:                       "API keys",
 	"oauth_completions":                excludedSignIn,
 	"oauth_link_tickets":               excludedSignIn,
@@ -122,6 +125,8 @@ var excludedUserTables = map[string]string{
 	// account column: they go and come with the group's table.
 	"tv_profile_favorites":          excludedTVState,
 	"tv_profile_hidden_collections": excludedTVState,
+	"livetv_recordings":             "recordings on this server's channels and disk",
+	"livetv_series_rules":           "recording rules for this server's channels",
 	"tv_access_allowances":          "Live allowances, allowed again by an administrator",
 	// The grants of the build before allowances, kept equal to the
 	// profiles' collection allowances while servers of that build may run.
@@ -149,6 +154,7 @@ var excludedUserTables = map[string]string{
 	"admin_playback_history":             excludedPlaybackLogs,
 	"user_history_removed_files":         excludedPlaybackLogs,
 	"tv_live_history":                    excludedPlaybackLogs,
+	"livetv_sessions":                    excludedPlayback,
 	"activity_log":                       excludedLogs,
 	"media_transfers":                    excludedLogs,
 	"download_transfers":                 excludedLogs,

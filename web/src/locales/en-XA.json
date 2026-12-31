@@ -81636,6 +81636,48 @@
       "value": "⟦Šçåññéŕ ŵöŕķéŕš~~~~~~⟧"
     }
   ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.auto.description": [
+    {
+      "type": 0,
+      "value": "⟦Çĥéçķš ýöûŕ ļîƀŕåŕý éṽéŕý ƒéŵ ĥöûŕš, åñđ çĥéçķš å ṽîđéö ŕîĝĥţ åŵåý ŵĥéñ šöɱéöñé þļåýš îţ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.auto.label": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđ ɱîššîñĝ šûƀţîţļéš åûţöɱåţîçåļļý~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.description": [
+    {
+      "type": 0,
+      "value": "⟦Ƒîñđš ɱîššîñĝ šûƀţîţļéš ţĥŕöûĝĥ ýöûŕ šûƀţîţļé þŕöṽîđéŕš.~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.group": [
+    {
+      "type": 0,
+      "value": "⟦Šûƀţîţļé đöŵñļöåđš~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.languages.description": [
+    {
+      "type": 0,
+      "value": "⟦Éṽéŕý ṽîđéö šĥöûļđ ĥåṽé šûƀţîţļéš îñ ţĥéšé ļåñĝûåĝéš.~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.languages.label": [
+    {
+      "type": 0,
+      "value": "⟦Šûƀţîţļé ļåñĝûåĝéš~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.languages.placeholder": [
+    {
+      "type": 0,
+      "value": "⟦Çĥööšé ļåñĝûåĝéš~~~~~~~⟧"
+    }
+  ],
   "web.admin.settings.libraryMetadata.subtitleSync.auto.description": [
     {
       "type": 0,
@@ -93490,6 +93532,12 @@
       "value": "⟦Çöñçûŕŕéñţ šýñçš þéŕ ţŕåñšçöđé ñöđé~~~~~~~~~~~~~~⟧"
     }
   ],
+  "web.admin.settings.search.library.setting.downloadMissingSubtitlesAutomatically": [
+    {
+      "type": 0,
+      "value": "⟦Đöŵñļöåđ ɱîššîñĝ šûƀţîţļéš åûţöɱåţîçåļļý~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
   "web.admin.settings.search.library.setting.general": [
     {
       "type": 0,
@@ -93548,6 +93596,18 @@
     {
       "type": 0,
       "value": "⟦Šĥöŵ åļļ ļîƀŕåŕý ṽéŕšîöñš öñ đéţåîļ þåĝé~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.search.library.setting.subtitleDownloads": [
+    {
+      "type": 0,
+      "value": "⟦Šûƀţîţļé đöŵñļöåđš~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.settings.search.library.setting.subtitleLanguages": [
+    {
+      "type": 0,
+      "value": "⟦Šûƀţîţļé ļåñĝûåĝéš~~~~~~~~⟧"
     }
   ],
   "web.admin.settings.search.library.setting.subtitleSync": [

@@ -152,7 +152,7 @@ export default function LibraryHeader({
               if (event.target.matches(SELECTED_TAB)) reveal();
             }}
             className={cn(
-              "min-w-0 overflow-x-auto overflow-y-hidden rounded-full p-1 [--strip-fade:24px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+              "min-w-0 [scrollbar-width:none] overflow-x-auto overflow-y-hidden rounded-full p-1 [--strip-fade:24px] [&::-webkit-scrollbar]:hidden",
               edgeMask(edges),
             )}
           >

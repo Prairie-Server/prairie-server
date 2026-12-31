@@ -1,4 +1,4 @@
-package livetvlegacy
+package guidegen
 
 import (
 	"strings"
@@ -7,12 +7,12 @@ import (
 )
 
 // resolveXMLSyncStationID maps an HDHomeRun-style channel onto a Gracenote
-// channelId using number/callsign. Existing GuideStationID is an override.
+// channelId using number/callsign. An existing StationID is an override.
 func resolveXMLSyncStationID(ch Channel, stations []gracenote.Channel) string {
-	if id := strings.TrimSpace(ch.GuideStationID); id != "" {
+	if id := strings.TrimSpace(ch.StationID); id != "" {
 		return id
 	}
-	displayNum := normalizeChannelNumber(channelDisplayNumber(ch))
+	displayNum := normalizeChannelNumber(ch.Number)
 	byNumber := map[string]string{}
 	byMajor := map[string][]gracenote.Channel{}
 	for _, st := range stations {

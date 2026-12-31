@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"sync"
 	"testing"
@@ -195,5 +196,32 @@ func TestAStartOutrankedWhileItFillsItsBufferIsRefused(t *testing.T) {
 	f.mustStart(t, bob, "c2", "b-1", "")
 	if err := <-refused; scopeOf(err) != livetv.LimitSource {
 		t.Fatalf("the start answers %v, want the source full", err)
+	}
+}
+
+// TestAWarningReachesTheViewersOfTheSessions: each viewer is told of their own
+// session and of nobody else's, nothing is ended by it, and a session that is
+// over or unknown does not keep the others from being told.
+func TestAWarningReachesTheViewersOfTheSessions(t *testing.T) {
+	f := withAllowances(t, map[int]playback.SessionLimits{
+		alice.Scope.UserID: {ReservedLiveStreams: 2},
+		bob.Scope.UserID:   {ReservedLiveStreams: 1},
+	})
+	over := f.mustStart(t, alice, "c1", "a-2", "")
+	if err := f.svc.Stop(t.Context(), alice, over.ID); err != nil {
+		t.Fatal(err)
+	}
+	first := f.mustStart(t, alice, "c1", "a-1", "")
+	second := f.mustStart(t, bob, "c1", "b-1", "")
+	f.svc.WarnEnding(t.Context(), []string{"unknown", over.ID, first.ID, second.ID}, time.Date(2026, 12, 7, 20, 1, 0, 0, time.UTC))
+	want := []string{
+		fmt.Sprintf("%d %s %s 20:01:00", alice.Scope.UserID, alice.Scope.ProfileID, first.ID),
+		fmt.Sprintf("%d %s %s 20:01:00", bob.Scope.UserID, bob.Scope.ProfileID, second.ID),
+	}
+	if !slices.Equal(f.events.warned, want) {
+		t.Errorf("warned %v, want %v", f.events.warned, want)
+	}
+	if told := f.events.all(); len(told) != 0 || !f.hub.IsAttached(first.ID) || !f.hub.IsAttached(second.ID) {
+		t.Errorf("the warning ended something: %v", told)
 	}
 }

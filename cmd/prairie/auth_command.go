@@ -43,9 +43,10 @@ type authCommand struct {
 //     password sign-in back on (linking an account to a provider turns it
 //     off, the Owner's too); with -temporary-password the account also gets
 //     a random temporary password, printed once, which it must replace at
-//     its next sign-in, and its sign-ins are revoked. While the account's
-//     password sign-in is off, -temporary-password is required: its stored
-//     password may be one nobody knows.
+//     its next sign-in, its sign-ins are revoked, and its authenticator app,
+//     recovery codes and passkeys are removed, so the password alone signs
+//     in. While the account's password sign-in is off, -temporary-password
+//     is required: its stored password may be one nobody knows.
 func runAuthCommand(ctx context.Context, args []string, out io.Writer) error {
 	cmd, err := parseAuthCommand(args)
 	if err != nil {
@@ -107,6 +108,9 @@ func enableAccountLocalLogin(ctx context.Context, users *auth.UserRepository, cm
 		if _, err := fmt.Fprintf(out, "Temporary password (shown once; it must be changed at the next sign-in): %s\n", password); err != nil {
 			return err
 		}
+		if _, err := fmt.Fprintln(out, "Two-step sign-in and passkeys were removed from this account. Its user can set them up again after signing in."); err != nil {
+			return err
+		}
 	}
 	if !serverAllows && !user.BreakGlass {
 		_, err := fmt.Fprintln(out, "Local password sign-in is off on this server, and this account is not a break-glass admin. Run `prairie auth local-login enable` too.")
@@ -134,7 +138,7 @@ func parseAuthCommand(args []string) (authCommand, error) {
 	flags.SetOutput(io.Discard)
 	env := flags.String("env", ".env", "path to .env bootstrap file")
 	user := flags.String("user", "", "username or email of one account to recover")
-	temporary := flags.Bool("temporary-password", false, "also give the account a temporary password; required while its password sign-in is off")
+	temporary := flags.Bool("temporary-password", false, "also give the account a temporary password and remove its two-step sign-in and passkeys; required while its password sign-in is off")
 	if err := flags.Parse(args[2:]); err != nil || flags.NArg() != 0 {
 		return authCommand{}, errors.New(authCommandUsage)
 	}

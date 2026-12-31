@@ -1,0 +1,66 @@
+name: Publish multi-arch manifest
+description: >-
+  Tag the per-platform images pushed by digest in this run as one manifest
+  list. Does nothing until every platform has uploaded its digest. The caller
+  must have set up Buildx and logged in to the registry.
+
+inputs:
+  image:
+    description: Image name including the registry, without a tag.
+    required: true
+  platforms:
+    description: Number of platform digests required before tagging.
+    required: true
+
+outputs:
+  complete:
+    description: "'true' if every digest was present and the tags were pushed."
+    value: ${{ steps.digests.outputs.complete }}
+
+runs:
+  using: composite
+  steps:
+    # A digest is uploaded only after its image was pushed, and artifacts are
+    # scoped to this run, so they are all from the same commit.
+    - name: Download digests
+      uses: actions/download-artifact@v8
+      with:
+        path: ${{ runner.temp }}/manifest-digests
+        pattern: digests-*
+        merge-multiple: true
+
+    - name: Count digests
+      id: digests
+      shell: bash
+      working-directory: ${{ runner.temp }}/manifest-digests
+      env:
+        PLATFORMS: ${{ inputs.platforms }}
+      run: |
+        shopt -s nullglob
+        digests=(*)
+        echo "Found ${#digests[@]} of ${PLATFORMS} platform digests."
+        if [ "${#digests[@]}" -eq "${PLATFORMS}" ]; then
+          echo "complete=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Extract tags
+      if: steps.digests.outputs.complete == 'true'
+      uses: docker/metadata-action@v6
+      with:
+        images: ${{ inputs.image }}
+        tags: |
+          type=raw,value=latest,enable={{is_default_branch}}
+          type=sha,prefix=,format=short
+
+    - name: Create and push manifest list
+      if: steps.digests.outputs.complete == 'true'
+      shell: bash
+      working-directory: ${{ runner.temp }}/manifest-digests
+      env:
+        IMAGE: ${{ inputs.image }}
+      run: |
+        # shellcheck disable=SC2046
+        docker buildx imagetools create \
+          $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+          $(printf "${IMAGE}@sha256:%s " *)
+        docker buildx imagetools inspect "${IMAGE}:${GITHUB_SHA::7}"

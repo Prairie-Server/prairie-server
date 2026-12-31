@@ -745,9 +745,10 @@ func TestTVSocketChecksItsRevisionOnItsOwnTimer(t *testing.T) {
 	}
 }
 
-// TestTVSessionEndedReachesItsProfileAsItIs pins the one tv event that is
-// forwarded and not decided against a lineup: tv.session_ended reaches the
-// connections of the profile it names, with its body, and no other profile,
+// TestTVSessionEndedReachesItsProfileAsItIs pins the tv events that are
+// forwarded and not decided against a lineup: tv.session_ended and
+// tv.session_ending reach the connections of the profile they name, with
+// their body, and no other profile,
 // account or administrator; one that names no profile reaches nobody.
 func TestTVSessionEndedReachesItsProfileAsItIs(t *testing.T) {
 	hub := evt.NewHub("server", nil)
@@ -769,6 +770,11 @@ func TestTVSessionEndedReachesItsProfileAsItIs(t *testing.T) {
 	body := `{"session_id":"s1","reason":"signed_out"}`
 	if got := own.until(t, body); len(got) != 1 || got[0] != tv.EventSessionEnded {
 		t.Fatalf("the profile was sent %v before its session's end", got)
+	}
+	events.SessionEnding(t.Context(), 7, "p", "s2", time.Date(2026, 12, 7, 20, 0, 0, 0, time.UTC))
+	body = `{"session_id":"s2","ends_at":"2026-12-07T20:00:00Z"}`
+	if got := own.until(t, body); len(got) != 1 || got[0] != tv.EventSessionEnding {
+		t.Fatalf("the profile was sent %v before its session's warning", got)
 	}
 	s.settled(hub, func(c *tvEventSocket, frame evt.EventsEventMessage, _ string) {
 		t.Errorf("%s was sent %s", c.name, frame.Event)

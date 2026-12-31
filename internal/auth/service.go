@@ -19,6 +19,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/config"
 	"github.com/prairie-server/prairie-server/internal/demomode"
 	"github.com/prairie-server/prairie-server/internal/models"
+	"github.com/prairie-server/prairie-server/internal/secret"
 	"github.com/prairie-server/prairie-server/internal/userstore"
 )
 
@@ -144,6 +145,8 @@ type Service struct {
 	// that renewal ended because the app key switch is off, after that
 	// commits; nil until SetSessionWithdrawer.
 	withdrawer SessionWithdrawer
+	// secretCipher protects authenticator secrets; nil leaves them unavailable.
+	secretCipher *secret.Cipher
 }
 
 // PluginProviderSource supplies the current auth-plugin providers. The
@@ -486,7 +489,12 @@ func (s *Service) PasswordSignInFor(ctx context.Context, userID int) (PasswordSi
 	if passwordRoute(user, directoryID) == LocalProviderID && user.HasLocalPassword() {
 		err = localPasswordPolicy(ctx, s.users.pool, user)
 		if err == nil {
-			return PasswordSignIn{Local: true}, nil
+			// These sign-ins can't run a second step.
+			on, err := twoStepOn(ctx, s.users.pool, user.ID)
+			if err != nil {
+				return PasswordSignIn{}, err
+			}
+			return PasswordSignIn{Local: !on}, nil
 		}
 		if !errors.Is(err, ErrLocalLoginDisabled) && !errors.Is(err, ErrNotPermitted) {
 			return PasswordSignIn{}, err
@@ -1012,6 +1020,7 @@ func (s *Service) loginWithProvider(
 		OpenedVia:  models.SessionOpenedPassword,
 	}
 
+	var secondStep *SecondFactorRequiredError
 	if providerID == LocalProviderID {
 		// Linking and account changes hold this row lock while retiring local
 		// credentials. Recheck the authenticated snapshot before inserting a
@@ -1043,6 +1052,16 @@ func (s *Service) loginWithProvider(
 			if err := localPasswordPolicy(ctx, tx, current); err != nil {
 				return err
 			}
+			required, err := s.requireSecondFactor(ctx, tx, current, refusePasswordChange)
+			if err != nil {
+				return err
+			}
+			if required != nil {
+				// The challenge commits in place of a session.
+				secondStep = required
+				user = current
+				return nil //nolint:nilerr // No error is pending: every one above has returned.
+			}
 			if err := s.sessions.createWithQuerier(ctx, tx, session); err != nil {
 				return err
 			}
@@ -1068,6 +1087,9 @@ func (s *Service) loginWithProvider(
 	}
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating session: %w", err)
+	}
+	if secondStep != nil {
+		return nil, user, secondStep
 	}
 
 	pair, err := s.generateTokenPair(Claims{

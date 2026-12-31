@@ -82493,6 +82493,48 @@
       "value": "Workers de análisis"
     }
   ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.auto.description": [
+    {
+      "type": 0,
+      "value": "Checks your library every few hours, and checks a video right away when someone plays it."
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.auto.label": [
+    {
+      "type": 0,
+      "value": "Download missing subtitles automatically"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.description": [
+    {
+      "type": 0,
+      "value": "Finds missing subtitles through your subtitle providers."
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.group": [
+    {
+      "type": 0,
+      "value": "Subtitle downloads"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.languages.description": [
+    {
+      "type": 0,
+      "value": "Every video should have subtitles in these languages."
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.languages.label": [
+    {
+      "type": 0,
+      "value": "Subtitle languages"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.languages.placeholder": [
+    {
+      "type": 0,
+      "value": "Choose languages"
+    }
+  ],
   "web.admin.settings.libraryMetadata.subtitleSync.auto.description": [
     {
       "type": 0,
@@ -93566,6 +93608,12 @@
       "value": "Sincronizaciones simultáneas por nodo de transcodificación"
     }
   ],
+  "web.admin.settings.search.library.setting.downloadMissingSubtitlesAutomatically": [
+    {
+      "type": 0,
+      "value": "Download missing subtitles automatically"
+    }
+  ],
   "web.admin.settings.search.library.setting.general": [
     {
       "type": 0,
@@ -93624,6 +93672,18 @@
     {
       "type": 0,
       "value": "Mostrar todas las versiones de la biblioteca en la página de detalles"
+    }
+  ],
+  "web.admin.settings.search.library.setting.subtitleDownloads": [
+    {
+      "type": 0,
+      "value": "Subtitle downloads"
+    }
+  ],
+  "web.admin.settings.search.library.setting.subtitleLanguages": [
+    {
+      "type": 0,
+      "value": "Subtitle languages"
     }
   ],
   "web.admin.settings.search.library.setting.subtitleSync": [

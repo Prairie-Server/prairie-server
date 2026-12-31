@@ -34,6 +34,14 @@ func (c *clock) Advance(d time.Duration) { c.at.Add(int64(d)) }
 type events struct {
 	mu   sync.Mutex
 	told []string // "session reason"
+	// warned is "user profile session time" for each warning.
+	warned []string
+}
+
+func (e *events) SessionEnding(_ context.Context, userID int, profileID, sessionID string, endsAt time.Time) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.warned = append(e.warned, fmt.Sprintf("%d %s %s %s", userID, profileID, sessionID, endsAt.Format(time.TimeOnly)))
 }
 
 func (e *events) SessionEnded(_ context.Context, _ int, _, sessionID, reason string) {

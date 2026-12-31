@@ -4544,6 +4544,12 @@ identifies the acting administrator. Actor filters use
 | `user.password_reset_completed` | `completePasswordResetLink`, `completePasswordReset` (deprecated) | `password` (field name only) |
 | `user.password_changed` | `changePassword` | `password` (field name only) |
 | `user.password_added` | `addAccountPassword` | `password` (field name only) |
+| `user.two_step_enabled` | `confirmTwoStepSetup` | `two_step` (after) |
+| `user.two_step_disabled` | `removeTwoStep` | `two_step` (before) |
+| `user.recovery_codes_replaced` | `replaceRecoveryCodes` | `recovery_codes` (field name only) |
+| `user.passkey_added` | `createPasskey` | `passkey` (its id, after) |
+| `user.passkey_removed` | `removePasskey` | `passkey` (its id, before) |
+| `user.second_factors_reset` | `resetAdminAccountSecondFactors` | `second_factors` (field name only) |
 | `user.login_session_revoked` | `deleteSession`, `deleteAdminUserLoginSession` | `login_session_id` (before) |
 | `user.passkey_approval_changed` | `putPasskeyApproval` | `approval_enabled` (after). No credential tag or key material. |
 | `user.device_key_approved`, `user.device_key_denied` | `approvePendingAppKey`, `signInWithAppKey` with a passkey approval, `denyPendingAppKey`, `denyAdminUserPendingKey` | `device_key_id` (after), plus `approval_method` of `passkey` when a passkey approved the device |

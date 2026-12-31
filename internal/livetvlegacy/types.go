@@ -3,6 +3,8 @@ package livetvlegacy
 import (
 	"encoding/json"
 	"time"
+
+	"github.com/prairie-server/prairie-server/internal/dvr"
 )
 
 const (
@@ -227,33 +229,11 @@ func (s LiveSession) MarshalJSON() ([]byte, error) {
 	})
 }
 
-type Recording struct {
-	ID            string    `json:"id"`
-	ProgramID     string    `json:"program_id,omitempty"`
-	ChannelID     string    `json:"channel_id"`
-	SeriesRuleID  string    `json:"series_rule_id,omitempty"`
-	UserID        int       `json:"user_id,omitempty"`
-	ProfileID     string    `json:"profile_id,omitempty"`
-	Status        string    `json:"status"`
-	Path          string    `json:"path,omitempty"`
-	LibraryItemID string    `json:"library_item_id,omitempty"`
-	Start         time.Time `json:"start"`
-	Stop          time.Time `json:"stop"`
-	Title         string    `json:"title"`
-	LastError     string    `json:"last_error,omitempty"`
-}
-
-type SeriesRule struct {
-	ID         string  `json:"id"`
-	SeriesID   string  `json:"series_id"`
-	ChannelID  *string `json:"channel_id,omitempty"`
-	UserID     int     `json:"user_id,omitempty"`
-	ProfileID  string  `json:"profile_id,omitempty"`
-	TitleMatch string  `json:"title_match"`
-	NewOnly    bool    `json:"new_only"`
-	KeepLast   int     `json:"keep_last"`
-	Enabled    bool    `json:"enabled"`
-}
+// Recording and SeriesRule belong to the DVR, which any Live TV backend can use.
+type (
+	Recording  = dvr.Recording
+	SeriesRule = dvr.SeriesRule
+)
 
 type ChannelPatch struct {
 	Enabled        *bool

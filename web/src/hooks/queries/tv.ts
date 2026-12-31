@@ -57,7 +57,7 @@ import {
 } from "@/api/v2/tv";
 import { isNotFoundProblem, isTransientV2Error, V2ProblemError } from "@/api/v2/request";
 import { useEventChannel } from "@/components/realtimeEventsContext";
-import { tellTVSessionEnded } from "@/lib/tv/sessionEnded";
+import { tellTVSessionEnded, tellTVSessionEnding } from "@/lib/tv/sessionEnded";
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { artworkQuery } from "@/lib/artworkWidths";
 import { noteServerClockOffset } from "@/lib/tv/serverClock";
@@ -1285,6 +1285,7 @@ interface TVFrame {
     lineup_revision?: string | null;
     session_id?: string;
     reason?: string;
+    ends_at?: string;
   } | null;
 }
 
@@ -1317,6 +1318,12 @@ export function applyTVFrame(
   if (frame.event === "tv.session_ended") {
     const { session_id: sessionId, reason } = frame.data ?? {};
     if (sessionId && reason) tellTVSessionEnded(sessionId, reason);
+    return;
+  }
+  if (frame.event === "tv.session_ending") {
+    const { session_id: sessionId, ends_at: endsAt } = frame.data ?? {};
+    const endsAtMs = Date.parse(endsAt ?? "");
+    if (sessionId && !Number.isNaN(endsAtMs)) tellTVSessionEnding(sessionId, endsAtMs);
     return;
   }
   const sync = lineupSync(queryClient, profileId);

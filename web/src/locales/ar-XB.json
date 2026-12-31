@@ -79116,6 +79116,48 @@
       "value": "\u200F\u202EScanner workers\u202C"
     }
   ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.auto.description": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EChecks your library every few hours, and checks a video right away when someone plays it.\u202C"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.auto.label": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDownload missing subtitles automatically\u202C"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.description": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFinds missing subtitles through your subtitle providers.\u202C"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.group": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESubtitle downloads\u202C"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.languages.description": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EEvery video should have subtitles in these languages.\u202C"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.languages.label": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESubtitle languages\u202C"
+    }
+  ],
+  "web.admin.settings.libraryMetadata.subtitleDownload.languages.placeholder": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EChoose languages\u202C"
+    }
+  ],
   "web.admin.settings.libraryMetadata.subtitleSync.auto.description": [
     {
       "type": 0,
@@ -90398,6 +90440,12 @@
       "value": "\u200F\u202EConcurrent syncs per transcode node\u202C"
     }
   ],
+  "web.admin.settings.search.library.setting.downloadMissingSubtitlesAutomatically": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDownload missing subtitles automatically\u202C"
+    }
+  ],
   "web.admin.settings.search.library.setting.general": [
     {
       "type": 0,
@@ -90456,6 +90504,18 @@
     {
       "type": 0,
       "value": "\u200F\u202EShow all library versions on detail page\u202C"
+    }
+  ],
+  "web.admin.settings.search.library.setting.subtitleDownloads": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESubtitle downloads\u202C"
+    }
+  ],
+  "web.admin.settings.search.library.setting.subtitleLanguages": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ESubtitle languages\u202C"
     }
   ],
   "web.admin.settings.search.library.setting.subtitleSync": [

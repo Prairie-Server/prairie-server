@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 )
@@ -223,23 +222,6 @@ func TestRecorderProcessStartFinishAndFail(t *testing.T) {
 	got, _ = store.GetRecording(context.Background(), "rec-due")
 	if got.Status != "completed" {
 		t.Fatalf("finished = %+v", got)
-	}
-
-	if sanitizeFilename("  Hello/World\x00  ") == "" {
-		t.Fatal("sanitizeFilename empty")
-	}
-	if sanitizeFilename("") != "" {
-		t.Fatal("sanitizeFilename blank")
-	}
-	long := strings.Repeat("a", 100)
-	if len(sanitizeFilename(long)) != 80 {
-		t.Fatalf("sanitizeFilename truncate = %d", len(sanitizeFilename(long)))
-	}
-	if shortID("abcdefghijklmnop") != "ijklmnop" {
-		t.Fatalf("shortID = %s", shortID("abcdefghijklmnop"))
-	}
-	if shortID("short") != "short" {
-		t.Fatalf("shortID short = %s", shortID("short"))
 	}
 }
 

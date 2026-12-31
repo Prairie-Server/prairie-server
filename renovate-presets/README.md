@@ -12,6 +12,18 @@ These live in `prairie-server` because the org `.github` repository is not curre
 
 Merge this directory to `main` before relying on sibling-repo configs that extend these presets.
 
+## Automerge
+
+Renovate squash-merges minor, patch, digest and pin updates itself once every check on the PR has passed. It does this on a later run than the one that opened the PR, and it never merges a PR that has no checks.
+
+These still need a person:
+
+- Major updates, which wait for approval on the Dependency Dashboard.
+- shunpike and its patched quic-go and tailscale forks, whose versions must move together.
+- Any PR with a failing check.
+
+To opt a repository or package out, add a `packageRules` entry with `"automerge": false` to that repository's `renovate.json`.
+
 ## Forks
 
 Most Prairie-Server repos are still GitHub forks of the old Silo network. With Mend installed on **All repositories**, Renovate skips forks unless the repo root `renovate.json` sets `"forkProcessing": "enabled"` (preset-only is not enough for the pre-clone check).

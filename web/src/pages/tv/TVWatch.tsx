@@ -53,6 +53,7 @@ import { useLiveSession } from "@/hooks/useLiveSession";
 import { useTVPlaying } from "@/hooks/useTVPlaying";
 import { titleWithYear } from "@/lib/tv/onNow";
 import { useOnScreenLogos } from "@/hooks/useOnScreenLogos";
+import { onTVSessionEnding } from "@/lib/tv/sessionEnded";
 import { useTVTimeZone } from "@/hooks/useTVTimeZone";
 import { useOptionalAuth } from "@/hooks/useAuth";
 import { LeavePartyDialog } from "@/pages/watchtogether/LeavePartyDialog";
@@ -142,6 +143,11 @@ const FOUR_K = resolutionScore("2160p");
 const LIMIT_REACHED_TOAST = "tv-live-limit-reached";
 // Longer than most: the viewer was watching, not waiting for a message.
 const LIMIT_REACHED_TOAST_MS = 10_000;
+const ENDING_TOAST = "tv-live-ending";
+// How long the notice stays: until the channel may stop, whatever the
+// difference between this device's clock and the server's.
+const ENDING_TOAST_MIN_MS = 10_000;
+const ENDING_TOAST_MAX_MS = 60_000;
 
 const HALF_HOUR_MS = 30 * 60 * 1000;
 
@@ -445,6 +451,27 @@ function ChannelPlayer({ channelId }: { channelId: string }) {
     });
     exitToGuide();
   }, [exitToGuide, limitReached, t]);
+  // A recording may take this channel's tuner. Told for as long as the session
+  // it is about plays: another channel is not the one that may stop.
+  const playingSession = shown?.status === "playing" ? shown.session.id : undefined;
+  useEffect(() => {
+    if (!playingSession) return;
+    const offEnding = onTVSessionEnding((sessionId, endsAtMs) => {
+      if (sessionId !== playingSession) return;
+      toast.warning(t("web.tv.live.ending.title"), {
+        id: ENDING_TOAST,
+        description: t("web.tv.live.ending.recording"),
+        duration: Math.min(
+          Math.max(endsAtMs - Date.now(), ENDING_TOAST_MIN_MS),
+          ENDING_TOAST_MAX_MS,
+        ),
+      });
+    });
+    return () => {
+      offEnding();
+      toast.dismiss(ENDING_TOAST);
+    };
+  }, [playingSession, t]);
   // Until another channel has the picture or was picked some other way, or the
   // keys have rested a while. Not when the one gone back to does not start.
   const elsewhere = refusedStep !== null && channelId !== refusedStep.from;

@@ -16,12 +16,17 @@ import { PERMISSION_MARKER_EDIT } from "@/lib/permissions";
 import AdminUserDetail from "./AdminUserDetail";
 import { POLICY_DEFAULTS } from "@/test/policyDefaults";
 import { makeAdminUser, stubRadixDom } from "./adminPage.test-support";
+import type { AdminUser } from "@/api/types";
 
 stubRadixDom();
 
 const mocks = vi.hoisted(() => ({
   impersonate: vi.fn(),
   beginImpersonation: vi.fn(),
+  viewer: { id: 1 },
+  viewerIsOwner: false,
+  twoStepOn: false,
+  user: null as AdminUser | null,
 }));
 
 const base = makeAdminUser();
@@ -39,7 +44,7 @@ vi.mock("@/api/v2/adminUsers", async (importOriginal) => ({
 }));
 vi.mock("@/hooks/queries/admin/users", () => ({
   useAdminPolicyDefaults: () => ({ data: POLICY_DEFAULTS }),
-  useViewerIsOwner: () => false,
+  useViewerIsOwner: () => mocks.viewerIsOwner,
   useAdminUsers: () => ({ dataUpdatedAt: 1, data: [{ id: 1, is_owner: false }] }),
   useTransferOwnership: () => ({ mutate: vi.fn(), isPending: false }),
   useAdminUserCapabilities: () => ({
@@ -56,7 +61,7 @@ vi.mock("@/hooks/queries/admin/users", () => ({
     },
   }),
   useAdminUser: () => ({
-    data: adminUser,
+    data: mocks.user ?? adminUser,
     editor: { user: adminUser, etag: '"cached"', profileContext: captureProfileRequestContext() },
     isLoading: false,
     isFetching: false,
@@ -149,6 +154,12 @@ vi.mock("@/hooks/queries/admin/externalSignIn", () => ({
   useUnlinkAdminUserIdentity: () => ({ mutate: vi.fn(), isPending: false }),
   useLinkAdminUserIdentity: () => ({ mutate: vi.fn(), isPending: false }),
 }));
+vi.mock("@/hooks/queries/admin/secondFactors", () => ({
+  useAdminUserSecondFactors: () => ({
+    data: { two_step_on: mocks.twoStepOn, passkey_count: 0 },
+  }),
+  useResetAdminUserSecondFactors: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 vi.mock("@/hooks/queries/admin/plugins", () => ({
   useAdminPluginInstallations: () => ({ data: [], isLoading: false }),
 }));
@@ -157,7 +168,7 @@ vi.mock("@/hooks/queries/admin/settings", () => ({
   useAdminServerSettings: () => ({ data: undefined }),
 }));
 vi.mock("@/hooks/useAuth", () => ({
-  useAuth: () => ({ beginImpersonation: mocks.beginImpersonation, user: { id: 1 } }),
+  useAuth: () => ({ beginImpersonation: mocks.beginImpersonation, user: mocks.viewer }),
 }));
 // The other tabs have their own tests.
 vi.mock("./admin-users/detail/overview/OverviewTab", () => ({
@@ -197,6 +208,10 @@ beforeEach(() => {
   setProfileToken(null);
   mocks.impersonate.mockReset();
   mocks.beginImpersonation.mockReset();
+  mocks.viewer = { id: 1 };
+  mocks.viewerIsOwner = false;
+  mocks.twoStepOn = false;
+  mocks.user = null;
 });
 
 afterEach(() => {
@@ -225,6 +240,22 @@ describe("header", () => {
     await screen.findByText(/account or server changed/);
     expect(mocks.beginImpersonation).not.toHaveBeenCalled();
     expect(mocks.impersonate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("two-step sign-in", () => {
+  it("offers resetting the viewer's own second factors only to the owner", () => {
+    mocks.user = { ...adminUser, role: "admin" };
+    mocks.viewer = { id: adminUser.id };
+    mocks.twoStepOn = true;
+    renderUserDetail("/admin/users/7?tab=sign-in");
+    expect(screen.getByText("Two-step sign-in is on")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reset" })).toBeNull();
+    cleanup();
+    mocks.viewerIsOwner = true;
+    mocks.user = { ...adminUser, role: "admin", is_owner: true };
+    renderUserDetail("/admin/users/7?tab=sign-in");
+    expect(screen.getByRole("button", { name: "Reset" })).toBeEnabled();
   });
 });
 

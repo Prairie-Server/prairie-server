@@ -68,8 +68,8 @@ library, and server IDs keep the dashed form.
 account in here: its own Prairie password, or a directory (LDAP) sign-in that takes
 its name (`auth.Service.PasswordSignInFor`, read once per response). They are
 `false` for an account with no password, such as one that signs in only with
-Prairie app keys or an external provider, and while the account holds a temporary
-password. Jellyfin Web's sign-in screen opens a user without a password without
+Prairie app keys or an external provider, while the account holds a temporary
+password, and while it has two-step sign-in on. Jellyfin Web's sign-in screen opens a user without a password without
 asking for one; such an account signs in with [Quick Connect](#quick-connect).
 `HasConfiguredEasyPassword` stays `false`, `Configuration.EnableLocalPassword`
 stays `false`, and the policy's `AuthenticationProviderId` and
@@ -1132,6 +1132,10 @@ Sign-in refuses an account holding a temporary password with `401` and a message
 sign in to Silo first: Jellyfin clients cannot run the password change it requires
 (see [temporary passwords](auth-api.md#temporary-passwords)). The account's other
 state is unaffected, and signing in works again once the password is changed.
+
+It also refuses, with `401`, the right password of an account with
+[two-step sign-in](auth-api.md#two-step-sign-in) on, since Jellyfin clients cannot ask for the
+second step. Such an account signs in with [Quick Connect](#quick-connect).
 
 Each sign-in, by password or Quick Connect, opens its own Prairie login session, and the
 compat session lives only as long as it (see

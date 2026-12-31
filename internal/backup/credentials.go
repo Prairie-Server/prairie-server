@@ -222,6 +222,7 @@ var secretTables = []secretTable{
 	{name: "auth_grant_uses", handling: secretLeftOut, why: "IDs of grants another app redeemed, kept until each grant expires"},
 	{name: "auth_app_codes", handling: secretLeftOut, why: "one-time app codes, which live ten minutes"},
 	{name: "auth_sign_in_links", handling: secretLeftOut, why: "one-time sign-in links, which live a day; a link used after the backup would work again"},
+	{name: "auth_second_factor_challenges", handling: secretLeftOut, why: "two-step and passkey sign-ins in progress, which live five minutes"},
 	{name: "node_pairings", handling: secretLeftOut, why: "Mac transcode node pairings in progress, whose secret creates a node and its key"},
 	{name: "jellycompat_sessions", handling: secretLeftOut, why: "Jellyfin-protocol access tokens"},
 	{name: "jellycompat_device_profiles", handling: secretLeftOut, why: "keyed by Jellyfin-protocol access tokens"},
@@ -330,6 +331,10 @@ var secretTables = []secretTable{
 		owners: []string{columnUserID}, owned: keyOwnerRestored, restoredStay: true,
 		describe: `format('app device key %s %L (account %s)', r.id, r.name, r.user_id)`,
 	}},
+
+	// Second factors: see credentials_second_factors.go.
+	{name: "auth_totp_factors", handling: secretCarried, why: "authenticator apps and recovery codes", carry: totpFactorCarry},
+	{name: "auth_passkeys", handling: secretCarried, why: "passkeys", carry: passkeyCarry},
 
 	// Destinations that receive notifications without a session: one removed
 	// since the backup would receive them again. A browser subscription bound to
@@ -444,6 +449,23 @@ var secretTables = []secretTable{
 	{name: "tv_epg_sources", handling: secretScrubbed, why: "TV guide sources' addresses and request headers", scrub: &scrubSpec{
 		key: "id", fromLive: []string{columnConfigCiphertext, "config_generation"}, cleared: map[string]string{columnConfigCiphertext: "''"}, off: columnEnabled,
 		describe: `format('TV guide source %s %L', t.id, t.name)`,
+	}},
+	// A failed fetch leaves the address it tried in last_error.
+	{name: "livetv_guide_sources", handling: secretScrubbed, why: "Live TV guide sources' addresses and logins", scrub: &scrubSpec{
+		key: "id", fromLive: []string{"config_json", "last_error"}, cleared: map[string]string{"config_json": "'{}'", "last_error": "''"}, off: columnEnabled,
+		describe: `format('Live TV guide source %s %L', t.id, t.display_name)`,
+	}},
+	// A tuner keeps its device ID, so adding the device again finds the
+	// restored lineup and writes its channels' addresses. A scan alone can't:
+	// it needs the tuner's address.
+	{name: "livetv_tuners", handling: secretScrubbed, why: "Live TV tuners' addresses", scrub: &scrubSpec{
+		key: "id", fromLive: []string{"discover_url", columnBaseURL, "last_error"}, cleared: map[string]string{"discover_url": "''", columnBaseURL: "''", "last_error": "''"},
+		describe: `format('Live TV tuner %s %L', t.id, t.device_id)`,
+	}},
+	// One line for all channels: a lineup has hundreds.
+	{name: "livetv_channels", handling: secretScrubbed, why: "Live TV channels' stream addresses", scrub: &scrubSpec{
+		key: "id", fromLive: []string{"stream_url"}, cleared: map[string]string{"stream_url": "''"},
+		describe: `unnest(CASE WHEN count(*) > 0 THEN ARRAY[format('%s Live TV channel addresses (add their tuners again)', count(*))] END)`,
 	}},
 	{name: "autoscan_connections", handling: secretScrubbed, why: "autoscan targets' API keys", scrub: &scrubSpec{
 		key: "id", fromLive: []string{columnBaseURL, columnAPIKeyRef}, cleared: map[string]string{columnAPIKeyRef: "''"},

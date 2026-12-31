@@ -1,7 +1,7 @@
 # Omnibus image
 
-The omnibus image is Prairie's Docker image, published as
-`ghcr.io/prairie-server/prairie-server`: Prairie plus PostgreSQL, and
+The omnibus image is Prairie's all-in-one Docker image, the `omnibus` target of
+the root `Dockerfile`: Prairie plus PostgreSQL, and
 optional Redis and Meilisearch, in one container supervised by
 [s6-overlay](https://github.com/just-containers/s6-overlay). It serves
 installs that want one container instead of the Compose stack: a main server
@@ -13,6 +13,11 @@ commented out in it.
 `docker-compose.advanced.yml` is the earlier multi-container file, kept for
 installs that stay on that layout; it runs the same image, whose bundled
 services stay off because `DATABASE_URL` and `REDIS_URL` name its own.
+
+`docker-compose.yml` expects the omnibus image at
+`ghcr.io/prairie-server/prairie-server:latest`, but the `Docker Image` workflow
+publishes the `runtime` target under that name (see [Build](#build)). Until it
+publishes omnibus, build the image locally and set `PRAIRIE_OMNIBUS_IMAGE` to it.
 
 ## Build
 
@@ -27,37 +32,20 @@ layers come first, in `runtime_deps` and `omnibus_deps`: Debian packages, FFmpeg
 GPU runtimes, PostgreSQL, Redis, Meilisearch and s6. The files that change with
 each commit come last, so an update downloads little more than the new binary.
 
-On each push to main, `.github/workflows/docker.yml` runs CI and builds the image
-at the same time:
+On each push to main, `.github/workflows/docker.yml` publishes the default
+target, `runtime`:
 
-1. `frontend`, `binary` and `darwin-node-build` compile outside the image build,
-   where Go's build cache survives between runs. `darwin-node` signs and
-   notarizes the macOS node.
-2. `image` adds those files to the cached layers and pushes each architecture
-   without a tag. It passes the date as `DEPS_DATE`, so the first build of each day
-   reinstalls the packages and picks up Debian security updates.
-3. `publish` waits for CI on the same commit, then tags the image `<full SHA>`,
-   `build-N` and `dev`, plus `latest` until the first release. A published
-   release adds its version tags and moves `latest`; see
-   [release versioning](../release-versioning.md#container-tags).
+1. `build` runs once per architecture, on a native runner for each. It builds the
+   web assets outside the image build, injects them as the `frontend_dist` context,
+   and pushes the image without a tag. Layer cache is kept in the registry, and
+   Go's build cache is carried between runs through the Actions cache.
+2. The build job that finishes its push last tags the multi-architecture manifest
+   `latest` and `sha-<short SHA>`, without waiting for either job's cache steps.
+3. `merge` tags the same manifest again once both jobs have finished, and fails
+   the run if an architecture is missing.
 
-A push never cancels a running build. When several commits land during one, the
-next run builds only the newest.
-
-The registry also holds tags that no longer move. `<full SHA>-base` is a base
-image, without PostgreSQL or s6. Builds from before the omnibus layout published
-their base image as `<full SHA>`, `build-N` and `latest`, and the omnibus image
-under the same tags with `-aio` added, with `aio` in place of `latest`. Rolling
-back to such a build means pinning its `build-N-aio`.
-
-The omnibus image is not a drop-in replacement for the base image, which an
-install that pulled `latest` before the omnibus layout ran. It runs Prairie as
-`PUID` (911 unless set) instead of root, so media that only root could read
-becomes unreadable; re-owns the bind-mounted Prairie, transcode, and download
-directories to that account on first start; and starts `/init` rather than
-`prairie`. `/init` needs root, so a deployment that sets a container `user:` or a
-Kubernetes `runAsUser` must also set the entrypoint to `prairie` (see
-[Starting without root](#starting-without-root)).
+The workflow does not wait for CI. A newer push to main cancels the run in
+progress.
 
 Both targets run the same Prairie binary against the same libvips, FFmpeg build, GPU
 runtimes, and Node.js. Keep it that way: a runtime dependency Prairie needs belongs

@@ -868,6 +868,7 @@ func newChiRouter(deps Dependencies) chi.Router {
 			deps.UserStoreProvider,
 		)
 		authService.OnSessionsRevoked(deps.OnUserOtherSessionsRevoked)
+		authService.SetSecretCipher(deps.SecretCipher)
 		// A key session that renewal ends because the app key switch is off
 		// gives up its direct-connection entries, as on sign-out.
 		if deps.DirectRevoker != nil {
@@ -1004,6 +1005,20 @@ func newChiRouter(deps Dependencies) chi.Router {
 				accessGroupStore,
 			).RequireMarkerEdit
 		}
+	}
+	if authMiddleware != nil && deps.Config != nil {
+		// Marks media delivery requests that carry a valid session-bound stream
+		// token so RequireAuth and RequireViewerAccess let them through, on both
+		// /api/v1 and /api/v2 (v2's gate chain runs the same middleware). Native
+		// TV players fetch these bytes and cannot send a bearer or refresh one.
+		// Adds authorization only: it is a no-op for any request without a token
+		// that verifies for the session in its own delivery path. Mounted on the
+		// root router because /api/v2 must be registered as a direct
+		// apiv2.NewHandler call (route inventory). The 2026-08-28 sync dropped
+		// the original mount; see scripts/prairie-invariants.txt.
+		// It comes before the first route: chi panics on a middleware added
+		// after one, and the live TV peer route below is registered early.
+		r.Use(authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret))
 	}
 	if deps.SessionMgr != nil && userRepo != nil {
 		deps.SessionMgr.SetLimitProvider(func(ctx context.Context, userID int) (playback.SessionLimits, error) {
@@ -3312,6 +3327,7 @@ func newChiRouter(deps Dependencies) chi.Router {
 		v2deps.Devices = authHandler
 		v2deps.Sessions = authHandler
 		v2deps.PluginLaunch = authHandler
+		v2deps.SecondFactors = authHandler.SecondFactors()
 	}
 	v2deps.SubtitleFonts = subtitlefont.NewCJK(subtitlefont.DefaultCJKPath)
 	if oauthHandler != nil {
@@ -4140,18 +4156,6 @@ func newChiRouter(deps Dependencies) chi.Router {
 		deps.v2Wiring(v2deps)
 	}
 	v2deps.ObserveRoutes = deps.v2RouteSnapshot
-	if authMiddleware != nil && deps.Config != nil {
-		// Marks media delivery requests that carry a valid session-bound stream
-		// token so RequireAuth and RequireViewerAccess let them through, on both
-		// /api/v1 and /api/v2 (v2's gate chain runs the same middleware). Native
-		// TV players fetch these bytes and cannot send a bearer or refresh one.
-		// Adds authorization only: it is a no-op for any request without a token
-		// that verifies for the session in its own delivery path. Mounted on the
-		// root router because /api/v2 must be registered as a direct
-		// apiv2.NewHandler call (route inventory). The 2026-08-28 sync dropped
-		// the original mount; see scripts/prairie-invariants.txt.
-		r.Use(authMiddleware.StreamTokenAuth(deps.Config.Auth.JWTSecret))
-	}
 	r.Handle("/api/v2/*", apiv2.NewHandler(v2deps))
 
 	// Prairie Live TV delivery. The v2 session start hands out these play

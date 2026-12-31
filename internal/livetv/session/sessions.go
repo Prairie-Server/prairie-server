@@ -13,10 +13,11 @@ import (
 
 var _ livetv.Sessions = (*Service)(nil)
 
-// Events is who is told that the server ended a session: the session's
-// profile (tv.Events.SessionEnded).
+// Events is who is told that the server ended a session, or is about to: the
+// session's profile (tv.Events).
 type Events interface {
 	SessionEnded(ctx context.Context, userID int, profileID, sessionID, reason string)
+	SessionEnding(ctx context.Context, userID int, profileID, sessionID string, endsAt time.Time)
 }
 
 // Config is what a Service is made of. Parts is read on each call, not when
@@ -635,6 +636,24 @@ type endEvent struct {
 func eventFor(session livetv.Session, reason livetv.EndReason) endEvent {
 	scope := session.Viewer.Scope
 	return endEvent{scope.UserID, scope.ProfileID, session.ID, reason}
+}
+
+// WarnEnding tells the viewers of these sessions that their stream may end at
+// endsAt, for a recording that needs its connection. It only tells: nothing
+// is ended here. A session that is unknown or has ended is passed over, and
+// so is one whose record cannot be read, since the others must still be told.
+func (s *Service) WarnEnding(ctx context.Context, sessionIDs []string, endsAt time.Time) {
+	if s.cfg.Events == nil {
+		return
+	}
+	for _, id := range sessionIDs {
+		held, err := s.cfg.Store.Get(ctx, id)
+		if err != nil || held.State == livetv.SessionEnded {
+			continue
+		}
+		scope := held.Viewer.Scope
+		s.cfg.Events.SessionEnding(ctx, scope.UserID, scope.ProfileID, held.ID, endsAt)
+	}
 }
 
 func (s *Service) publish(ctx context.Context, events ...endEvent) {

@@ -35,6 +35,6 @@ func (h *SubtitleSearchHandler) announceAddedSubtitle(ctx context.Context, sub *
 	go func() {
 		ctx, cancel := context.WithTimeout(ctx, subtitleReadyTimeout)
 		defer cancel()
-		announcer.SubtitleReady(ctx, sub.MediaFileID, sub.ID, sub.Language, sub.ReleaseName)
+		announcer.SubtitleReady(ctx, sub.MediaFileID, sub.ID, sub.Language, sub.TrackLabel())
 	}()
 }
