@@ -751,6 +751,12 @@ func (s *Service) GetDetail(ctx context.Context, viewer Viewer, mediaType MediaT
 		tvdb := raw.TVDBID
 		detail.TVDBID = &tvdb
 	}
+	for _, v := range raw.Videos {
+		detail.Videos = append(detail.Videos, MediaVideo{
+			Kind: string(v.Kind), Site: v.Site, SiteKey: v.SiteKey,
+			Name: v.Name, Language: v.Language, IsOfficial: v.Official,
+		})
+	}
 	if len(raw.Recommendations) > 0 {
 		recPage := &tmdb.MediaPage{Results: raw.Recommendations}
 		enriched, err := s.enrichPageWithCeiling(ctx, viewer, recPage, ceiling)

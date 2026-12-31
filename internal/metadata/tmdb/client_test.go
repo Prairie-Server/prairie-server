@@ -207,3 +207,63 @@ const castAggregateEntries = `
 		"roles": [{"character": "Pat", "episode_count": 100}]},
 	{"id": 5, "name": "Tie Billed First", "order": 2, "total_episode_count": 100,
 		"roles": [{"character": "Lee", "episode_count": 100}]}`
+
+func TestGetMediaDetailVideos(t *testing.T) {
+	var clips strings.Builder
+	for i := range maxDetailVideos + 10 {
+		fmt.Fprintf(&clips, `{"key": "clip%d", "site": "YouTube", "type": "Clip", "official": true},`, i)
+	}
+	// The trailers come last, so only sorting before the cap keeps them.
+	body := `{"id": 1, "title": "T", "name": "T", "videos": {"results": [` + clips.String() + `
+		{"key": "", "site": "YouTube", "type": "Trailer", "official": true},
+		{"key": "fan", "site": "YouTube", "type": "Trailer", "official": false, "name": " Fan cut "},
+		{"key": "bts", "site": "Vimeo", "type": "Behind the Scenes", "official": true},
+		{"key": "main", "site": "YouTube", "type": "Trailer", "official": true, "name": "Official Trailer", "iso_639_1": "en"}
+	]}}`
+
+	for _, mediaType := range []string{"movie", "tv"} {
+		t.Run(mediaType, func(t *testing.T) {
+			client := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				q := r.URL.Query()
+				if !slices.Contains(strings.Split(q.Get("append_to_response"), ","), "videos") {
+					t.Errorf("append_to_response = %q, want it to include videos", q.Get("append_to_response"))
+				}
+				if got := q.Get("include_video_language"); got != "en,null" {
+					t.Errorf("include_video_language = %q, want en,null", got)
+				}
+				_, _ = w.Write([]byte(body))
+			})
+			detail, err := client.GetMediaDetail(context.Background(), mediaType, 1)
+			if err != nil {
+				t.Fatalf("GetMediaDetail: %v", err)
+			}
+			if len(detail.Videos) != maxDetailVideos {
+				t.Fatalf("got %d videos, want %d", len(detail.Videos), maxDetailVideos)
+			}
+			want := []Video{
+				{Kind: "trailer", Site: "youtube", SiteKey: "main", Name: "Official Trailer", Language: "en", Official: true},
+				{Kind: "trailer", Site: "youtube", SiteKey: "fan", Name: "Fan cut"},
+				{Kind: "clip", Site: "youtube", SiteKey: "clip0", Official: true},
+			}
+			if got := detail.Videos[:len(want)]; !slices.Equal(got, want) {
+				t.Errorf("videos = %+v, want %+v", got, want)
+			}
+
+			// A caller's edits must not reach the cached detail.
+			detail.Videos[0].Name = "changed"
+			again, err := client.GetMediaDetail(context.Background(), mediaType, 1)
+			if err != nil {
+				t.Fatalf("GetMediaDetail again: %v", err)
+			}
+			if again.Videos[0].Name != "Official Trailer" {
+				t.Errorf("cached video name = %q after the caller changed its copy", again.Videos[0].Name)
+			}
+		})
+	}
+}
+
+func TestVideoKind(t *testing.T) {
+	if got := videoKind("Behind the Scenes"); got != "behind_the_scenes" {
+		t.Errorf("videoKind = %q, want behind_the_scenes", got)
+	}
+}

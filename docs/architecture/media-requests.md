@@ -690,6 +690,18 @@ If it fails or times out, the server uses plain credits for a minute so
 download polls avoid repeating the failed lookup. If all callers cancel, the
 next caller can try again immediately.
 
+## Trailers on the title detail
+
+The title detail's `videos` holds at most 24 trailers and clips, in the shape a
+library item's `videos` uses, so a client can show both with one component.
+Official trailers come first, then other trailers, then the rest, each group in
+TMDB's order. The cap applies after sorting, so a title with many clips keeps
+its trailers. They are appended to the detail request, so they cost no TMDB
+call of their own, and are asked for in English or with no language, as the
+TMDB metadata plugin asks for a library item's. `videos` is an empty list when
+TMDB has none. Prairie sends only the hosting site and its key: the client plays
+the video from that site.
+
 ## Re-requesting a failed title
 
 Creating a request deletes the requester's own failed requests for the same

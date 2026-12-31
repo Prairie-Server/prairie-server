@@ -73907,6 +73907,13 @@
             "format": "int64",
             "type": "integer"
           },
+          "videos": {
+            "description": "Trailers and clips hosted on other sites, official trailers first, at most 24. Empty, never null",
+            "items": {
+              "$ref": "#/components/schemas/ItemVideoInfo"
+            },
+            "type": "array"
+          },
           "vote_average": {
             "format": "double",
             "type": "number"
@@ -73936,7 +73943,8 @@
           "availability",
           "request",
           "in_watchlist",
-          "seasons"
+          "seasons",
+          "videos"
         ],
         "type": "object"
       },

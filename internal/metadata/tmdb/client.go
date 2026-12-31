@@ -22,6 +22,7 @@ import (
 
 	"github.com/prairie-server/prairie-server/internal/cache"
 	"github.com/prairie-server/prairie-server/internal/logredact"
+	"github.com/prairie-server/prairie-server/internal/models"
 )
 
 const (
@@ -1091,7 +1092,7 @@ func (c *Client) GetMediaDetail(ctx context.Context, mediaType string, id int) (
 	switch mediaType {
 	case mediaTypeMovie:
 		fetch = func(fetchCtx context.Context) (*MediaDetail, error) {
-			path := fmt.Sprintf("/movie/%d?append_to_response=credits,external_ids,recommendations,release_dates,keywords", id)
+			path := fmt.Sprintf("/movie/%d?append_to_response=credits,external_ids,recommendations,release_dates,keywords,videos&include_video_language=en,null", id)
 			var resp movieDetailResponse
 			if err := c.doGet(fetchCtx, path, &resp); err != nil {
 				return nil, err
@@ -1101,7 +1102,7 @@ func (c *Client) GetMediaDetail(ctx context.Context, mediaType string, id int) (
 	case "series", "tv":
 		mediaType = "tv"
 		fetch = func(fetchCtx context.Context) (*MediaDetail, error) {
-			path := fmt.Sprintf("/tv/%d?append_to_response=credits,external_ids,recommendations,content_ratings,keywords", id)
+			path := fmt.Sprintf("/tv/%d?append_to_response=credits,external_ids,recommendations,content_ratings,keywords,videos&include_video_language=en,null", id)
 			var resp tvDetailResponse
 			if err := c.doGet(fetchCtx, path, &resp); err != nil {
 				return nil, err
@@ -1178,7 +1179,59 @@ func cloneMediaDetail(detail *MediaDetail) *MediaDetail {
 	cloned.Cast = slices.Clone(detail.Cast)
 	cloned.Creators = slices.Clone(detail.Creators)
 	cloned.Recommendations = slices.Clone(detail.Recommendations)
+	cloned.Videos = slices.Clone(detail.Videos)
 	return &cloned
+}
+
+// maxDetailVideos bounds a detail's videos: a popular title has over a hundred
+// clips on TMDB. The cap applies after sorting, so it never drops a trailer in
+// favour of a clip.
+const maxDetailVideos = 24
+
+// normalizeVideos orders a title's videos as the TMDB metadata plugin orders a
+// library item's: official trailers, then other trailers, then the rest, each
+// group in TMDB's order.
+func normalizeVideos(resp *videosResponse) []Video {
+	if resp == nil {
+		return nil
+	}
+	videos := make([]Video, 0, len(resp.Results))
+	for _, v := range resp.Results {
+		if v.Key == "" || v.Site == "" {
+			continue
+		}
+		videos = append(videos, Video{
+			Kind:     videoKind(v.Type),
+			Site:     strings.ToLower(v.Site),
+			SiteKey:  v.Key,
+			Name:     strings.TrimSpace(v.Name),
+			Language: v.ISO639,
+			Official: v.Official,
+		})
+	}
+	slices.SortStableFunc(videos, func(a, b Video) int {
+		return videoSortRank(a) - videoSortRank(b)
+	})
+	if len(videos) > maxDetailVideos {
+		videos = videos[:maxDetailVideos]
+	}
+	return videos
+}
+
+// videoKind maps TMDB's video type ("Behind the Scenes") to Prairie's kind.
+func videoKind(tmdbType string) models.ExtraKind {
+	return models.NormalizeExtraKind(strings.ReplaceAll(strings.ToLower(strings.TrimSpace(tmdbType)), " ", "_"))
+}
+
+func videoSortRank(v Video) int {
+	switch {
+	case v.Kind == models.ExtraKindTrailer && v.Official:
+		return 0
+	case v.Kind == models.ExtraKindTrailer:
+		return 1
+	default:
+		return 2
+	}
 }
 
 func normalizeMovieDetail(resp *movieDetailResponse) *MediaDetail {
@@ -1207,6 +1260,7 @@ func normalizeMovieDetail(resp *movieDetailResponse) *MediaDetail {
 		KeywordIDs:       keywordIDs(resp.Keywords.Keywords, resp.Keywords.Results),
 		GenreIDs:         idsFromGenres(resp.Genres),
 		OriginCountries:  resp.OriginCountry,
+		Videos:           normalizeVideos(resp.Videos),
 	}
 	for _, company := range resp.ProductionCompanies {
 		if name := strings.TrimSpace(company.Name); name != "" {
@@ -1263,6 +1317,7 @@ func normalizeTVDetail(resp *tvDetailResponse) *MediaDetail {
 		KeywordIDs:       keywordIDs(resp.Keywords.Keywords, resp.Keywords.Results),
 		GenreIDs:         idsFromGenres(resp.Genres),
 		OriginCountries:  resp.OriginCountry,
+		Videos:           normalizeVideos(resp.Videos),
 	}
 	if len(resp.EpisodeRunTime) > 0 {
 		detail.Runtime = resp.EpisodeRunTime[0]

@@ -1,5 +1,7 @@
 package tmdb
 
+import "github.com/prairie-server/prairie-server/internal/models"
+
 // paginatedResponse is a generic TMDB collection/list response.
 type paginatedResponse[T any] struct {
 	Page         int `json:"page"`
@@ -226,6 +228,16 @@ type apiError struct {
 	StatusCode    int    `json:"status_code"`
 }
 
+// Video is a trailer, teaser or other clip hosted on another site.
+type Video struct {
+	Kind     models.ExtraKind
+	Site     string // hosting site, lowercase, e.g. "youtube"
+	SiteKey  string // the site's own video key
+	Name     string
+	Language string // ISO 639-1, empty when unknown
+	Official bool
+}
+
 // MediaDetail is a normalized TMDB detail payload for the request system.
 // MediaType is Prairie-facing: "movie" or "series". Series-specific fields are
 // zero-valued for movies and vice versa.
@@ -279,6 +291,8 @@ type MediaDetail struct {
 	Director        string
 	Creators        []string
 	Recommendations []MediaResult
+	// Videos lists trailers and other clips, official trailers first.
+	Videos []Video
 }
 
 // MediaCastMember is a single cast member entry from a TMDB credits response,
@@ -406,6 +420,18 @@ type contentRatingEntry struct {
 	Rating  string `json:"rating"`
 }
 
+// videosResponse is append_to_response=videos.
+type videosResponse struct {
+	Results []struct {
+		Key      string `json:"key"`
+		Site     string `json:"site"`
+		Type     string `json:"type"`
+		Name     string `json:"name"`
+		ISO639   string `json:"iso_639_1"`
+		Official bool   `json:"official"`
+	} `json:"results"`
+}
+
 type movieDetailResponse struct {
 	ID               int    `json:"id"`
 	IMDbID           string `json:"imdb_id"`
@@ -433,6 +459,7 @@ type movieDetailResponse struct {
 	ExternalIDs         *ExternalIDs                  `json:"external_ids"`
 	Recommendations     *recommendationsMovieResponse `json:"recommendations"`
 	ReleaseDates        *releaseDatesResponse         `json:"release_dates"`
+	Videos              *videosResponse               `json:"videos"`
 }
 
 type tvDetailResponse struct {
@@ -466,4 +493,5 @@ type tvDetailResponse struct {
 	ExternalIDs     *ExternalIDs               `json:"external_ids"`
 	Recommendations *recommendationsTVResponse `json:"recommendations"`
 	ContentRatings  *contentRatingsResponse    `json:"content_ratings"`
+	Videos          *videosResponse            `json:"videos"`
 }

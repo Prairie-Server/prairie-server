@@ -50020,6 +50020,8 @@ export interface components {
        * @description TVDB identifier (external, not a Prairie ID)
        */
       tvdb_id?: number;
+      /** @description Trailers and clips hosted on other sites, official trailers first, at most 24. Empty, never null */
+      videos: components["schemas"]["ItemVideoInfo"][];
       /** Format: double */
       vote_average?: number;
       /** Format: int64 */
