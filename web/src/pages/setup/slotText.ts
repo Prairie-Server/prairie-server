@@ -1,6 +1,6 @@
 /**
- * The room for words in a bar's slot, in the mark's own units: the upright box
- * that stays clear of the slot's slanted, rounded ends.
+ * The room for the words on the setup scene's hillside, in units the scene
+ * scales up.
  */
 const MAX_WIDTH = 74;
 const MAX_HEIGHT = 30;

@@ -16,8 +16,6 @@ interface PrairieBrandProps {
   className?: string;
   imageClassName?: string;
   variant?: PrairieBrandVariant;
-  /** Prairie's own wordmark in another form, for servers without one of their own. */
-  prairie?: string;
 }
 
 /**
@@ -32,7 +30,6 @@ export function PrairieBrand({
   className,
   imageClassName,
   variant = "wordmark",
-  prairie = PRAIRIE_WORDMARK_SRC,
 }: PrairieBrandProps) {
   const isMark = variant === "mark";
   const [markFailed, setMarkFailed] = useState(false);
@@ -41,7 +38,7 @@ export function PrairieBrand({
   // The bundled mark is the 128 px webp; a server that lacks it falls back to
   // the full-size icon, which ships AVIF/WebP/PNG siblings for PictureImage.
   const useSmallMark = isMark && !customSrc && !markFailed;
-  const defaultSrc = isMark ? PRAIRIE_MARK_FALLBACK_SRC : prairie;
+  const defaultSrc = isMark ? PRAIRIE_MARK_FALLBACK_SRC : PRAIRIE_WORDMARK_SRC;
   const imageClass = cn("h-full w-full object-contain", isMark && "rounded-lg", imageClassName);
   // Intrinsic pixel size of the bundled assets — helps decode prioritization
   // on high-DPI displays when CSS sizes the element down.

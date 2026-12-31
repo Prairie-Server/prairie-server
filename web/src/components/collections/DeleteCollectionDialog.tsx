@@ -31,6 +31,7 @@ import {
 
 import { CollectionRowSummary } from "./CollectionRowSummary";
 import { useT } from "@/i18n";
+import { RefreshCw, X, Loader2, Trash2 } from "lucide-react";
 
 /**
  * Confirms deleting one server collection. With no rows showing it (or when
@@ -107,6 +108,8 @@ export function DeleteCollectionDialog({
           <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
             <span>{rowsFailed()}</span>
             <Button variant="outline" size="sm" onClick={rows.onRetry}>
+              <RefreshCw />
+
               {t("common.retry")}
             </Button>
           </div>
@@ -149,12 +152,17 @@ export function DeleteCollectionDialog({
               they don't fit beside it and wrap when they don't fit side by side,
               as in ConfirmDialog. */}
           <div className="flex w-full flex-col-reverse gap-2 sm:ms-auto sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
-            <AlertDialogCancel disabled={isPending}>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={isPending}>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <Button
               variant="destructive"
               disabled={isPending || rows.status !== "ready"}
               onClick={onConfirm}
             >
+              {isPending ? <Loader2 className="animate-spin" /> : <Trash2 />}
+
               {isPending ? (
                 <span
                   aria-hidden

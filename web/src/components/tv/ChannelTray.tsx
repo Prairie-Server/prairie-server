@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
-import { ListFilter, Search, Star, X } from "lucide-react";
+import { ListFilter, Search, Star, X, RefreshCw } from "lucide-react";
 import "@/styles/player-hud.css";
 import "@/styles/live-tv.css";
 import type { TVOnNowItem } from "@/api/v2/tv";
@@ -556,6 +556,8 @@ export function ChannelTray({
         className="shrink-0 rounded-lg bg-[var(--hud-hover)] px-3 py-2 font-semibold"
         onClick={() => void readMore(direction, true)}
       >
+        <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
         {t("common.tryAgain")}
       </button>
     </div>

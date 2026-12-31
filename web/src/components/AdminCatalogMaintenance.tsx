@@ -48,7 +48,16 @@ import {
   jobStatusLabel,
 } from "./adminCatalogMaintenanceFormatters";
 import { AdminCatalogImportSource } from "@/components/AdminCatalogImportSource";
-import { Copy, Download, Loader2, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
+import {
+  Copy,
+  Download,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Upload,
+  ChevronDown,
+} from "lucide-react";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { formatDateTime } from "@/lib/datetime";
 import { toast } from "sonner";
@@ -309,6 +318,8 @@ export default function AdminCatalogMaintenance() {
                         disabled={localImportSourcesQuery.isFetchingNextPage}
                         onClick={() => void localImportSourcesQuery.fetchNextPage()}
                       >
+                        <ChevronDown />
+
                         {t("web.admin.catalogMaintenance.import.loadMoreLocal")}
                       </Button>
                     )}
@@ -318,6 +329,8 @@ export default function AdminCatalogMaintenance() {
                         variant="outline"
                         onClick={() => void localImportSourcesQuery.restart()}
                       >
+                        <RefreshCw />
+
                         {t("web.admin.catalogMaintenance.import.retryLocal")}
                       </Button>
                     )}
@@ -372,6 +385,8 @@ export default function AdminCatalogMaintenance() {
                           disabled={importSourcesQuery.isFetchingNextPage}
                           onClick={() => void importSourcesQuery.fetchNextPage()}
                         >
+                          <ChevronDown />
+
                           {t("web.admin.catalogMaintenance.import.loadMoreBucket")}
                         </Button>
                       )}
@@ -381,6 +396,8 @@ export default function AdminCatalogMaintenance() {
                           variant="outline"
                           onClick={() => void importSourcesQuery.restart()}
                         >
+                          <RefreshCw />
+
                           {t("web.admin.catalogMaintenance.import.retryBucket")}
                         </Button>
                       )}

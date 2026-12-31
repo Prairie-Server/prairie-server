@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
+import { ChevronDown } from "lucide-react";
 
 export function JobPageControls({
   query,
@@ -34,6 +35,8 @@ export function JobPageControls({
           disabled={query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
         >
+          <ChevronDown />
+
           {label ?? t("web.admin.common.jobPageControls.loadOlder")}
         </Button>
       )}

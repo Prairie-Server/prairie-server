@@ -1,6 +1,17 @@
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import {
+  Plus,
+  X,
+  Plug,
+  ArrowRight,
+  ArrowLeft,
+  Trash2,
+  Loader2,
+  FlaskConical,
+  Save,
+  Settings2,
+} from "lucide-react";
 
 import { readableErrorText } from "@/api/v2/request";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -209,7 +220,11 @@ function ProviderRow({
             : t("web.admin.settings.ai.tile.idle")
       }
       expanded={expanded}
-      primaryAction={{ label: t("web.admin.settings.ai.tile.manage"), onClick: onExpand }}
+      primaryAction={{
+        icon: Settings2,
+        label: t("web.admin.settings.ai.tile.manage"),
+        onClick: onExpand,
+      }}
     >
       {expanded && type ? (
         // Remounted when the deployment takes the provider over or releases
@@ -430,9 +445,13 @@ function AddAIProviderSteps({
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button type="button" onClick={next} disabled={choice === ""}>
+          {choice === CHATGPT_TYPE ? <Plug /> : <ArrowRight />}
+
           {choice === CHATGPT_TYPE
             ? t("web.admin.settings.ai.providers.setUpChatgpt")
             : t("web.admin.settings.ai.providers.continue")}
@@ -651,6 +670,8 @@ function ProviderPanel({
       <ProviderPanelActions test={test}>
         {onBack ? (
           <Button type="button" size="sm" variant="outline" onClick={onBack} disabled={busy}>
+            <ArrowLeft />
+
             {t("common.back")}
           </Button>
         ) : null}
@@ -670,6 +691,8 @@ function ProviderPanel({
             }
             onClick={() => setConfirmDelete(true)}
           >
+            <Trash2 />
+
             {t("web.admin.settings.ai.providers.remove")}
           </Button>
         ) : null}
@@ -680,15 +703,21 @@ function ProviderPanel({
           onClick={() => void runTest()}
           disabled={check.isPending || draft.base_url.trim() === ""}
         >
+          {check.isPending ? <Loader2 className="animate-spin" /> : <FlaskConical />}
+
           {check.isPending
             ? t("web.admin.settings.ai.providers.testing")
             : t("web.admin.settings.ai.providers.test")}
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onDone} disabled={busy}>
+          <X />
+
           {dirty ? t("common.cancel") : t("web.admin.settings.ai.tile.close")}
         </Button>
         {dirty && !locked ? (
           <Button type="button" size="sm" onClick={() => void save()} disabled={busy}>
+            {provider ? <Save /> : <Plus />}
+
             {provider ? t("common.save") : t("web.admin.settings.ai.providers.addSubmit")}
           </Button>
         ) : null}

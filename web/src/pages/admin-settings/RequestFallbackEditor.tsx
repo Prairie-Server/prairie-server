@@ -20,6 +20,7 @@ import {
   fourKCaption,
   type DestinationChoice,
 } from "./requestRoutingModel";
+import { X, Loader2, Save } from "lucide-react";
 
 function choicesOf(route: RequestRoute): { hd: DestinationChoice; uhd: DestinationChoice } {
   return {
@@ -141,6 +142,8 @@ export function RequestFallbackEditor({
 
       <DialogFooter className="gap-2">
         <Button type="button" variant="outline" onClick={onDone}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button
@@ -148,6 +151,8 @@ export function RequestFallbackEditor({
           onClick={save}
           disabled={updateRoute.isPending || conflict || !choices.hd.dest.integration_id}
         >
+          {updateRoute.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
           {updateRoute.isPending
             ? t("web.admin.settings.requests.shared.saving")
             : t("common.save")}

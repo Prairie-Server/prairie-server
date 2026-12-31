@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
-import { Plus } from "lucide-react";
+import { Plus, SkipForward, Check, ArrowRight } from "lucide-react";
 
 import type { Profile } from "@/api/types";
 import { ProfileEditorDialog } from "@/components/profiles/ProfileEditorDialog";
@@ -146,11 +146,15 @@ export default function HouseholdSetup() {
 
         <div className="mt-12 flex justify-center gap-3">
           <Button variant="ghost" onClick={finish}>
+            {profiles.length > 1 ? <SkipForward /> : <Check />}
+
             {profiles.length > 1
               ? t("web.ui.skipForNow")
               : t("web.onboarding.householdSetup.justMe")}
           </Button>
           <Button onClick={finish} disabled={profilesLoading}>
+            <ArrowRight />
+
             {t("web.ui.continue")}
           </Button>
         </div>

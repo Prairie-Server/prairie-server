@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, GripHorizontal, RotateCcw, Trash2, X } from "lucide-react";
+import { Check, GripHorizontal, RotateCcw, Trash2, X, Pencil, Save } from "lucide-react";
 import { useT } from "@/i18n";
 import type { MarkerEditor } from "../hooks/useMarkerEditor";
 import { MARKER_DOT_COLORS, MARKER_KINDS, MARKER_LABEL_KEYS } from "../hooks/useMarkerEditor";
@@ -154,9 +154,13 @@ export function MarkerEditPanel({ editor, currentTime }: MarkerEditPanelProps) {
               {isActive && (
                 <div className="mt-2 flex items-center gap-1.5">
                   <EdgeButton onClick={() => editor.setEdge(kind, "start", currentTime)}>
+                    <Pencil />
+
                     {t("web.markers.panel.setStart")}
                   </EdgeButton>
                   <EdgeButton onClick={() => editor.setEdge(kind, "end", currentTime)}>
+                    <Pencil />
+
                     {t("web.markers.panel.setEnd")}
                   </EdgeButton>
                   <div className="ms-auto flex items-center gap-0.5">
@@ -216,6 +220,8 @@ export function MarkerEditPanel({ editor, currentTime }: MarkerEditPanelProps) {
             onClick={editor.cancel}
             className="rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white/70 transition-colors hover:bg-white/10 hover:text-white"
           >
+            <X className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("common.cancel")}
           </button>
           <button
@@ -226,6 +232,8 @@ export function MarkerEditPanel({ editor, currentTime }: MarkerEditPanelProps) {
             }}
             className="flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-neutral-900 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
+            <Save className="size-[1.15em] shrink-0" />
+
             {saving ? (
               <span className="h-3 w-3 animate-spin rounded-full border-2 border-neutral-900/30 border-t-neutral-900" />
             ) : (

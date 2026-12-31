@@ -1,12 +1,10 @@
+import type { ComponentProps } from "react";
+
+import { LoadingMark } from "@/components/LoadingMark";
 import { useT } from "@/i18n";
 
 /** What a lazy route, and the admin layout while its text loads, show instead of a blank page. */
-export function RouteLoading() {
+export function RouteLoading({ size }: Pick<ComponentProps<typeof LoadingMark>, "size">) {
   const t = useT();
-  return (
-    <div className="p-8" role="status" aria-live="polite">
-      <span className="sr-only">{t("web.common.shell.loadingPage")}</span>
-      {t("web.ui.loading")}
-    </div>
-  );
+  return <LoadingMark size={size} label={t("web.common.shell.loadingPage")} />;
 }

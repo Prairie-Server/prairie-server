@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Info, X } from "lucide-react";
+import { Info, X, ListFilter } from "lucide-react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
@@ -320,6 +320,8 @@ export function ProblemsTab({
         className="hover:text-foreground focus-visible:ring-ring relative cursor-pointer rounded-sm text-start underline decoration-dotted underline-offset-2 focus-visible:ring-2 focus-visible:outline-none"
         onClick={() => showRefusals(kind)}
       >
+        <ListFilter className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
         {label}
       </button>
     );
@@ -600,6 +602,8 @@ export function ProblemsTab({
                               className="hover:text-primary focus-visible:ring-ring bidi-text cursor-pointer rounded-sm text-start hover:underline focus-visible:ring-2 focus-visible:outline-none"
                               dir="auto"
                             >
+                              <ListFilter className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                               {label}
                             </button>
                           ) : (

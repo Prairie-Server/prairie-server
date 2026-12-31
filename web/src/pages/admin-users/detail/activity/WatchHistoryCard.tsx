@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown, RefreshCw } from "lucide-react";
 
 import type { AdminSession } from "@/api/types";
 import type { AdminUserPlay } from "@/api/v2/adminUserActivity";
@@ -222,6 +222,8 @@ export function WatchHistoryCard({
               disabled={history.isFetchingNextPage}
               onClick={() => history.fetchNextPage()}
             >
+              <ChevronDown />
+
               {t("web.admin.users.detail.common.loadMore")}
             </Button>
           )}
@@ -234,6 +236,8 @@ export function WatchHistoryCard({
             {t("web.admin.users.detail.activity.history.failed")}
           </span>
           <Button variant="outline" size="sm" onClick={() => history.refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

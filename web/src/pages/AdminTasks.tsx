@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { joinList } from "@/lib/appLocale";
 import { Link } from "react-router";
+import { LoadingMark } from "@/components/LoadingMark";
 import { useEventChannel } from "@/components/realtimeEventsContext";
 import { AlertTriangle, Loader2, Play, Square } from "lucide-react";
 import { PageHeader } from "@/components/page/PageHeader";
@@ -373,9 +374,7 @@ export default function AdminTasks() {
         subtitle={t("web.admin.tasks.page.subtitle")}
       />
 
-      {isLoading && (
-        <p className="text-muted-foreground text-sm">{t("web.admin.tasks.page.loading")}</p>
-      )}
+      {isLoading && <LoadingMark label={t("web.admin.tasks.page.loading")} />}
 
       {grouped.map((group) => (
         <div key={group.id} className="space-y-3">

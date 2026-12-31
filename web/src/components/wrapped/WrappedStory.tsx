@@ -1,5 +1,13 @@
 import { useRef, useEffect, useState, type ReactNode, type KeyboardEvent } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, RotateCcw, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  RotateCcw,
+  X,
+  RefreshCw,
+} from "lucide-react";
 
 import type { V2Result } from "@/api/v2/request";
 import { numberText, useT, type Translate } from "@/i18n";
@@ -385,7 +393,7 @@ export default function WrappedStory({
     >
       <header>
         <strong>
-          <img src="/prairie-mark-flat.svg" width="10" height="32" alt="" />
+          <img src="/prairie-icon-128.webp" width="32" height="32" alt="" />
           {server?.title ?? t("web.wrapped.title")}
         </strong>
         <label>
@@ -421,6 +429,8 @@ export default function WrappedStory({
                   onRetry();
                 }}
               >
+                <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {t("common.retry")}
               </button>
             </>

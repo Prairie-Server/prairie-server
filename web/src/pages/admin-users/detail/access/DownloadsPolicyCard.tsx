@@ -20,6 +20,7 @@ import {
   type RowDraft,
 } from "./policySources";
 import { useAccountCardDraft } from "./useAccountCardDraft";
+import { MonitorSmartphone } from "lucide-react";
 
 interface DownloadsDraft {
   download: RowDraft<boolean>;
@@ -89,6 +90,8 @@ export function DownloadsPolicyCard({
         capabilities.data?.account_downloads === true ? (
           <Button asChild variant="ghost" size="xs">
             <Link to={userDetailTabSearch("downloads")}>
+              <MonitorSmartphone />
+
               {t("web.admin.users.detail.access.downloads.onDevices")}
             </Link>
           </Button>

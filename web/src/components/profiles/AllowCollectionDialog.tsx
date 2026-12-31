@@ -23,6 +23,7 @@ import {
 import { useCurrentProfile } from "@/hooks/useCurrentProfile";
 import { useT } from "@/i18n";
 import { getInitial } from "@/lib/text";
+import { RefreshCw, Check } from "lucide-react";
 
 interface AllowCollectionDialogProps {
   open: boolean;
@@ -159,6 +160,8 @@ function LiveAllowanceRow({
         <p role="alert" className="text-muted-foreground flex items-center gap-2 px-2 pb-1 text-xs">
           {t("web.profiles.allowedTitles.collectionsFailed")}
           <Button type="button" variant="link" size="sm" onClick={() => void allowed.refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </p>
@@ -222,6 +225,8 @@ function CopyRow({ profile, collectionId }: { profile: Profile; collectionId: st
           copy.mutate({ profileId: profile.id, collectionId }, { onSuccess: (n) => setAdded(n) })
         }
       >
+        <Check />
+
         {t("web.profiles.allow.allowCurrent")}
       </Button>
     </li>

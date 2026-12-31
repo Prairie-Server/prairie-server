@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { KeyRound, Loader2, RefreshCw } from "lucide-react";
+import {
+  KeyRound,
+  Loader2,
+  RefreshCw,
+  X,
+  type LucideIcon,
+  Check,
+  Trash2,
+  Undo2,
+  Ban,
+} from "lucide-react";
 import { toast } from "sonner";
 import { SettingsGroup } from "@/components/settings/SettingsGroup";
 import { Button } from "@/components/ui/button";
@@ -145,6 +155,8 @@ function LoadFailed({ onRetry, busy }: { onRetry: () => void; busy: boolean }) {
     <div role="alert" className="surface-panel-raised space-y-3 p-5">
       <p>{t(`${P}.loadFailed`)}</p>
       <Button variant="outline" onClick={onRetry} disabled={busy}>
+        <RefreshCw />
+
         {t("common.retry")}
       </Button>
     </div>
@@ -333,6 +345,7 @@ function DeviceLists({
                         ? [
                             {
                               label: t(`${P}.row.approve`),
+                              icon: Check,
                               ariaLabel: t(`${P}.row.approveLabel`, { device: key.name }),
                               onClick: () => open({ kind: "approve", key }),
                             },
@@ -340,6 +353,7 @@ function DeviceLists({
                         : []),
                       {
                         label: t(`${P}.row.deny`),
+                        icon: Ban,
                         ariaLabel: t(`${P}.row.denyLabel`, { device: key.name }),
                         onClick: () => open({ kind: "deny", key }),
                       },
@@ -362,6 +376,7 @@ function DeviceLists({
                     actions={[
                       {
                         label: t(`${P}.row.remove`),
+                        icon: Trash2,
                         ariaLabel: t(`${P}.row.removeLabel`, { device: key.name }),
                         onClick: () => open({ kind: "remove", key }),
                       },
@@ -381,6 +396,8 @@ function DeviceLists({
                   onClick={() => void preapprovals.refetch()}
                   disabled={preapprovals.isFetching}
                 >
+                  <RefreshCw />
+
                   {t("common.retry")}
                 </Button>
               </div>
@@ -399,6 +416,7 @@ function DeviceLists({
                       preapproval={preapproval}
                       actions={[
                         {
+                          icon: Undo2,
                           label: t(`${P}.row.withdraw`),
                           ariaLabel: t(`${P}.row.withdrawLabel`, {
                             device: preapproval.device_name,
@@ -449,7 +467,10 @@ function DeviceLists({
             </p>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               variant={selection?.kind === "approve" ? "default" : "destructive"}
               disabled={pending}
@@ -458,6 +479,7 @@ function DeviceLists({
                 void confirm();
               }}
             >
+              {pending ? <Loader2 className="animate-spin" /> : <dialog.icon />}
               {pending ? t(`${P}.confirm.working`) : dialog.confirm}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -484,8 +506,8 @@ function DeviceLists({
 function dialogText(
   t: ReturnType<typeof useT>,
   selection: Selection | null,
-): { title: ReactNode; description: ReactNode; confirm: string } {
-  if (!selection) return { title: "", description: "", confirm: "" };
+): { title: ReactNode; description: ReactNode; confirm: string; icon: LucideIcon } {
+  if (!selection) return { title: "", description: "", confirm: "", icon: Check };
   const name =
     selection.kind === "withdraw" ? selection.preapproval.device_name : selection.key.name;
   const device = <Name>{name}</Name>;
@@ -496,5 +518,6 @@ function dialogText(
         ? t(`${P}.confirm.removeAppDescription`, { device })
         : t(`${P}.confirm.${selection.kind}Description`, { device }),
     confirm: t(`${P}.confirm.${selection.kind}`),
+    icon: { approve: Check, remove: Trash2, withdraw: Ban, deny: Ban }[selection.kind],
   };
 }

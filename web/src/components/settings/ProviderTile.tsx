@@ -5,10 +5,12 @@ import { useT, type MessageKey, type Translate } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { leadingGraphemes } from "@/lib/text";
 import "@/styles/admin-settings.css";
+import { type LucideIcon } from "lucide-react";
 
 export type ProviderTileState = "connected" | "not_connected" | "error" | "editing";
 
 export interface ProviderTileAction {
+  icon: LucideIcon;
   label: string;
   onClick: () => void;
   disabled?: boolean;
@@ -248,6 +250,8 @@ export function ProviderTile({
               onClick={primaryAction.onClick}
               disabled={primaryAction.disabled}
             >
+              <primaryAction.icon />
+
               {primaryAction.label}
             </Button>
           ) : null}

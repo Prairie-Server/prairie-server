@@ -15,7 +15,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { EyeOff, GripVertical, History, Loader2, Plus, RotateCcw, X } from "lucide-react";
+import { EyeOff, GripVertical, History, Loader2, Plus, RotateCcw, X, Save } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Notice, SavedNotAppliedNotice } from "@/components/EpisodeOrderSeasonsView";
 import { Button } from "@/components/ui/button";
@@ -627,10 +627,16 @@ export function SeasonArranger({
         </div>
         <div className="flex shrink-0 justify-end gap-2">
           <Button variant="ghost" onClick={onCancel}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={!dirty || save.isPending}>
-            {save.isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+            {save.isPending ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save />
+            )}
             {t("web.item.arrangeSeasons.save")}
           </Button>
         </div>

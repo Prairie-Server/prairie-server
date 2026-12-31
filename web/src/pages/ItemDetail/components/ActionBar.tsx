@@ -190,12 +190,7 @@ function PrimaryActionButton({ action }: { action: ActionBarPrimaryAction }) {
       aria-busy={action.pending || undefined}
       className={`${interactiveClass} relative h-11 gap-2.5 overflow-hidden rounded-full px-8 text-[0.9375rem] font-bold tracking-wide`}
     >
-      {Icon && (
-        <Icon
-          aria-hidden="true"
-          className={`size-[18px] ${action.pending ? "animate-spin" : ""}`}
-        />
-      )}
+      <Icon aria-hidden="true" className={`size-[18px] ${action.pending ? "animate-spin" : ""}`} />
       {action.label}
     </Button>
   );
@@ -215,7 +210,7 @@ export interface ActionBarWatchTogether {
  */
 export interface ActionBarPrimaryAction {
   label: string;
-  icon?: LucideIcon;
+  icon: LucideIcon;
   onClick?: () => void;
   /** Shows a spinner and blocks the action while it is in flight. */
   pending?: boolean;
@@ -229,7 +224,7 @@ export interface ActionBarSecondaryAction {
   /** Stable key, since a toggle's label changes with its state. */
   id: string;
   label: string;
-  icon?: LucideIcon;
+  icon: LucideIcon;
   onClick: () => void;
   pending?: boolean;
   /** Set on a toggle, such as following a title. */
@@ -1269,12 +1264,10 @@ export default function ActionBar({
               aria-pressed={action.pressed}
               className={`${responsivePrimaryActionClass} h-11 rounded-full px-5 text-[0.875rem] font-semibold enabled:cursor-pointer`}
             >
-              {Icon && (
-                <Icon
-                  aria-hidden="true"
-                  className={`size-[18px] ${action.pending ? "animate-spin" : ""}`}
-                />
-              )}
+              <Icon
+                aria-hidden="true"
+                className={`size-[18px] ${action.pending ? "animate-spin" : ""}`}
+              />
               {action.label}
             </Button>
           );

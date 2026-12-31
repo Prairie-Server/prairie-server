@@ -6,6 +6,7 @@ import { formatDateTime } from "@/lib/datetime";
 import { TOUCH_TARGETS } from "@/lib/touchTargets";
 
 import { counted, heldText, type HeldRead } from "./liveText";
+import { RefreshCw } from "lucide-react";
 
 /** A held refresh of a source or a guide source, and since when it is held. */
 export interface HeldState extends HeldRead {
@@ -82,6 +83,7 @@ export function useHeldRefresh(
       onOpenChange={(open) => (busy ? undefined : setAsking(open))}
       title={title}
       description={description}
+      icon={RefreshCw}
       confirmLabel={t("web.admin.tv.live.held.confirm")}
       variant={rekeyed || expired ? "destructive" : "default"}
       isPending={busy}

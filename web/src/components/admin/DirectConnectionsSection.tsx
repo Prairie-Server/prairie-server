@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { Loader2, Check, RefreshCw } from "lucide-react";
 
 import { SaveBar } from "@/components/SaveBar";
 import { AdvancedSection } from "@/components/settings/AdvancedSection";
@@ -60,7 +60,9 @@ function RunCheck({
         >
           {refresh.isPending ? (
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          ) : null}
+          ) : (
+            <Check />
+          )}
           {t("web.admin.settings.network.direct.runCheck")}
         </Button>
       </div>
@@ -119,6 +121,8 @@ export function DirectConnectionsSection() {
           <div role="alert" className="flex items-center justify-between gap-3 text-sm">
             <p>{t("web.admin.settings.network.direct.loadError")}</p>
             <Button variant="outline" size="sm" onClick={() => void form.retryLoad()}>
+              <RefreshCw />
+
               {t("common.retry")}
             </Button>
           </div>

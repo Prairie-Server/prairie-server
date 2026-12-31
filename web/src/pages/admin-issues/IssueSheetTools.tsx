@@ -8,6 +8,7 @@ import {
   FileText,
   FolderOpen,
   Link2,
+  MessageSquare,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -401,6 +402,8 @@ export function ReportCard({ report, onReply }: { report: AdminIssueReport; onRe
           </div>
         </div>
         <Button size="sm" variant="ghost" className="h-7 shrink-0 px-2 text-xs" onClick={onReply}>
+          <MessageSquare />
+
           {t("web.admin.issues.sheet.replyToReport")}
         </Button>
       </div>

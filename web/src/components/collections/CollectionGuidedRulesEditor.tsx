@@ -888,6 +888,7 @@ export default function CollectionGuidedRulesEditor({
               const selected = state[option.key as keyof GuidedFormState] === true;
               return (
                 <Button
+                  aria-pressed={selected}
                   key={option.key}
                   type="button"
                   variant={selected ? "default" : "outline"}

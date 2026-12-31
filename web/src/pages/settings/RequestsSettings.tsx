@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { LoadingMark } from "@/components/LoadingMark";
 import { PageHeader } from "@/components/page/PageHeader";
 import { SettingRow } from "@/components/settings/SettingRow";
 import { SettingsGroup } from "@/components/settings/SettingsGroup";
@@ -37,7 +38,7 @@ export default function RequestsSettings() {
   const pending = setValue.isPending || clearValue.isPending;
 
   if (featureStatus.isLoading || settingsLoading) {
-    return <div className="text-muted-foreground pt-4">{t("web.settings.requests.loading")}</div>;
+    return <LoadingMark label={t("web.settings.requests.loading")} />;
   }
 
   const status = featureStatus.data;

@@ -7,6 +7,8 @@ import {
   Download,
   LoaderCircle,
   TriangleAlert,
+  Square,
+  ArrowLeft,
 } from "lucide-react";
 
 import type { AdminBackup, AdminBackupActive } from "@/api/v2/adminBackups";
@@ -344,6 +346,8 @@ export function RestoreRun({
             disabled={!job.cancelable || stopping || cancelPending}
             onClick={() => setConfirmCancel(true)}
           >
+            <Square />
+
             {t("web.admin.backups.restore.run.stop")}
           </Button>
         </div>
@@ -353,6 +357,7 @@ export function RestoreRun({
           onOpenChange={setConfirmCancel}
           title={t("web.admin.backups.restore.run.stopTitle")}
           description={t("web.admin.backups.restore.run.stopDescription")}
+          icon={Square}
           confirmLabel={t("web.admin.backups.restore.run.stop")}
           cancelLabel={t("web.admin.backups.restore.run.keepRestoring")}
           variant="destructive"
@@ -423,6 +428,8 @@ export function RestoreRun({
           </Button>
         ) : null}
         <Button variant="outline" className={RUN_ACTION} onClick={onChooseAgain}>
+          <ArrowLeft />
+
           {t("web.admin.backups.restore.run.chooseAgain")}
         </Button>
       </div>

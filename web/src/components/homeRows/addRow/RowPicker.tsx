@@ -7,6 +7,7 @@ import { PickerRail } from "./PickerRail";
 import { groupPanelId, groupTabId } from "./pickerIds";
 import { RowCard } from "./RowCard";
 import { motionScrollBehavior } from "@/hooks/usePrefersReducedMotion";
+import { X } from "lucide-react";
 
 /** Ignore scroll-spy updates this long after a tab click starts a smooth scroll. */
 const TAB_SCROLL_LOCK_MS = 700;
@@ -67,6 +68,8 @@ export function RowPicker({
           {t("web.home.addRow.picker.noMatch", { query })}
         </p>
         <Button type="button" variant="outline" size="sm" onClick={onClearSearch}>
+          <X />
+
           {t("web.home.addRow.picker.clearSearch")}
         </Button>
       </div>

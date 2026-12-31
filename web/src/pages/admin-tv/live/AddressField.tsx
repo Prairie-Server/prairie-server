@@ -1,4 +1,4 @@
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, Pencil, Check } from "lucide-react";
 import { useId } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -135,6 +135,8 @@ export function AddressField({
             disabled={disabled}
             onClick={() => onChange(emptyAddress("url"))}
           >
+            <Pencil />
+
             {stored ? t("web.admin.tv.live.address.replace") : t("web.admin.tv.live.address.set")}
           </Button>
         </div>
@@ -274,6 +276,8 @@ export function AddressField({
           size="sm"
           onClick={() => onChange(emptyAddress("keep"))}
         >
+          <Check />
+
           {t("web.admin.tv.live.address.keep")}
         </Button>
       ) : null}

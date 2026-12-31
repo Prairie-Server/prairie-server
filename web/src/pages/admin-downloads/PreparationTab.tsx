@@ -369,6 +369,8 @@ export default function PreparationTab() {
               disabled={actions.isPending}
               onClick={clearSelection}
             >
+              <X />
+
               {t(`${K}.selection.clear`)}
             </Button>
           </div>
@@ -459,6 +461,7 @@ export default function PreparationTab() {
         }}
         title={cancelPrompt?.title ?? ""}
         description={cancelPrompt?.description ?? ""}
+        icon={X}
         confirmLabel={cancelPrompt?.confirmLabel}
         cancelLabel={t(`${K}.cancelDialog.keep`)}
         variant="destructive"

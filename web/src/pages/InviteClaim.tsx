@@ -18,7 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AuthBackground } from "@/components/auth/AuthBackground";
 import { AuthLanguagePicker } from "@/components/auth/AuthLanguagePicker";
 import { clearHouseholdSetupDone } from "@/lib/onboarding";
-import { Smartphone } from "lucide-react";
+import { Smartphone, RefreshCw, KeyRound, LogIn, Loader2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { invalidEmailMessage, isValidEmail } from "@/lib/email";
 import { useLinkToken } from "@/hooks/useLinkToken";
@@ -137,6 +137,8 @@ function ClaimForm({ token }: { token: string }) {
           <CardContent>
             {!lookup.unavailable && (
               <Button className="mb-4 w-full" onClick={reloadLookup}>
+                <RefreshCw />
+
                 {t("web.auth.invite.reload")}
               </Button>
             )}
@@ -348,6 +350,8 @@ function ClaimForm({ token }: { token: string }) {
                 className="h-auto min-h-9 w-full whitespace-normal"
                 onClick={() => setPicked("password")}
               >
+                <KeyRound />
+
                 {t("web.auth.invite.usePassword")}
               </Button>
             </div>
@@ -369,6 +373,8 @@ function ClaimForm({ token }: { token: string }) {
                   className="h-auto min-h-9 w-full whitespace-normal"
                   onClick={() => setPicked("password")}
                 >
+                  <KeyRound />
+
                   {t("web.auth.invite.usePassword")}
                 </Button>
               )}
@@ -377,7 +383,10 @@ function ClaimForm({ token }: { token: string }) {
             <div role="status" className="space-y-4">
               <p>{t("web.auth.invite.created", { username: createdUsername })}</p>
               <Button asChild className="w-full">
-                <Link to="/login">{t("web.auth.signIn")}</Link>
+                <Link to="/login">
+                  <LogIn />
+                  {t("web.auth.signIn")}
+                </Link>
               </Button>
             </div>
           ) : (
@@ -403,6 +412,8 @@ function ClaimForm({ token }: { token: string }) {
                 <div role="alert" className="mb-4 space-y-3">
                   <p>{t("web.auth.invite.recovery")}</p>
                   <Button type="button" variant="outline" onClick={reloadLookup}>
+                    <RefreshCw />
+
                     {t("web.auth.invite.reload")}
                   </Button>
                 </div>
@@ -486,6 +497,8 @@ function ClaimForm({ token }: { token: string }) {
                     submitting || recovery || localLoginDisabled || !invitation.acceptance_available
                   }
                 >
+                  {submitting ? <Loader2 className="animate-spin" /> : <UserPlus />}
+
                   {submitting
                     ? t("web.auth.passwordRules.creatingAccount")
                     : t("web.auth.createAccount")}
@@ -498,6 +511,8 @@ function ClaimForm({ token }: { token: string }) {
                   className="mt-2 h-auto min-h-9 w-full whitespace-normal"
                   onClick={() => setPicked("app")}
                 >
+                  <Smartphone />
+
                   {t("web.auth.invite.joinWithAppInstead")}
                 </Button>
               )}

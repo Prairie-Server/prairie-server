@@ -5,6 +5,7 @@ import { keepToastsAbove } from "@/lib/toastClearance";
 import { useT, type MessageKey } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { SelectCheckbox } from "./SelectCheckbox";
+import { Check } from "lucide-react";
 
 export interface SelectModeAction {
   key: string;
@@ -167,6 +168,8 @@ export function SelectAllHeader({
         {t(SELECT_MODE_TEXT[noun].limit, { limit })}
       </span>
       <Button size="sm" variant="ghost" className="ms-auto" onClick={onDone}>
+        <Check />
+
         {t("common.done")}
       </Button>
     </div>

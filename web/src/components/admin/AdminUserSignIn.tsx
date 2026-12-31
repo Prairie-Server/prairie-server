@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { KeyRound, Link2, Loader2, Unlink } from "lucide-react";
+import { KeyRound, Link2, Loader2, Unlink, X } from "lucide-react";
 
 import type { AdminUser, PluginInstallation } from "@/api/types";
 import { V2ProblemError } from "@/api/v2/request";
@@ -397,10 +397,12 @@ function LinkIdentityDialog({
           </p>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={link.isPending}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={link.isPending || candidates.length === 0}>
-              {link.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+              {link.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Link2 />}
               {t("web.admin.common.adminUserSignIn.link.connect")}
             </Button>
           </DialogFooter>

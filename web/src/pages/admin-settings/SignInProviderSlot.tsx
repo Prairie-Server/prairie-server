@@ -2,7 +2,17 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { joinList } from "@/lib/appLocale";
 import { useIsMutating } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { ArrowUpRight, Check, Copy, KeyRound, Loader2, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  KeyRound,
+  Loader2,
+  X,
+  Plug,
+  PowerOff,
+  Power,
+} from "lucide-react";
 import { Direction } from "radix-ui";
 
 import type { PluginInstallation } from "@/api/types";
@@ -373,6 +383,7 @@ function useBindingSwitch({
           ? t("web.admin.settings.signIn.provider.binding.turnOffDescription", { name: label })
           : t("web.admin.settings.signIn.provider.binding.turnOffBlocked", { name: label })
       }
+      icon={PowerOff}
       confirmLabel={t("web.admin.settings.signIn.provider.binding.turnOffConfirm")}
       variant="destructive"
       confirmDisabled={!localLoginOn}
@@ -695,7 +706,9 @@ function ProviderPanel({
             >
               {testConnection.isPending ? (
                 <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : null}
+              ) : (
+                <Plug />
+              )}
               {testConnection.isPending
                 ? t("web.admin.settings.signIn.provider.test.testing")
                 : t("web.admin.settings.signIn.provider.test.run")}
@@ -836,6 +849,8 @@ function ProviderPanel({
               aria-describedby={bindingSwitch.managed ? enablementNote : undefined}
               onClick={bindingSwitch.askOff}
             >
+              <PowerOff />
+
               {t("web.admin.settings.signIn.provider.header.turnOff")}
             </Button>
           ) : (
@@ -848,7 +863,9 @@ function ProviderPanel({
             >
               {bindingSwitch.pending ? (
                 <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : null}
+              ) : (
+                <Power />
+              )}
               {t("web.admin.settings.signIn.provider.header.turnOn")}
             </Button>
           )}
@@ -991,6 +1008,8 @@ function TurnOffActiveProvider({
           aria-describedby={bindingSwitch.managed ? enablementNote : undefined}
           onClick={bindingSwitch.askOff}
         >
+          <PowerOff />
+
           {t("web.admin.settings.signIn.provider.none.turnOffActive", { name: label })}
         </Button>
       </div>

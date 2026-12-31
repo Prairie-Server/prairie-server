@@ -519,6 +519,12 @@ jobs:
       - name: Install libvips
         uses: ./.github/actions/install-libvips
 
+      # The live TV router tests skip without ffmpeg, and dbpins fails on a skip.
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
       - name: Set up Go
         uses: actions/setup-go@v7
         with:

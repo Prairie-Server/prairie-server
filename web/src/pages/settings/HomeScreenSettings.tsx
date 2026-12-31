@@ -36,6 +36,7 @@ import {
   Trash2,
   Undo2,
   Upload,
+  RefreshCw,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -70,6 +71,8 @@ function LoadFailedNote({
     >
       <p className="min-w-0 flex-1">{message}</p>
       <Button size="sm" variant="outline" onClick={onRetry}>
+        <RefreshCw />
+
         {retryLabel}
       </Button>
     </div>

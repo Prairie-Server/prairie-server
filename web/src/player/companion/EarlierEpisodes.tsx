@@ -4,6 +4,7 @@ import { BulletList, type BulletRow } from "./BulletList";
 import { Notice } from "./Notice";
 import { ScrollFade } from "./ScrollFade";
 import { useWatchCompanionEarlier } from "./useWatchCompanion";
+import { History, ArrowLeft } from "lucide-react";
 
 interface EarlierEpisodesProps {
   contentId: string;
@@ -79,12 +80,16 @@ export function EarlierEpisodes({ contentId, fileId, onBack }: EarlierEpisodesPr
             disabled={earlier.isFetchingNextPage}
             onClick={() => void earlier.fetchNextPage()}
           >
+            <History className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.player.companion.previously.earlierButton")}
           </button>
         ) : null}
       </ScrollFade>
       <div className="border-t border-white/10 px-4 pt-2 pb-1">
         <button type="button" className="hud-item-secondary min-h-6 underline" onClick={onBack}>
+          <ArrowLeft className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("web.player.companion.previously.backToRecap")}
         </button>
       </div>

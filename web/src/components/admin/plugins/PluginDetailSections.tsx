@@ -29,6 +29,7 @@ import {
   sourceLabel,
 } from "@/lib/pluginPresentation";
 import { describeTrigger, pluginTaskPath, pluginTaskTrigger } from "@/lib/taskTrigger";
+import { humanizeCode } from "@/lib/humanize";
 
 import { humanizeConfigKey } from "./configSchemaAdminForm";
 import { PluginConfigForm } from "./PluginConfigForm";
@@ -436,7 +437,7 @@ export function PluginDetailRail({
         <RailPanel title={t("web.admin.plugins.rail.process")}>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[0.84375rem]">
             <Fact label={t("web.admin.plugins.rail.state")}>
-              {stateLabel ? t(stateLabel) : runtime.state}
+              {stateLabel ? t(stateLabel) : humanizeCode(runtime.state)}
             </Fact>
             <Fact label={t("web.admin.plugins.rail.restarts")}>{runtime.restart_count}</Fact>
             {runtime.last_started_at ? (

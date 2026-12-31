@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { LoaderCircle, Lock } from "lucide-react";
+import { LoaderCircle, Lock, Plug, X, Save, Check } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -273,7 +273,9 @@ function S3SetupForm({
           >
             {testS3.isPending ? (
               <LoaderCircle data-icon="inline-start" className="motion-safe:animate-spin" />
-            ) : null}
+            ) : (
+              <Plug />
+            )}
             {t("web.admin.backups.s3.test")}
           </Button>
           {test && !testS3.isPending ? (
@@ -291,6 +293,8 @@ function S3SetupForm({
           </p>
         ) : null}
         <Button variant="ghost" onClick={onDone}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button
@@ -300,7 +304,9 @@ function S3SetupForm({
         >
           {saving ? (
             <LoaderCircle data-icon="inline-start" className="motion-safe:animate-spin" />
-          ) : null}
+          ) : (
+            <Save />
+          )}
           {t("web.admin.backups.s3.save")}
         </Button>
       </DialogFooter>
@@ -370,12 +376,16 @@ function ConfirmKeyForm({ keyCheck, onDone }: { keyCheck: string; onDone: () => 
       <KeyBox keyCheck={keyCheck} kept={kept} onKeptChange={setKept} />
       <DialogFooter>
         <Button variant="ghost" onClick={onDone}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button onClick={confirm} disabled={!kept || acknowledge.isPending}>
           {acknowledge.isPending ? (
             <LoaderCircle data-icon="inline-start" className="motion-safe:animate-spin" />
-          ) : null}
+          ) : (
+            <Check />
+          )}
           {t("web.admin.backups.confirmKey.button")}
         </Button>
       </DialogFooter>

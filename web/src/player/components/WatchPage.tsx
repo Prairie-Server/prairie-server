@@ -1,4 +1,4 @@
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, ArrowLeft } from "lucide-react";
 import "@/styles/player-hud.css";
 import { isSourceFallbackReason } from "@/api/v2/watchTogetherSourceFallback";
 import { playbackCapabilitiesV2 } from "../start-v2";
@@ -576,6 +576,8 @@ function WatchPagePlayer({
             type="button"
             className="hud-primary-btn min-h-12 px-7"
           >
+            <ArrowLeft className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("player.goBack")}
           </button>
         </div>

@@ -16,7 +16,16 @@ import {
   type ShownBatchResult,
 } from "@/hooks/queries/homeRows/useAdminHomeRows";
 import { useOnNowAdminRows } from "@/hooks/queries/admin/onNowHomeRows";
-import { Copy, Pencil, RotateCcw, SquareCheckBig, Star, StarOff, Trash2 } from "lucide-react";
+import {
+  Copy,
+  Pencil,
+  RotateCcw,
+  SquareCheckBig,
+  Star,
+  StarOff,
+  Trash2,
+  RefreshCw,
+} from "lucide-react";
 
 import { toast } from "sonner";
 import {
@@ -657,6 +666,8 @@ export default function AdminHomeRows() {
               >
                 <p className="min-w-0 flex-1">{t("web.admin.homeRows.page.loadRowsFailed")}</p>
                 <Button size="sm" variant="outline" onClick={retryOnNow}>
+                  <RefreshCw />
+
                   {t("common.retry")}
                 </Button>
               </div>

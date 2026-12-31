@@ -13,7 +13,7 @@ interface MetadataBadgesProps {
   episodeCount?: number;
   volumeCount?: number;
   chapterCount?: number;
-  status?: string;
+  statusLabel?: string;
 }
 
 const ADVISORY_SOURCE_LABELS: Record<string, string> = {
@@ -32,7 +32,7 @@ export default function MetadataBadges({
   episodeCount,
   volumeCount,
   chapterCount,
-  status,
+  statusLabel,
 }: MetadataBadgesProps) {
   const t = useT();
   const advisoryLabel = advisorySource ? ADVISORY_SOURCE_LABELS[advisorySource] : undefined;
@@ -83,9 +83,9 @@ export default function MetadataBadges({
           })}
         </span>
       )}
-      {status && (
+      {statusLabel && (
         <span className="metadata-badge border-primary/25 text-primary bg-primary/10">
-          {status}
+          {statusLabel}
         </span>
       )}
     </div>

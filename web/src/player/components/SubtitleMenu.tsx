@@ -8,6 +8,9 @@ import {
   Minus,
   Plus,
   SlidersHorizontal,
+  RotateCcw,
+  Loader2,
+  AudioLines,
 } from "lucide-react";
 import { useT, type MessageKey } from "@/i18n";
 import type { PlayerAudioTrack, PlayerSubtitleInfo } from "../types";
@@ -371,6 +374,8 @@ export function SubtitleMenu({
                 disabled={delayDisabled || delayMs === 0}
                 aria-label={t("web.subtitles.menu.resetDelayLabel")}
               >
+                <RotateCcw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {t("web.subtitles.menu.resetDelay")}
               </button>
             </div>
@@ -544,6 +549,12 @@ function TimingControls({ sync, entry }: { sync: SubtitleSync; entry: SubtitleSy
                 disabled={entry.busy || inProgress}
                 onClick={() => void sync.requestSync(key)}
               >
+                {inProgress ? (
+                  <Loader2 className="me-1.5 size-3.5 animate-spin" />
+                ) : (
+                  <AudioLines className="me-1.5 size-3.5" />
+                )}
+
                 {inProgress ? t("web.subtitles.menu.syncing") : t("web.subtitles.menu.syncToAudio")}
               </button>
             )}
@@ -554,6 +565,8 @@ function TimingControls({ sync, entry }: { sync: SubtitleSync; entry: SubtitleSy
                 disabled={entry.busy || inProgress}
                 onClick={() => void sync.resetTiming(key)}
               >
+                <RotateCcw className="me-1.5 size-3.5" />
+
                 {t("web.subtitles.menu.resetTiming")}
               </button>
             )}

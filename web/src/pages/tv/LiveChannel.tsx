@@ -13,6 +13,7 @@ import { numberText, useT, type MessageKey } from "@/i18n";
 import type { LiveSessionController, LiveState } from "@/lib/tv/liveSession";
 import { isHevc } from "@/lib/tv/liveSessionRules";
 import { LeftPlace } from "@/lib/tv/liveTimeline";
+import { RefreshCw } from "lucide-react";
 
 // After this long the wait is said to be a long one, not a stuck one.
 const LONG_START_MS = 10_000;
@@ -93,6 +94,8 @@ function RetryButton({ onClick }: { onClick: () => void }) {
   const t = useT();
   return (
     <button type="button" className="hud-primary-btn" onClick={onClick}>
+      <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
       {t("web.tv.live.retry")}
     </button>
   );

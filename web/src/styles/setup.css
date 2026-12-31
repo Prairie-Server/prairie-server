@@ -1,9 +1,9 @@
 /* ================================================================
    First-run setup
    ================================================================
-   One dark room for every screen: Prairie's logo as four near-black
-   slabs with a light behind them, one colour a step, and the form
-   beside it. The colour is all light; the controls stay plain.
+   One dusk scene for every screen: the Prairie icon's hills, dark, with
+   its play button rising behind them like the sun, and the form beside
+   it. The colour is all light; the controls stay plain.
    ================================================================ */
 
 /* On the root, so menus and dialogs, which open outside the page, match it. */
@@ -13,9 +13,9 @@
   --card: #10141f;
   --popover: #10141f;
   --popover-foreground: #f4f5f8;
-  --primary: #0034fb;
-  --primary-foreground: #fff;
-  --primary-hover: #1a4bff;
+  --primary: #e0a84a;
+  --primary-foreground: #1a1408;
+  --primary-hover: color-mix(in srgb, var(--primary) 90%, var(--background));
   --muted: #10141f;
   /* 11:1 on the page: the explanations are read here, not glanced at. */
   --muted-foreground-base: #c3c8d4;
@@ -24,7 +24,7 @@
   /* The one edge a field has: 3:1 on the page and on the field itself. */
   --input-base: #5d6476;
   --surface-raised-base: #0b0e17;
-  --ring: #6f93ff;
+  --ring: #e0a84a;
   /* Shared settings parts mark things in violet; here what is on is white. */
   --settings-accent: #f4f5f8;
   --settings-accent-soft: rgb(255 255 255 / 0.06);
@@ -99,72 +99,43 @@
 }
 
 .setup-wall > [data-wall="account"] {
-  background:
-    radial-gradient(
-      ellipse 52% 68% at 24% 48%,
-      rgb(0 44 251 / 0.38) 0%,
-      rgb(0 30 214 / 0.2) 32%,
-      rgb(0 16 150 / 0.08) 60%,
-      transparent 84%
-    ),
-    radial-gradient(ellipse 30% 42% at 34% 62%, rgb(16 64 255 / 0.16) 0%, transparent 82%);
+  background: radial-gradient(
+    ellipse 58% 78% at 26% 56%,
+    rgb(108 160 205 / 0.36) 0%,
+    rgb(108 160 205 / 0.17) 36%,
+    rgb(108 160 205 / 0.06) 64%,
+    transparent 88%
+  );
 }
 
 .setup-wall > [data-wall="media"] {
-  background:
-    radial-gradient(
-      ellipse 52% 68% at 77% 52%,
-      rgb(245 9 70 / 0.4) 0%,
-      rgb(212 6 52 / 0.2) 34%,
-      rgb(140 3 28 / 0.07) 62%,
-      transparent 84%
-    ),
-    radial-gradient(ellipse 30% 40% at 68% 48%, rgb(255 20 70 / 0.14) 0%, transparent 82%),
-    radial-gradient(
-      ellipse 78% 120% at 84% 54%,
-      rgb(9 4 5) 0%,
-      rgb(9 4 5 / 0.9) 56%,
-      transparent 100%
-    );
+  background: radial-gradient(
+    ellipse 58% 78% at 75% 50%,
+    rgb(224 176 96 / 0.36) 0%,
+    rgb(224 176 96 / 0.17) 36%,
+    rgb(224 176 96 / 0.06) 64%,
+    transparent 88%
+  );
 }
 
 .setup-wall > [data-wall="choices"] {
-  background:
-    radial-gradient(
-      ellipse 52% 68% at 21% 54%,
-      rgb(250 114 0 / 0.38) 0%,
-      rgb(222 98 0 / 0.19) 34%,
-      rgb(150 62 0 / 0.07) 62%,
-      transparent 84%
-    ),
-    radial-gradient(ellipse 30% 40% at 31% 48%, rgb(255 116 0 / 0.14) 0%, transparent 82%),
-    radial-gradient(
-      ellipse 78% 120% at 14% 54%,
-      rgb(9 6 3) 0%,
-      rgb(9 6 3 / 0.9) 56%,
-      transparent 100%
-    );
+  background: radial-gradient(
+    ellipse 58% 78% at 26% 44%,
+    rgb(255 164 32 / 0.36) 0%,
+    rgb(255 164 32 / 0.17) 36%,
+    rgb(255 164 32 / 0.06) 64%,
+    transparent 88%
+  );
 }
 
-/* The red and orange corner gets the same neutral dark, or blue would turn it pink. */
 .setup-wall > [data-wall="ready"] {
-  background:
-    radial-gradient(ellipse 26% 42% at 98% 28%, rgb(245 9 70 / 0.14) 0%, transparent 72%),
-    radial-gradient(ellipse 24% 38% at 98% 74%, rgb(250 114 0 / 0.12) 0%, transparent 72%),
-    radial-gradient(
-      ellipse 34% 90% at 104% 46%,
-      rgb(8 5 5) 0%,
-      rgb(8 5 5 / 0.88) 54%,
-      transparent 100%
-    ),
-    radial-gradient(
-      ellipse 70% 54% at 50% 36%,
-      rgb(0 52 251 / 0.3) 0%,
-      rgb(0 42 206 / 0.16) 36%,
-      rgb(0 24 120 / 0.06) 66%,
-      transparent 88%
-    ),
-    radial-gradient(ellipse 26% 50% at 4% 40%, rgb(0 52 251 / 0.14) 0%, transparent 72%);
+  background: radial-gradient(
+    ellipse 58% 78% at 50% 38%,
+    rgb(244 176 88 / 0.36) 0%,
+    rgb(244 176 88 / 0.17) 36%,
+    rgb(244 176 88 / 0.06) 64%,
+    transparent 88%
+  );
 }
 
 .setup-stage[data-step="account"] [data-wall="account"],
@@ -202,52 +173,25 @@
   transform: scaleX(-1);
 }
 
-[dir="rtl"] .setup-words-upright {
+[dir="rtl"] .setup-upright {
   transform: scaleX(-1);
 }
 
-.setup-camera,
-.setup-slab {
-  transform-origin: 0 0;
+.setup-sun {
   transition: transform 1.05s var(--setup-ease);
 }
 
-/* A slab's edge: one fine line at any size, not one that grows with the logo. */
-.setup-hairline {
-  fill: none;
-  stroke-width: 0.75px;
-  vector-effect: non-scaling-stroke;
+.setup-stage[data-step="account"] .setup-sun {
+  transform: translate(380px, calc(520px - var(--setup-progress) * 60px));
 }
-
-.setup-light,
-.setup-rim,
-.setup-slot-light {
-  opacity: 0;
-  transition: opacity 0.85s var(--setup-ease);
+.setup-stage[data-step="media"] .setup-sun {
+  transform: translate(1080px, calc(440px - var(--setup-progress) * 60px));
 }
-
-.setup-stage[data-step="account"] [data-lit="account"],
-.setup-stage[data-step="media"] [data-lit="media"],
-.setup-stage[data-step="choices"] [data-lit="choices"] {
-  .setup-light {
-    opacity: calc(0.82 + var(--setup-progress) * 0.18);
-  }
-  .setup-rim {
-    opacity: calc(0.55 + var(--setup-progress) * 0.25);
-  }
-  .setup-slot-light {
-    opacity: calc(0.6 + var(--setup-progress) * 0.4);
-  }
+.setup-stage[data-step="choices"] .setup-sun {
+  transform: translate(380px, calc(380px - var(--setup-progress) * 60px));
 }
-
-.setup-stage[data-step="ready"] {
-  .setup-light {
-    opacity: 0.5;
-  }
-  .setup-rim,
-  .setup-slot-light {
-    opacity: 0.36;
-  }
+.setup-stage[data-step="ready"] .setup-sun {
+  transform: translate(720px, 330px);
 }
 
 .setup-words {
@@ -255,41 +199,22 @@
   font-family: var(--font-family-display);
   font-weight: 600;
   letter-spacing: -0.015em;
+  opacity: 0;
+  transform: translate(380px, 775px) scale(5);
   transition: opacity 0.4s var(--setup-ease);
 }
-
-.setup-stage[data-step="ready"] .setup-words {
-  opacity: 0;
+.setup-words[data-view="media"] {
+  transform: translate(1080px, 775px) scale(5);
 }
 
-/* One view of the same logo a step. On the last screen its slabs part. */
-.setup-stage[data-step="account"] .setup-camera {
-  transform: translate(-155px, -210px) scale(2.74);
-}
-.setup-stage[data-step="media"] .setup-camera {
-  transform: translate(875px, -1185px) scale(3.04);
-}
-.setup-stage[data-step="choices"] .setup-camera {
-  transform: translate(-195px, -1895px) scale(3.06);
-}
-.setup-stage[data-step="ready"] {
-  [data-slab="top"] {
-    transform: translate(-435px, -135px) scale(2.22);
-  }
-  [data-slab="account"] {
-    transform: translate(-410px, -70px) scale(2.22);
-  }
-  [data-slab="media"] {
-    transform: translate(1235px, -1055px) scale(2.35);
-  }
-  [data-slab="choices"] {
-    transform: translate(1270px, -995px) scale(2.35);
-  }
+.setup-stage[data-step="account"] [data-view="account"],
+.setup-stage[data-step="media"] [data-view="media"],
+.setup-stage[data-step="choices"] [data-view="choices"] {
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .setup-camera,
-  .setup-slab {
+  .setup-sun {
     transition: none;
   }
 }
@@ -311,10 +236,8 @@
 }
 
 .setup-brand {
-  width: 6rem;
-  height: 3.125rem;
-  /* The file has clear space around the logo; this lines it up with the page. */
-  margin-inline-start: -0.75rem;
+  width: 7.625rem;
+  height: 2.5rem;
 }
 
 .setup-progress {
@@ -342,22 +265,22 @@
 }
 
 .setup-progress li[data-step="account"] {
-  --setup-line: #306bff;
+  --setup-line: #8fb9d8;
 }
 .setup-progress li[data-step="media"] {
-  --setup-line: #f50b4f;
+  --setup-line: #9fc0c0;
 }
 .setup-progress li[data-step="playback"] {
-  --setup-line: #ff441d;
+  --setup-line: #c9bd8d;
 }
 .setup-progress li[data-step="choices"] {
-  --setup-line: #fa7604;
+  --setup-line: #e6b566;
 }
 .setup-progress li[data-step="backups"] {
-  --setup-line: #fa8c05;
+  --setup-line: #f4b058;
 }
 .setup-progress li[data-step="ai"] {
-  --setup-line: #faa106;
+  --setup-line: #ffa420;
 }
 
 .setup-progress li[data-state="current"] {
@@ -394,18 +317,7 @@
   width: calc(100% - 2 * var(--setup-gutter));
 }
 
-/* Only what takes a while says so. */
-.setup-loading {
-  position: relative;
-  display: grid;
-  min-height: 100dvh;
-  place-items: center;
-  font-size: 0.9375rem;
-  color: var(--muted-foreground);
-  animation: fade-in 0.3s 0.6s both;
-}
-
-/* Beside the logo: the form takes the half its slab leaves dark. */
+/* Beside the scene: the form takes the half the sun leaves dark. */
 @media (min-width: 56.25rem) {
   .setup-main {
     padding-block: clamp(0.75rem, 6dvh, 5rem) 4rem;
@@ -429,7 +341,7 @@
   }
 }
 
-/* Above the form: the logo is a view across the top that fades into the page. */
+/* Above the form: the scene is a view across the top that fades into the page. */
 @media (max-width: 56.24rem) {
   .setup-stage {
     position: absolute;
@@ -466,39 +378,26 @@
     );
   }
   .setup-wall > [data-wall="account"] {
-    --setup-lamp: 0 52 251;
+    --setup-lamp: 108 160 205;
   }
   .setup-wall > [data-wall="media"] {
-    --setup-lamp: 245 8 54;
+    --setup-lamp: 224 176 96;
   }
   .setup-wall > [data-wall="choices"] {
-    --setup-lamp: 250 108 0;
+    --setup-lamp: 255 164 32;
   }
   .setup-words {
     display: none;
   }
-  .setup-stage[data-step="account"] .setup-camera {
-    transform: translate(185px, -310px) scale(3.55);
+  /* Its full width at any size, so the top of it is what shows. */
+  .setup-mark {
+    height: max(100%, 62.5vw);
   }
-  .setup-stage[data-step="media"] .setup-camera {
-    transform: translate(145px, -1720px) scale(4.25);
+  .setup-stage[data-step] .setup-sun {
+    transform: translate(720px, calc(210px - var(--setup-progress) * 30px));
   }
-  .setup-stage[data-step="choices"] .setup-camera {
-    transform: translate(145px, -2530px) scale(4.25);
-  }
-  .setup-stage[data-step="ready"] {
-    [data-slab="top"] {
-      transform: translate(-180px, 40px) scale(2.6);
-    }
-    [data-slab="account"] {
-      transform: translate(-900px, -290px) scale(2.6);
-    }
-    [data-slab="media"] {
-      transform: translate(860px, -960px) scale(2.6);
-    }
-    [data-slab="choices"] {
-      transform: translate(1180px, -1480px) scale(2.6);
-    }
+  .setup-hills {
+    transform: translateY(-290px);
   }
 }
 
@@ -539,7 +438,7 @@
   background: rgb(11 14 23 / 0.88);
 }
 
-/* What is on is white. Blue is kept for the one button that goes on. */
+/* What is on is white. Gold is kept for the one button that goes on. */
 :root:has(.setup) [data-slot="checkbox"][data-state="checked"] {
   border-color: var(--foreground);
   background: var(--foreground);
@@ -868,11 +767,9 @@
 /* The heading's button covers the row: the whole of it opens the group. */
 .setup-group {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 1.5rem;
   padding-block: 1.25rem;
+  /* Room for the arrow, which the button pins to the row's far end. */
+  padding-inline-end: 2.5rem;
 
   button {
     font-size: 1rem;
@@ -896,18 +793,20 @@
     outline-offset: 2px;
   }
 
-  > svg {
-    grid-area: 1 / 2 / span 2;
+  button > svg {
+    position: absolute;
+    inset-block-start: calc(50% - 0.5rem);
+    inset-inline-end: 0;
     width: 1rem;
     height: 1rem;
     color: var(--muted-foreground);
   }
 
-  > svg[data-open] {
+  button > svg[data-open] {
     transform: rotate(180deg);
   }
 
-  &:hover > svg {
+  &:hover button > svg {
     color: var(--foreground);
   }
 }

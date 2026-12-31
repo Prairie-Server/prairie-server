@@ -51,7 +51,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Copy, Plus, Trash2 } from "lucide-react";
+import {
+  Copy,
+  Plus,
+  Trash2,
+  Pencil,
+  Loader2,
+  ChevronDown,
+  RefreshCw,
+  X,
+  Ban,
+  Save,
+} from "lucide-react";
 import { toast } from "sonner";
 import { canManageAccount } from "@/lib/accountOwner";
 import { copyTextToClipboard } from "@/lib/clipboard";
@@ -262,6 +273,8 @@ function ApiKeyManager() {
                               })}
                               onClick={() => void openEditor(key.id, "tier")}
                             >
+                              <Pencil />
+
                               {t("web.admin.apiKeys.list.editRateLimit", {
                                 label: key.label,
                                 hidden: (chunks) => <span className="sr-only">{chunks}</span>,
@@ -293,6 +306,8 @@ function ApiKeyManager() {
               disabled={keys.isFetching || keys.isError}
               onClick={() => void keys.fetchNextPage()}
             >
+              {keys.isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
               {keys.isFetchingNextPage
                 ? t("web.admin.apiKeys.list.loadingMore")
                 : t("web.admin.apiKeys.list.loadMore")}
@@ -432,11 +447,15 @@ function ApiKeyEditor({
         {error && <p role="alert">{error}</p>}
         {reloadRequired && (
           <Button variant="outline" disabled={busy} onClick={() => void act(true)}>
+            <RefreshCw />
+
             {t("web.admin.apiKeys.editor.reload")}
           </Button>
         )}
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={onClose}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button
@@ -444,6 +463,8 @@ function ApiKeyEditor({
             disabled={busy || reloadRequired}
             onClick={() => void act(false)}
           >
+            {busy ? <Loader2 className="animate-spin" /> : mode === "revoke" ? <Ban /> : <Save />}
+
             {busy
               ? t("web.admin.apiKeys.editor.working")
               : mode === "revoke"
@@ -619,6 +640,8 @@ function CreateApiKeyForm({
       {users.isError && <p role="alert">{t("web.admin.apiKeys.create.usersError")}</p>}
       {error && <p role="alert">{error}</p>}
       <Button type="submit" disabled={create.isPending || scopedWithoutScopes}>
+        {create.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
+
         {create.isPending
           ? t("web.admin.apiKeys.create.creating")
           : t("web.admin.apiKeys.create.submit")}

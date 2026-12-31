@@ -2,6 +2,7 @@ import { Switch } from "@/components/ui/switch";
 import { useT } from "@/i18n";
 import type { WatchTogetherRoomSnapshot } from "@/lib/watchTogether";
 import type { WatchTogetherRoomConnectionResult } from "@/player/hooks/useWatchTogetherRoomConnection";
+import { Lock } from "lucide-react";
 
 export interface PartyOptionsProps {
   room: WatchTogetherRoomSnapshot;
@@ -46,6 +47,8 @@ export function PartyOptions({ room, sendRoomMessage, disabled }: PartyOptionsPr
             disabled={disabled}
             onClick={() => setGuests(false)}
           >
+            <Lock className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("watchParty.next.hostOnly")}
           </button>
         ) : null}

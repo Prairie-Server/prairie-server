@@ -9,6 +9,7 @@ import {
   type AdminUserEditor,
 } from "@/api/v2/adminUsers";
 import { isNotFoundProblem, V2ProblemError } from "@/api/v2/request";
+import { LoadingMark } from "@/components/LoadingMark";
 import { AdminUserDeleteDialog } from "@/components/AdminUserDeleteDialog";
 import { AdminUserImpersonationDialog } from "@/components/AdminUserImpersonationDialog";
 import { AdminUserPasswordResetDialog } from "@/components/AdminUserPasswordResetDialog";
@@ -55,6 +56,7 @@ import { UnsavedCardGuard } from "./admin-users/detail/UnsavedCardGuard";
 import { UserDetailHeader } from "./admin-users/detail/UserDetailHeader";
 import { UserDetailTabBar } from "./admin-users/detail/UserDetailTabBar";
 import { parseUserDetailTab, userDetailTabSearch } from "./admin-users/detail/userDetailTabs";
+import { UserRound, ArrowRight } from "lucide-react";
 
 export default function AdminUserDetail() {
   useAuth();
@@ -107,7 +109,7 @@ function AdminUserDetailPage() {
   const [disableOpen, setDisableOpen] = useState(false);
   const [deleteEditor, setDeleteEditor] = useState<AdminUserEditor | null>(null);
 
-  const loading = <div className="pb-8">{t("web.admin.users.page.loading")}</div>;
+  const loading = <LoadingMark label={t("web.admin.users.page.loading")} />;
   if (isLoading) return loading;
   const loadFailure =
     error && !isNotFoundProblem(error) ? (
@@ -131,6 +133,8 @@ function AdminUserDetailPage() {
         >
           <Button asChild variant="outline">
             <ViewTransitionLink to={guardRedirectTarget("/profiles", location)}>
+              <UserRound />
+
               {t("web.admin.users.page.chooseProfile")}
             </ViewTransitionLink>
           </Button>
@@ -144,6 +148,8 @@ function AdminUserDetailPage() {
       >
         <Button asChild variant="outline">
           <ViewTransitionLink to="/admin/users" up>
+            <ArrowRight />
+
             {t("web.admin.users.page.allUsers")}
           </ViewTransitionLink>
         </Button>

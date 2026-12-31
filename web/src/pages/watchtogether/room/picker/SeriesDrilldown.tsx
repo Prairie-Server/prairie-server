@@ -6,7 +6,7 @@ import {
   episodeName,
   episodeOwnTitle,
 } from "@/lib/episodeCardLabels";
-import { Play, X } from "lucide-react";
+import { Play, X, Loader2, Check, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSeasons, useSeasonEpisodes } from "@/hooks/queries/episodes";
@@ -504,7 +504,7 @@ export function SeriesDrilldown({
                         className={`mt-1 shrink-0 gap-1.5 ${isNext || isPicked ? "" : "pointer-reveal"}`}
                         onClick={pick}
                       >
-                        {isNext ? <Play className="size-3" /> : null}
+                        {isNext ? <Play className="size-3" /> : <Plus className="size-3" />}
                         {actionLabel}
                       </Button>
                     </li>
@@ -556,9 +556,13 @@ export function SeriesDrilldown({
             ) : null}
           </div>
           <Button type="button" variant="ghost" onClick={onUnpick ?? onClose} disabled={busy}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button type="button" onClick={onConfirm} disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" /> : <Check />}
+
             {busy ? t("web.watchTogether.common.working") : (confirmLabel ?? actionLabel)}
           </Button>
         </div>

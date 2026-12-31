@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { flushSync } from "react-dom";
-import { XIcon } from "lucide-react";
+import { XIcon, X, Loader2, Save } from "lucide-react";
 
 import type { CreateUserRequest } from "@/api/types";
 import { captureAdminUserAuthority } from "@/api/v2/adminUsers";
@@ -521,6 +521,8 @@ function CreateUserForm({
       <div className="border-border mt-4 border-t pt-4 max-sm:mt-0 max-sm:flex max-sm:shrink-0 max-sm:gap-2 max-sm:px-4 max-sm:pt-3 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <DialogClose asChild>
           <Button type="button" variant="ghost" className="h-11 sm:hidden">
+            <X />
+
             {t("common.cancel")}
           </Button>
         </DialogClose>
@@ -533,6 +535,8 @@ function CreateUserForm({
             (createDefaultProfile && !capabilities.data.default_profile)
           }
         >
+          {createMutation.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
           {createMutation.isPending ? t("web.admin.users.list.create.saving") : t("common.save")}
         </Button>
       </div>
