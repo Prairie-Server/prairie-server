@@ -1,37 +1,40 @@
 /**
- * Several access groups' request terms at once, for moving members between
- * groups. Kept apart from ./requests, which is at its size limit.
+ * Every access group's request terms, for the group cards and for moving
+ * members between groups. Kept apart from ./requests, which is at its size
+ * limit.
  */
-import { useQueries } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { captureProfileRequestContext } from "@/api/client";
-import { adminAuthorityScope, type AdminAuthority } from "@/api/v2/adminAuthority";
-import { getAdminRequestGroupLimitV2, type RequestGroupLimit } from "@/api/v2/adminRequests";
+import { adminAuthorityScope } from "@/api/v2/adminAuthority";
+import {
+  listAdminRequestGroupLimitsV2,
+  type RequestGroupLimitSummary,
+} from "@/api/v2/adminRequests";
 import { adminKeys } from "../keys";
 import { REQUESTS_STALE_TIME } from "../useRequests";
 
+const NONE: ReadonlyMap<number, RequestGroupLimitSummary> = new Map();
+
+function byGroup(
+  limits: RequestGroupLimitSummary[],
+): ReadonlyMap<number, RequestGroupLimitSummary> {
+  return new Map(limits.map((limit) => [limit.group_id, limit]));
+}
+
 /**
- * Several access groups' request approval and limit, sharing
- * useRequestGroupLimit's cache (./requests). Loading until every one has loaded; failed
- * when any could not be read.
+ * Every access group's request approval and limit in one read, by group. An
+ * editor that saves a group's terms reads them with useRequestGroupLimit
+ * instead, which carries the validator the save sends.
  */
-export function useRequestGroupLimits(groupIds: number[], authority?: AdminAuthority) {
-  const context = authority ?? captureProfileRequestContext();
-  const results = useQueries({
-    queries: groupIds.map((groupId) => ({
-      queryKey: adminKeys.requestGroupLimit(groupId, adminAuthorityScope(context)),
-      queryFn: () => getAdminRequestGroupLimitV2(groupId, context ?? undefined),
-      enabled: groupId > 0,
-      staleTime: REQUESTS_STALE_TIME,
-      retry: false,
-    })),
+export function useRequestGroupLimits({ enabled = true }: { enabled?: boolean } = {}) {
+  const context = captureProfileRequestContext();
+  const { data, isLoading, isError } = useQuery({
+    queryKey: adminKeys.requestGroupLimits(adminAuthorityScope(context)),
+    queryFn: () => listAdminRequestGroupLimitsV2(context ?? undefined),
+    select: byGroup,
+    enabled,
+    staleTime: REQUESTS_STALE_TIME,
+    retry: false,
   });
-  const limits = new Map<number, RequestGroupLimit>();
-  results.forEach((result, index) => {
-    if (result.data) limits.set(groupIds[index]!, result.data);
-  });
-  return {
-    limits,
-    isLoading: results.some((result) => result.isPending && result.fetchStatus !== "idle"),
-    isError: results.some((result) => result.isError),
-  };
+  return { limits: data ?? NONE, isLoading, isError };
 }

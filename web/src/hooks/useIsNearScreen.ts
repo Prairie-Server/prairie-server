@@ -22,3 +22,11 @@ export function useIsNearScreen(ref: RefObject<Element | null>, enabled = true):
   }, [enabled, ref]);
   return near;
 }
+
+/** Whether an element has been on screen or near it at least once. */
+export function useHasBeenNearScreen(ref: RefObject<Element | null>): boolean {
+  const [seen, setSeen] = useState(false);
+  const near = useIsNearScreen(ref, !seen);
+  if (near && !seen) setSeen(true);
+  return near || seen;
+}

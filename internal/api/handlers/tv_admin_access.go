@@ -37,6 +37,11 @@ func (h *TVAdminHandler) AdminTVAllowances(ctx context.Context, subject tv.Acces
 	return h.repo.AllowanceSet(ctx, subject)
 }
 
+// AdminTVGroupAllowanceCounts sums up every access group's allowances.
+func (h *TVAdminHandler) AdminTVGroupAllowanceCounts(ctx context.Context) ([]tv.GroupAllowanceCount, error) {
+	return h.repo.GroupAllowanceCounts(ctx)
+}
+
 // ReplaceAdminTVAllowances makes targets the subject's whole set of
 // allowances. guard sees what the subject holds under its lock and may
 // refuse the write. The write is audited, and the profiles it may change

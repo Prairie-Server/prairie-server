@@ -1,10 +1,10 @@
 import { useCallback } from "react";
-import { useMutation, useQuery, useQueries, useQueryClient } from "@tanstack/react-query";
-import type { ItemDetail } from "@/api/types";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { StaleApiRequestContextError, type ProfileRequestContextSnapshot } from "@/api/client";
+import type { CatalogCardItem } from "@/api/v2/catalog";
 import { v2, type V2Result } from "@/api/v2/request";
 import { catalogKeys, progressKeys } from "./keys";
-import { fetchCatalogItemDetail } from "./catalogRead";
+import { useCatalogItemCards } from "./catalogRead";
 
 interface ContinueWatchingOptions {
   enabled?: boolean;
@@ -31,7 +31,7 @@ export function useProgressList(libraryId?: number, options?: ContinueWatchingOp
 
 export interface ContinueWatchingItem {
   progress: ProgressListEntry;
-  detail: ItemDetail | undefined;
+  detail: CatalogCardItem | undefined;
   isLoading: boolean;
 }
 
@@ -49,23 +49,16 @@ export function useContinueWatching(
 
   const entries = progressData?.items ?? [];
 
-  // The player's On Deck row draws these details as cards, so it keeps its own
-  // card-width copy under a longer key than the detail page's; invalidating the
-  // item's detail still reaches it.
-  const detailQueries = useQueries({
-    queries: entries.map((entry) => ({
-      queryKey: [...catalogKeys.itemDetail(entry.media_item_id), "on-deck"],
-      queryFn: ({ signal }) =>
-        fetchCatalogItemDetail(entry.media_item_id, undefined, { signal }, "onDeck"),
-      enabled: enabled && !!entry.media_item_id,
-      staleTime: 2 * 60 * 1000,
-    })),
-  });
+  // The player's On Deck row draws these as cards, at card-width artwork.
+  const cards = useCatalogItemCards(
+    entries.map((entry) => entry.media_item_id),
+    { surface: "onDeck", enabled, staleTime: 2 * 60 * 1000 },
+  );
 
-  const items: ContinueWatchingItem[] = entries.map((entry, i) => ({
+  const items: ContinueWatchingItem[] = entries.map((entry) => ({
     progress: entry,
-    detail: detailQueries[i]?.data,
-    isLoading: detailQueries[i]?.isLoading ?? true,
+    detail: cards.data?.[entry.media_item_id],
+    isLoading: cards.isLoading,
   }));
 
   return {

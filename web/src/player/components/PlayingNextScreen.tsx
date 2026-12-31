@@ -556,7 +556,7 @@ function OnDeckCarousel({
                       title: <LineTitle>{titledEpisode}</LineTitle>,
                     })
                   : episodeMeta;
-            const thumbnailUrl = detail.backdrop_url ?? detail.poster_url;
+            const thumbnailUrl = detail.backdrop_url || detail.poster_url;
             const progressPercent =
               item.progress.duration_seconds > 0
                 ? (item.progress.position_seconds / item.progress.duration_seconds) * 100

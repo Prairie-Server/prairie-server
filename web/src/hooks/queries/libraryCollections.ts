@@ -92,7 +92,11 @@ export function getLibraryCollectionList(
 }
 
 // Pinned rows are bounded teasers; the title opens the full catalog collection.
-export function useLibraryCollectionItems(libraryId: number, collectionId: string | null) {
+export function useLibraryCollectionItems(
+  libraryId: number,
+  collectionId: string | null,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
     queryKey: libraryCollectionKeys.items(libraryId, collectionId ?? ""),
     queryFn: ({ signal }) =>
@@ -108,6 +112,7 @@ export function useLibraryCollectionItems(libraryId: number, collectionId: strin
         }),
       ),
     enabled:
+      enabled &&
       Number.isFinite(libraryId) &&
       libraryId > 0 &&
       collectionId !== null &&

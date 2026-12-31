@@ -16,6 +16,7 @@ export type AdminTvAccessTarget = Schemas["AdminTVAccessTarget"];
 export type AdminTvAccessTargetKind = AdminTvAccessTarget["kind"];
 export type AdminTvAccessAllowances = Schemas["AdminTVAccessAllowances"];
 export type AdminTvAccessSubject = Schemas["AdminTVAccessSubject"];
+export type AdminTvGroupAccess = Schemas["AdminTVGroupAccessSummary"];
 export type AdminTvAccessReach = Schemas["AdminTVAccessReach"];
 export type AdminTvAccessExplanation = Schemas["AdminTVAccessExplanation"];
 export type AdminTvAccessRule = Schemas["AdminTVAccessRule"];
@@ -74,6 +75,16 @@ async function readAccess(subject: AccessSubjectRef, profileContext: AdminAuthor
         profileContext,
       });
   }
+}
+
+/** What each access group gives its members of Live TV, in one read. */
+export async function listAdminTvGroupAccess(
+  profileContext: AdminAuthority = captureAdminTvAuthority(),
+): Promise<AdminTvGroupAccess[]> {
+  requireAdminAuthority(profileContext);
+  const body = await v2("GET /api/v2/admin/tv/access/groups", { profileContext });
+  requireAdminAuthority(profileContext);
+  return body.items ?? [];
 }
 
 async function writeAccess(

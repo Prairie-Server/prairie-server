@@ -87,6 +87,9 @@ export function useUpdateRequestGroupLimit() {
         adminKeys.requestGroupLimit(saved.group_id, adminAuthorityScope(profileContext)),
         saved,
       );
+      void queryClient.invalidateQueries({
+        queryKey: adminKeys.requestGroupLimits(adminAuthorityScope(profileContext)),
+      });
       invalidateRequestSurfaces(queryClient);
     },
     onError: (_err, { limit, profileContext }) => {

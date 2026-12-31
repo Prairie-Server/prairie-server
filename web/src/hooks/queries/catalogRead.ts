@@ -1,4 +1,10 @@
-import { hashKey, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  hashKey,
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 
 import type {
@@ -12,10 +18,12 @@ import type {
 } from "@/api/types";
 import {
   catalogItemDetailFromV2,
+  catalogItemFromV2,
   episodeFromV2,
   fileVersionFromV2,
   mangaFilesFromV2,
   seasonFromV2,
+  type CatalogCardItem,
 } from "@/api/v2/catalog";
 import { v2 } from "@/api/v2/request";
 import { artworkQuery, type ArtworkSurface } from "@/lib/artworkWidths";
@@ -35,11 +43,10 @@ export async function fetchCatalogItemDetail(
   id: string,
   libraryId?: number,
   options?: ReadOptions,
-  surface: Extract<ArtworkSurface, "detail" | "onDeck"> = "detail",
 ): Promise<ItemDetail> {
   const detail = await v2("GET /api/v2/catalog/items/{id}", {
     path: { id },
-    query: { ...libraryQuery(libraryId), ...artworkQuery(surface) },
+    query: { ...libraryQuery(libraryId), ...artworkQuery("detail") },
     signal: signalOf(options),
   });
   return catalogItemDetailFromV2(detail);
@@ -95,6 +102,49 @@ export async function fetchCatalogSeasonEpisodes(
     signal: signalOf(options),
   });
   return { episodes: episodes.items.map(episodeFromV2) };
+}
+
+/** The most items one batch request takes. */
+const ITEM_CARDS_PER_REQUEST = 100;
+
+/**
+ * The cards of several items, by content id, in one request per 100. An item
+ * the viewer can't see is left out. A list that needs something from every item
+ * reads them here once instead of reading a detail in each row.
+ */
+export function useCatalogItemCards(
+  ids: readonly string[],
+  options?: { surface?: ArtworkSurface; enabled?: boolean; staleTime?: number },
+) {
+  const unique = [...new Set(ids)].filter(Boolean).sort();
+  const surface = options?.surface;
+  return useQuery({
+    queryKey: catalogKeys.itemCards(surface ?? "default", unique),
+    // A list that grows keeps the items it already shows.
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }): Promise<Record<string, CatalogCardItem>> => {
+      const chunks: string[][] = [];
+      for (let at = 0; at < unique.length; at += ITEM_CARDS_PER_REQUEST) {
+        chunks.push(unique.slice(at, at + ITEM_CARDS_PER_REQUEST));
+      }
+      const pages = await Promise.all(
+        chunks.map((chunk) =>
+          v2("POST /api/v2/catalog/items/batch", {
+            query: surface ? artworkQuery(surface) : {},
+            body: { ids: chunk },
+            signal,
+          }),
+        ),
+      );
+      return Object.fromEntries(
+        pages.flatMap((page) =>
+          page.items.map((item) => [item.content_id, catalogItemFromV2(item)]),
+        ),
+      );
+    },
+    enabled: (options?.enabled ?? true) && unique.length > 0,
+    staleTime: options?.staleTime,
+  });
 }
 
 export function useCatalogItemDetail(

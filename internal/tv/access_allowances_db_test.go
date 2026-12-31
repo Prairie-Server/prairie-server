@@ -260,6 +260,37 @@ func (f *accessFixture) explainAgrees(t *testing.T, name string, scope access.Sc
 // TestAccessIsTheUnionOfGroupUserAndProfileDB: a profile reaches what its
 // group's, its account's and its own allowances reach together, and
 // another profile of the account does not have the first one's own.
+func TestGroupAllowanceCountsDB(t *testing.T) {
+	f := newAccessFixture(t)
+	counts := func() GroupAllowanceCount {
+		t.Helper()
+		all, err := f.repo.GroupAllowanceCounts(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range all {
+			if c.GroupID == f.groupID {
+				return c
+			}
+		}
+		t.Fatalf("group %d is missing from %+v", f.groupID, all)
+		return GroupAllowanceCount{}
+	}
+	f.clearAllowances(t)
+	if got := counts(); got != (GroupAllowanceCount{GroupID: f.groupID}) {
+		t.Errorf("no allowances: %+v", got)
+	}
+	group := AccessSubject{Kind: AccessSubjectGroup, GroupID: f.groupID}
+	f.allow(t, group, AccessTarget{Kind: AccessTargetSource, SourceID: f.sourceID})
+	if got := counts(); got.All || got.Allowances != 1 {
+		t.Errorf("one source: %+v", got)
+	}
+	f.allow(t, group, AccessTarget{Kind: AccessTargetAll})
+	if got := counts(); !got.All {
+		t.Errorf("every channel: %+v", got)
+	}
+}
+
 func TestAccessIsTheUnionOfGroupUserAndProfileDB(t *testing.T) {
 	f := newAccessFixture(t)
 	f.setMode(t, AccessRestricted)

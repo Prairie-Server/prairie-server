@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { captureProfileRequestContext } from "@/api/client";
 import { adminTvScope, captureAdminTvAuthority, listAdminTvChannelPage } from "@/api/v2/adminTv";
@@ -9,6 +9,7 @@ import {
   explainAdminTvAccess,
   getAdminTvAccess,
   getAdminTvAccessReach,
+  listAdminTvGroupAccess,
   type AccessSubjectRef,
 } from "@/api/v2/adminTvAccess";
 
@@ -19,6 +20,9 @@ export const adminTvAccessKeys = {
   subject: (subject: AccessSubjectRef, scope = adminTvScope()) =>
     ["admin", "tv", scope, "access", "subject", accessSubjectKey(subject)] as const,
   summaries: (scope = adminTvScope()) => ["admin", "tv", scope, "access", "summaries"] as const,
+  // Under the summaries, which every access write reads again.
+  groups: (scope = adminTvScope()) =>
+    ["admin", "tv", scope, "access", "summaries", "groups"] as const,
   explanations: (scope = adminTvScope()) => ["admin", "tv", scope, "explanations"] as const,
 };
 
@@ -48,30 +52,28 @@ export function useAdminTvAccess(subject: AccessSubjectRef) {
 export type GroupTvAccess = "all" | number;
 
 /**
- * What each of these access groups gives its members. Undefined for one it is
- * not known of, and for all while Live TV is off or not in the build: there is
- * nothing to say then.
+ * What each access group gives its members, read once for all of them.
+ * Undefined for one it is not known of, and for all while Live TV is off or not
+ * in the build: there is nothing to say then.
  */
-export function useGroupTvAccess(
-  groupIds: readonly string[],
-): (groupId: string) => GroupTvAccess | undefined {
+export function useGroupTvAccess({ enabled = true }: { enabled?: boolean } = {}): (
+  groupId: string,
+) => GroupTvAccess | undefined {
   const context = captureProfileRequestContext();
   const settings = useAdminTvSettings().data?.value;
   const restricted = settings?.enabled === true && settings.access_mode === "restricted";
-  const held = useQueries({
-    queries: groupIds.map((groupId) => ({
-      ...accessQuery({ kind: "group", groupId }, context),
-      enabled: context !== null && restricted,
-      staleTime: STALE_TIME,
-    })),
+  const { data: groups } = useQuery({
+    queryKey: adminTvAccessKeys.groups(adminTvScope(context)),
+    queryFn: () => listAdminTvGroupAccess(context ?? captureAdminTvAuthority()),
+    enabled: enabled && context !== null && restricted,
+    retry: false,
+    staleTime: STALE_TIME,
   });
   return (groupId) => {
     if (!settings?.enabled) return undefined;
     if (settings.access_mode === "everyone") return "all";
-    const allowances = held[groupIds.indexOf(groupId)]?.data?.value.allowances;
-    return allowances?.some((allowance) => allowance.target.kind === "all")
-      ? "all"
-      : allowances?.length;
+    const held = groups?.find((group) => group.group_id === groupId);
+    return held?.all ? "all" : held?.allowances;
   };
 }
 

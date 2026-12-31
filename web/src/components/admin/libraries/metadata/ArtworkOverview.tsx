@@ -2,7 +2,7 @@
 // pairing every artwork slot and its lock on the left with the provider picker
 // and upload on the right. Curators without image-edit access see the slots
 // and locks only.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type Ref } from "react";
 import { ImageIcon, Loader2, Lock, Unlock, LockOpen, RefreshCw, Undo2 } from "lucide-react";
 import type { ItemDetail } from "@/api/types";
 import { useCatalogItemDetail, useCatalogSeriesSeasons } from "@/hooks/queries/catalogRead";
@@ -22,6 +22,7 @@ import {
   lockChange,
 } from "@/components/EditMetadataDialog.form";
 import { Button } from "@/components/ui/button";
+import { useHasBeenNearScreen } from "@/hooks/useIsNearScreen";
 import { numberText, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { RefreshErrorNotice, SlotLockToggle } from "./metadataControls";
@@ -427,6 +428,14 @@ function SeasonImagePicker({
   );
 }
 
+/** A season's detail, read once its row has come near the screen: a series can have dozens. */
+function useSeasonOnScreen(contentId: string) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const seen = useHasBeenNearScreen(rowRef);
+  const { data, isError, isFetching, refetch } = useCatalogItemDetail(seen ? contentId : undefined);
+  return { rowRef, season: data, isError, isFetching, refetch };
+}
+
 function SeasonSlotRailRow({
   contentId,
   slot,
@@ -443,13 +452,14 @@ function SeasonSlotRailRow({
   onSelect: () => void;
 }) {
   const t = useT();
-  const { data: season, isError, isFetching, refetch } = useCatalogItemDetail(contentId);
+  const { rowRef, season, isError, isFetching, refetch } = useSeasonOnScreen(contentId);
   const slotName = t(
     slot === "poster" ? "web.admin.metadata.artwork.poster" : "web.admin.metadata.artwork.backdrop",
   );
   const seasonImagesLocked = season?.locked_fields?.includes(FIELD_IMAGES) ?? false;
   return (
     <SlotRailRow
+      rowRef={rowRef}
       owner={season}
       slot={slot}
       label={label}
@@ -468,6 +478,7 @@ function SeasonSlotRailRow({
 const SEPARATOR = "·";
 
 function SlotRailRow({
+  rowRef,
   owner,
   slot,
   label,
@@ -481,6 +492,7 @@ function SlotRailRow({
   retrying,
   onRetry,
 }: {
+  rowRef?: Ref<HTMLDivElement>;
   owner: ItemDetail | undefined;
   slot: Slot;
   label: string;
@@ -503,6 +515,7 @@ function SlotRailRow({
 
   return (
     <div
+      ref={rowRef}
       className={cn(
         "bg-card flex shrink-0 flex-col overflow-hidden rounded-lg border transition-colors @3xl/artwork:w-full",
         wide ? "w-56" : "w-48",
@@ -606,7 +619,7 @@ function CuratorSeasonArtworkCard(props: {
   inheritedLock: boolean;
 }) {
   const t = useT();
-  const { data: season, isError, isFetching, refetch } = useCatalogItemDetail(props.contentId);
+  const { rowRef, season, isError, isFetching, refetch } = useSeasonOnScreen(props.contentId);
   const slotName = t(
     props.slot === "poster"
       ? "web.admin.metadata.artwork.poster"
@@ -615,6 +628,7 @@ function CuratorSeasonArtworkCard(props: {
   const seasonImagesLocked = season?.locked_fields?.includes(FIELD_IMAGES) ?? false;
   return (
     <CuratorArtworkCard
+      rowRef={rowRef}
       owner={season}
       slot={props.slot}
       label={props.label}
@@ -629,6 +643,7 @@ function CuratorSeasonArtworkCard(props: {
 }
 
 function CuratorArtworkCard({
+  rowRef,
   owner,
   slot,
   label,
@@ -639,6 +654,7 @@ function CuratorArtworkCard({
   retrying,
   onRetry,
 }: {
+  rowRef?: Ref<HTMLDivElement>;
   owner: ItemDetail | undefined;
   slot: Slot;
   label: string;
@@ -656,6 +672,7 @@ function CuratorArtworkCard({
   const lockTargetName = slotName ? `${label} ${slotName}` : label;
   return (
     <div
+      ref={rowRef}
       className={cn(
         "bg-card flex min-w-0 flex-col gap-2 rounded-xl border p-2.5",
         locked ? "border-amber-500/40" : "border-border/60",

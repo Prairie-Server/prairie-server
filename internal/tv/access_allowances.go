@@ -197,6 +197,28 @@ func (r *Repository) listAllowances(ctx context.Context, subject AccessSubject, 
 	return out, nil
 }
 
+// GroupAllowanceCount sums up an access group's allowances.
+type GroupAllowanceCount struct {
+	GroupID    int64
+	All        bool
+	Allowances int
+}
+
+// GroupAllowanceCounts sums up the allowances of every access group, by ID,
+// including groups that hold none.
+func (r *Repository) GroupAllowanceCounts(ctx context.Context) ([]GroupAllowanceCount, error) {
+	return queryAll(ctx, r.db, func(row pgx.CollectableRow) (GroupAllowanceCount, error) {
+		var c GroupAllowanceCount
+		err := row.Scan(&c.GroupID, &c.All, &c.Allowances)
+		return c, err
+	}, `
+		SELECT g.id, COALESCE(bool_or(a.target = 'all'), FALSE), COUNT(a.access_group_id)
+		FROM access_groups g
+		LEFT JOIN tv_access_allowances a ON a.access_group_id = g.id
+		GROUP BY g.id
+		ORDER BY g.id`)
+}
+
 // lockSubject returns ErrNotFound for a missing subject. Otherwise it
 // locks the subject's row so two writes of one subject's
 // allowances run one after the other. NO KEY UPDATE leaves the row free for

@@ -10,12 +10,14 @@ import (
 )
 
 const (
+	opListAdminRequestGroupLimits  = "listAdminRequestGroupLimits"
 	opGetAdminRequestGroupLimit    = "getAdminRequestGroupLimit"
 	opUpdateAdminRequestGroupLimit = "updateAdminRequestGroupLimit"
 )
 
 // adminRequestGroups is the access-group slice of the request service.
 type adminRequestGroups interface {
+	ListGroupLimits(context.Context, mediarequests.Viewer) ([]mediarequests.GroupLimit, error)
 	GetGroupLimit(context.Context, mediarequests.Viewer, int64) (*mediarequests.GroupLimit, error)
 	UpsertGroupLimitConditional(context.Context, mediarequests.Viewer, mediarequests.GroupLimit, int64) (*mediarequests.GroupLimit, error)
 }
@@ -53,7 +55,15 @@ type AdminRequestGroupLimitOutput struct {
 	Body AdminRequestGroupLimit
 }
 
+type AdminRequestGroupLimitCollectionOutput struct {
+	Body Collection[AdminRequestGroupLimit]
+}
+
 func registerAdminRequestGroups(reg *Registry) {
+	Register(reg, Operation{
+		Operation: humaOp(http.MethodGet, Prefix+"/admin/request-groups/limits", opListAdminRequestGroupLimits, "admin", "List every access group's request approval and limit."),
+		Class:     ClassActingAdmin, ServiceBacked: true,
+	}, reg.listAdminRequestGroupLimits)
 	op := func(method, id, summary string, guard bool) Operation {
 		o := Operation{Operation: humaOp(method, Prefix+"/admin/request-groups/{group_id}/limit", id, "admin", summary), Class: ClassActingAdmin, DemoRestricted: isMutatingMethod(method), ServiceBacked: true, Guarded: guard}
 		o.Errors = []int{http.StatusNotFound}
@@ -84,6 +94,22 @@ func adminRequestGroupID(in AdminRequestGroupInput) (int64, *Problem) {
 		return 0, NewProblem(TypeValidationFailed, "Invalid access group ID.")
 	}
 	return id, nil
+}
+
+func (reg *Registry) listAdminRequestGroupLimits(ctx context.Context, _ *struct{}) (*AdminRequestGroupLimitCollectionOutput, error) {
+	s, p := reg.adminRequestGroupService()
+	if p != nil {
+		return nil, p
+	}
+	limits, err := s.ListGroupLimits(ctx, adminRequestViewer(ctx))
+	if err != nil {
+		return nil, requestProblem(err)
+	}
+	items := make([]AdminRequestGroupLimit, 0, len(limits))
+	for i := range limits {
+		items = append(items, adminGroupLimitOf(&limits[i]))
+	}
+	return &AdminRequestGroupLimitCollectionOutput{Body: NewCollection(items)}, nil
 }
 
 func (reg *Registry) getAdminRequestGroupLimit(ctx context.Context, in *AdminRequestGroupInput) (*AdminRequestGroupLimitOutput, error) {

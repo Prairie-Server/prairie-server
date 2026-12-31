@@ -623,16 +623,16 @@ function ConfirmMoveDialog({
   const termsMatter = move.users.some(
     (user) => user.requests_allowed ?? move.target.requests_allowed,
   );
-  const limitIds = termsMatter
-    ? [
-        ...new Set(
-          [...bySource.keys(), String(move.target.id)].filter((key) => key !== "none").map(Number),
-        ),
-      ]
-    : [];
-  const groupLimits = useRequestGroupLimits(limitIds);
+  const groupLimits = useRequestGroupLimits({ enabled: termsMatter });
+  // A group the list does not hold has unknown terms, not none.
+  const termsMissing = [...bySource.keys(), String(move.target.id)].some(
+    (key) => key !== "none" && !groupLimits.limits.has(Number(key)),
+  );
   const termsLoading = termsMatter && (requestSettings.isPending || groupLimits.isLoading);
-  const termsFailed = termsMatter && (requestSettings.isError || groupLimits.isError);
+  const termsFailed =
+    termsMatter &&
+    !termsLoading &&
+    (requestSettings.isError || groupLimits.isError || termsMissing);
   const server = requestSettings.data;
   const requestChanges = (key: string): ReturnType<typeof requestTermsChanges> => {
     if (!termsMatter || !server?.requests_enabled) return [];

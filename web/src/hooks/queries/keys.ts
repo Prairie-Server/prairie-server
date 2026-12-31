@@ -75,6 +75,8 @@ export const catalogKeys = {
     ["catalog", "count", params] as const,
   itemDetail: (id: string, libraryId?: number) =>
     ["catalog", "items", id, "detail", libraryId ?? "default"] as const,
+  itemCards: (surface: string, ids: readonly string[]) =>
+    ["catalog", "items", "cards", surface, ...ids] as const,
   itemVersions: (id: string) => ["catalog", "items", id, "versions"] as const,
   audiobookGroups: (libraryId: number, groupBy: string, sort: string, search: string) =>
     ["catalog", "audiobookGroups", libraryId, groupBy, sort, search] as const,
@@ -551,6 +553,7 @@ export const adminKeys = {
   // that read it, so another profile's cached copy would fail its save.
   requestGroupLimit: (groupId: number, scope: string) =>
     ["admin", "requests", "groups", groupId, "limit", scope] as const,
+  requestGroupLimits: (scope: string) => ["admin", "requests", "groups", "limits", scope] as const,
   recommendationsStatus: () => ["admin", "recommendationsStatus"] as const,
   inviteCodes: () => ["admin", "inviteCodes"] as const,
   invitations: () => ["admin", "invitations"] as const,

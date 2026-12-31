@@ -21,6 +21,8 @@ import (
 // AdminTVAccessService reads and writes Live allowances.
 type AdminTVAccessService interface {
 	AdminTVAllowances(ctx context.Context, subject tv.AccessSubject) (tv.AllowanceSet, error)
+	// AdminTVGroupAllowanceCounts sums up every access group's allowances.
+	AdminTVGroupAllowanceCounts(ctx context.Context) ([]tv.GroupAllowanceCount, error)
 	// ReplaceAdminTVAllowances runs guard on the subject's allowances
 	// under the subject's lock, and writes nothing when it refuses.
 	ReplaceAdminTVAllowances(ctx context.Context, subject tv.AccessSubject, targets []tv.AccessTarget, grantedByUserID int,
@@ -35,6 +37,19 @@ type AdminTVAccessTarget struct {
 	SourceID     AdminTVID `json:"source_id,omitempty" doc:"The live source, for source and source_group"`
 	Group        *string   `json:"group,omitempty" maxLength:"1000" doc:"The group's text as the source stores it, for source_group (at most 1000 bytes)"`
 	CollectionID AdminTVID `json:"collection_id,omitempty" doc:"The collection, for collection"`
+}
+
+// AdminTVGroupAccessSummary is what an access group's allowances come to.
+type AdminTVGroupAccessSummary struct {
+	GroupID    ID   `json:"group_id"`
+	All        bool `json:"all" doc:"Whether one of the group's allowances reaches every channel"`
+	Allowances int  `json:"allowances" minimum:"0" doc:"How many allowances the group holds"`
+}
+
+// AdminTVGroupAccessSummaryCollectionOutput lists every access group's
+// summary.
+type AdminTVGroupAccessSummaryCollectionOutput struct {
+	Body Collection[AdminTVGroupAccessSummary]
 }
 
 // AdminTVAccessSubject is who holds an allowance.
@@ -245,6 +260,9 @@ func adminTVAccessUserID(id ID, location string) (int, *Problem) {
 }
 
 func registerAdminTVAccess(reg *Registry) {
+	groups := adminTVOperation(http.MethodGet, "/access/groups", "listAdminTVGroupAccess",
+		"How many Live allowances each access group holds, and whether one of them reaches every channel. Lists every access group by ID, including groups with no allowance. Readable while TV channels are turned off.")
+	Register(reg, groups, reg.listAdminTVGroupAccess)
 	get, put := adminTVAccessOperations("/access/groups/{group_id}", "getAdminTVGroupAccess", "replaceAdminTVGroupAccess", "an access group: every account in it")
 	Register(reg, get, func(ctx context.Context, in *AdminTVGroupAccessInput) (*AdminTVAccessAllowancesOutput, error) {
 		id, p := in.GroupID.positive64("path.group_id")
@@ -413,6 +431,22 @@ func adminTVAccessAllowancesOf(set tv.AllowanceSet) AdminTVAccessAllowances {
 		out.Allowances = append(out.Allowances, item)
 	}
 	return out
+}
+
+func (reg *Registry) listAdminTVGroupAccess(ctx context.Context, _ *struct{}) (*AdminTVGroupAccessSummaryCollectionOutput, error) {
+	svc, p := reg.adminTVAccess()
+	if p != nil {
+		return nil, p
+	}
+	counts, err := svc.AdminTVGroupAllowanceCounts(ctx)
+	if err != nil {
+		return nil, adminTVProblem(err, adminTVAccessGroupNoun, locationBody)
+	}
+	items := make([]AdminTVGroupAccessSummary, 0, len(counts))
+	for _, c := range counts {
+		items = append(items, AdminTVGroupAccessSummary{GroupID: IDFromInt(c.GroupID), All: c.All, Allowances: c.Allowances})
+	}
+	return &AdminTVGroupAccessSummaryCollectionOutput{Body: NewCollection(items)}, nil
 }
 
 func registerAdminTVAccessReach(reg *Registry) {

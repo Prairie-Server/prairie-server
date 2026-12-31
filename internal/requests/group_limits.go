@@ -37,6 +37,7 @@ type GroupLimit struct {
 // PostgreSQL repository implements it.
 type GroupLimitStore interface {
 	GetGroupLimit(ctx context.Context, groupID int64) (*GroupLimit, error)
+	ListGroupLimits(ctx context.Context) ([]GroupLimit, error)
 	UpsertGroupLimitConditional(ctx context.Context, in GroupLimit, expected int64) (*GroupLimit, error)
 	GroupExists(ctx context.Context, groupID int64) (bool, error)
 }
@@ -58,6 +59,31 @@ func (r *Repository) GetGroupLimit(ctx context.Context, groupID int64) (*GroupLi
 		return nil, fmt.Errorf("get request group limit: %w", err)
 	}
 	return row, nil
+}
+
+// ListGroupLimits returns every access group's request limits in id order. A
+// group with none saved inherits everything (revision zero).
+func (r *Repository) ListGroupLimits(ctx context.Context) ([]GroupLimit, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT g.id, COALESCE(l.limit_mode, $1), l.max_requests, l.window_days,
+			COALESCE(l.approval_mode, $2), COALESCE(l.updated_at, g.created_at), COALESCE(l.revision, 0)
+		FROM access_groups g
+		LEFT JOIN request_group_limits l ON l.group_id = g.id
+		ORDER BY g.id`, string(LimitModeInherit), string(ApprovalModeInherit))
+	if err != nil {
+		return nil, fmt.Errorf("list request group limits: %w", err)
+	}
+	limits, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (GroupLimit, error) {
+		limit, err := scanGroupLimit(row)
+		if err != nil {
+			return GroupLimit{}, err
+		}
+		return *limit, nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list request group limits: %w", err)
+	}
+	return limits, nil
 }
 
 // UpsertGroupLimitConditional saves a group's limits when its revision still
@@ -149,6 +175,19 @@ func (s *Service) GetGroupLimit(ctx context.Context, v Viewer, groupID int64) (*
 		return limit, err
 	}
 	return &GroupLimit{GroupID: groupID, LimitMode: LimitModeInherit, ApprovalMode: ApprovalModeInherit}, nil
+}
+
+// ListGroupLimits returns every access group's request limits, for a page that
+// shows them all.
+func (s *Service) ListGroupLimits(ctx context.Context, v Viewer) ([]GroupLimit, error) {
+	if !v.IsAdmin {
+		return nil, ErrForbidden
+	}
+	store, err := s.groupLimitStore()
+	if err != nil {
+		return nil, err
+	}
+	return store.ListGroupLimits(ctx)
 }
 
 // UpsertGroupLimitConditional saves an access group's request limits.
