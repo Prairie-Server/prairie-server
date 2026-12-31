@@ -35,7 +35,9 @@ type Store interface {
 	Ready(ctx context.Context) ([]Download, error)
 	Unused(ctx context.Context) ([]Download, error)
 	MarkReady(ctx context.Context, d Download) error
-	MarkFailed(ctx context.Context, siteKey, message string, next time.Time) error
+	// MarkFailed sets how often in a row the trailer has failed and when it is
+	// tried again.
+	MarkFailed(ctx context.Context, siteKey, message string, attempts int, next time.Time) error
 	Delete(ctx context.Context, siteKey string) error
 }
 
@@ -81,54 +83,74 @@ func (s *Service) Run(ctx context.Context, progress func(done, total int)) (Resu
 	if err != nil {
 		return result, err
 	}
-	used, err := s.tidy(ctx, limit, &result)
+	available := s.Fetcher.Available()
+	folderID, used, err := s.tidy(ctx, limit, !result.Disabled && available, &result)
 	if err != nil || result.Disabled {
 		return result, err
 	}
-	if !s.Fetcher.Available() {
+	if !available {
 		return result, ErrNotInstalled
-	}
-	if err := os.MkdirAll(s.Dir, 0o750); err != nil {
-		return result, fmt.Errorf("creating the trailer folder: %w", err)
 	}
 	candidates, err := s.Store.Candidates(ctx, s.Now(), passLimit)
 	if err != nil {
 		return result, fmt.Errorf("finding titles without a trailer: %w", err)
 	}
-	failures := 0
+	var streak []failure
 	for i, candidate := range candidates {
 		progress(i, len(candidates))
 		if used+maxFileBytes > limit {
 			result.Full = true
-			return result, nil
+			break
 		}
-		download, err := s.fetch(ctx, candidate.SiteKey)
+		download, err := s.fetch(ctx, candidate.SiteKey, folderID)
 		if ctx.Err() != nil {
 			// Being stopped says nothing about the trailer.
 			return result, ctx.Err()
 		}
 		if err != nil {
 			slog.WarnContext(ctx, "trailer download failed", "component", "trailers", "site_key", candidate.SiteKey, "error", err)
-			if err := s.Store.MarkFailed(ctx, candidate.SiteKey, err.Error(), s.Now().Add(retryAfter(candidate.Attempts))); err != nil {
-				return result, fmt.Errorf("recording a failed trailer download: %w", err)
-			}
 			result.Failed++
-			if failures++; failures >= stopAfter {
+			streak = append(streak, failure{candidate, err})
+			if len(streak) >= stopAfter {
 				result.Stopped = true
-				return result, nil
+				break
 			}
 			continue
 		}
-		failures = 0
 		used += download.Size
 		result.Downloaded++
+		if err := s.recordFailures(ctx, streak, false); err != nil {
+			return result, err
+		}
+		streak = nil
 	}
-	return result, nil
+	return result, s.recordFailures(ctx, streak, result.Stopped)
+}
+
+type failure struct {
+	candidate Candidate
+	err       error
+}
+
+// recordFailures makes failed trailers wait. When the server was refused, the
+// failures say nothing about the trailers: they do not count against them, and
+// the wait is only so that others get their turn in the next pass.
+func (s *Service) recordFailures(ctx context.Context, failures []failure, refused bool) error {
+	for _, f := range failures {
+		attempts, wait := f.candidate.Attempts+1, retryAfter(f.candidate.Attempts)
+		if refused {
+			attempts, wait = f.candidate.Attempts, day
+		}
+		if err := s.Store.MarkFailed(ctx, f.candidate.SiteKey, f.err.Error(), attempts, s.Now().Add(wait)); err != nil {
+			return fmt.Errorf("recording a failed trailer download: %w", err)
+		}
+	}
+	return nil
 }
 
 // fetch downloads into a folder of its own and moves the finished file into
 // place, so a file under its final name is always complete.
-func (s *Service) fetch(ctx context.Context, siteKey string) (Download, error) {
+func (s *Service) fetch(ctx context.Context, siteKey, folderID string) (Download, error) {
 	if !ValidKey(siteKey) {
 		return Download{}, errors.New("not a YouTube video id")
 	}
@@ -148,13 +170,13 @@ func (s *Service) fetch(ctx context.Context, siteKey string) (Download, error) {
 	if info.Size() == 0 || info.Size() > maxFileBytes {
 		return Download{}, fmt.Errorf("downloaded trailer has an unusable size of %d bytes", info.Size())
 	}
-	download := Download{SiteKey: siteKey, FileName: siteKey + ".mp4", Size: info.Size(), DownloadedAt: s.Now()}
+	download := Download{SiteKey: siteKey, FileName: fileName(siteKey), FolderID: folderID, Size: info.Size(), DownloadedAt: s.Now()}
 	target := filepath.Join(s.Dir, download.FileName)
 	if err := os.Rename(path, target); err != nil {
 		return Download{}, err
 	}
-	// A file without a row would never be found again, so a stop at this point
-	// must not lose the row.
+	// A stop at this point must not lose the row, or the next pass deletes the
+	// file.
 	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), saveTimeout)
 	defer cancel()
 	if err := s.Store.MarkReady(saveCtx, download); err != nil {
@@ -164,48 +186,48 @@ func (s *Service) fetch(ctx context.Context, siteKey string) (Download, error) {
 	return download, nil
 }
 
-// tidy brings the folder and the records in line and returns the bytes in use.
-// It only deletes files this package wrote.
-func (s *Service) tidy(ctx context.Context, limit int64, result *Result) (int64, error) {
-	// Left by a server that was stopped mid-download.
-	entries, err := os.ReadDir(s.Dir)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return 0, fmt.Errorf("reading the trailer folder: %w", err)
-	}
-	for _, entry := range entries {
-		if entry.IsDir() && strings.HasPrefix(entry.Name(), partialPrefix) {
-			_ = os.RemoveAll(filepath.Join(s.Dir, entry.Name()))
-		}
+// tidy brings the folder and the records in line and returns the folder's id
+// and the bytes in use. It only deletes files this package wrote.
+func (s *Service) tidy(ctx context.Context, limit int64, create bool, result *Result) (string, int64, error) {
+	folderID, ready, err := s.claimFolder(ctx, create)
+	if err != nil || folderID == "" {
+		return "", 0, err
 	}
 
 	unused, err := s.Store.Unused(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("finding unused trailers: %w", err)
+		return "", 0, fmt.Errorf("finding unused trailers: %w", err)
 	}
+	removed := map[string]bool{}
 	for _, download := range unused {
 		if err := s.remove(ctx, download); err != nil {
-			return 0, err
+			return "", 0, err
 		}
+		removed[download.SiteKey] = true
 		result.Removed++
 	}
 
-	ready, err := s.Store.Ready(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("listing downloaded trailers: %w", err)
-	}
 	var used int64
 	kept := ready[:0]
+	recorded := map[string]bool{}
 	for _, download := range ready {
+		if removed[download.SiteKey] {
+			continue
+		}
 		_, err := os.Stat(filepath.Join(s.Dir, download.FileName))
 		if errors.Is(err, os.ErrNotExist) {
-			// Someone emptied the folder. Forget the file so it can come back.
+			// Someone deleted the file. Forget it so it can come back.
 			if err := s.Store.Delete(ctx, download.SiteKey); err != nil {
-				return 0, fmt.Errorf("forgetting a missing trailer: %w", err)
+				return "", 0, fmt.Errorf("forgetting a missing trailer: %w", err)
 			}
 			continue
 		}
 		used += download.Size
 		kept = append(kept, download)
+		recorded[download.FileName] = true
+	}
+	if err := s.sweep(recorded); err != nil {
+		return "", 0, err
 	}
 	// Only a lowered limit leaves the folder over it. Oldest downloads go first.
 	for _, download := range kept {
@@ -213,16 +235,36 @@ func (s *Service) tidy(ctx context.Context, limit int64, result *Result) (int64,
 			break
 		}
 		if err := s.remove(ctx, download); err != nil {
-			return 0, err
+			return "", 0, err
 		}
 		used -= download.Size
 		result.Removed++
 	}
-	return used, nil
+	return folderID, used, nil
 }
 
-// remove deletes the file before its record: a record without a file is
-// cleared by the next pass, while a file without a record would stay for good.
+// sweep deletes what a server stopped mid-download left behind, and trailers
+// without a record, which restoring an older backup leaves.
+func (s *Service) sweep(recorded map[string]bool) error {
+	entries, err := os.ReadDir(s.Dir)
+	if err != nil {
+		return fmt.Errorf("reading the trailer folder: %w", err)
+	}
+	for _, entry := range entries {
+		partial := entry.IsDir() && strings.HasPrefix(entry.Name(), partialPrefix)
+		unrecorded := entry.Type().IsRegular() && ourFile(entry.Name()) && !recorded[entry.Name()]
+		if !partial && !unrecorded {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(s.Dir, entry.Name())); err != nil {
+			return fmt.Errorf("clearing the trailer folder: %w", err)
+		}
+	}
+	return nil
+}
+
+// remove deletes the file before its record. If it stops in between, the next
+// pass clears the record.
 func (s *Service) remove(ctx context.Context, download Download) error {
 	if !filepath.IsLocal(download.FileName) {
 		return fmt.Errorf("trailer %s has an unsafe file name", download.SiteKey)

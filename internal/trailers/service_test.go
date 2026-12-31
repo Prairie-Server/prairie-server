@@ -18,11 +18,14 @@ type fakeSettings map[string]string
 
 func (f fakeSettings) Get(_ context.Context, key string) (string, error) { return f[key], nil }
 
+const testFolder = "folder"
+
 type fakeStore struct {
 	candidates []Candidate
 	ready      []Download
 	unused     []Download
 	failed     map[string]time.Time
+	attempts   map[string]int
 	deleted    []string
 	readyErr   error
 }
@@ -43,11 +46,11 @@ func (f *fakeStore) MarkReady(_ context.Context, d Download) error {
 	return nil
 }
 
-func (f *fakeStore) MarkFailed(_ context.Context, key, _ string, next time.Time) error {
+func (f *fakeStore) MarkFailed(_ context.Context, key, _ string, attempts int, next time.Time) error {
 	if f.failed == nil {
-		f.failed = map[string]time.Time{}
+		f.failed, f.attempts = map[string]time.Time{}, map[string]int{}
 	}
-	f.failed[key] = next
+	f.failed[key], f.attempts[key] = next, attempts
 	return nil
 }
 
@@ -99,14 +102,20 @@ func run(t *testing.T, s *Service) Result {
 // stored writes the file of a download the store already knows.
 func stored(t *testing.T, s *Service, n int, size int64) Download {
 	t.Helper()
-	d := Download{SiteKey: key(n), FileName: key(n) + ".mp4", Size: size, DownloadedAt: testNow}
+	d := Download{SiteKey: key(n), FileName: fileName(key(n)), FolderID: testFolder, Size: size, DownloadedAt: testNow}
+	writeFile(t, s, folderIDFile, testFolder)
+	writeFile(t, s, d.FileName, "video")
+	return d
+}
+
+func writeFile(t *testing.T, s *Service, name, content string) {
+	t.Helper()
 	if err := os.MkdirAll(s.Dir, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(s.Dir, d.FileName), []byte("video"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(s.Dir, name), []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return d
 }
 
 func files(t *testing.T, s *Service) []string {
@@ -117,7 +126,9 @@ func files(t *testing.T, s *Service) []string {
 	}
 	names := []string{}
 	for _, entry := range entries {
-		names = append(names, entry.Name())
+		if entry.Name() != folderIDFile {
+			names = append(names, entry.Name())
+		}
 	}
 	return names
 }
@@ -129,7 +140,7 @@ func TestRunDownloadsAndRecordsFailures(t *testing.T) {
 	if got, want := run(t, s), (Result{Downloaded: 1, Failed: 2}); got != want {
 		t.Fatalf("result = %+v, want %+v", got, want)
 	}
-	if got := files(t, s); !slices.Equal(got, []string{key(1) + ".mp4"}) {
+	if got := files(t, s); !slices.Equal(got, []string{fileName(key(1))}) {
 		t.Fatalf("files = %v", got)
 	}
 	if len(store.ready) != 1 || store.ready[0].Size != 5 || !store.failed[key(2)].Equal(testNow.Add(7*day)) {
@@ -150,7 +161,7 @@ func TestRunWhenOffOnlyTidies(t *testing.T) {
 	if got, want := run(t, s), (Result{Disabled: true, Removed: 1}); got != want || len(fetcher.calls) != 0 {
 		t.Fatalf("result = %+v, calls = %v", got, fetcher.calls)
 	}
-	if got := files(t, s); !slices.Equal(got, []string{key(2) + ".mp4"}) {
+	if got := files(t, s); !slices.Equal(got, []string{fileName(key(2))}) {
 		t.Fatalf("files = %v", got)
 	}
 }
@@ -185,7 +196,7 @@ func TestRunForgetsMissingFilesAndClearsLeftovers(t *testing.T) {
 	store := &fakeStore{}
 	s := newTestService(t, store, &fakeFetcher{})
 	kept := stored(t, s, 1, 5)
-	store.ready = []Download{kept, {SiteKey: key(2), FileName: key(2) + ".mp4", Size: 5}}
+	store.ready = []Download{kept, {SiteKey: key(2), FileName: fileName(key(2)), FolderID: testFolder, Size: 5}}
 	for _, dir := range []string{partialPrefix + "123", "not-ours"} {
 		if err := os.Mkdir(filepath.Join(s.Dir, dir), 0o750); err != nil {
 			t.Fatal(err)
@@ -199,6 +210,74 @@ func TestRunForgetsMissingFilesAndClearsLeftovers(t *testing.T) {
 	}
 }
 
+func TestRunLeavesAnotherFoldersTrailersAlone(t *testing.T) {
+	for name, id := range map[string]string{"not mounted": "", "another server's": "other"} {
+		t.Run(name, func(t *testing.T) {
+			d := Download{SiteKey: key(1), FileName: fileName(key(1)), FolderID: testFolder, Size: 5}
+			store := &fakeStore{ready: []Download{d}, unused: []Download{d}, candidates: []Candidate{{SiteKey: key(2)}}}
+			fetcher := &fakeFetcher{}
+			s := newTestService(t, store, fetcher)
+			if id != "" {
+				writeFile(t, s, folderIDFile, id)
+				writeFile(t, s, fileName(key(3)), "video")
+			}
+			for _, enabled := range []string{"true", "false"} {
+				s.Settings = fakeSettings{SettingEnabled: enabled}
+				if _, err := s.Run(t.Context(), func(int, int) {}); !errors.Is(err, ErrWrongFolder) {
+					t.Fatalf("enabled = %s: err = %v", enabled, err)
+				}
+			}
+			if len(store.deleted) != 0 || len(fetcher.calls) != 0 {
+				t.Fatalf("deleted = %v, calls = %v", store.deleted, fetcher.calls)
+			}
+			if id != "" && len(files(t, s)) != 1 {
+				t.Fatal("a file in another folder was deleted")
+			}
+		})
+	}
+}
+
+func TestRunStartsOverInAFolderWithAnEmptyID(t *testing.T) {
+	store := &fakeStore{
+		ready:      []Download{{SiteKey: key(1), FileName: fileName(key(1)), FolderID: "lost", Size: 5}},
+		candidates: []Candidate{{SiteKey: key(2)}},
+	}
+	s := newTestService(t, store, &fakeFetcher{})
+	writeFile(t, s, folderIDFile, "")
+	if got := run(t, s); got.Downloaded != 1 || !slices.Equal(store.deleted, []string{key(1)}) {
+		t.Fatalf("result = %+v, deleted = %v", got, store.deleted)
+	}
+	// The next pass knows the folder again.
+	store.candidates = nil
+	if got := run(t, s); got != (Result{}) || !slices.Equal(files(t, s), []string{fileName(key(2))}) {
+		t.Fatalf("result = %+v, files = %v", got, files(t, s))
+	}
+}
+
+func TestRunDeletesOnlyItsOwnUnrecordedFiles(t *testing.T) {
+	store := &fakeStore{}
+	s := newTestService(t, store, &fakeFetcher{})
+	kept := stored(t, s, 1, 5)
+	store.ready = []Download{kept}
+	for _, name := range []string{fileName(key(2)), "holiday2024.mp4", filePrefix + "notes.mp4"} {
+		writeFile(t, s, name, "video")
+	}
+	run(t, s)
+	want := []string{"holiday2024.mp4", filePrefix + "notes.mp4", kept.FileName}
+	if got := files(t, s); !slices.Equal(got, want) {
+		t.Fatalf("files = %v, want %v", got, want)
+	}
+}
+
+func TestRunWhenOffMakesNoFolder(t *testing.T) {
+	s := newTestService(t, &fakeStore{}, &fakeFetcher{})
+	s.Settings = fakeSettings{SettingEnabled: "false"}
+	run(t, s)
+	if _, err := os.Stat(s.Dir); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestRunStopsWhenYouTubeKeepsRefusing(t *testing.T) {
 	store := &fakeStore{}
 	fetcher := &fakeFetcher{fail: map[string]error{}}
@@ -206,8 +285,18 @@ func TestRunStopsWhenYouTubeKeepsRefusing(t *testing.T) {
 		store.candidates = append(store.candidates, Candidate{SiteKey: key(n)})
 		fetcher.fail[key(n)] = errors.New("HTTP 429")
 	}
+	store.candidates[0].Attempts = 1
 	if got := run(t, newTestService(t, store, fetcher)); !got.Stopped || got.Failed != stopAfter || len(fetcher.calls) != stopAfter {
 		t.Fatalf("result = %+v, calls = %d", got, len(fetcher.calls))
+	}
+	// The trailers are not to blame: they wait a day and nothing is counted.
+	if store.attempts[key(0)] != 1 || store.attempts[key(1)] != 0 || len(store.failed) != stopAfter {
+		t.Fatalf("attempts = %v, failed = %v", store.attempts, store.failed)
+	}
+	for siteKey, next := range store.failed {
+		if !next.Equal(testNow.Add(day)) {
+			t.Fatalf("%s waits until %v", siteKey, next)
+		}
 	}
 }
 

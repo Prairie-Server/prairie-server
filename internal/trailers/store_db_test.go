@@ -99,11 +99,11 @@ func TestPGStore(t *testing.T) {
 	candidates(key(2), key(4))
 
 	// While the official trailer waits, the title's other one gets its turn.
-	if err := store.MarkFailed(ctx, key(2), "private", testNow.Add(day)); err != nil {
+	if err := store.MarkFailed(ctx, key(2), "private", 1, testNow.Add(day)); err != nil {
 		t.Fatal(err)
 	}
 	candidates(key(1), key(4))
-	if err := store.MarkFailed(ctx, key(2), "private", testNow.Add(-day)); err != nil {
+	if err := store.MarkFailed(ctx, key(2), "private", 2, testNow.Add(-day)); err != nil {
 		t.Fatal(err)
 	}
 	got, err := store.Candidates(ctx, testNow, 1)
@@ -111,13 +111,13 @@ func TestPGStore(t *testing.T) {
 		t.Fatalf("candidates = %+v, err = %v", got, err)
 	}
 
-	want := Download{SiteKey: key(1), FileName: key(1) + ".mp4", Size: 5, DownloadedAt: testNow}
+	want := Download{SiteKey: key(1), FileName: fileName(key(1)), FolderID: "folder", Size: 5, DownloadedAt: testNow}
 	if err := store.MarkReady(ctx, want); err != nil {
 		t.Fatal(err)
 	}
 	candidates(key(4))
 	d, err := store.ForItem(ctx, "new", key(1))
-	if err != nil || d.FileName != want.FileName || d.Size != 5 || !d.DownloadedAt.Equal(testNow) {
+	if err != nil || d.FileName != want.FileName || d.FolderID != want.FolderID || d.Size != 5 || !d.DownloadedAt.Equal(testNow) {
 		t.Fatalf("download = %+v, err = %v", d, err)
 	}
 	for _, miss := range [][2]string{{"old", key(1)}, {"new", key(2)}} {
@@ -130,7 +130,7 @@ func TestPGStore(t *testing.T) {
 		t.Fatalf("unused = %v, err = %v", unused, err)
 	}
 	execSQL(t, pool, `DELETE FROM item_videos WHERE site_key = $1`, key(1))
-	if unused, err := store.Unused(ctx); err != nil || len(unused) != 1 {
+	if unused, err := store.Unused(ctx); err != nil || len(unused) != 1 || unused[0].FolderID != want.FolderID {
 		t.Fatalf("unused = %v, err = %v", unused, err)
 	}
 	if err := store.Delete(ctx, key(1)); err != nil {

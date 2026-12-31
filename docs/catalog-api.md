@@ -2242,9 +2242,20 @@ a run with yt-dlp, as MP4 (H.264 and AAC, up to 1080p). It also removes copies
 whose title or trailer is gone. Turning downloads off stops new ones; copies
 already on disk keep playing.
 
+A trailer that cannot be downloaded is tried again after 1, 7, and then 30 days.
+When several fail in a row, the run stops and those trailers are tried again
+after a day, since the cause is likely the server or YouTube.
+
 Copies are stored in `/var/lib/prairie/trailers`, never in media folders. Every
 API server must see the same folder. Discover titles are not in a library, so
 their trailers are never downloaded.
+
+The file `.prairie-trailers-id` identifies that folder. If the folder is not the
+one the recorded copies are in, for example because it is not mounted, the task
+reports that and changes nothing. To start over in a new folder, such as after
+restoring a backup on a new server, put an empty file with that name in it; the
+next run forgets the old copies. The task deletes `prairie-trailer-*.mp4` files
+in its folder that the database does not list, and leaves other files alone.
 
 A video with a copy has `downloaded: true`; the field is absent otherwise.
 

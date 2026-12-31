@@ -60,17 +60,17 @@ func (s *PGStore) Candidates(ctx context.Context, now time.Time, limit int) ([]C
 
 // Ready returns every stored trailer, oldest first.
 func (s *PGStore) Ready(ctx context.Context) ([]Download, error) {
-	return s.list(ctx, `SELECT site_key, file_name, size_bytes, COALESCE(downloaded_at, created_at)
-		FROM trailer_downloads WHERE site = $1 AND status = 'ready' ORDER BY 4, 1`)
+	return s.list(ctx, `SELECT site_key, file_name, folder_id, size_bytes, COALESCE(downloaded_at, created_at)
+		FROM trailer_downloads WHERE site = $1 AND status = 'ready' ORDER BY 5, 1`)
 }
 
 // Unused returns the stored trailers no title names any more.
 func (s *PGStore) Unused(ctx context.Context) ([]Download, error) {
-	return s.list(ctx, `SELECT d.site_key, d.file_name, d.size_bytes, COALESCE(d.downloaded_at, d.created_at)
+	return s.list(ctx, `SELECT d.site_key, d.file_name, d.folder_id, d.size_bytes, COALESCE(d.downloaded_at, d.created_at)
 		FROM trailer_downloads d
 		WHERE d.site = $1 AND d.status = 'ready'
 		  AND NOT EXISTS (SELECT 1 FROM item_videos v WHERE v.site = d.site AND v.site_key = d.site_key)
-		ORDER BY 4, 1`)
+		ORDER BY 5, 1`)
 }
 
 func (s *PGStore) list(ctx context.Context, sql string) ([]Download, error) {
@@ -83,14 +83,14 @@ func (s *PGStore) list(ctx context.Context, sql string) ([]Download, error) {
 
 func scanDownload(row pgx.CollectableRow) (Download, error) {
 	var d Download
-	err := row.Scan(&d.SiteKey, &d.FileName, &d.Size, &d.DownloadedAt)
+	err := row.Scan(&d.SiteKey, &d.FileName, &d.FolderID, &d.Size, &d.DownloadedAt)
 	return d, err
 }
 
 // ForItem returns the stored copy of a trailer contentID names. The caller
 // checks that the viewer can see the item.
 func (s *PGStore) ForItem(ctx context.Context, contentID, siteKey string) (Download, error) {
-	rows, err := s.pool.Query(ctx, `SELECT d.site_key, d.file_name, d.size_bytes, COALESCE(d.downloaded_at, d.created_at)
+	rows, err := s.pool.Query(ctx, `SELECT d.site_key, d.file_name, d.folder_id, d.size_bytes, COALESCE(d.downloaded_at, d.created_at)
 		FROM trailer_downloads d
 		WHERE d.site = $1 AND d.site_key = $2 AND d.status = 'ready'
 		  AND EXISTS (SELECT 1 FROM item_videos v WHERE v.content_id = $3 AND v.site = d.site AND v.site_key = d.site_key)`,
@@ -107,23 +107,23 @@ func (s *PGStore) ForItem(ctx context.Context, contentID, siteKey string) (Downl
 
 func (s *PGStore) MarkReady(ctx context.Context, d Download) error {
 	_, err := s.pool.Exec(ctx, `
-		INSERT INTO trailer_downloads (site, site_key, status, file_name, size_bytes, downloaded_at)
-		VALUES ($1, $2, 'ready', $3, $4, $5)
-		ON CONFLICT (site, site_key) DO UPDATE SET status = 'ready', file_name = EXCLUDED.file_name,
+		INSERT INTO trailer_downloads (site, site_key, status, file_name, folder_id, size_bytes, downloaded_at)
+		VALUES ($1, $2, 'ready', $3, $4, $5, $6)
+		ON CONFLICT (site, site_key) DO UPDATE SET status = 'ready', file_name = EXCLUDED.file_name, folder_id = EXCLUDED.folder_id,
 			size_bytes = EXCLUDED.size_bytes, downloaded_at = EXCLUDED.downloaded_at,
 			attempts = 0, last_error = '', next_attempt_at = NULL, updated_at = now()`,
-		SiteYouTube, d.SiteKey, d.FileName, d.Size, d.DownloadedAt)
+		SiteYouTube, d.SiteKey, d.FileName, d.FolderID, d.Size, d.DownloadedAt)
 	return err
 }
 
-func (s *PGStore) MarkFailed(ctx context.Context, siteKey, message string, next time.Time) error {
+func (s *PGStore) MarkFailed(ctx context.Context, siteKey, message string, attempts int, next time.Time) error {
 	_, err := s.pool.Exec(ctx, `
 		INSERT INTO trailer_downloads (site, site_key, status, attempts, last_error, next_attempt_at)
-		VALUES ($1, $2, 'failed', 1, $3, $4)
-		ON CONFLICT (site, site_key) DO UPDATE SET status = 'failed', file_name = '', size_bytes = 0, downloaded_at = NULL,
-			attempts = trailer_downloads.attempts + 1, last_error = EXCLUDED.last_error,
+		VALUES ($1, $2, 'failed', $3, $4, $5)
+		ON CONFLICT (site, site_key) DO UPDATE SET status = 'failed', file_name = '', folder_id = '', size_bytes = 0, downloaded_at = NULL,
+			attempts = EXCLUDED.attempts, last_error = EXCLUDED.last_error,
 			next_attempt_at = EXCLUDED.next_attempt_at, updated_at = now()`,
-		SiteYouTube, siteKey, message, next)
+		SiteYouTube, siteKey, attempts, message, next)
 	return err
 }
 

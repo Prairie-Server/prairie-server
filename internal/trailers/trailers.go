@@ -47,8 +47,10 @@ func ValidKey(key string) bool { return youTubeKey.MatchString(key) }
 
 // Download is one trailer stored on this server.
 type Download struct {
-	SiteKey      string
-	FileName     string
+	SiteKey  string
+	FileName string
+	// FolderID names the folder the file is in, see folderIDFile.
+	FolderID     string
 	Size         int64
 	DownloadedAt time.Time
 }

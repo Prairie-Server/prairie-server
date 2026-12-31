@@ -82,6 +82,10 @@ func (t *DownloadTrailersTask) Execute(ctx context.Context, progress taskmanager
 		progress.Report(100, "yt-dlp is not installed on this server")
 		return nil
 	}
+	if errors.Is(err, trailers.ErrWrongFolder) {
+		progress.Report(100, "Nothing was changed: the downloaded trailers are in another folder than the one this server sees. Check that the trailer folder is mounted and shared by every server")
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("downloading trailers: %w", err)
 	}

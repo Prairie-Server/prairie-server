@@ -35,6 +35,7 @@ func TestDownloadTrailersReports(t *testing.T) {
 	}{
 		{"off", fakeTrailerDownloader{result: trailers.Result{Disabled: true, Removed: 2}}, "Trailer downloads are off; removed 2", nil},
 		{"no yt-dlp", fakeTrailerDownloader{err: trailers.ErrNotInstalled}, "yt-dlp is not installed on this server", nil},
+		{"wrong folder", fakeTrailerDownloader{err: trailers.ErrWrongFolder}, "Nothing was changed: the downloaded trailers are in another folder than the one this server sees. Check that the trailer folder is mounted and shared by every server", nil},
 		{"done", fakeTrailerDownloader{result: trailers.Result{Downloaded: 4, Failed: 1}}, "Downloaded 4 trailers; 1 failed", nil},
 		{"full", fakeTrailerDownloader{result: trailers.Result{Full: true}}, "Downloaded 0 trailers; stopped at the storage limit", nil},
 		{"refused", fakeTrailerDownloader{result: trailers.Result{Failed: 5, Stopped: true}}, "Downloaded 0 trailers; 5 failed; stopped early because YouTube kept refusing downloads", nil},
