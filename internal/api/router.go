@@ -2572,6 +2572,9 @@ func newChiRouter(deps Dependencies) chi.Router {
 			aiService.SetSubtitleCache(streamHandler.SubtitleCache)
 		}
 		aiService.Recover(deps.WorkQueues)
+		if deps.SubtitleAutoFetch != nil {
+			deps.SubtitleAutoFetch.SetTranscriber(aiService)
+		}
 		if deps.OnConfigChange != nil {
 			deps.OnConfigChange(func(_, updated *config.Config) {
 				newCfg := effectiveSubtitleAIConfig(updated)

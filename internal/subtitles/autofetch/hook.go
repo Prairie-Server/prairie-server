@@ -20,6 +20,13 @@ func (h *Hook) Set(service *Service) {
 	h.service = service
 }
 
+// SetTranscriber connects the service's fallback. It does nothing before Set.
+func (h *Hook) SetTranscriber(transcriber Transcriber) {
+	if service := h.current(); service != nil {
+		service.SetTranscriber(transcriber)
+	}
+}
+
 func (h *Hook) current() *Service {
 	if h == nil {
 		return nil

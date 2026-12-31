@@ -36,6 +36,7 @@ func TestDownloadMissingSubtitlesReports(t *testing.T) {
 		{"off", fakeSubtitleDownloader{result: autofetch.Result{Disabled: true}}, "Automatic subtitle downloads are off", nil},
 		{"no provider", fakeSubtitleDownloader{err: autofetch.ErrNotConfigured}, "No subtitle provider is set up", nil},
 		{"done", fakeSubtitleDownloader{result: autofetch.Result{Searched: 9, Downloaded: 4}}, "Downloaded 4 subtitles from 9 searches", nil},
+		{"transcribing", fakeSubtitleDownloader{result: autofetch.Result{Searched: 3, Transcribing: 2}}, "Downloaded 0 subtitles from 3 searches; making 2 from the audio", nil},
 		{"stopped", fakeSubtitleDownloader{result: autofetch.Result{Searched: 5, Stopped: true}}, "Downloaded 0 subtitles from 5 searches; stopped early because the subtitle providers stopped answering", nil},
 		{"failed", fakeSubtitleDownloader{err: broken}, "Looking for videos without subtitles", broken},
 	}

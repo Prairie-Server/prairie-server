@@ -113,6 +113,7 @@ var restoredFlagSettings = map[string]string{
 	"scanner.empty_trash_after_scan":                       "catalog upkeep",
 	"scanner.realtime_monitoring":                          whyLocal,
 	"subtitles.auto_download":                              whyLocal,
+	"subtitles.auto_transcribe":                            whyLocal,
 	"subtitles.auto_sync":                                  whyLocal,
 	tv.SettingShowSourceGroups:                             "presentation",
 }
