@@ -7,6 +7,7 @@ import {
   ExternalLink,
   ScrollText,
   Terminal,
+  RefreshCw,
 } from "lucide-react";
 
 import type { AdminPlaybackHistoryItem, AdminSession } from "@/api/types";
@@ -349,6 +350,8 @@ export function SessionDetailSheet({
               </div>
               {onRetry ? (
                 <Button variant="outline" size="sm" onClick={onRetry}>
+                  <RefreshCw />
+
                   {t("web.admin.insights.retry")}
                 </Button>
               ) : null}

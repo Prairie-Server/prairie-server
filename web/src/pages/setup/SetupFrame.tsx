@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useT, type MessageKey } from "@/i18n";
 
 import { useSetupScene, type SetupScene, type SetupStep } from "./setupScene";
+import { RefreshCw } from "lucide-react";
 
 const STEPS: { id: SetupStep; label: MessageKey }[] = [
   { id: "account", label: "web.setup.progress.account" },
@@ -96,6 +97,8 @@ export function SetupProblem({
       <SetupHeading title={title} lede={body} />
       <div className="setup-actions">
         <Button type="button" size="lg" onClick={onRetry}>
+          <RefreshCw />
+
           {t("common.tryAgain")}
         </Button>
       </div>

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertCircle, ArrowDown, Info } from "lucide-react";
+import { AlertCircle, ArrowDown, Info, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
@@ -89,6 +89,8 @@ export function InsightSectionError({ error, onRetry }: { error: unknown; onRetr
       </div>
       {onRetry ? (
         <Button variant="outline" size="sm" onClick={onRetry}>
+          <RefreshCw />
+
           {t("web.admin.insights.retry")}
         </Button>
       ) : null}

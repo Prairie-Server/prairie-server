@@ -1,6 +1,6 @@
 // Shared metadata workspace controls: per-slot lock toggle, stale-data refresh
 // notice, and clamped bidirectional overview text.
-import { Lock, Unlock } from "lucide-react";
+import { Lock, Unlock, RefreshCw } from "lucide-react";
 import type { ItemDetail } from "@/api/types";
 import { useItemLockListWritePending, useUpdateItemMetadata } from "@/hooks/queries/items";
 import { useClampCut } from "@/hooks/useClampCut";
@@ -91,6 +91,8 @@ export function RefreshErrorNotice({
         onClick={onRetry}
         className="h-6 px-2 text-xs"
       >
+        <RefreshCw />
+
         {t("web.admin.metadata.retry")}
       </Button>
     </div>

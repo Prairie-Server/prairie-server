@@ -5,7 +5,7 @@ import {
   type PolicyApplyResult,
 } from "@/api/adminPolicy";
 import { PolicyRevisionReview } from "./PolicyRevisionReview";
-import { Check, CheckCircle2, Play, Save, ShieldCheck } from "lucide-react";
+import { Check, CheckCircle2, Play, Save, ShieldCheck, RefreshCw, X } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 
 import type {
@@ -512,6 +512,8 @@ const PolicyEditorState = memo(function PolicyEditorState({
           <div className="flex shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center">
             {step !== "validate" && step !== "live" && (
               <Button type="button" variant="ghost" onClick={validateDraft} disabled={busy}>
+                <RefreshCw />
+
                 {t("web.admin.access.policy.editor.revalidate")}
               </Button>
             )}
@@ -546,6 +548,8 @@ const PolicyEditorState = memo(function PolicyEditorState({
               className="shrink-0"
               onClick={newerSeed.onAdopt}
             >
+              <RefreshCw />
+
               {t("web.admin.access.policy.editor.loadSaved")}
             </Button>
           </div>
@@ -649,7 +653,10 @@ const PolicyEditorState = memo(function PolicyEditorState({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <Button onClick={() => void activateSavedVersion()} disabled={busy || reviewRequired}>
               <Play className="size-4" />
               {t("web.admin.access.policy.editor.confirmActivation")}

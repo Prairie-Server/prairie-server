@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { useT } from "@/i18n";
 import { SettingField, SettingFieldStatus } from "./SettingField";
+import { RefreshCw, LogIn, Unplug, Loader2, Link2, X, Check } from "lucide-react";
 
 type LoginAttempt = { id: string; confirmed: boolean };
 
@@ -274,6 +275,8 @@ function ChatGPTConnectionPanel({
             className={WRAPPING_BUTTON}
             onClick={() => void status.refetch()}
           >
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>
@@ -343,6 +346,8 @@ function ChatGPTConnectionPanel({
                 className={WRAPPING_BUTTON}
                 onClick={() => void models.refetch()}
               >
+                <RefreshCw />
+
                 {t("web.admin.settings.ai.chatgptConnection.retryModels")}
               </Button>
             </div>
@@ -360,6 +365,8 @@ function ChatGPTConnectionPanel({
           onClick={() => void begin()}
           disabled={start.isPending || status.isLoading || status.isError}
         >
+          <LogIn />
+
           {t("web.admin.settings.ai.chatgptConnection.continue")}
         </Button>
         {savedAccounts.map((account, index) => (
@@ -373,6 +380,8 @@ function ChatGPTConnectionPanel({
                 disabled={start.isPending}
                 onClick={() => void begin(account.client_id)}
               >
+                <RefreshCw />
+
                 {account.email
                   ? t("web.admin.settings.ai.chatgptConnection.reconnectEmail", {
                       email: account.email,
@@ -391,6 +400,8 @@ function ChatGPTConnectionPanel({
                 disabled={disconnect.isPending}
                 onClick={() => void signOut(account.client_id)}
               >
+                <Unplug />
+
                 {account.email
                   ? t("web.admin.settings.ai.chatgptConnection.disconnectEmail", {
                       email: account.email,
@@ -419,6 +430,8 @@ function ChatGPTConnectionPanel({
             disabled={disconnect.isPending}
             onClick={() => void signOut(active.client_id)}
           >
+            <Unplug />
+
             {t("web.admin.settings.ai.chatgptConnection.disconnect")}
           </Button>
         ) : null}
@@ -453,6 +466,8 @@ function ChatGPTConnectionPanel({
               <div className="mt-2">
                 <Button asChild size="sm">
                   <a href={start.data?.authorization_url} target="_blank" rel="noopener noreferrer">
+                    <LogIn />
+
                     {t("web.admin.settings.ai.chatgptConnection.openSignIn")}
                   </a>
                 </Button>
@@ -495,6 +510,8 @@ function ChatGPTConnectionPanel({
               </p>
             ) : null}
             <Button type="submit" disabled={!callbackURL.trim() || complete.isPending}>
+              {complete.isPending ? <Loader2 className="animate-spin" /> : <Link2 />}
+
               {complete.isPending
                 ? t("web.admin.settings.ai.chatgptConnection.connecting")
                 : t("web.admin.settings.ai.chatgptConnection.connect")}
@@ -509,6 +526,8 @@ function ChatGPTConnectionPanel({
             disabled={complete.isPending}
             onClick={clearLogin}
           >
+            <X />
+
             {t("common.cancel")}
           </Button>
         </DialogContent>
@@ -522,6 +541,8 @@ function ChatGPTConnectionPanel({
             </DialogDescription>
           </DialogHeader>
           <Button type="button" onClick={() => setWelcomeOpen(false)}>
+            <Check />
+
             {t("web.admin.settings.ai.chatgptConnection.gotIt")}
           </Button>
         </DialogContent>

@@ -19,6 +19,7 @@ import {
 } from "@/hooks/queries/admin/directConnections";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useT } from "@/i18n";
+import { RefreshCw, Loader2, ChevronDown } from "lucide-react";
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -61,6 +62,8 @@ export function ConnectedDevices() {
             {readableErrorText(list.error, t("web.common.ui.loadError.generic"))}
           </p>
           <Button variant="outline" size="sm" disabled={list.isRetrying} onClick={list.retry}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>
@@ -119,6 +122,8 @@ export function ConnectedDevices() {
             })}
           </span>
           <Button variant="outline" size="sm" disabled={list.isLoadingMore} onClick={list.loadMore}>
+            {list.isLoadingMore ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
             {list.isLoadingMore
               ? t("web.common.ui.loadMore.loading")
               : t("web.common.ui.loadMore.button")}

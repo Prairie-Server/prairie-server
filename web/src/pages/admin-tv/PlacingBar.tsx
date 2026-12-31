@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n";
 
 import { counted } from "./live/liveText";
+import { Eye, X } from "lucide-react";
 
 const MAX_NUMBER = 99_999_999;
 
@@ -80,10 +81,14 @@ export function PlacingBar({
           />
         </label>
         <Button type="submit" variant="outline" disabled={number === 0}>
+          <Eye />
+
           {t("web.admin.tv.channels.arrange.show")}
         </Button>
       </form>
       <Button type="button" variant="ghost" onClick={onCancel}>
+        <X />
+
         {t("common.cancel")}
       </Button>
     </div>

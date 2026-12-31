@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Languages } from "lucide-react";
+import { Languages, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -133,6 +133,8 @@ export function MetadataTranslatePanel({ item }: { item: ItemDetail }) {
           </Label>
         </div>
         <Button type="button" size="sm" onClick={start} disabled={busy}>
+          {busy ? <Loader2 className="animate-spin" /> : <Languages />}
+
           {busy ? t("web.item.translate.translating") : t("web.item.translate.translate")}
         </Button>
       </div>

@@ -1,5 +1,15 @@
 import type { ReactNode } from "react";
-import { Ellipsis, RotateCcw } from "lucide-react";
+import {
+  Ellipsis,
+  RotateCcw,
+  Check,
+  Power,
+  PowerOff,
+  Plus,
+  FolderInput,
+  Trash2,
+  X,
+} from "lucide-react";
 
 import { TV_BULK_EDIT_LIMIT } from "@/api/v2/adminTv";
 import { BulkSelectionCheckbox } from "@/components/BulkSelectionCheckbox";
@@ -129,6 +139,8 @@ export function ChannelBulkBar({
       {/* More channels than this page shows: all of them can be chosen as one, by the filter. */}
       {!whole && settled && shown > 0 && matching > shown ? (
         <Button type="button" variant="ghost" size="sm" disabled={choiceLocked} onClick={onWhole}>
+          <Check />
+
           {t("web.admin.tv.live.channels.chooseAll", {
             count: matching,
             count_text: formatCount(matching),
@@ -139,9 +151,13 @@ export function ChannelBulkBar({
       {chosen > 0 && settled ? (
         <span className="flex flex-wrap gap-2">
           <Button type="button" size="sm" variant="outline" disabled={working} onClick={onTurnOn}>
+            <Power />
+
             {t("web.admin.tv.channels.bulk.turnOn")}
           </Button>
           <Button type="button" size="sm" variant="outline" disabled={working} onClick={onTurnOff}>
+            <PowerOff />
+
             {t("web.admin.tv.channels.bulk.turnOff")}
           </Button>
           {!whole && (
@@ -152,16 +168,22 @@ export function ChannelBulkBar({
               disabled={working}
               onClick={onCollect}
             >
+              <Plus />
+
               {t("web.admin.tv.live.channels.addToCollection")}
             </Button>
           )}
           {onNumber && (
             <Button type="button" size="sm" variant="outline" disabled={working} onClick={onNumber}>
+              <FolderInput />
+
               {t("web.admin.tv.channels.arrange.move", counted(chosen))}
             </Button>
           )}
           {onDelete && (
             <Button type="button" size="sm" variant="outline" disabled={working} onClick={onDelete}>
+              <Trash2 />
+
               {t("web.admin.tv.channels.bulk.delete")}
             </Button>
           )}
@@ -187,6 +209,8 @@ export function ChannelBulkBar({
             </DropdownMenu>
           )}
           <Button type="button" size="sm" variant="ghost" disabled={choiceLocked} onClick={onClear}>
+            <X />
+
             {t("web.admin.tv.live.channels.clear")}
           </Button>
         </span>

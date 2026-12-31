@@ -47,7 +47,7 @@ import {
 import { toast } from "sonner";
 import { useT, type MessageKey } from "@/i18n";
 
-import { Loader2, LogIn, QrCode, RotateCcw } from "lucide-react";
+import { Loader2, LogIn, QrCode, RotateCcw, RefreshCw } from "lucide-react";
 type DeviceLoginSession = V2Result<"POST /api/v2/auth/device/start">;
 // The phone sign-in status line: a catalog message, or an error's own text.
 type DeviceStatus = { key: MessageKey } | { text: string };
@@ -541,6 +541,8 @@ export default function Login() {
                   )}
                 </p>
                 <Button type="button" variant="outline" size="sm" onClick={retrySessionRestore}>
+                  <RefreshCw />
+
                   {t("common.tryAgain")}
                 </Button>
               </div>
@@ -588,7 +590,11 @@ export default function Login() {
                       disabled={networkSigningIn !== null}
                       onClick={() => void handleNetworkSignIn(entry)}
                     >
-                      {entry.icon_url && <img src={entry.icon_url} alt="" className="h-5 w-5" />}
+                      {entry.icon_url ? (
+                        <img src={entry.icon_url} alt="" className="h-5 w-5" />
+                      ) : (
+                        <LogIn />
+                      )}
                       <span className="flex flex-col items-start text-start">
                         <span>{label}</span>
                         {owner && (
@@ -620,7 +626,11 @@ export default function Login() {
                         dropRedirectOnClick(event);
                       }}
                     >
-                      {entry.icon_url && <img src={entry.icon_url} alt="" className="h-5 w-5" />}
+                      {entry.icon_url ? (
+                        <img src={entry.icon_url} alt="" className="h-5 w-5" />
+                      ) : (
+                        <LogIn />
+                      )}
                       <span>{t("signIn.withProvider", { provider: entry.display_name })}</span>
                     </a>
                   </Button>

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { invalidEmailMessage, isValidEmail } from "@/lib/email";
 import { useT } from "@/i18n";
+import { ArrowRight } from "lucide-react";
 
 type FieldError = { field: "username" | "email"; message: string };
 
@@ -212,6 +213,8 @@ export function InviteAppJoin({
           disabled={pending}
           autoFocus
         >
+          <ArrowRight />
+
           {t("web.auth.invite.appContinue")}
         </Button>
       </div>
@@ -275,6 +278,8 @@ export function InviteAppJoin({
         )}
       </div>
       <Button type="submit" className="w-full" disabled={pending}>
+        <ArrowRight />
+
         {t("web.auth.invite.appContinue")}
       </Button>
     </form>

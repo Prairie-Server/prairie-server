@@ -12,6 +12,7 @@ import {
   newPasswordRuleHint,
   passwordErrorMessage,
 } from "@/lib/newPassword";
+import { Loader2, KeyRound } from "lucide-react";
 
 /** "Set a password" for an account that has none (the capability's
  * add_password): a new password twice, no current one, and nothing else is
@@ -108,6 +109,8 @@ export function AddAccountPasswordForm() {
       ) : null}
 
       <Button type="submit" disabled={addPassword.isPending}>
+        {addPassword.isPending ? <Loader2 className="animate-spin" /> : <KeyRound />}
+
         {addPassword.isPending
           ? t("web.settings.account.password.adding")
           : t("web.settings.account.password.add")}

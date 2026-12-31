@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useT } from "@/i18n";
+import { X, RefreshCw, Trash2, Loader2 } from "lucide-react";
 
 /**
  * Confirms deleting one row for everyone. The row was read (with its version)
@@ -58,14 +59,20 @@ export function DeleteRowDialog({
           <p className="text-muted-foreground text-sm">{t("web.home.rows.cantUndo")}</p>
           <div className="flex gap-2">
             <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             {conflict ? (
               <Button disabled={busy} onClick={onReload}>
+                <RefreshCw />
+
                 {t("web.home.rows.delete.reloadRow")}
               </Button>
             ) : (
               <Button variant="destructive" disabled={busy || !canConfirm} onClick={onConfirm}>
+                <Trash2 />
+
                 {t("web.home.rows.deleteRow")}
               </Button>
             )}
@@ -112,9 +119,13 @@ export function DeleteRowsDialog({
           <p className="text-muted-foreground text-sm">{t("web.home.rows.cantUndo")}</p>
           <div className="flex gap-2">
             <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             <Button variant="destructive" disabled={busy} onClick={onConfirm}>
+              {busy ? <Loader2 className="animate-spin" /> : <Trash2 />}
+
               {busy && progress ? progress : t("web.home.rows.deleteMany.confirm", { count })}
             </Button>
           </div>

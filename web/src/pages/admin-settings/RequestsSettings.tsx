@@ -26,6 +26,7 @@ import { RequestServersGroup } from "./RequestServers";
 import { requestRouterInstallations } from "./requestServerModel";
 import { SettingField, SettingFieldStatus } from "./SettingField";
 import { useStagedDraft } from "./useStagedDraft";
+import { Inbox } from "lucide-react";
 
 interface GeneralDraft {
   requests_enabled: boolean;
@@ -215,7 +216,10 @@ function RequestsSettingsContent({ routing }: { routing: boolean }) {
         className="mb-8"
         actions={
           <Button asChild variant="outline" size="sm">
-            <Link to="/admin/requests">{t("web.admin.settings.requests.page.queue")}</Link>
+            <Link to="/admin/requests">
+              <Inbox />
+              {t("web.admin.settings.requests.page.queue")}
+            </Link>
           </Button>
         }
       />

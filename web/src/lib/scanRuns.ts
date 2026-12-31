@@ -1,6 +1,7 @@
 import type { ScanRun } from "@/api/types";
 import { t, type MessageKey } from "@/i18n";
 import { formatLocale } from "@/lib/appLocale";
+import { humanizeCode } from "@/lib/humanize";
 
 export function compareActiveScans(left: ScanRun, right: ScanRun) {
   const leftRank = left.status === "running" ? 0 : 1;
@@ -70,7 +71,7 @@ export function formatActiveScanTrigger(trigger: string) {
     case "realtime_monitor":
       return t("web.admin.common.scans.trigger.fileChange");
     default:
-      return trigger.replace(/_/g, " ");
+      return humanizeCode(trigger);
   }
 }
 

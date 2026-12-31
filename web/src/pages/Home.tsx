@@ -4,7 +4,7 @@ import { useSectionTitle } from "@/lib/sectionTitle";
 import { useT, type Translate } from "@/i18n";
 import { isCancelledError, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { LayoutDashboard } from "lucide-react";
+import { LayoutDashboard, RefreshCw } from "lucide-react";
 import { SeasonalWrapped } from "@/components/wrapped/SeasonalWrapped";
 import HeroBanner from "@/components/HeroBanner";
 import { loadErrorDescription } from "@/components/loadErrorDescription";
@@ -409,6 +409,8 @@ export default function Home() {
             onClick={() => void refetch()}
             className="border-border hover:bg-muted/40 mt-4 rounded-lg border px-4 py-2 text-sm font-medium"
           >
+            <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("common.retry")}
           </button>
         </div>
@@ -710,6 +712,8 @@ function renderHeroSlot(
               onClick={() => retrySection(hero.layout.id)}
               className="border-border hover:bg-muted/40 rounded-lg border px-4 py-2 text-sm font-medium"
             >
+              <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
               {t("web.home.page.retrySection")}
             </button>
           </div>
@@ -798,6 +802,8 @@ function SectionErrorRow({ title, onRetry }: { title: string; onRetry: () => voi
           onClick={onRetry}
           className="border-border hover:bg-muted/40 rounded-lg border px-4 py-2 text-sm font-medium"
         >
+          <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
           {t("common.retry")}
         </button>
       </div>

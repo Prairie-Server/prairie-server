@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { Link } from "react-router";
-import { Play } from "lucide-react";
+import { Play, Eye } from "lucide-react";
 import type { TVOnNowItem } from "@/api/v2/tv";
 import { ClampedText } from "@/components/ClampedText";
 import { Button } from "@/components/ui/button";
@@ -160,6 +160,8 @@ export function ContinueWatching({ item, nowMs, timeZone, onDetails }: ContinueW
               aria-label={t("web.tv.onNow.detailsOf", { title: heading })}
               onClick={() => onDetails(item)}
             >
+              <Eye />
+
               {t("web.tv.onNow.details")}
             </Button>
           ) : null}

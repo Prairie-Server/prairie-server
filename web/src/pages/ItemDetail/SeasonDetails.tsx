@@ -25,6 +25,7 @@ import CardOverlays from "@/components/overlays/CardOverlays";
 import { getSeasonDisplayTitle } from "@/lib/seasonLabels";
 import DetailOverview from "./components/DetailOverview";
 import { Button } from "@/components/ui/button";
+import { RefreshCw } from "lucide-react";
 
 interface Props {
   season: Season;
@@ -46,6 +47,8 @@ export default function SeasonDetails({
       <div role="alert" className="flex items-center gap-3 text-sm">
         {t("web.detail.page.itemLoadFailed")}
         <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+          <RefreshCw />
+
           {t("common.retry")}
         </Button>
       </div>

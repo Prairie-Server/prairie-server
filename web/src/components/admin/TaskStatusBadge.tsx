@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useT, type MessageKey } from "@/i18n";
 import { taskErrorText } from "./taskErrorText";
 import { cn } from "@/lib/utils";
+import { humanizeCode } from "@/lib/humanize";
 
 interface TaskStatusBadgeProps {
   result: Pick<
@@ -35,8 +36,8 @@ export function TaskStatusBadge({ result, className }: TaskStatusBadgeProps) {
         ? "outline"
         : "secondary";
   const statusKey = STATUS_LABELS[result.status] as MessageKey | undefined;
-  // A status this build does not know yet shows as the server sent it.
-  const statusLabel = statusKey ? t(statusKey) : result.status;
+  // A status this build does not know yet shows its code as words.
+  const statusLabel = statusKey ? t(statusKey) : humanizeCode(result.status);
   const badge = (
     <Badge variant={variant} className={cn("shrink-0", className)}>
       {completedWithErrors ? t("web.admin.common.taskStatus.completedWithErrors") : statusLabel}

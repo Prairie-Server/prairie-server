@@ -11571,36 +11571,6 @@
       "value": "\u200F\u202ERunning\u202C"
     }
   ],
-  "web.admin.autoscan.activity.scanStatus.cancelled": [
-    {
-      "type": 0,
-      "value": "\u200F\u202Ecancelled\u202C"
-    }
-  ],
-  "web.admin.autoscan.activity.scanStatus.completed": [
-    {
-      "type": 0,
-      "value": "\u200F\u202Ecompleted\u202C"
-    }
-  ],
-  "web.admin.autoscan.activity.scanStatus.failed": [
-    {
-      "type": 0,
-      "value": "\u200F\u202Efailed\u202C"
-    }
-  ],
-  "web.admin.autoscan.activity.scanStatus.queued": [
-    {
-      "type": 0,
-      "value": "\u200F\u202Equeued\u202C"
-    }
-  ],
-  "web.admin.autoscan.activity.scanStatus.running": [
-    {
-      "type": 0,
-      "value": "\u200F\u202Erunning\u202C"
-    }
-  ],
   "web.admin.autoscan.activity.sourceFallback": [
     {
       "type": 0,
@@ -32937,13 +32907,13 @@
   "web.admin.common.taskStatus.cancelled": [
     {
       "type": 0,
-      "value": "\u200F\u202Ecancelled\u202C"
+      "value": "\u200F\u202ECancelled\u202C"
     }
   ],
   "web.admin.common.taskStatus.completed": [
     {
       "type": 0,
-      "value": "\u200F\u202Ecompleted\u202C"
+      "value": "\u200F\u202ECompleted\u202C"
     }
   ],
   "web.admin.common.taskStatus.completedWithErrors": [
@@ -32955,7 +32925,7 @@
   "web.admin.common.taskStatus.failed": [
     {
       "type": 0,
-      "value": "\u200F\u202Efailed\u202C"
+      "value": "\u200F\u202EFailed\u202C"
     }
   ],
   "web.admin.common.taskStatus.failedDetails": [
@@ -32977,13 +32947,13 @@
   "web.admin.common.taskStatus.queued": [
     {
       "type": 0,
-      "value": "\u200F\u202Equeued\u202C"
+      "value": "\u200F\u202EQueued\u202C"
     }
   ],
   "web.admin.common.taskStatus.running": [
     {
       "type": 0,
-      "value": "\u200F\u202Erunning\u202C"
+      "value": "\u200F\u202ERunning\u202C"
     }
   ],
   "web.admin.common.taskStatus.skipReason.disabled": [
@@ -33013,7 +32983,7 @@
   "web.admin.common.taskStatus.skipped": [
     {
       "type": 0,
-      "value": "\u200F\u202Eskipped\u202C"
+      "value": "\u200F\u202ESkipped\u202C"
     }
   ],
   "web.admin.common.title.header.accessGroups": [
@@ -50221,6 +50191,12 @@
       "value": "\u200F\u202ELast 7 days\u202C"
     }
   ],
+  "web.admin.historyImport.mappings.bulkAlreadyActive": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EAlready running\u202C"
+    }
+  ],
   "web.admin.historyImport.mappings.bulkLimit": [
     {
       "type": 0,
@@ -50622,19 +50598,19 @@
   "web.admin.historyImport.runs.filter.admin": [
     {
       "type": 0,
-      "value": "\u200F\u202Eadmin\u202C"
+      "value": "\u200F\u202EAdmin\u202C"
     }
   ],
   "web.admin.historyImport.runs.filter.all": [
     {
       "type": 0,
-      "value": "\u200F\u202Eall\u202C"
+      "value": "\u200F\u202EAll\u202C"
     }
   ],
   "web.admin.historyImport.runs.filter.user": [
     {
       "type": 0,
-      "value": "\u200F\u202Euser\u202C"
+      "value": "\u200F\u202EUser\u202C"
     }
   ],
   "web.admin.historyImport.runs.loadMore": [
@@ -60055,6 +60031,48 @@
       "value": "\u200F\u202EMatch\u202C"
     }
   ],
+  "web.admin.libraries.matcher.failureKind.candidateRejected": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EMatch rejected\u202C"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.metadataEmpty": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo metadata returned\u202C"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.noCandidates": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo match found\u202C"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.providerPermanent": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EProvider error\u202C"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.providerTransient": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EProvider unavailable\u202C"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.trustedIdConflict": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EConflicting IDs\u202C"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.trustedIdTypeMismatch": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EID is for another media type\u202C"
+    }
+  ],
   "web.admin.libraries.mountCheck.failure": [
     {
       "type": 0,
@@ -60565,6 +60583,18 @@
     {
       "type": 0,
       "value": "\u200F\u202ELoading...\u202C"
+    }
+  ],
+  "web.admin.libraries.skippedRoots.reason.matchable": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EReady to match\u202C"
+    }
+  ],
+  "web.admin.libraries.skippedRoots.reason.missingFolderIds": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENo provider ID in folder name\u202C"
     }
   ],
   "web.admin.libraries.skippedRoots.rootPath": [
@@ -164163,6 +164193,84 @@
       "value": "\u200F\u202EUpdating firmware…\u202C"
     }
   ],
+  "web.livetv.guideSourceStatus.error": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EError\u202C"
+    }
+  ],
+  "web.livetv.guideSourceStatus.idle": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ENot refreshed yet\u202C"
+    }
+  ],
+  "web.livetv.guideSourceStatus.ready": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EReady\u202C"
+    }
+  ],
+  "web.livetv.guideSourceType.xmlSync": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EXML sync\u202C"
+    }
+  ],
+  "web.livetv.recordingStatus.cancelled": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECancelled\u202C"
+    }
+  ],
+  "web.livetv.recordingStatus.completed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ECompleted\u202C"
+    }
+  ],
+  "web.livetv.recordingStatus.failed": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EFailed\u202C"
+    }
+  ],
+  "web.livetv.recordingStatus.recording": [
+    {
+      "type": 0,
+      "value": "\u200F\u202ERecording\u202C"
+    }
+  ],
+  "web.livetv.recordingStatus.scheduled": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EScheduled\u202C"
+    }
+  ],
+  "web.livetv.tunerStatus.discovered": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EDiscovered\u202C"
+    }
+  ],
+  "web.livetv.tunerStatus.error": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EError\u202C"
+    }
+  ],
+  "web.livetv.tunerStatus.pending": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EPending\u202C"
+    }
+  ],
+  "web.livetv.tunerStatus.ready": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EReady\u202C"
+    }
+  ],
   "web.markers.dialog.clearLabel": [
     {
       "type": 0,
@@ -183970,6 +184078,12 @@
       "value": "\u200F\u202EWebhooks\u202C"
     }
   ],
+  "web.settings.notifications.webhooks.typeGeneric": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EWebhook\u202C"
+    }
+  ],
   "web.settings.notifications.webhooks.url": [
     {
       "type": 0,
@@ -196044,6 +196158,18 @@
     {
       "type": 0,
       "value": "\u200F\u202EThe channel stopped\u202C"
+    }
+  ],
+  "web.tv.live.ending.recording": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EA recording needs a tuner. This channel may stop in less than a minute.\u202C"
+    }
+  ],
+  "web.tv.live.ending.title": [
+    {
+      "type": 0,
+      "value": "\u200F\u202EThis channel may stop soon\u202C"
     }
   ],
   "web.tv.live.info.behindLive": [

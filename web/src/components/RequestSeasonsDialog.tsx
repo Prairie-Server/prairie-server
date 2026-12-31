@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, ListVideo, CalendarDays, X, Plus } from "lucide-react";
 import type { RequestMediaDetail, RequestMediaSeason } from "@/api/types";
 import { seasonDisplayName } from "@/lib/seasonLabels";
 import { Button } from "@/components/ui/button";
@@ -138,11 +138,15 @@ export function RequestSeasonsDialog({
               <div className="flex flex-wrap gap-2">
                 {latest !== null ? (
                   <Button variant="outline" size="sm" onClick={() => setPicked([latest])}>
+                    <ListVideo />
+
                     {t("web.requests.seasons.latest")}
                   </Button>
                 ) : null}
                 {upcoming.length > 0 ? (
                   <Button variant="outline" size="sm" onClick={() => setPicked(upcoming)}>
+                    <CalendarDays />
+
                     {t("web.requests.seasons.upcoming")}
                   </Button>
                 ) : null}
@@ -201,6 +205,8 @@ export function RequestSeasonsDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => close(false)}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           {/* The label lists the picked seasons, so it can be wider than the dialog: the
@@ -217,7 +223,11 @@ export function RequestSeasonsDialog({
             }
             className="min-w-0 shrink gap-2"
           >
-            {(createRequest.isPending || refreshing) && <Loader2 className="size-4 animate-spin" />}
+            {createRequest.isPending || refreshing ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Plus />
+            )}
             <span className="flex min-w-0 whitespace-pre">
               {selected.length > 0 ? (
                 t("web.requests.seasons.requestSeasons", {

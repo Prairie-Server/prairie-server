@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, RotateCcw } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
@@ -507,6 +507,8 @@ function Revert({
       <span>{note}</span>
       {action && onRevert ? (
         <Button type="button" variant="outline" size="sm" className="h-7" onClick={onRevert}>
+          <RotateCcw />
+
           {action}
         </Button>
       ) : null}

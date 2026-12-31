@@ -1,6 +1,6 @@
 import { policyApplyMessage, policyMutationMessage, type PolicySnapshot } from "@/api/adminPolicy";
 import { PolicyRevisionReview } from "./PolicyRevisionReview";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, ChevronDown, X, Check } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { RegoEditor } from "@/components/policy/RegoEditor";
@@ -87,6 +87,8 @@ export function PolicyVersionHistory({ documentId, activeVersionId }: PolicyVers
         <div role="alert">
           <p>{messageFromError(history.error, t("web.admin.access.policy.history.loadFailed"))}</p>
           <Button onClick={() => void history.restart()}>
+            <RotateCcw />
+
             {t("web.admin.access.policy.history.restart")}
           </Button>
         </div>
@@ -195,6 +197,8 @@ export function PolicyVersionHistory({ documentId, activeVersionId }: PolicyVers
 
       {history.hasNextPage && (
         <Button onClick={() => void history.fetchNextPage()} disabled={history.isFetchingNextPage}>
+          <ChevronDown />
+
           {t("web.admin.access.policy.history.loadOlder")}
         </Button>
       )}
@@ -234,11 +238,16 @@ export function PolicyVersionHistory({ documentId, activeVersionId }: PolicyVers
             />
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <Button
               onClick={() => void confirmRollback()}
               disabled={activate.isPending || needsReview}
             >
+              <Check />
+
               {t("web.admin.access.policy.history.activate")}
             </Button>
           </AlertDialogFooter>

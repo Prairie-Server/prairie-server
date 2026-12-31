@@ -1,4 +1,4 @@
-import { ArrowLeft, Ellipsis, Trash2 } from "lucide-react";
+import { ArrowLeft, Ellipsis, Trash2, RefreshCw, X, Save } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -720,6 +720,8 @@ export function AccessGroupEditor({
             )}
           </div>
           <Button type="button" onClick={save} disabled={saveDisabled}>
+            <Save />
+
             {saveLabel}
           </Button>
         </div>
@@ -758,11 +760,15 @@ export function AccessGroupEditor({
             {error && <p role="alert">{error}</p>}
             {conflict && (
               <Button disabled={reloading} onClick={() => void reload()}>
+                <RefreshCw />
+
                 {t("web.admin.access.groups.conflict.reload")}
               </Button>
             )}
             <AlertDialogFooter>
               <AlertDialogCancel disabled={deleteGroup.isPending || reloading}>
+                <X />
+
                 {t("common.cancel")}
               </AlertDialogCancel>
               <AlertDialogAction
@@ -773,6 +779,8 @@ export function AccessGroupEditor({
                 disabled={deleteGroup.isPending || conflict || reloading}
                 variant="destructive"
               >
+                <Trash2 />
+
                 {t("web.admin.access.groups.delete.confirm")}
               </AlertDialogAction>
             </AlertDialogFooter>

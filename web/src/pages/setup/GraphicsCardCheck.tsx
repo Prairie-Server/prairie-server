@@ -1,4 +1,4 @@
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Loader2, RefreshCw, EyeOff, Eye } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -187,6 +187,8 @@ export function GraphicsCardCheck({
               if (!asking) void checkAgain();
             }}
           >
+            {asking ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+
             {asking ? t("web.setup.playback.gpu.checking") : t("web.setup.media.checkAgain")}
           </Button>
           {reason ? (
@@ -196,6 +198,12 @@ export function GraphicsCardCheck({
               aria-expanded={showError}
               onClick={() => setShowError((shown) => !shown)}
             >
+              {showError ? (
+                <EyeOff className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+              ) : (
+                <Eye className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+              )}
+
               {showError
                 ? t("web.setup.playback.gpu.errorHide")
                 : t("web.setup.playback.gpu.errorShow")}

@@ -3,7 +3,7 @@
 // and upload on the right. Curators without image-edit access see the slots
 // and locks only.
 import { useMemo, useState } from "react";
-import { ImageIcon, Loader2, Lock, Unlock } from "lucide-react";
+import { ImageIcon, Loader2, Lock, Unlock, LockOpen, RefreshCw, Undo2 } from "lucide-react";
 import type { ItemDetail } from "@/api/types";
 import { useCatalogItemDetail, useCatalogSeriesSeasons } from "@/hooks/queries/catalogRead";
 import {
@@ -117,6 +117,8 @@ export function ArtworkOverview({
             <span>{lockAllHint}</span>
           </div>
           <Button size="sm" variant="outline" disabled={writing} onClick={toggleAllLock}>
+            {allLocked ? <LockOpen /> : <Lock />}
+
             {t(
               allLocked
                 ? "web.admin.metadata.artwork.unlockAll"
@@ -362,6 +364,7 @@ export function ArtworkOverview({
         }}
         title={t("web.shell.unsavedChanges.title")}
         description={t("web.shell.unsavedChanges.description")}
+        icon={Undo2}
         confirmLabel={t("web.shell.unsavedChanges.discard")}
         variant="destructive"
         onConfirm={() => {
@@ -402,6 +405,8 @@ function SeasonImagePicker({
       >
         <p className="text-muted-foreground text-sm">{t("web.admin.metadata.loadFailed")}</p>
         <Button size="sm" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+          <RefreshCw />
+
           {t("web.admin.metadata.retry")}
         </Button>
       </div>
@@ -584,6 +589,8 @@ function SlotRailRow({
             onClick={onRetry}
             className="focus-visible:ring-ring/50 shrink-0 font-medium underline underline-offset-2 outline-none focus-visible:ring-[2px] disabled:opacity-50"
           >
+            <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.admin.metadata.retry")}
           </button>
         </div>
@@ -684,6 +691,8 @@ function CuratorArtworkCard({
             onClick={onRetry}
             className="focus-visible:ring-ring/50 shrink-0 font-medium underline underline-offset-2 outline-none focus-visible:ring-[2px] disabled:opacity-50"
           >
+            <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.admin.metadata.retry")}
           </button>
         </div>

@@ -12,6 +12,7 @@ import { formatDateTime } from "@/lib/datetime";
 
 import { userDetailTabSearch } from "@/pages/admin-users/detail/userDetailTabs";
 import { LOCAL_PASSWORD_OFF_PAGE } from "./LocalPasswordOffDialog";
+import { ChevronDown, RefreshCw, Link2 } from "lucide-react";
 
 const P = "web.admin.settings.signIn.appKeys";
 
@@ -112,6 +113,8 @@ export function AppKeysAtRiskList({
                   })}
                   onClick={() => setLinkFor(account)}
                 >
+                  {renew ? <RefreshCw /> : <Link2 />}
+
                   {renew ? t(`${P}.makeAnother`) : t("web.admin.users.signInLinkDialog.action")}
                 </Button>
               ) : (
@@ -131,6 +134,8 @@ export function AppKeysAtRiskList({
           className="justify-self-start"
           onClick={() => setShown((count) => count + LOCAL_PASSWORD_OFF_PAGE)}
         >
+          <ChevronDown />
+
           {t("web.admin.settings.signIn.passwordsOff.more", { count: more })}
         </Button>
       ) : null}

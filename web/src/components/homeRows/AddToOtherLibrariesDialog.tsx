@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Copy } from "lucide-react";
+import { Copy, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -105,6 +105,8 @@ export function AddToOtherLibrariesDialog({
         ) : null}
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>
+            <X />
+
             {t("common.cancel")}
           </Button>
           <Button disabled={busy || changed || selectedIds.length === 0} onClick={confirm}>

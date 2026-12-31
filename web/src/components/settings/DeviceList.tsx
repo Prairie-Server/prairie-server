@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Search, EyeOff, Eye } from "lucide-react";
 
 import type { UserDevice } from "@/api/types";
 import { Input } from "@/components/ui/input";
@@ -259,6 +259,12 @@ export function DeviceList({
           onClick={() => setShowDormant((shown) => !shown)}
           className="text-muted-foreground hover:text-foreground mt-1 inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-xl text-[0.8125rem] transition-colors xl:min-h-9"
         >
+          {showDormant ? (
+            <EyeOff className="size-[1.15em] shrink-0" />
+          ) : (
+            <Eye className="size-[1.15em] shrink-0" />
+          )}
+
           {showDormant
             ? t("web.settings.deviceList.hideUnused")
             : t("web.settings.deviceList.showUnused", {

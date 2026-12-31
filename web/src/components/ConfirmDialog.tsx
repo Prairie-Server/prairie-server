@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useT } from "@/i18n";
+import { X, Loader2, type LucideIcon, Trash2, Check } from "lucide-react";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -19,6 +20,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   /** Label for the dismiss button; change it when "Cancel" would read as the action. */
   cancelLabel?: string;
+  /** Icon on the confirm button; defaults to a bin when destructive and a tick otherwise. */
+  icon?: LucideIcon;
   variant?: "default" | "destructive";
   onConfirm: (event: React.MouseEvent<HTMLButtonElement>) => void;
   isPending?: boolean;
@@ -43,6 +46,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   cancelLabel,
+  icon,
   variant = "default",
   onConfirm,
   isPending,
@@ -55,6 +59,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const t = useT();
   const confirmText = confirmLabel ?? t("web.shell.confirmDialog.confirm");
+  const ConfirmIcon = icon ?? (variant === "destructive" ? Trash2 : Check);
   const id = useId();
   const items = bullets?.items ?? [];
   const itemId = (index: number) => `${id}-item-${index}`;
@@ -71,20 +76,17 @@ export function ConfirmDialog({
   ].join(" ");
   const buttons = (
     <>
-      <AlertDialogCancel>{cancelLabel ?? t("common.cancel")}</AlertDialogCancel>
+      <AlertDialogCancel>
+        <X />
+        {cancelLabel ?? t("common.cancel")}
+      </AlertDialogCancel>
       <AlertDialogAction
         onClick={onConfirm}
         variant={variant === "destructive" ? "destructive" : "default"}
         disabled={isPending || confirmDisabled}
       >
-        {isPending ? (
-          <>
-            <span className="me-2 inline-block h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />
-            {confirmText}
-          </>
-        ) : (
-          confirmText
-        )}
+        {isPending ? <Loader2 className="animate-spin" /> : <ConfirmIcon />}
+        {confirmText}
       </AlertDialogAction>
     </>
   );

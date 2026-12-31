@@ -4,6 +4,7 @@ import { rowKindGroup } from "@/lib/homeRows/catalog";
 import { cn } from "@/lib/utils";
 import { GROUP_ICONS, GROUP_TINTS, KIND_ICONS } from "../rowIcons";
 import { RowOriginBadge, type RowOrigin } from "../RowOriginBadge";
+import { Pencil } from "lucide-react";
 
 /** Edit row's "Shows" line: what the row is, with Change when it may change. */
 export function ShowsSummary({
@@ -52,6 +53,8 @@ export function ShowsSummary({
             aria-label={t("web.home.addRow.shows.changeLabel", { kind: label })}
             onClick={onChange}
           >
+            <Pencil />
+
             {t("web.home.addRow.shows.change")}
           </Button>
         ) : null}

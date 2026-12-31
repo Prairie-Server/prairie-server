@@ -253,6 +253,7 @@ export default function LiveWatchRoute() {
                 <p className="text-sm text-white/60">{fatalError}</p>
               </div>
               <Button type="button" variant="secondary" onClick={() => void exit()}>
+                <ArrowLeft />
                 Go Back
               </Button>
             </div>

@@ -2,6 +2,7 @@ import type { components } from "@/api/v2/schema";
 import type { DirectConnectionsHostStatus } from "@/hooks/queries/admin/directConnections";
 import type { MessageKey, Translate } from "@/i18n";
 import { formatFileSize } from "@/lib/mediaFormat";
+import { humanizeCode } from "@/lib/humanize";
 
 export type Feature = components["schemas"]["DirectConnectionsFeature"];
 type Listener = components["schemas"]["DirectConnectionsListener"];
@@ -92,14 +93,14 @@ export const LISTENER_LABELS: Record<Listener["listener"], Label> = {
   proxy: "web.admin.settings.network.direct.listener.proxy",
 };
 
-/** The label for a state or reason; a value this build does not know shows as the server sent it. */
+/** The label for a state or reason; a value this build does not know shows its code as words. */
 export function readableLabel(
   t: Translate,
   value: string,
   labels: Partial<Record<string, MessageKey>>,
 ) {
   const key = labels[value];
-  return key ? t(key) : value.replaceAll("_", " ");
+  return key ? t(key) : humanizeCode(value);
 }
 
 export function congestionLabel(t: Translate, value: string) {

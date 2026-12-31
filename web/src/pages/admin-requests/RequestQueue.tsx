@@ -2,7 +2,17 @@ import { RequestAppAttribution } from "@/components/RequestAppAttribution";
 import { useEffect, useMemo, useState } from "react";
 import type { MouseEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Maximize2, RefreshCw, Search, X } from "lucide-react";
+import {
+  Maximize2,
+  RefreshCw,
+  Search,
+  X,
+  Loader2,
+  ChevronDown,
+  Check,
+  Ban,
+  UserRound,
+} from "lucide-react";
 import type { MediaRequest } from "@/api/types";
 import type { AdminRequestCounts } from "@/api/v2/adminRequests";
 import { BulkSelectionCheckbox } from "@/components/BulkSelectionCheckbox";
@@ -458,6 +468,8 @@ function QueueList({
         }
       >
         <Button variant="outline" size="sm" onClick={() => void queue.refetch()}>
+          <RefreshCw />
+
           {t("common.tryAgain")}
         </Button>
       </EmptyPanel>
@@ -542,6 +554,8 @@ function QueueList({
           disabled={queue.isFetchingNextPage}
           onClick={() => void queue.fetchNextPage()}
         >
+          {queue.isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
           {queue.isFetchingNextPage
             ? t("web.admin.requests.queue.loadingMore")
             : t("web.admin.requests.queue.loadMore")}
@@ -596,9 +610,13 @@ function BulkBar({
         {count > 0 ? (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" disabled={bulk.isRunning} onClick={onApprove}>
+              <Check />
+
               {t("web.admin.requests.bulk.approve", countValues)}
             </Button>
             <Button size="sm" variant="outline" disabled={bulk.isRunning} onClick={onDecline}>
+              <Ban />
+
               {t("web.admin.requests.reasonDialog.bulkDecline.confirm", countValues)}
             </Button>
             <Button
@@ -607,6 +625,8 @@ function BulkBar({
               disabled={bulk.isRunning}
               onClick={() => onSelectAll(false)}
             >
+              <X />
+
               {t("web.admin.requests.bulk.clear")}
             </Button>
           </div>
@@ -691,6 +711,8 @@ function QueueRow({
                 title={t("web.admin.requests.queue.filterByUser")}
                 onClick={() => onFilterUser(userId)}
               >
+                <UserRound className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                 {requester ?? accountFallback(t, userId)}
               </button>
             ) : (

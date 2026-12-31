@@ -1,6 +1,7 @@
 import { BookHeadphones, BookMarked, BookOpen, Film, Layers, Podcast, Tv } from "lucide-react";
 
 import { t } from "@/i18n";
+import { humanizeCode } from "@/lib/humanize";
 
 // Each type's name is read when shown, in the interface language. The names are not admin
 // text: Settings > Libraries shows them to every profile.
@@ -118,7 +119,7 @@ export function librarySettingSupport(type: string) {
   };
 }
 
-/** A stored library type's name in the interface language; an unknown type shows as stored. */
+/** A stored library type's name in the interface language; an unknown type shows its code as words. */
 export function libraryTypeLabel(type: string): string {
-  return findLibraryType(type)?.label ?? type;
+  return findLibraryType(type)?.label ?? humanizeCode(type);
 }

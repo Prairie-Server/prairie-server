@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useMatch } from "react-router";
-import { TriangleAlert } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 
 import { RestartServerButton } from "@/components/admin/RestartServerButton";
 import { Button } from "@/components/ui/button";
@@ -87,6 +87,8 @@ export function RestartBanner({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <Button variant="ghost" size="sm" onClick={() => setDismissedSignature(signature)}>
+          <X />
+
           {t("web.admin.common.restartBanner.later")}
         </Button>
         {!onMaintenance && (

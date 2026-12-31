@@ -2,6 +2,7 @@ import { useId } from "react";
 
 import type { PluginProvisionStatus } from "@/hooks/queries/admin/plugins";
 import { useT, type MessageKey } from "@/i18n";
+import { humanizeCode } from "@/lib/humanize";
 
 const stateLabels: ReadonlyMap<string, MessageKey> = new Map([
   ["pending", "web.admin.plugins.provisioning.pending"],
@@ -32,7 +33,7 @@ export function PluginProvisioningStatus({ items }: { items?: PluginProvisionSta
                     {t("web.admin.plugins.detail.version", { version: record.version })}
                   </span>
                 ) : null}
-                <span>{label ? t(label) : record.state}</span>
+                <span>{label ? t(label) : humanizeCode(record.state)}</span>
               </div>
               {record.detail ? (
                 <p className="text-muted-foreground text-xs">{record.detail}</p>

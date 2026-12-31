@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import type { DiscoverBrandCard, DiscoverBrowseKind } from "@/api/types";
 import BrandCard from "@/components/BrandCard";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -43,6 +43,8 @@ export default function BrandCarousel({
             onClick={onRetry}
             className="text-muted-foreground hover:text-foreground text-xs underline-offset-2 hover:underline"
           >
+            <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("common.retry")}
           </button>
         ) : null}

@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useT } from "@/i18n";
 import { AdminSessionReplacedError } from "@/lib/impersonationSession";
 import { TOUCH_TARGETS } from "@/lib/touchTargets";
+import { LogIn } from "lucide-react";
 
 export function AdminUserImpersonationDialog({
   user,
@@ -40,6 +41,7 @@ export function AdminUserImpersonationDialog({
           ? t("web.admin.users.impersonateDialog.descriptionAdmin", { username: user.username })
           : t("web.admin.users.impersonateDialog.descriptionUser", { username: user.username })
       }
+      icon={LogIn}
       confirmLabel={t("web.admin.users.impersonateDialog.confirm")}
       className={TOUCH_TARGETS}
       isPending={impersonateMutation.isPending}

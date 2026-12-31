@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown, Pencil, X, Loader2, Save } from "lucide-react";
 import { Fragment, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -154,6 +154,8 @@ function ChangeList({ lines }: { lines: readonly Line[] }) {
                   setOpened(new Map(opened).set(index, (opened.get(index) ?? 0) + MORE))
                 }
               >
+                <ChevronDown />
+
                 {t("web.admin.tv.channels.arrange.showMore", counted(left))}
               </Button>
             </li>
@@ -345,9 +347,13 @@ export function ChannelNumbersDialog({
           ) : null}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={saving.pending} onClick={onClose}>
+              {picking ? <Pencil /> : <X />}
+
               {t(picking ? "web.admin.tv.channels.arrange.back" : "common.cancel")}
             </Button>
             <Button type="submit" disabled={saving.pending || !ready || changes.length === 0}>
+              {saving.pending ? <Loader2 className="animate-spin" /> : <Save />}
+
               {saving.pending ? t("web.ui.saving") : t("web.admin.tv.channels.arrange.save")}
             </Button>
           </DialogFooter>

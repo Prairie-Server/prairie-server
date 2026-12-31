@@ -25,6 +25,7 @@ import RequestActionBar from "./components/RequestActionBar";
 import ScoreRow from "./components/ScoreRow";
 import { SeasonRail } from "./SeasonRail";
 import { useT } from "@/i18n";
+import { showStatusLabel } from "@/lib/showStatus";
 
 interface ExternalTitleContentProps {
   item: RequestMediaDetail;
@@ -67,7 +68,7 @@ export default function ExternalTitleContent({ item, libraryHref }: ExternalTitl
               duration={!isSeries && item.runtime ? formatRuntimeMinutes(item.runtime) : undefined}
               seasonCount={isSeries ? item.number_of_seasons || undefined : undefined}
               episodeCount={isSeries ? item.number_of_episodes || undefined : undefined}
-              status={isSeries ? item.status || undefined : undefined}
+              statusLabel={(isSeries && showStatusLabel(item.status)) || undefined}
             />
           }
           scoreRow={<ScoreRow ratings={tmdbRatings} tmdbVoteCount={item.vote_count} />}

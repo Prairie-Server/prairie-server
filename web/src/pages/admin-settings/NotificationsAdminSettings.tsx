@@ -16,6 +16,11 @@ import {
   RadioTower,
   TriangleAlert,
   Webhook,
+  Trash2,
+  X,
+  Save,
+  FlaskConical,
+  RefreshCw,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router";
@@ -424,6 +429,8 @@ function RegisterRelayRow({
             disabled={pending}
             onClick={() => setConfirmClear(true)}
           >
+            <Trash2 />
+
             {t("web.admin.settings.notifications.relay.clearCredential")}
           </Button>
         )}
@@ -456,12 +463,17 @@ function RegisterRelayRow({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               disabled={pending}
               onClick={() => void clearRelay()}
               variant="destructive"
             >
+              {pending ? <Loader2 className="animate-spin" /> : <Trash2 />}
+
               {pending
                 ? t("web.admin.settings.notifications.relay.clearing")
                 : t("web.admin.settings.notifications.relay.clearConfirm")}
@@ -755,6 +767,8 @@ function DiscordAppCredentials({
             onClick={() => void save()}
             disabled={updateSettings.isPending || nothingToSave}
           >
+            {updateSettings.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
             {updateSettings.isPending
               ? t("web.admin.settings.notifications.discord.saving")
               : t("common.save")}
@@ -767,12 +781,16 @@ function DiscordAppCredentials({
           onClick={() => void runTest()}
           disabled={testing || unsaved || !ready}
         >
+          {testing ? <Loader2 className="animate-spin" /> : <FlaskConical />}
+
           {testing
             ? t("web.admin.settings.notifications.discord.testing")
             : t("web.admin.settings.notifications.discord.testToken")}
         </Button>
         {anyStoredEditable && (
           <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmClear(true)}>
+            <Trash2 />
+
             {t("web.admin.settings.notifications.discord.clearCredentials")}
           </Button>
         )}
@@ -807,7 +825,10 @@ function DiscordAppCredentials({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -815,6 +836,8 @@ function DiscordAppCredentials({
                 setConfirmClear(false);
               }}
             >
+              <Trash2 />
+
               {t("web.admin.settings.notifications.discord.clearConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -869,6 +892,8 @@ export default function NotificationsAdminSettings() {
           className="mt-3"
           onClick={() => window.location.reload()}
         >
+          <RefreshCw />
+
           {t("web.admin.settings.notifications.reload")}
         </Button>
       </div>

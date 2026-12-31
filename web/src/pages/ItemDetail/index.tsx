@@ -25,6 +25,7 @@ import { useShowTitleArt } from "@/hooks/useTitleArt";
 import { isAudiobookLibraryType, isEbookLibraryType } from "@/pages/libraryPageSearchParams";
 import { ITEM_CONTENT_IMPORTS } from "@/pages/itemDetailRoute";
 import { useT } from "@/i18n";
+import { LibraryBig } from "lucide-react";
 
 // Each item type's view is its own chunk. Item links prefetch the one they
 // open (see prefetchItemDetail), so a first visit need not wait for the
@@ -136,6 +137,8 @@ function ItemUnavailable({ libraryId }: { libraryId?: number }) {
       {library && (
         <Button asChild variant="outline">
           <ViewTransitionLink to={`/library/${library.id}`}>
+            <LibraryBig />
+
             {t("web.detail.page.browseLibrary")}
           </ViewTransitionLink>
         </Button>
@@ -340,6 +343,8 @@ export default function ItemDetail() {
           {libraryId !== undefined && (
             <Button asChild variant="outline">
               <ViewTransitionLink to={`/library/${libraryId}`}>
+                <LibraryBig />
+
                 {t("web.detail.page.browseLibrary")}
               </ViewTransitionLink>
             </Button>

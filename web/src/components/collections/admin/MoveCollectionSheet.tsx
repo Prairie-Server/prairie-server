@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Eye, EyeOff, Pencil } from "lucide-react";
+import { Eye, EyeOff, Pencil, FolderInput } from "lucide-react";
 
 import type { LibraryCollection } from "@/api/types";
 import { Button } from "@/components/ui/button";
@@ -115,6 +115,8 @@ export function MoveCollectionSheet({
               onClose();
             }}
           >
+            <FolderInput />
+
             {t("web.collections.admin.move")}
           </Button>
           <div className="grid gap-2">

@@ -11915,36 +11915,6 @@
       "value": "⟦Ŕûññîñĝ~~~⟧"
     }
   ],
-  "web.admin.autoscan.activity.scanStatus.cancelled": [
-    {
-      "type": 0,
-      "value": "⟦çåñçéļļéđ~~~~⟧"
-    }
-  ],
-  "web.admin.autoscan.activity.scanStatus.completed": [
-    {
-      "type": 0,
-      "value": "⟦çöɱþļéţéđ~~~~⟧"
-    }
-  ],
-  "web.admin.autoscan.activity.scanStatus.failed": [
-    {
-      "type": 0,
-      "value": "⟦ƒåîļéđ~~~⟧"
-    }
-  ],
-  "web.admin.autoscan.activity.scanStatus.queued": [
-    {
-      "type": 0,
-      "value": "⟦ǫûéûéđ~~~⟧"
-    }
-  ],
-  "web.admin.autoscan.activity.scanStatus.running": [
-    {
-      "type": 0,
-      "value": "⟦ŕûññîñĝ~~~⟧"
-    }
-  ],
   "web.admin.autoscan.activity.sourceFallback": [
     {
       "type": 0,
@@ -33929,13 +33899,13 @@
   "web.admin.common.taskStatus.cancelled": [
     {
       "type": 0,
-      "value": "⟦çåñçéļļéđ~~~~⟧"
+      "value": "⟦Çåñçéļļéđ~~~~⟧"
     }
   ],
   "web.admin.common.taskStatus.completed": [
     {
       "type": 0,
-      "value": "⟦çöɱþļéţéđ~~~~⟧"
+      "value": "⟦Çöɱþļéţéđ~~~~⟧"
     }
   ],
   "web.admin.common.taskStatus.completedWithErrors": [
@@ -33947,7 +33917,7 @@
   "web.admin.common.taskStatus.failed": [
     {
       "type": 0,
-      "value": "⟦ƒåîļéđ~~~⟧"
+      "value": "⟦Ƒåîļéđ~~~⟧"
     }
   ],
   "web.admin.common.taskStatus.failedDetails": [
@@ -33973,13 +33943,13 @@
   "web.admin.common.taskStatus.queued": [
     {
       "type": 0,
-      "value": "⟦ǫûéûéđ~~~⟧"
+      "value": "⟦Ǫûéûéđ~~~⟧"
     }
   ],
   "web.admin.common.taskStatus.running": [
     {
       "type": 0,
-      "value": "⟦ŕûññîñĝ~~~⟧"
+      "value": "⟦Ŕûññîñĝ~~~⟧"
     }
   ],
   "web.admin.common.taskStatus.skipReason.disabled": [
@@ -34009,7 +33979,7 @@
   "web.admin.common.taskStatus.skipped": [
     {
       "type": 0,
-      "value": "⟦šķîþþéđ~~~⟧"
+      "value": "⟦Šķîþþéđ~~~⟧"
     }
   ],
   "web.admin.common.title.header.accessGroups": [
@@ -51857,6 +51827,12 @@
       "value": "⟦Ļåšţ 7 đåýš~~~~~⟧"
     }
   ],
+  "web.admin.historyImport.mappings.bulkAlreadyActive": [
+    {
+      "type": 0,
+      "value": "⟦Åļŕéåđý ŕûññîñĝ~~~~~~⟧"
+    }
+  ],
   "web.admin.historyImport.mappings.bulkLimit": [
     {
       "type": 0,
@@ -52270,19 +52246,19 @@
   "web.admin.historyImport.runs.filter.admin": [
     {
       "type": 0,
-      "value": "⟦åđɱîñ~~⟧"
+      "value": "⟦Åđɱîñ~~⟧"
     }
   ],
   "web.admin.historyImport.runs.filter.all": [
     {
       "type": 0,
-      "value": "⟦åļļ~~⟧"
+      "value": "⟦Åļļ~~⟧"
     }
   ],
   "web.admin.historyImport.runs.filter.user": [
     {
       "type": 0,
-      "value": "⟦ûšéŕ~~⟧"
+      "value": "⟦Ûšéŕ~~⟧"
     }
   ],
   "web.admin.historyImport.runs.loadMore": [
@@ -61947,6 +61923,48 @@
       "value": "⟦Ṁåţçĥ~~⟧"
     }
   ],
+  "web.admin.libraries.matcher.failureKind.candidateRejected": [
+    {
+      "type": 0,
+      "value": "⟦Ṁåţçĥ ŕéĵéçţéđ~~~~~~⟧"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.metadataEmpty": [
+    {
+      "type": 0,
+      "value": "⟦Ñö ɱéţåđåţå ŕéţûŕñéđ~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.noCandidates": [
+    {
+      "type": 0,
+      "value": "⟦Ñö ɱåţçĥ ƒöûñđ~~~~~~⟧"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.providerPermanent": [
+    {
+      "type": 0,
+      "value": "⟦Þŕöṽîđéŕ éŕŕöŕ~~~~~~⟧"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.providerTransient": [
+    {
+      "type": 0,
+      "value": "⟦Þŕöṽîđéŕ ûñåṽåîļåƀļé~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.trustedIdConflict": [
+    {
+      "type": 0,
+      "value": "⟦Çöñƒļîçţîñĝ ÎĐš~~~~~~⟧"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.trustedIdTypeMismatch": [
+    {
+      "type": 0,
+      "value": "⟦ÎĐ îš ƒöŕ åñöţĥéŕ ɱéđîå ţýþé~~~~~~~~~~~~⟧"
+    }
+  ],
   "web.admin.libraries.mountCheck.failure": [
     {
       "type": 0,
@@ -62469,6 +62487,18 @@
     {
       "type": 0,
       "value": "⟦Ļöåđîñĝ...~~~~⟧"
+    }
+  ],
+  "web.admin.libraries.skippedRoots.reason.matchable": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđý ţö ɱåţçĥ~~~~~~⟧"
+    }
+  ],
+  "web.admin.libraries.skippedRoots.reason.missingFolderIds": [
+    {
+      "type": 0,
+      "value": "⟦Ñö þŕöṽîđéŕ ÎĐ îñ ƒöļđéŕ ñåɱé~~~~~~~~~~~~⟧"
     }
   ],
   "web.admin.libraries.skippedRoots.rootPath": [
@@ -169791,6 +169821,84 @@
       "value": "⟦Ûþđåţîñĝ ƒîŕɱŵåŕé…~~~~~~~~⟧"
     }
   ],
+  "web.livetv.guideSourceStatus.error": [
+    {
+      "type": 0,
+      "value": "⟦Éŕŕöŕ~~⟧"
+    }
+  ],
+  "web.livetv.guideSourceStatus.idle": [
+    {
+      "type": 0,
+      "value": "⟦Ñöţ ŕéƒŕéšĥéđ ýéţ~~~~~~~⟧"
+    }
+  ],
+  "web.livetv.guideSourceStatus.ready": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđý~~⟧"
+    }
+  ],
+  "web.livetv.guideSourceType.xmlSync": [
+    {
+      "type": 0,
+      "value": "⟦ẊṀĻ šýñç~~~~⟧"
+    }
+  ],
+  "web.livetv.recordingStatus.cancelled": [
+    {
+      "type": 0,
+      "value": "⟦Çåñçéļļéđ~~~~⟧"
+    }
+  ],
+  "web.livetv.recordingStatus.completed": [
+    {
+      "type": 0,
+      "value": "⟦Çöɱþļéţéđ~~~~⟧"
+    }
+  ],
+  "web.livetv.recordingStatus.failed": [
+    {
+      "type": 0,
+      "value": "⟦Ƒåîļéđ~~~⟧"
+    }
+  ],
+  "web.livetv.recordingStatus.recording": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéçöŕđîñĝ~~~~⟧"
+    }
+  ],
+  "web.livetv.recordingStatus.scheduled": [
+    {
+      "type": 0,
+      "value": "⟦Šçĥéđûļéđ~~~~⟧"
+    }
+  ],
+  "web.livetv.tunerStatus.discovered": [
+    {
+      "type": 0,
+      "value": "⟦Đîšçöṽéŕéđ~~~~⟧"
+    }
+  ],
+  "web.livetv.tunerStatus.error": [
+    {
+      "type": 0,
+      "value": "⟦Éŕŕöŕ~~⟧"
+    }
+  ],
+  "web.livetv.tunerStatus.pending": [
+    {
+      "type": 0,
+      "value": "⟦Þéñđîñĝ~~~⟧"
+    }
+  ],
+  "web.livetv.tunerStatus.ready": [
+    {
+      "type": 0,
+      "value": "⟦Ŕéåđý~~⟧"
+    }
+  ],
   "web.markers.dialog.clearLabel": [
     {
       "type": 0,
@@ -190366,6 +190474,12 @@
       "value": "⟦Ŵéƀĥööķš~~~~⟧"
     }
   ],
+  "web.settings.notifications.webhooks.typeGeneric": [
+    {
+      "type": 0,
+      "value": "⟦Ŵéƀĥööķ~~~⟧"
+    }
+  ],
   "web.settings.notifications.webhooks.url": [
     {
       "type": 0,
@@ -202712,6 +202826,18 @@
     {
       "type": 0,
       "value": "⟦Ţĥé çĥåññéļ šţöþþéđ~~~~~~~~⟧"
+    }
+  ],
+  "web.tv.live.ending.recording": [
+    {
+      "type": 0,
+      "value": "⟦Å ŕéçöŕđîñĝ ñééđš å ţûñéŕ. Ţĥîš çĥåññéļ ɱåý šţöþ îñ ļéšš ţĥåñ å ɱîñûţé.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.tv.live.ending.title": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥîš çĥåññéļ ɱåý šţöþ šööñ~~~~~~~~~~~⟧"
     }
   ],
   "web.tv.live.info.behindLive": [

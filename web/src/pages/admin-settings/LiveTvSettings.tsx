@@ -42,6 +42,7 @@ import { FieldGroup } from "./FieldGroup";
 import { LiveBufferDefault } from "./LiveBufferDefault";
 import { LiveTieBreak } from "./LiveTieBreak";
 import { SETTINGS_CONTROL_WIDTH, SETTINGS_NUMBER_WIDTH, SettingFieldRow } from "./SettingField";
+import { RefreshCw } from "lucide-react";
 
 const DEFAULT_REWIND_MINUTES = 30;
 const MAX_REWIND_MINUTES = 60;
@@ -274,6 +275,8 @@ export default function LiveTvSettings() {
               variant="outline"
               onClick={() => void settings.refetch()}
             >
+              <RefreshCw />
+
               {t("common.tryAgain")}
             </Button>
           </div>
@@ -514,6 +517,8 @@ export default function LiveTvSettings() {
               disabled={saving}
               onClick={() => void run(() => reconcile(active))}
             >
+              <RefreshCw />
+
               {t("common.tryAgain")}
             </Button>
           </div>

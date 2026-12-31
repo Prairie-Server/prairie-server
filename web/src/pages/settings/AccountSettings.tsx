@@ -27,6 +27,7 @@ import {
 } from "@/lib/newPassword";
 import { AccountSignInSection } from "./AccountSignInSection";
 import { AddAccountPasswordForm } from "./AddAccountPasswordForm";
+import { Loader2, KeyRound } from "lucide-react";
 
 export default function AccountSettings() {
   const t = useT();
@@ -245,6 +246,8 @@ export default function AccountSettings() {
             ) : null}
 
             <Button type="submit" disabled={changePassword.isPending}>
+              {changePassword.isPending ? <Loader2 className="animate-spin" /> : <KeyRound />}
+
               {changePassword.isPending
                 ? t("web.settings.account.password.changing")
                 : t("web.settings.account.password.change")}

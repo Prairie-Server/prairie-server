@@ -210,6 +210,8 @@ export function ChannelLogoField({
               disabled={disabled}
               onClick={() => choose(null)}
             >
+              <Check />
+
               {t("web.admin.tv.builder.identity.logoUndo")}
             </Button>
           ) : storedUrl ? (

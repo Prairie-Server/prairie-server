@@ -3,6 +3,7 @@ import { useLocation } from "react-router";
 
 import { useT } from "@/i18n";
 import { reportAssetFailure } from "@/lib/assetLoadFailure";
+import { RefreshCw } from "lucide-react";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -101,6 +102,8 @@ function ErrorFallback({ onRetry }: { onRetry?: () => void }) {
         <div className="flex items-center justify-center gap-3">
           {onRetry && (
             <button type="button" onClick={onRetry} className={PRIMARY_BUTTON}>
+              <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
               {t("common.tryAgain")}
             </button>
           )}
@@ -109,6 +112,8 @@ function ErrorFallback({ onRetry }: { onRetry?: () => void }) {
             onClick={() => window.location.reload()}
             className={onRetry ? SECONDARY_BUTTON : PRIMARY_BUTTON}
           >
+            <RefreshCw className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.shell.errorBoundary.refresh")}
           </button>
         </div>

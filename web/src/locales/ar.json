@@ -13082,36 +13082,6 @@
       "value": "قيد التشغيل"
     }
   ],
-  "web.admin.autoscan.activity.scanStatus.cancelled": [
-    {
-      "type": 0,
-      "value": "ملغى"
-    }
-  ],
-  "web.admin.autoscan.activity.scanStatus.completed": [
-    {
-      "type": 0,
-      "value": "مكتمل"
-    }
-  ],
-  "web.admin.autoscan.activity.scanStatus.failed": [
-    {
-      "type": 0,
-      "value": "فشل"
-    }
-  ],
-  "web.admin.autoscan.activity.scanStatus.queued": [
-    {
-      "type": 0,
-      "value": "في قائمة الانتظار"
-    }
-  ],
-  "web.admin.autoscan.activity.scanStatus.running": [
-    {
-      "type": 0,
-      "value": "قيد التشغيل"
-    }
-  ],
   "web.admin.autoscan.activity.sourceFallback": [
     {
       "type": 0,
@@ -67976,6 +67946,12 @@
       "value": "آخر 7 أيام"
     }
   ],
+  "web.admin.historyImport.mappings.bulkAlreadyActive": [
+    {
+      "type": 0,
+      "value": "Already running"
+    }
+  ],
   "web.admin.historyImport.mappings.bulkLimit": [
     {
       "type": 0,
@@ -80209,6 +80185,48 @@
       "value": "مطابقة"
     }
   ],
+  "web.admin.libraries.matcher.failureKind.candidateRejected": [
+    {
+      "type": 0,
+      "value": "Match rejected"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.metadataEmpty": [
+    {
+      "type": 0,
+      "value": "No metadata returned"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.noCandidates": [
+    {
+      "type": 0,
+      "value": "No match found"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.providerPermanent": [
+    {
+      "type": 0,
+      "value": "Provider error"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.providerTransient": [
+    {
+      "type": 0,
+      "value": "Provider unavailable"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.trustedIdConflict": [
+    {
+      "type": 0,
+      "value": "Conflicting IDs"
+    }
+  ],
+  "web.admin.libraries.matcher.failureKind.trustedIdTypeMismatch": [
+    {
+      "type": 0,
+      "value": "ID is for another media type"
+    }
+  ],
   "web.admin.libraries.mountCheck.failure": [
     {
       "type": 1,
@@ -80943,6 +80961,18 @@
     {
       "type": 0,
       "value": "جارٍ التحميل..."
+    }
+  ],
+  "web.admin.libraries.skippedRoots.reason.matchable": [
+    {
+      "type": 0,
+      "value": "Ready to match"
+    }
+  ],
+  "web.admin.libraries.skippedRoots.reason.missingFolderIds": [
+    {
+      "type": 0,
+      "value": "No provider ID in folder name"
     }
   ],
   "web.admin.libraries.skippedRoots.rootPath": [
@@ -206543,6 +206573,84 @@
       "value": "Updating firmware…"
     }
   ],
+  "web.livetv.guideSourceStatus.error": [
+    {
+      "type": 0,
+      "value": "Error"
+    }
+  ],
+  "web.livetv.guideSourceStatus.idle": [
+    {
+      "type": 0,
+      "value": "Not refreshed yet"
+    }
+  ],
+  "web.livetv.guideSourceStatus.ready": [
+    {
+      "type": 0,
+      "value": "Ready"
+    }
+  ],
+  "web.livetv.guideSourceType.xmlSync": [
+    {
+      "type": 0,
+      "value": "XML sync"
+    }
+  ],
+  "web.livetv.recordingStatus.cancelled": [
+    {
+      "type": 0,
+      "value": "Cancelled"
+    }
+  ],
+  "web.livetv.recordingStatus.completed": [
+    {
+      "type": 0,
+      "value": "Completed"
+    }
+  ],
+  "web.livetv.recordingStatus.failed": [
+    {
+      "type": 0,
+      "value": "Failed"
+    }
+  ],
+  "web.livetv.recordingStatus.recording": [
+    {
+      "type": 0,
+      "value": "Recording"
+    }
+  ],
+  "web.livetv.recordingStatus.scheduled": [
+    {
+      "type": 0,
+      "value": "Scheduled"
+    }
+  ],
+  "web.livetv.tunerStatus.discovered": [
+    {
+      "type": 0,
+      "value": "Discovered"
+    }
+  ],
+  "web.livetv.tunerStatus.error": [
+    {
+      "type": 0,
+      "value": "Error"
+    }
+  ],
+  "web.livetv.tunerStatus.pending": [
+    {
+      "type": 0,
+      "value": "Pending"
+    }
+  ],
+  "web.livetv.tunerStatus.ready": [
+    {
+      "type": 0,
+      "value": "Ready"
+    }
+  ],
   "web.markers.dialog.clearLabel": [
     {
       "type": 0,
@@ -229596,6 +229704,12 @@
       "value": "Webhooks"
     }
   ],
+  "web.settings.notifications.webhooks.typeGeneric": [
+    {
+      "type": 0,
+      "value": "Webhook"
+    }
+  ],
   "web.settings.notifications.webhooks.url": [
     {
       "type": 0,
@@ -242957,6 +243071,18 @@
     {
       "type": 0,
       "value": "توقفت القناة"
+    }
+  ],
+  "web.tv.live.ending.recording": [
+    {
+      "type": 0,
+      "value": "A recording needs a tuner. This channel may stop in less than a minute."
+    }
+  ],
+  "web.tv.live.ending.title": [
+    {
+      "type": 0,
+      "value": "This channel may stop soon"
     }
   ],
   "web.tv.live.info.behindLive": [

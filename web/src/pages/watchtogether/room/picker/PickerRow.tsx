@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { formatEpisodeLabel } from "@/lib/episodeCardLabels";
 import { formatTime } from "@/player/utils/formatTime";
 import { joinList } from "@/lib/appLocale";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, EyeOff } from "lucide-react";
 import MediaCarousel from "@/components/MediaCarousel";
 import { codeNumber, useT, type Translate } from "@/i18n";
 
@@ -272,6 +272,8 @@ export function TogetherRow({
               onClick={() => onHide(entry)}
               className="text-muted-foreground hover:text-foreground flex min-h-9 items-center text-xs underline underline-offset-2"
             >
+              <EyeOff className="me-1.5 size-[1.15em] shrink-0" />
+
               {t("watchParty.next.hide")}
             </button>
           ) : null}

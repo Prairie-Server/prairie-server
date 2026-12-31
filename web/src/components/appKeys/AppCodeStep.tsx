@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Copy } from "lucide-react";
+import { Copy, RefreshCw } from "lucide-react";
 import QRCode from "react-qr-code";
 import type { AppCode, JoinAppCode, SessionAppCode } from "@/api/v2/appCodes";
 import { PathText } from "@/components/PathText";
@@ -251,6 +251,8 @@ function AppCodeStep({
               onClick={onRenew}
               disabled={renewing}
             >
+              <RefreshCw />
+
               {t("web.auth.appCode.renew")}
             </Button>
           ) : (

@@ -1,5 +1,6 @@
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useT } from "@/i18n";
+import { Square } from "lucide-react";
 
 /** Shared confirmation for ending a watch party (lobby page + in-player panel). */
 export function EndWatchPartyDialog({
@@ -20,6 +21,7 @@ export function EndWatchPartyDialog({
       onOpenChange={onOpenChange}
       title={t("web.watchTogether.endDialog.title")}
       description={t("web.watchTogether.endDialog.description")}
+      icon={Square}
       confirmLabel={t("watchParty.end.confirm")}
       variant="destructive"
       onConfirm={onConfirm}

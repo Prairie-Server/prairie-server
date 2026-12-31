@@ -1,5 +1,14 @@
 import { useId } from "react";
-import { CircleAlert, Library, RotateCcw, Rows3, Trash2, type LucideIcon } from "lucide-react";
+import {
+  CircleAlert,
+  Library,
+  RotateCcw,
+  Rows3,
+  Trash2,
+  type LucideIcon,
+  RefreshCw,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -233,6 +242,8 @@ export function RestoreDialog({
             <CircleAlert aria-hidden className="text-warning size-[18px] shrink-0" />
             <p className="min-w-0 flex-1">{t("web.home.rows.restore.conflict")}</p>
             <Button size="sm" variant="outline" disabled={busy} onClick={onReload}>
+              <RefreshCw />
+
               {t("web.home.rows.reloadRows")}
             </Button>
           </div>
@@ -241,6 +252,8 @@ export function RestoreDialog({
           <p className="text-muted-foreground text-[0.8125rem]">{t("web.home.rows.cantUndo")}</p>
           <div className="flex gap-2">
             <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+              <X />
+
               {t("common.cancel")}
             </Button>
             {conflict ? null : (

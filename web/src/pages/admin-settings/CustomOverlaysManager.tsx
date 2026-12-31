@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertCircle, Trash2 } from "lucide-react";
+import { AlertCircle, Trash2, RefreshCw } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
@@ -69,6 +69,8 @@ export function CustomOverlaysManager() {
             <span>{t("web.common.ui.loadError.generic")}</span>
           </p>
           <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

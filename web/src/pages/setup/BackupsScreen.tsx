@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, ArrowRight, ArrowLeft, RefreshCw, Pencil, Settings2 } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 import type { AdminBackupDestination } from "@/api/v2/adminBackups";
@@ -190,9 +190,13 @@ export function BackupsScreen({
           actions={
             <>
               <Button type="submit" size="lg">
+                <ArrowRight />
+
                 {t("web.ui.continue")}
               </Button>
               <Button type="button" size="lg" variant="ghost" onClick={onBack}>
+                <ArrowLeft />
+
                 {t("common.back")}
               </Button>
             </>
@@ -211,6 +215,8 @@ export function BackupsScreen({
                   void backups.refetch();
                 }}
               >
+                <RefreshCw />
+
                 {t("common.tryAgain")}
               </Button>
             </SetupNews>
@@ -282,6 +288,8 @@ export function BackupsScreen({
                             className={SETTINGS_BUTTON}
                             onClick={() => setSettingUpS3(true)}
                           >
+                            {s3Configured ? <Pencil /> : <Settings2 />}
+
                             {t(
                               s3Configured
                                 ? "web.admin.backups.location.change"
@@ -312,6 +320,8 @@ export function BackupsScreen({
                 className={SETTINGS_BUTTON}
                 onClick={() => setConfirmingKey(true)}
               >
+                <Check />
+
                 {t("web.admin.backups.confirmKey.button")}
               </Button>
             </div>

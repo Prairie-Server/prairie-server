@@ -13,7 +13,7 @@ import {
 import type { CSSProperties, ReactNode } from "react";
 import type { EmblaCarouselType } from "embla-carousel";
 import { Link } from "react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useCarouselEmbla } from "@/hooks/useCarouselEmbla";
@@ -344,10 +344,14 @@ export default function MediaCarousel({
             data-nav-row-end
             className={viewAllClass}
           >
+            <ArrowRight className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.catalog.carousel.exploreAll")}
           </Link>
         ) : onViewAll ? (
           <button onClick={onViewAll} data-nav-row-end className={viewAllClass}>
+            <ArrowRight className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("web.catalog.carousel.exploreAll")}
           </button>
         ) : null}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Loader2, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/i18n";
@@ -58,6 +58,8 @@ export function LoadMoreButton({
         disabled={query.isFetchingNextPage}
         onClick={() => void query.fetchNextPage()}
       >
+        {query.isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
         {query.isFetchingNextPage
           ? t("web.admin.downloads.controls.loadingMore")
           : t("web.admin.downloads.controls.loadMore")}

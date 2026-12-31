@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Loader2, RefreshCw, ShieldCheck } from "lucide-react";
+import { Loader2, RefreshCw, ShieldCheck, LogOut, ChevronDown, X } from "lucide-react";
 import { toast } from "sonner";
 import { SettingsGroup } from "@/components/settings/SettingsGroup";
 import { TOUCH_TARGETS } from "@/lib/touchTargets";
@@ -181,6 +181,8 @@ export function LoginSessionsPanel({
               disabled={pending}
               onClick={() => open({ kind: "all" })}
             >
+              <LogOut />
+
               {t("web.settings.sessions.signOutEverywhere")}
             </Button>
           )}
@@ -199,6 +201,8 @@ export function LoginSessionsPanel({
             onClick={() => void query.refetch()}
             disabled={query.isFetching}
           >
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>
@@ -254,6 +258,8 @@ export function LoginSessionsPanel({
           disabled={query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
         >
+          {query.isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
+
           {query.isFetchingNextPage
             ? t("web.settings.sessions.loadingMore")
             : t("web.settings.sessions.loadMore")}
@@ -344,7 +350,10 @@ export function LoginSessionsPanel({
             </p>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>
+              <X />
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={pending}
@@ -353,6 +362,8 @@ export function LoginSessionsPanel({
                 void confirm();
               }}
             >
+              {pending ? <Loader2 className="animate-spin" /> : <LogOut />}
+
               {pending
                 ? t("web.settings.sessions.confirm.signingOut")
                 : selection?.kind === "all"

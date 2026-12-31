@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Copy } from "lucide-react";
+import { Copy, Check, X, Send, Plus } from "lucide-react";
 import { toast } from "sonner";
 import type { AdminUser } from "@/api/types";
 import type { AdminSignInLink } from "@/api/v2/adminUsers";
@@ -154,18 +154,27 @@ export function AdminUserSignInLinkDialog({
 
         <DialogFooter>
           {link ? (
-            <Button onClick={onClose}>{t("common.done")}</Button>
+            <Button onClick={onClose}>
+              <Check />
+              {t("common.done")}
+            </Button>
           ) : (
             <>
               <Button variant="ghost" disabled={pending} onClick={onClose}>
+                <X />
+
                 {t("common.cancel")}
               </Button>
               {canEmail && (
                 <Button variant="outline" disabled={pending} onClick={() => void run(true)}>
+                  <Send />
+
                   {t("web.admin.users.signInLinkDialog.emailAction")}
                 </Button>
               )}
               <Button disabled={pending} onClick={() => void run(false)}>
+                <Plus />
+
                 {t("web.admin.users.passwordResetDialog.linkAction")}
               </Button>
             </>

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "@/i18n";
 import { BUFFERING_PILL_MS, type BufferingAnswer, type BufferingPill } from "../buffering-quality";
+import { Check, ArrowDown, RotateCcw } from "lucide-react";
 
 interface BufferingQualityPillProps {
   kind: BufferingPill;
@@ -75,6 +76,17 @@ export function BufferingQualityPill({
             style={{ width: `${progress * 100}%` }}
           />
           <span className="relative">
+            {prompt ? (
+              <ArrowDown
+                className="me-1.5 inline-block size-[1.15em] align-[-0.15em]"
+                aria-hidden="true"
+              />
+            ) : (
+              <RotateCcw
+                className="me-1.5 inline-block size-[1.15em] align-[-0.15em]"
+                aria-hidden="true"
+              />
+            )}
             {prompt ? t("bufferingQuality.prompt.lower") : t("bufferingQuality.restore")}
           </span>
         </button>
@@ -85,6 +97,8 @@ export function BufferingQualityPill({
             className={ACTION_CLASS}
             onClick={() => onAnswer("select_keep")}
           >
+            <Check className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
             {t("bufferingQuality.prompt.keep")}
           </button>
         ) : null}

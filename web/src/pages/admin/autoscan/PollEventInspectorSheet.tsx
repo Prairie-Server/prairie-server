@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, ChevronRight, Search, X } from "lucide-react";
+import { AlertTriangle, ChevronRight, Search, X, RotateCcw } from "lucide-react";
 
 import type {
   AutoscanEvent,
@@ -38,7 +38,7 @@ import {
 import {
   CHANGE_OUTCOME_ORDER,
   CHANGE_OUTCOME_TONES,
-  SCAN_STATUS_FILTER_LABELS,
+  SCAN_STATUS_LABELS,
   SCAN_STATUS_ORDER,
   SEPARATOR,
   changeReasonText,
@@ -343,6 +343,8 @@ function PollEventInspectorBody({
                     className="h-8 text-xs"
                     onClick={resetPathFilters}
                   >
+                    <RotateCcw />
+
                     {t("web.admin.autoscan.activity.history.reset")}
                   </Button>
                 ) : null}
@@ -396,6 +398,8 @@ function PollEventInspectorBody({
                   className="mt-3"
                   onClick={resetPathFilters}
                 >
+                  <RotateCcw />
+
                   {t("web.admin.autoscan.activity.history.reset")}
                 </Button>
               </div>
@@ -492,6 +496,8 @@ function PollEventInspectorBody({
                     className="h-8 text-xs"
                     onClick={resetScanFilters}
                   >
+                    <RotateCcw />
+
                     {t("web.admin.autoscan.activity.history.reset")}
                   </Button>
                 ) : null}
@@ -515,7 +521,7 @@ function PollEventInspectorBody({
                         setScanStatusFilter(status);
                         setScansPage(0);
                       }}
-                      label={t(SCAN_STATUS_FILTER_LABELS[status])}
+                      label={t(SCAN_STATUS_LABELS[status])}
                       count={count}
                     />
                   ))}
@@ -541,6 +547,8 @@ function PollEventInspectorBody({
                   className="mt-3"
                   onClick={resetScanFilters}
                 >
+                  <RotateCcw />
+
                   {t("web.admin.autoscan.activity.history.reset")}
                 </Button>
               </div>

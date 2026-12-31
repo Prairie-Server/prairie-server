@@ -1,4 +1,4 @@
-import { ArrowLeft, Plus, X } from "lucide-react";
+import { ArrowLeft, Plus, X, RotateCcw, ChevronDown } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { useSearchParams } from "react-router";
 
@@ -76,6 +76,8 @@ export function PolicyDocumentList({ domains }: PolicyDocumentListProps) {
             {messageFromError(documents.error, t("web.admin.access.policy.overrides.loadFailed"))}
           </p>
           <Button onClick={() => void documents.restart()}>
+            <RotateCcw />
+
             {t("web.admin.access.policy.overrides.restart")}
           </Button>
         </div>
@@ -99,6 +101,8 @@ export function PolicyDocumentList({ domains }: PolicyDocumentListProps) {
           onClick={() => void documents.fetchNextPage()}
           disabled={documents.isFetchingNextPage}
         >
+          <ChevronDown />
+
           {t("web.admin.access.policy.overrides.loadMore")}
         </Button>
       )}

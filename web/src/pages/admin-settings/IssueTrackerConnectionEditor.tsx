@@ -36,6 +36,7 @@ import { useT } from "@/i18n";
 import { joinList } from "@/lib/appLocale";
 import { issueCategoryLabel } from "@/lib/issueText";
 import { trackerKindKey } from "./issueTrackerModel";
+import { X, Loader2, Save } from "lucide-react";
 
 const NO_REQUEST_SERVER = "none";
 const NO_SECRETS: string[] = [];
@@ -467,9 +468,13 @@ export function IssueTrackerConnectionEditor({
 
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onDone}>
+          <X />
+
           {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={!canSave}>
+          {save.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+
           {save.isPending
             ? t("web.admin.issues.trackers.editor.saving")
             : t("web.admin.issues.trackers.editor.save")}

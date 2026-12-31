@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useHasPendingSave, useHasUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useT } from "@/i18n";
+import { X, Undo2 } from "lucide-react";
 
 /**
  * Confirms before an in-app navigation throws away staged edits.
@@ -67,7 +68,10 @@ export function UnsavedChangesGuard() {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel>
+            <X />
+            {t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             onClick={() => {
@@ -75,6 +79,8 @@ export function UnsavedChangesGuard() {
               blocker.proceed?.();
             }}
           >
+            <Undo2 />
+
             {t("web.shell.unsavedChanges.discard")}
           </AlertDialogAction>
         </AlertDialogFooter>

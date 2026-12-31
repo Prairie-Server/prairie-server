@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Split } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -174,6 +174,8 @@ export function PathMappingEditor({
                     className="text-muted-foreground hover:text-foreground text-xs underline-offset-4 hover:underline"
                     onClick={() => expand(index, children)}
                   >
+                    <Split className="me-1.5 inline-block size-[1.15em] align-[-0.15em]" />
+
                     {t("web.admin.autoscan.pathMapping.split", { count: children.length })}
                   </button>
                 )}

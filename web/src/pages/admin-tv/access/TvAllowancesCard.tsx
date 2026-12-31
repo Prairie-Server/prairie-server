@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { X, RefreshCw, Save, Undo2, Check, Plus } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
@@ -338,6 +338,8 @@ export function TvAllowancesCard({
             {readableErrorText(read.error, t("web.admin.tv.access.card.loadFailed"))}
           </p>
           <Button type="button" size="sm" variant="outline" onClick={() => void read.refetch()}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>
@@ -351,6 +353,8 @@ export function TvAllowancesCard({
                 {readableErrorText(read.error, t("web.admin.tv.access.card.loadFailed"))}
               </p>
               <Button type="button" size="sm" variant="outline" onClick={() => void read.refetch()}>
+                <RefreshCw />
+
                 {t("common.tryAgain")}
               </Button>
             </div>
@@ -423,6 +427,8 @@ export function TvAllowancesCard({
                 disabled={saving}
                 onClick={() => void run(() => reconcile(active))}
               >
+                <RefreshCw />
+
                 {t("common.tryAgain")}
               </Button>
             </div>
@@ -450,6 +456,8 @@ export function TvAllowancesCard({
                 onClick={() => void save().then((saved) => saved && focusHeading(headingId))}
                 disabled={saving || reloadError !== "" || overCap}
               >
+                <Save />
+
                 {t("web.admin.tv.access.card.save")}
               </Button>
               <Button
@@ -461,6 +469,8 @@ export function TvAllowancesCard({
                   focusHeading(headingId);
                 }}
               >
+                <Undo2 />
+
                 {t("web.admin.tv.access.card.discard")}
               </Button>
             </div>
@@ -498,6 +508,8 @@ function GroupAllowances({ group }: { group: { id: string; name: string } }) {
             {readableErrorText(read.error, t("web.admin.tv.access.card.loadFailed"))}
           </span>
           <Button type="button" size="sm" variant="outline" onClick={() => void read.refetch()}>
+            <RefreshCw />
+
             {t("common.tryAgain")}
           </Button>
         </div>
@@ -635,6 +647,8 @@ function AddAllowance({
           setCollection(null);
         }}
       >
+        {already ? <Check /> : <Plus />}
+
         {already ? t("web.admin.tv.access.card.already") : t("web.admin.tv.access.card.add")}
       </Button>
       {full ? (

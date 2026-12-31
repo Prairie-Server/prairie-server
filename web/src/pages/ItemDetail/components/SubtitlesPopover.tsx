@@ -106,6 +106,7 @@ function SelectionRow({
 
   return (
     <button
+      aria-pressed={active}
       type="button"
       onClick={onSelect}
       className={`flex w-full items-start gap-3 rounded-lg px-3 py-2 text-start transition-colors ${

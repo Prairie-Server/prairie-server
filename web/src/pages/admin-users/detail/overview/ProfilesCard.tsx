@@ -9,6 +9,7 @@ import { useT } from "@/i18n";
 import { formatLastSeen } from "../format";
 import { userDetailTabSearch } from "../userDetailTabs";
 import { DetailCard, InitialAvatar, ListRow } from "../ui";
+import { Settings2, RefreshCw } from "lucide-react";
 
 /** The account's profiles and when each was last used. */
 export function ProfilesCard({
@@ -37,6 +38,8 @@ export function ProfilesCard({
       actions={
         <Button asChild variant="ghost" size="sm">
           <Link to={userDetailTabSearch("profiles")}>
+            <Settings2 />
+
             {t("web.admin.users.detail.overview.profiles.manage")}
           </Link>
         </Button>
@@ -46,6 +49,8 @@ export function ProfilesCard({
         <div role="alert" className="flex flex-wrap items-center gap-2 px-4 py-4 text-sm sm:px-5">
           {t("web.admin.users.detail.common.loadProfilesFailed")}
           <Button type="button" variant="outline" size="sm" onClick={() => void profiles.refetch()}>
+            <RefreshCw />
+
             {t("common.retry")}
           </Button>
         </div>

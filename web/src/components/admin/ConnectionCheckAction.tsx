@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import { useCheckAdminSettingsConnection } from "@/hooks/queries/admin/settings";
 
-import { Loader2 } from "lucide-react";
+import { Loader2, Plug } from "lucide-react";
 type Props = {
   onClick: () => void | Promise<void>;
   result: ConnectionCheckResponse | null;
@@ -38,7 +38,7 @@ export function ConnectionCheckAction({
         onClick={() => void onClick()}
         disabled={disabled || isPending}
       >
-        {isPending ? <Loader2 className="animate-spin" /> : null}
+        {isPending ? <Loader2 className="animate-spin" /> : <Plug />}
         {isPending
           ? (pendingLabel ?? t("web.admin.common.connectionCheck.checking"))
           : (label ?? t("web.admin.common.connectionCheck.check"))}
