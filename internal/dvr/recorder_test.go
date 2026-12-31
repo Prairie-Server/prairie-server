@@ -398,7 +398,7 @@ func TestCaptureSaysWhyItGotNothing(t *testing.T) {
 func TestCloseLeavesRecordingsToTheNextStart(t *testing.T) {
 	store := newFakeStore(dueRecording("rec"))
 	capturer := &fakeCapturer{}
-	r := NewRecorder(store, capturer, t.TempDir(), clock())
+	r := NewRecorder(store, capturer, t.TempDir(), clock)
 	wantCounts(t, r, 1, 0, 0)
 
 	if err := r.Close(t.Context()); err != nil {
