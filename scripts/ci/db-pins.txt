@@ -250,3 +250,7 @@
 
 # Joining an active scan does not read older attempts at the same scope.
 ./internal/scanqueue TestCoalesceReadsOnlyActiveScopeDB
+
+# A literary work reads the files and progress of all its items together, after
+# the items are read, on one pooled connection and in a fixed number of statements.
+./internal/literaryworks TestWorkItemsStatementBudgetDB

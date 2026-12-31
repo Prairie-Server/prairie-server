@@ -48,3 +48,8 @@ and the whole server stops answering until it is restarted. So:
   wait in memory.
 - Pass the transaction or connection you already hold to the code you call.
   Asking the pool again from inside a transaction has the same problem.
+- Open rows hold their connection too. Read them into a slice and close them
+  before the next query, then load what belongs to them with one query for all
+  their ids. `make verify-open-rows` fails in CI on a query inside a
+  `rows.Next()` loop, also when it is several calls away, and prints the calls
+  that lead to it.

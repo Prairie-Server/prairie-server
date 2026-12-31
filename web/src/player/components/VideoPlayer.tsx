@@ -837,6 +837,7 @@ export function VideoPlayer({
   const lastRoomCommandIdRef = useRef<string | null>(null);
   const appliedRoomCommandIdRef = useRef<string | null>(null);
   const roomCommandTimerRef = useRef<number | null>(null);
+  const roomPlayRetryTimerRef = useRef<number | undefined>(undefined);
   // A room rate nudge is active: playbackRate is intentionally off the base
   // rate. Only command execution and the drift loop start one.
   const roomNudgeActiveRef = useRef(false);
@@ -1572,6 +1573,7 @@ export function VideoPlayer({
       if (roomCommandTimerRef.current !== null) {
         window.clearTimeout(roomCommandTimerRef.current);
       }
+      window.clearTimeout(roomPlayRetryTimerRef.current);
     };
   }, []);
 
@@ -3000,13 +3002,17 @@ export function VideoPlayer({
         active: true,
         playbackContinues: !video.paused,
       });
+    let leaveTimer: number | null = null;
+    const reportLeave = () => {
+      leaveTimer = null;
+      onPictureInPictureChange({
+        active: false,
+        playbackContinues: !video.paused,
+      });
+    };
     const handleLeavePictureInPicture = () => {
-      window.setTimeout(() => {
-        onPictureInPictureChange({
-          active: false,
-          playbackContinues: !video.paused,
-        });
-      }, 0);
+      if (leaveTimer !== null) window.clearTimeout(leaveTimer);
+      leaveTimer = window.setTimeout(reportLeave, 0);
     };
 
     video.addEventListener("enterpictureinpicture", handleEnterPictureInPicture);
@@ -3015,6 +3021,12 @@ export function VideoPlayer({
     return () => {
       video.removeEventListener("enterpictureinpicture", handleEnterPictureInPicture);
       video.removeEventListener("leavepictureinpicture", handleLeavePictureInPicture);
+      // The owner has to hear that picture-in-picture ended, so report it now
+      // instead of dropping it.
+      if (leaveTimer !== null) {
+        window.clearTimeout(leaveTimer);
+        reportLeave();
+      }
     };
   }, [onPictureInPictureChange]);
 
@@ -5385,7 +5397,8 @@ export function VideoPlayer({
             // which aborts a pending play() for a reason that is gone a moment
             // later; the replacement transport's own startup resumes playback.
             if (!isAutoplayPolicyRejection(error)) {
-              window.setTimeout(() => {
+              window.clearTimeout(roomPlayRetryTimerRef.current);
+              roomPlayRetryTimerRef.current = window.setTimeout(() => {
                 if (!isMountedRef.current || lastRoomCommandIdRef.current !== command.command_id)
                   return;
                 const currentVideo = videoRef.current;

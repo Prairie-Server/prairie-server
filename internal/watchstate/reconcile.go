@@ -97,21 +97,31 @@ func (r *HistoryReconciler) Run(ctx context.Context) (ReconcileStats, error) {
 	}
 	defer rows.Close()
 
+	// Resolving and rebinding a row queries, so read all the orphans first.
+	type orphan struct {
+		userID                          int
+		id, currentItemID, identityJSON string
+	}
+	var orphans []orphan
 	for rows.Next() {
-		if ctx.Err() != nil {
-			return stats, ctx.Err()
-		}
-
-		var userID int
-		var id, currentItemID, identityJSON string
-		if err := rows.Scan(&userID, &id, &currentItemID, &identityJSON); err != nil {
+		var o orphan
+		if err := rows.Scan(&o.userID, &o.id, &o.currentItemID, &o.identityJSON); err != nil {
 			stats.Errors++
 			continue
+		}
+		orphans = append(orphans, o)
+	}
+	// After a failed read, still repair the orphans that were read.
+	readErr := rows.Err()
+
+	for _, o := range orphans {
+		if ctx.Err() != nil {
+			return stats, ctx.Err()
 		}
 		stats.OrphansFound++
 
 		var identity userstore.WatchIdentity
-		if err := json.Unmarshal([]byte(identityJSON), &identity); err != nil || strings.TrimSpace(identity.StableType) == "" {
+		if err := json.Unmarshal([]byte(o.identityJSON), &identity); err != nil || strings.TrimSpace(identity.StableType) == "" {
 			stats.Unresolvable++
 			continue
 		}
@@ -121,12 +131,12 @@ func (r *HistoryReconciler) Run(ctx context.Context) (ReconcileStats, error) {
 			stats.Errors++
 			continue
 		}
-		if newID == "" || newID == currentItemID {
+		if newID == "" || newID == o.currentItemID {
 			stats.Unresolvable++
 			continue
 		}
 
-		tag, err := r.pool.Exec(ctx, updateHistoryMediaItemQuery, newID, userID, id, currentItemID)
+		tag, err := r.pool.Exec(ctx, updateHistoryMediaItemQuery, newID, o.userID, o.id, o.currentItemID)
 		if err != nil {
 			stats.Errors++
 			continue
@@ -137,8 +147,8 @@ func (r *HistoryReconciler) Run(ctx context.Context) (ReconcileStats, error) {
 		}
 		stats.Resolved++
 	}
-	if err := rows.Err(); err != nil && ctx.Err() == nil {
-		return stats, fmt.Errorf("iterating orphaned history rows: %w", err)
+	if readErr != nil && ctx.Err() == nil {
+		return stats, fmt.Errorf("iterating orphaned history rows: %w", readErr)
 	}
 	return stats, ctx.Err()
 }

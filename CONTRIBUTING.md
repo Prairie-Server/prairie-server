@@ -73,10 +73,17 @@ See the README for full setup. Common checks:
 ```sh
 go test ./...                        # Go tests
 golangci-lint run                    # Go lint
+make verify-open-rows                # No query while another query's rows are open
 cd web && bun test                   # Frontend tests
 cd web && bun run lint               # Frontend lint
 cd web && bun run format:check       # Frontend formatting
 ```
+
+CI also fails on these performance leaks. Fix the code; there is no baseline to add to:
+
+- A database query inside a `rows.Next()` loop (`make verify-open-rows`). See [the connection pool](docs/architecture/database-pool.md#work-that-holds-a-connection-and-needs-another).
+- A React context value that is new on every render, which re-renders every consumer (`prairie/no-unstable-context-value`, part of the frontend lint).
+- An effect that leaves a listener, timer, animation frame, observer or connection running (`prairie/effect-cleanup`, part of the frontend lint).
 
 If your change spans `Prairie` and `prairie-plugin-sdk`, local iteration through [`go.work`](go.work) is expected. Do not rely on that workspace in repo-tracked config or release pipelines. CI validates this repo with `GOWORK=off`, and any new SDK package or symbol must come from a pushed, tagged `github.com/prairie-server/prairie-plugin-sdk` release before the change is ready to merge.
 
