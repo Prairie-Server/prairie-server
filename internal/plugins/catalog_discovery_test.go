@@ -6,6 +6,22 @@ import (
 	pluginv1 "github.com/prairie-server/prairie-plugin-sdk/pkg/pluginproto/prairie/plugin/v1"
 )
 
+func TestCatalogEntriesForDiscoveryOffersRequestPluginsFromPrairieCatalog(t *testing.T) {
+	for _, pluginID := range []string{"prairie.requests.arr", "prairie.requests.seerr"} {
+		result := catalogEntriesForDiscovery([]CatalogEntry{{
+			RepositoryID: 1,
+			SourceKind:   RepositorySourcePrairie,
+			Manifest:     &pluginv1.PluginManifest{PluginId: pluginID, Version: "1.0.0"},
+		}})
+		if len(result) != 1 {
+			t.Errorf("%s: catalog entries = %d, want 1", pluginID, len(result))
+		}
+		if _, ok := officialPluginRepository(pluginID); !ok {
+			t.Errorf("%s is not bound to a first-party repository", pluginID)
+		}
+	}
+}
+
 func TestCatalogEntriesForDiscoveryPreventsExternalSourceShadowing(t *testing.T) {
 	result := catalogEntriesForDiscovery([]CatalogEntry{
 		{
