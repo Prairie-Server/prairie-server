@@ -346,7 +346,7 @@ func TestProviderIsUsedAgainAfterItsLimit(t *testing.T) {
 			if len(finder.tried) != want {
 				t.Fatalf("downloads tried = %d, want %d", len(finder.tried), want)
 			}
-			time.Sleep(40 * time.Minute)
+			time.Sleep(40 * time.Minute) //nolint:forbidigo // synctest fake clock; this moves it past the limit.
 		}
 	})
 }
