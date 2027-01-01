@@ -438,6 +438,10 @@ describe("the sources page", () => {
     ],
   };
 
+  // The select also keeps a hidden native option with the same text.
+  const chosenLineup = (dialog: HTMLElement) =>
+    within(dialog).findByText("Local · Antenna · 10001", { selector: "[data-slot=select-value]" });
+
   async function addProviderGuide(provider: string) {
     open("/admin/live/sources");
     fireEvent.mouseDown(await screen.findByRole("tab", { name: /^Guides/ }));
@@ -466,7 +470,7 @@ describe("the sources page", () => {
     type("Password", "secret ");
     type("Postal code", "10001");
     fireEvent.click(find);
-    expect(await within(dialog).findByText("Local · Antenna · 10001")).toBeVisible();
+    expect(await chosenLineup(dialog)).toBeVisible();
     expect(
       calls("POST /api/v2/admin/livetv/schedules-direct/lineups").map((call) => call.body),
     ).toEqual([{ username: "sam", password: "secret ", country: "USA", postal_code: "10001" }]);
@@ -494,7 +498,7 @@ describe("the sources page", () => {
     items = LINEUPS.items;
     fireEvent.change(postal, { target: { value: "10001" } });
     fireEvent.keyDown(postal, { key: "Enter" });
-    expect(await within(dialog).findByText("Local · Antenna · 10001")).toBeVisible();
+    expect(await chosenLineup(dialog)).toBeVisible();
     fireEvent.change(postal, { target: { value: "10002" } });
     expect(within(dialog).queryByText("Local · Antenna · 10001")).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Add" }));

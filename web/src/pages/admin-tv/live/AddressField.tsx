@@ -14,12 +14,7 @@ import { cn } from "@/lib/utils";
 import { TvFieldError } from "../tvPresentation";
 import { GuideProviderField } from "./GuideProviderField";
 import { StoredOrigin } from "./StoredAddress";
-import {
-  emptyAddress,
-  isGuideProvider,
-  type AddressDraft,
-  type AddressProblem,
-} from "./liveLogic";
+import { emptyAddress, isGuideProvider, type AddressDraft, type AddressProblem } from "./liveLogic";
 
 // Examples shown in the empty fields; they are the same in every language.
 const FILE_EXAMPLE = { playlist: "lists/home.m3u", guide: "lists/guide.xml" };

@@ -110,7 +110,12 @@ describe("a guide provider's lineup", () => {
   });
 
   it("becomes a Gracenote address without a sign-in", () => {
-    const query = { provider: "gracenote", ...area, postalCode: "K1A 0B1", country: "CAN" } as const;
+    const query = {
+      provider: "gracenote",
+      ...area,
+      postalCode: "K1A 0B1",
+      country: "CAN",
+    } as const;
     expect(addressBody(guideProviderDraft(query, lineup({ device: "X" })))).toEqual({
       url: "https://tvlistings.gracenote.com/api/grid?country=CAN&postalCode=K1A+0B1&lineupId=USA-NY1%2FX&headendId=NY1&device=X",
     });
