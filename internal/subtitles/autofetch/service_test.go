@@ -3,6 +3,7 @@ package autofetch
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"sync"
 	"testing"
@@ -280,6 +281,72 @@ func TestPlaybackQueueIsBounded(t *testing.T) {
 		synctest.Wait()
 		if most != playbackSlots || len(store.finished) != playbackQueue {
 			t.Fatalf("most at once = %d, searched = %d", most, len(store.finished))
+		}
+	})
+}
+
+// providerResults gives each provider one subtitle, named after it.
+func providerResults(providers ...string) Found {
+	found := movieResults(providers...)
+	for i, provider := range providers {
+		found.Results[i].Provider = provider
+		found.Results[i].Score = float64(90 - i)
+	}
+	return found
+}
+
+func TestRunWorksAroundAProvidersLimit(t *testing.T) {
+	const files = maxConsecutiveFailures + 2
+	limit := &subtitles.LimitError{RetryAfter: 5 * time.Hour}
+	for _, tc := range []struct {
+		name      string
+		settings  fakeSettings
+		providers []string
+		want      Result
+		tried     int
+	}{
+		{"another provider has it", enabled, []string{"limited", "open"}, Result{Searched: files, Downloaded: files}, files + 1},
+		{"made from the audio", fakeSettings{SettingEnabled: "true", SettingTranscribe: "true"}, []string{"limited"}, Result{Searched: files, NotFound: files}, 1},
+		{"no other way", enabled, []string{"limited"}, Result{Searched: files, Failed: files}, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := &fakeStore{}
+			for id := range files {
+				store.due = append(store.due, Wanted{id + 1, "en"})
+			}
+			finder := &fakeFinder{
+				addErrs: map[string]error{"limited": fmt.Errorf("download: %w", limit)},
+				find:    func(context.Context, int) (Found, error) { return providerResults(tc.providers...), nil },
+			}
+			service := newTestService(store, finder, tc.settings)
+			service.SetTranscriber(&fakeTranscriber{})
+			result, err := service.Run(t.Context(), nil)
+			if err != nil || result != tc.want {
+				t.Fatalf("Run = %+v, %v; want %+v", result, err, tc.want)
+			}
+			if len(finder.tried) != tc.tried {
+				t.Errorf("downloads tried = %v, want %d", finder.tried, tc.tried)
+			}
+		})
+	}
+}
+
+func TestProviderIsUsedAgainAfterItsLimit(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		store := &fakeStore{due: []Wanted{{1, "en"}}}
+		finder := &fakeFinder{
+			addErrs: map[string]error{"limited": &subtitles.LimitError{RetryAfter: time.Hour}},
+			find:    func(context.Context, int) (Found, error) { return providerResults("limited"), nil },
+		}
+		service := newTestService(store, finder, enabled)
+		for _, want := range []int{1, 1, 2} {
+			if _, err := service.Run(t.Context(), nil); err != nil {
+				t.Fatal(err)
+			}
+			if len(finder.tried) != want {
+				t.Fatalf("downloads tried = %d, want %d", len(finder.tried), want)
+			}
+			time.Sleep(40 * time.Minute)
 		}
 	})
 }

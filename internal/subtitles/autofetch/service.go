@@ -37,6 +37,9 @@ const (
 	maxDownloadTries = 3
 	// transcribeLimit caps the transcriptions one scheduled pass queues.
 	transcribeLimit = 20
+	// minLimit is the shortest provider limit worth working around. A shorter
+	// one is an ordinary failure, tried again with the rest.
+	minLimit = 10 * time.Minute
 
 	fetchTimeout = 2 * time.Minute
 	// claimLease outlasts fetchTimeout, so a claim is only ever taken over
@@ -140,14 +143,17 @@ type Service struct {
 
 	mu          sync.RWMutex
 	transcriber Transcriber
+	// limited holds when each provider that reached its limit is usable again.
+	limited map[string]time.Time
 }
 
 // NewService builds a Service.
 func NewService(store Store, finder Finder, settings Settings) *Service {
 	return &Service{
 		store: store, finder: finder, settings: settings, pause: searchPause,
-		queue: make(chan struct{}, playbackQueue),
-		slots: make(chan struct{}, playbackSlots),
+		queue:   make(chan struct{}, playbackQueue),
+		slots:   make(chan struct{}, playbackSlots),
+		limited: make(map[string]time.Time),
 	}
 }
 
@@ -158,16 +164,39 @@ func (s *Service) SetTranscriber(transcriber Transcriber) {
 	s.transcriber = transcriber
 }
 
-// transcribe queues transcriptions for what the providers didn't have.
-func (s *Service) transcribe(ctx context.Context, languages []string, fileID int) (int, error) {
+// activeTranscriber returns the transcriber, or nil when the fallback is off.
+func (s *Service) activeTranscriber(ctx context.Context) Transcriber {
 	s.mu.RLock()
 	transcriber := s.transcriber
 	s.mu.RUnlock()
 	if transcriber == nil || !transcriber.TranscribeEnabled() {
-		return 0, nil
+		return nil
 	}
+	// An unreadable setting counts as off, as in languages.
 	if on, err := s.settings.Get(ctx, SettingTranscribe); err != nil || on != "true" {
-		return 0, nil //nolint:nilerr // An unreadable setting counts as off, as in languages.
+		return nil
+	}
+	return transcriber
+}
+
+// setLimited keeps a provider out of use until its limit ends.
+func (s *Service) setLimited(provider string, wait time.Duration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.limited[provider] = time.Now().Add(wait)
+}
+
+func (s *Service) isLimited(provider string) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return time.Now().Before(s.limited[provider])
+}
+
+// transcribe queues transcriptions for what the providers didn't have.
+func (s *Service) transcribe(ctx context.Context, languages []string, fileID int) (int, error) {
+	transcriber := s.activeTranscriber(ctx)
+	if transcriber == nil {
+		return 0, nil
 	}
 	missing, err := s.store.Untranscribed(ctx, languages, fileID, transcribeLimit)
 	if err != nil {
@@ -235,11 +264,11 @@ func (s *Service) searchDue(ctx context.Context, languages []string, progress fu
 			case <-time.After(s.pause):
 			}
 		}
-		outcome, searched, err := s.fetch(ctx, wanted, false)
+		outcome, limited, err := s.fetch(ctx, wanted, false)
 		if err != nil {
 			return result, err
 		}
-		if !searched {
+		if outcome == "" {
 			continue
 		}
 		result.Searched++
@@ -250,6 +279,10 @@ func (s *Service) searchDue(ctx context.Context, languages []string, progress fu
 			result.NotFound++
 		case OutcomeFailed:
 			result.Failed++
+			if limited {
+				// The providers still answer, so the pass goes on.
+				break
+			}
 			if failures++; failures >= maxConsecutiveFailures {
 				result.Stopped = true
 				return result, nil
@@ -303,16 +336,17 @@ func (s *Service) fetchPlaying(ctx context.Context, fileID int) error {
 	return err
 }
 
-// fetch searches for one subtitle and downloads the best match. searched is
-// false when the search wasn't this server's to do. The error is a database
-// failure or the caller's cancellation; provider trouble is OutcomeFailed.
-func (s *Service) fetch(ctx context.Context, wanted Wanted, playing bool) (outcome Outcome, searched bool, err error) {
+// fetch searches for one subtitle and downloads the best match. The outcome is
+// empty when the search wasn't this server's to do; limited is as in search.
+// The error is a database failure or the caller's cancellation; provider
+// trouble is OutcomeFailed.
+func (s *Service) fetch(ctx context.Context, wanted Wanted, playing bool) (outcome Outcome, limited bool, err error) {
 	claimed, err := s.store.Claim(ctx, wanted, playing, claimLease)
 	if err != nil || !claimed {
 		return "", false, err
 	}
 	fetchCtx, cancel := context.WithTimeout(ctx, fetchTimeout)
-	outcome = s.search(fetchCtx, wanted)
+	outcome, limited = s.search(fetchCtx, wanted)
 	cancel()
 
 	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
@@ -321,18 +355,24 @@ func (s *Service) fetch(ctx context.Context, wanted Wanted, playing bool) (outco
 		// A stopped task learned nothing about this file.
 		return "", false, errors.Join(ctx.Err(), s.store.Release(saveCtx, wanted))
 	}
-	return outcome, true, s.store.Finish(saveCtx, wanted, outcome)
+	return outcome, limited, s.store.Finish(saveCtx, wanted, outcome)
 }
 
-func (s *Service) search(ctx context.Context, wanted Wanted) Outcome {
+// search reports limited when only a provider's used-up allowance kept a
+// subtitle from being downloaded.
+func (s *Service) search(ctx context.Context, wanted Wanted) (outcome Outcome, limited bool) {
 	found, err := s.finder.FindSubtitles(ctx, wanted.FileID, wanted.Language)
 	if err != nil || found.AllFailed {
-		return OutcomeFailed
+		return OutcomeFailed, false
 	}
-	candidates := choose(found, wanted.Language)
-	for i, candidate := range candidates {
-		if i >= maxDownloadTries || ctx.Err() != nil {
+	tries := 0
+	for _, candidate := range choose(found, wanted.Language) {
+		if tries >= maxDownloadTries || ctx.Err() != nil {
 			break
+		}
+		if s.isLimited(candidate.Provider) {
+			limited = true
+			continue
 		}
 		err := s.finder.AddSubtitle(ctx, subtitles.DownloadRequest{
 			ProviderName: candidate.Provider, SubtitleID: candidate.ID, MediaFileID: wanted.FileID,
@@ -340,11 +380,26 @@ func (s *Service) search(ctx context.Context, wanted Wanted) Outcome {
 			Score: candidate.Score, HearingImpaired: candidate.HearingImpaired,
 		})
 		if err == nil {
-			return OutcomeDownloaded
+			return OutcomeDownloaded, false
 		}
+		var limit *subtitles.LimitError
+		if errors.As(err, &limit) && limit.RetryAfter >= minLimit {
+			slog.InfoContext(ctx, "subtitle provider reached its limit", "component", "subtitles",
+				"provider", candidate.Provider, "retry_after", limit.RetryAfter)
+			s.setLimited(candidate.Provider, limit.RetryAfter)
+			limited = true
+			continue
+		}
+		tries++
 	}
-	if len(candidates) > 0 || found.Incomplete {
-		return OutcomeFailed
+	switch {
+	case tries > 0 || found.Incomplete || ctx.Err() != nil:
+		return OutcomeFailed, false
+	case limited && s.activeTranscriber(ctx) == nil:
+		return OutcomeFailed, true
+	default:
+		// A subtitle behind a limit counts as not found, so that one is made
+		// from the audio instead of waiting days for the allowance.
+		return OutcomeNotFound, false
 	}
-	return OutcomeNotFound
 }

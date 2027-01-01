@@ -4,6 +4,7 @@ package subsource
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -15,7 +16,12 @@ import (
 	"github.com/prairie-server/prairie-server/internal/subtitles"
 )
 
-const defaultBaseURL = "https://api.subsource.net/api/v1"
+const (
+	defaultBaseURL = "https://api.subsource.net/api/v1"
+	// maxRetryWait is the longest wait SubSource can ask for that is worth
+	// sitting out.
+	maxRetryWait = 10 * time.Second
+)
 
 // languageMap maps ISO 639-1 codes to full English names used by SubSource.
 var languageMap = map[string]string{
@@ -63,11 +69,47 @@ func New(cfg Config) *Provider {
 
 func (p *Provider) Name() string { return "subsource" }
 
-func (p *Provider) Search(ctx context.Context, req subtitles.SearchRequest) ([]subtitles.SubtitleResult, error) {
+// get requests path. When SubSource asks for a wait of a few seconds, it waits
+// and tries once more.
+func (p *Provider) get(ctx context.Context, operation, path string) (*http.Response, error) {
+	resp, err := p.getOnce(ctx, operation, path)
+	var limit *subtitles.LimitError
+	if !errors.As(err, &limit) || limit.RetryAfter > maxRetryWait {
+		return resp, err
+	}
+	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) <= limit.RetryAfter {
+		return nil, err
+	}
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-time.After(limit.RetryAfter):
+	}
+	return p.getOnce(ctx, operation, path)
+}
+
+func (p *Provider) getOnce(ctx context.Context, operation, path string) (*http.Response, error) {
 	if err := p.limiter.Wait(ctx); err != nil {
 		return nil, err
 	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.baseURL+path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("subsource: build %s request: %w", operation, err)
+	}
+	req.Header.Set("X-API-Key", p.apiKey)
 
+	resp, err := p.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("subsource: %s request: %w", operation, err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		defer resp.Body.Close()
+		return nil, subtitles.ProviderStatusError("subsource: "+operation, resp)
+	}
+	return resp, nil
+}
+
+func (p *Provider) Search(ctx context.Context, req subtitles.SearchRequest) ([]subtitles.SubtitleResult, error) {
 	// Step 1: Search for the movie/show
 	params := url.Values{}
 	if req.IMDbID != "" {
@@ -87,21 +129,11 @@ func (p *Provider) Search(ctx context.Context, req subtitles.SearchRequest) ([]s
 		params.Set("year", strconv.Itoa(req.Year))
 	}
 
-	httpReq, err := http.NewRequestWithContext(ctx, "GET", p.baseURL+"/movies/search?"+params.Encode(), nil)
+	resp, err := p.get(ctx, "search", "/movies/search?"+params.Encode())
 	if err != nil {
-		return nil, fmt.Errorf("subsource: build search request: %w", err)
-	}
-	httpReq.Header.Set("X-API-Key", p.apiKey)
-
-	resp, err := p.client.Do(httpReq)
-	if err != nil {
-		return nil, fmt.Errorf("subsource: search request: %w", err)
+		return nil, err
 	}
 	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("subsource: search returned %d: %s", resp.StatusCode, subtitles.ProviderErrorBody(resp.Body))
-	}
 
 	var movieResp movieSearchResponse
 	if err := json.NewDecoder(subtitles.LimitProviderResponse(resp.Body)).Decode(&movieResp); err != nil {
@@ -116,10 +148,6 @@ func (p *Provider) Search(ctx context.Context, req subtitles.SearchRequest) ([]s
 	movieID := movieResp.Data[0].MovieID
 
 	// Step 2: Get subtitles for this movie
-	if err := p.limiter.Wait(ctx); err != nil {
-		return nil, err
-	}
-
 	subParams := url.Values{}
 	subParams.Set("movieId", strconv.Itoa(movieID))
 	subParams.Set("limit", "100")
@@ -135,21 +163,11 @@ func (p *Provider) Search(ctx context.Context, req subtitles.SearchRequest) ([]s
 		}
 	}
 
-	subReq, err := http.NewRequestWithContext(ctx, "GET", p.baseURL+"/subtitles?"+subParams.Encode(), nil)
+	subResp, err := p.get(ctx, "subtitle list", "/subtitles?"+subParams.Encode())
 	if err != nil {
-		return nil, fmt.Errorf("subsource: build subtitle request: %w", err)
-	}
-	subReq.Header.Set("X-API-Key", p.apiKey)
-
-	subResp, err := p.client.Do(subReq)
-	if err != nil {
-		return nil, fmt.Errorf("subsource: subtitle request: %w", err)
+		return nil, err
 	}
 	defer subResp.Body.Close()
-
-	if subResp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("subsource: subtitle list returned %d: %s", subResp.StatusCode, subtitles.ProviderErrorBody(subResp.Body))
-	}
 
 	var subListResp subtitleListResponse
 	if err := json.NewDecoder(subtitles.LimitProviderResponse(subResp.Body)).Decode(&subListResp); err != nil {
@@ -190,10 +208,6 @@ func (p *Provider) Search(ctx context.Context, req subtitles.SearchRequest) ([]s
 
 // fetchSubtitles fetches subtitles for a single language.
 func (p *Provider) fetchSubtitles(ctx context.Context, movieID int, lang string) ([]subtitleEntry, error) {
-	if err := p.limiter.Wait(ctx); err != nil {
-		return nil, err
-	}
-
 	subParams := url.Values{}
 	subParams.Set("movieId", strconv.Itoa(movieID))
 	subParams.Set("limit", "100")
@@ -204,21 +218,11 @@ func (p *Provider) fetchSubtitles(ctx context.Context, movieID int, lang string)
 		subParams.Set("language", lang)
 	}
 
-	subReq, err := http.NewRequestWithContext(ctx, "GET", p.baseURL+"/subtitles?"+subParams.Encode(), nil)
-	if err != nil {
-		return nil, err
-	}
-	subReq.Header.Set("X-API-Key", p.apiKey)
-
-	subResp, err := p.client.Do(subReq)
+	subResp, err := p.get(ctx, "subtitle list", "/subtitles?"+subParams.Encode())
 	if err != nil {
 		return nil, err
 	}
 	defer subResp.Body.Close()
-
-	if subResp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("subsource: subtitle list returned %d", subResp.StatusCode)
-	}
 
 	var resp subtitleListResponse
 	if err := json.NewDecoder(subtitles.LimitProviderResponse(subResp.Body)).Decode(&resp); err != nil {
@@ -228,25 +232,11 @@ func (p *Provider) fetchSubtitles(ctx context.Context, movieID int, lang string)
 }
 
 func (p *Provider) Download(ctx context.Context, id string, target subtitles.DownloadTarget) ([]byte, subtitles.SubtitleFormat, error) {
-	if err := p.limiter.Wait(ctx); err != nil {
+	resp, err := p.get(ctx, "download", "/subtitles/"+id+"/download")
+	if err != nil {
 		return nil, "", err
 	}
-
-	httpReq, err := http.NewRequestWithContext(ctx, "GET", p.baseURL+"/subtitles/"+id+"/download", nil)
-	if err != nil {
-		return nil, "", fmt.Errorf("subsource: build download request: %w", err)
-	}
-	httpReq.Header.Set("X-API-Key", p.apiKey)
-
-	resp, err := p.client.Do(httpReq)
-	if err != nil {
-		return nil, "", fmt.Errorf("subsource: download request: %w", err)
-	}
 	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, "", fmt.Errorf("subsource: download returned %d: %s", resp.StatusCode, subtitles.ProviderErrorBody(resp.Body))
-	}
 
 	data, err := subtitles.ReadProviderResponse(resp.Body)
 	if err != nil {

@@ -234,6 +234,11 @@ or after a day if the title is played. A search that fails is repeated after a
 day, or after ten minutes if the title is played. A subtitle that was
 downloaded and later deleted isn't downloaded again.
 
+When a provider says its download allowance is used up, automatic downloads
+skip it until the time it gives and go on with the others. A subtitle only that
+provider has is made from the audio if `subtitles.auto_transcribe` is on, and
+otherwise looked for again after a day.
+
 With `subtitles.auto_transcribe` also on (off by default) and speech-to-text
 set up, a subtitle that no provider has is made from the audio instead, if the
 file has an audio track in that language. Each run of the task queues up to 20,

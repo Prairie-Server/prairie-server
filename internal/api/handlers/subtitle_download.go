@@ -54,7 +54,7 @@ func (h *SubtitleSearchHandler) downloadAuthorizedSubtitle(ctx context.Context, 
 		loggedID, _, _ := strings.Cut(req.SubtitleID, "?")
 		slog.ErrorContext(ctx, "subtitle download failed", "component", "api", "provider", req.ProviderName, "subtitle_id", loggedID,
 			"error", logredact.SanitizeText(logredact.SanitizeURLError(err).Error()))
-		return nil, apiError(http.StatusInternalServerError, "download_error", "Failed to download subtitle")
+		return nil, apiError(http.StatusInternalServerError, "download_error", "Failed to download subtitle").WithCause(err)
 	}
 	h.requestAutoSync(ctx, sub)
 	h.announceAddedSubtitle(ctx, sub)
