@@ -64,3 +64,6 @@
 # can't search for a title they see.
 ./internal/catalog TestUpsertDescriptionsForIdentityDB
 ./internal/catalog TestUpsertTitlesForIdentityDB
+# A rerun of the alias backfill stores a second copy of every alias it already
+# holds.
+./internal/catalog TestItemAliasBackfillDoesNotDuplicateRebrandedRowsDB
