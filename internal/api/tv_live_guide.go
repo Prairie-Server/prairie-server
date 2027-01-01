@@ -8,6 +8,7 @@ import (
 	"github.com/prairie-server/prairie-server/internal/envutil"
 	"github.com/prairie-server/prairie-server/internal/livetv"
 	"github.com/prairie-server/prairie-server/internal/livetv/epg"
+	"github.com/prairie-server/prairie-server/internal/livetv/guideprovider"
 	"github.com/prairie-server/prairie-server/internal/taskmanager"
 )
 
@@ -34,7 +35,8 @@ func buildLiveTVGuide(deps Dependencies, core *liveTV) error {
 	publisher.Changed = func(ctx context.Context, channelIDs []string) { core.Events.ScheduleChanged(ctx, channelIDs) }
 	publisher.SourcesChanged = func(ctx context.Context, sourceIDs []string) { core.Events.SourceSchedulesChanged(ctx, sourceIDs...) }
 	refresher := &epg.Refresher{Store: store, Publisher: publisher, Parser: &epg.Parser{},
-		Reader: &epg.Opener{ImportDir: envutil.Getenv(livetv.ImportDirEnv)}, Logger: slog.Default()}
+		Reader: guideprovider.New(&epg.Opener{ImportDir: envutil.Getenv(livetv.ImportDirEnv)}, guideprovider.PgChannels{Pool: deps.DB}, store, slog.Default()),
+		Logger: slog.Default()}
 	admin := &handlers.TVLiveGuide{Store: store, Refresher: refresher, Jobs: core.Jobs, Events: core.Events, Logger: slog.Default(),
 		Requests: core.GuideRequests}
 	core.GuideStore, core.GuidePublisher, core.GuideAdmin = store, publisher, admin

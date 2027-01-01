@@ -12,7 +12,7 @@ func resolveXMLSyncStationID(ch Channel, stations []gracenote.Channel) string {
 	if id := strings.TrimSpace(ch.StationID); id != "" {
 		return id
 	}
-	displayNum := normalizeChannelNumber(ch.Number)
+	displayNum := wantedNumber(ch)
 	byNumber := map[string]string{}
 	byMajor := map[string][]gracenote.Channel{}
 	for _, st := range stations {
