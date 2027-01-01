@@ -430,4 +430,79 @@ describe("the sources page", () => {
       file: "guides/home.xml",
     });
   });
+
+  const LINEUPS = {
+    items: [
+      { headend: "C1", lineup: "USA-C1", location: "New York", name: "City", transport: "Cable" },
+      { headend: "A1", lineup: "USA-A1", location: "10001", name: "Local", transport: "Antenna" },
+    ],
+  };
+
+  // The select also keeps a hidden native option with the same text.
+  const chosenLineup = (dialog: HTMLElement) =>
+    within(dialog).findByText("Local · Antenna · 10001", { selector: "[data-slot=select-value]" });
+
+  async function addProviderGuide(provider: string) {
+    open("/admin/live/sources");
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: /^Guides/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add guide source" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Guide" } });
+    fireEvent.click(within(dialog).getByRole("radio", { name: provider }));
+    return dialog;
+  }
+
+  it("adds a Schedules Direct lineup with the account it was looked up with", async () => {
+    serve({
+      "POST /api/v2/admin/livetv/schedules-direct/lineups": () => LINEUPS,
+      "POST /api/v2/admin/tv/guide-sources": () => guideSource({ id: "g9" }),
+      "GET /api/v2/admin/tv/guide-sources/{guide_source_id}": () => guideSource({ id: "g9" }),
+    });
+    const dialog = await addProviderGuide("Schedules Direct");
+    const find = within(dialog).getByRole("button", { name: "Find lineups" });
+    expect(find).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add" }));
+    expect(await within(dialog).findByText("Find lineups, then choose one.")).toBeVisible();
+
+    const type = (label: string, value: string) =>
+      fireEvent.change(within(dialog).getByLabelText(label), { target: { value } });
+    type("Username", "sam");
+    type("Password", "secret ");
+    type("Postal code", "10001");
+    fireEvent.click(find);
+    expect(await chosenLineup(dialog)).toBeVisible();
+    expect(
+      calls("POST /api/v2/admin/livetv/schedules-direct/lineups").map((call) => call.body),
+    ).toEqual([{ username: "sam", password: "secret ", country: "USA", postal_code: "10001" }]);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(calls("POST /api/v2/admin/tv/guide-sources")).toHaveLength(1));
+    expect(calls("POST /api/v2/admin/tv/guide-sources")[0]!.body).toEqual({
+      name: "Guide",
+      enabled: true,
+      url: "https://json.schedulesdirect.org/20141201/lineups/USA-A1",
+      headers: { Username: "sam", Password: "secret " },
+    });
+  });
+
+  it("says when Gracenote has no lineups, and drops a choice when the postal code changes", async () => {
+    let items: typeof LINEUPS.items = [];
+    serve({ "POST /api/v2/admin/livetv/xml-sync/lineups": () => ({ items }) });
+    const dialog = await addProviderGuide("Gracenote");
+    expect(within(dialog).queryByLabelText("Password")).toBeNull();
+    const postal = within(dialog).getByLabelText("Postal code");
+    fireEvent.change(postal, { target: { value: "00000" } });
+    fireEvent.keyDown(postal, { key: "Enter" });
+    expect(await within(dialog).findByText("No lineups found for this postal code.")).toBeVisible();
+
+    items = LINEUPS.items;
+    fireEvent.change(postal, { target: { value: "10001" } });
+    fireEvent.keyDown(postal, { key: "Enter" });
+    expect(await chosenLineup(dialog)).toBeVisible();
+    fireEvent.change(postal, { target: { value: "10002" } });
+    expect(within(dialog).queryByText("Local · Antenna · 10001")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add" }));
+    expect(await within(dialog).findByText("Find lineups, then choose one.")).toBeVisible();
+    expect(calls("POST /api/v2/admin/tv/guide-sources")).toHaveLength(0);
+  });
 });

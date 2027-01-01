@@ -5,8 +5,10 @@ import type { AdminTvGuideSource, AdminTvJob, AdminTvSource } from "@/api/v2/adm
 import {
   addressBody,
   addressProblem,
+  antennaLineup,
   emptyAddress,
   followJob,
+  guideProviderDraft,
   numberStartOf,
   JOB_GIVE_UP_MS,
   JOB_POLL_MS,
@@ -84,6 +86,50 @@ describe("turning many channels on", () => {
     expect(edits.map((edit) => edit.channel_ids?.length)).toEqual([10_000, 10_000, 5_000]);
     expect(edits[0]).toMatchObject({ enabled: true });
     expect(switchEdits([], false)).toEqual([]);
+  });
+});
+
+describe("a guide provider's lineup", () => {
+  const lineup = (over = {}) => ({
+    headend: "NY1",
+    lineup: "USA-NY1/X",
+    location: "New York",
+    name: "Cable",
+    transport: "Cable",
+    ...over,
+  });
+  const area = { username: "sam", password: " p\u00e4ss ", country: "USA", postalCode: "10001" };
+
+  it("becomes a Schedules Direct address with the sign-in as it was typed", () => {
+    const draft = guideProviderDraft({ provider: "schedulesDirect", ...area }, lineup());
+    expect(addressProblem(draft)).toBeNull();
+    expect(addressBody(draft)).toEqual({
+      url: "https://json.schedulesdirect.org/20141201/lineups/USA-NY1%2FX",
+      headers: { Username: "sam", Password: " p\u00e4ss " },
+    });
+  });
+
+  it("becomes a Gracenote address without a sign-in", () => {
+    const query = {
+      provider: "gracenote",
+      ...area,
+      postalCode: "K1A 0B1",
+      country: "CAN",
+    } as const;
+    expect(addressBody(guideProviderDraft(query, lineup({ device: "X" })))).toEqual({
+      url: "https://tvlistings.gracenote.com/api/grid?country=CAN&postalCode=K1A+0B1&lineupId=USA-NY1%2FX&headendId=NY1&device=X",
+    });
+    expect(addressBody(guideProviderDraft(query, lineup()))?.url).toMatch(/&device=-$/);
+  });
+
+  it("is missing until one is chosen", () => {
+    expect(addressProblem(emptyAddress("gracenote"))).toBe("empty");
+  });
+
+  it("starts at the antenna lineup, or the first", () => {
+    expect(antennaLineup([lineup(), lineup({ transport: "Antenna" })])).toBe(1);
+    expect(antennaLineup([lineup(), lineup({ name: "Local Over the Air Broadcast" })])).toBe(1);
+    expect(antennaLineup([lineup(), lineup()])).toBe(0);
   });
 });
 

@@ -116585,6 +116585,90 @@
       "value": "⟦Þļåýƀåçķ~~~~⟧"
     }
   ],
+  "web.admin.tv.live.provider.chooseLineup": [
+    {
+      "type": 0,
+      "value": "⟦Ƒîñđ ļîñéûþš, ţĥéñ çĥööšé öñé.~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.country": [
+    {
+      "type": 0,
+      "value": "⟦Çöûñţŕý çöđé~~~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.countryHelp": [
+    {
+      "type": 0,
+      "value": "⟦Ţĥŕéé ļéţţéŕš, šûçĥ åš ÛŠÅ öŕ ÇÅÑ.~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.findLineups": [
+    {
+      "type": 0,
+      "value": "⟦Ƒîñđ ļîñéûþš~~~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.gracenote": [
+    {
+      "type": 0,
+      "value": "⟦Ĝŕåçéñöţé~~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.gracenoteHelp": [
+    {
+      "type": 0,
+      "value": "⟦Ƒŕéé ļîšţîñĝš ƒöŕ ţĥé ÛŠ åñđ Çåñåđå. Ñö åççöûñţ ñééđéđ.~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.lineup": [
+    {
+      "type": 0,
+      "value": "⟦Ļîñéûþ~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.lookupFailed": [
+    {
+      "type": 0,
+      "value": "⟦Çöûļđ ñöţ ļööķ ûþ ļîñéûþš.~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.noLineups": [
+    {
+      "type": 0,
+      "value": "⟦Ñö ļîñéûþš ƒöûñđ ƒöŕ ţĥîš þöšţåļ çöđé.~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.password": [
+    {
+      "type": 0,
+      "value": "⟦Þåššŵöŕđ~~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.postalCode": [
+    {
+      "type": 0,
+      "value": "⟦Þöšţåļ çöđé~~~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.schedulesDirect": [
+    {
+      "type": 0,
+      "value": "⟦Šçĥéđûļéš Đîŕéçţ~~~~~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.schedulesDirectHelp": [
+    {
+      "type": 0,
+      "value": "⟦Ñééđš å þåîđ Šçĥéđûļéš Đîŕéçţ åççöûñţ. Ţĥé ļîñéûþ ýöû çĥööšé îš åđđéđ ţö ţĥåţ åççöûñţ.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~⟧"
+    }
+  ],
+  "web.admin.tv.live.provider.username": [
+    {
+      "type": 0,
+      "value": "⟦Ûšéŕñåɱé~~~~⟧"
+    }
+  ],
   "web.admin.tv.live.refresh.done": [
     {
       "type": 0,
