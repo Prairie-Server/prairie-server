@@ -119,7 +119,7 @@ func (p *Provider) Search(ctx context.Context, req subtitles.SearchRequest) ([]s
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("opensubtitles: search returned %d: %s", resp.StatusCode, subtitles.ProviderErrorBody(resp.Body))
+		return nil, subtitles.ProviderStatusError("opensubtitles: search", resp)
 	}
 
 	var searchResp searchResponse
@@ -193,7 +193,7 @@ func (p *Provider) Download(ctx context.Context, id string, _ subtitles.Download
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, "", fmt.Errorf("opensubtitles: download returned %d: %s", resp.StatusCode, subtitles.ProviderErrorBody(resp.Body))
+		return nil, "", subtitles.ProviderStatusError("opensubtitles: download", resp)
 	}
 
 	return p.fetchDownloadLink(ctx, resp.Body)
@@ -218,7 +218,7 @@ func (p *Provider) downloadWithToken(ctx context.Context, fileID int, token stri
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, "", fmt.Errorf("opensubtitles: download returned %d: %s", resp.StatusCode, subtitles.ProviderErrorBody(resp.Body))
+		return nil, "", subtitles.ProviderStatusError("opensubtitles: download", resp)
 	}
 
 	return p.fetchDownloadLink(ctx, resp.Body)
@@ -282,7 +282,7 @@ func (p *Provider) ensureToken(ctx context.Context) (string, error) {
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("login returned %d: %s", resp.StatusCode, subtitles.ProviderErrorBody(resp.Body))
+		return "", subtitles.ProviderStatusError("login", resp)
 	}
 
 	var loginResp loginResponse

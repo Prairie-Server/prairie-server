@@ -104,7 +104,7 @@ func (p *Provider) Search(ctx context.Context, req subtitles.SearchRequest) ([]s
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("subdl: search returned %d: %s", resp.StatusCode, subtitles.ProviderErrorBody(resp.Body))
+		return nil, subtitles.ProviderStatusError("subdl: search", resp)
 	}
 
 	var searchResp searchResponse
@@ -159,7 +159,7 @@ func (p *Provider) Download(ctx context.Context, id string, target subtitles.Dow
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, "", fmt.Errorf("subdl: download returned %d: %s", resp.StatusCode, subtitles.ProviderErrorBody(resp.Body))
+		return nil, "", subtitles.ProviderStatusError("subdl: download", resp)
 	}
 
 	zipData, err := subtitles.ReadProviderResponse(resp.Body)
